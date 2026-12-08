@@ -251,7 +251,9 @@
     if (label && label !== target) return label;
     return target;
   }
-  const inGrid = (el) => closestFlat(el, (e) => e.matches('[part~="grid"], [role="grid"]')) !== null;
+  // A crossword's keyword row is one more row of its grid: boxes that share their borders, each a square's size.
+  const inGrid = (el) =>
+    closestFlat(el, (e) => e.matches('[part~="grid"], [part~="keyword"], [role="grid"]')) !== null;
   /** In running text: on a line with text around it, inside the first block that holds it. */
   function inline(el) {
     const host = closestFlat(el, (e) => e.shadowRoot !== null && e.localName.startsWith('astl-') && e !== el);

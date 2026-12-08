@@ -1,0 +1,252 @@
+[
+  {
+    "name": "nic nie wpisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "kosmos/kometa": "empty",
+        "kosmos/merkury": "empty",
+        "kosmos/bolid": "empty",
+        "kosmos/satelita": "empty",
+        "kosmos/teleskop": "empty",
+        "kosmos/galaktyka": "empty",
+        "kosmos/30-keyword": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystkie hasła dobrze, małymi literami",
+    "answers": {
+      "kosmos/0-4": "k",
+      "kosmos/0-5": "o",
+      "kosmos/0-6": "m",
+      "kosmos/0-7": "e",
+      "kosmos/0-8": "t",
+      "kosmos/0-9": "a",
+      "kosmos/1-3": "m",
+      "kosmos/1-4": "e",
+      "kosmos/1-5": "r",
+      "kosmos/1-6": "k",
+      "kosmos/1-7": "u",
+      "kosmos/1-8": "r",
+      "kosmos/1-9": "y",
+      "kosmos/2-5": "b",
+      "kosmos/2-6": "o",
+      "kosmos/2-7": "l",
+      "kosmos/2-8": "i",
+      "kosmos/2-9": "d",
+      "kosmos/3-0": "s",
+      "kosmos/3-1": "a",
+      "kosmos/3-2": "t",
+      "kosmos/3-3": "e",
+      "kosmos/3-4": "l",
+      "kosmos/3-5": "i",
+      "kosmos/3-6": "t",
+      "kosmos/3-7": "a",
+      "kosmos/4-5": "t",
+      "kosmos/4-6": "e",
+      "kosmos/4-7": "l",
+      "kosmos/4-8": "e",
+      "kosmos/4-9": "s",
+      "kosmos/4-10": "k",
+      "kosmos/4-11": "o",
+      "kosmos/4-12": "p",
+      "kosmos/5-4": "g",
+      "kosmos/5-5": "a",
+      "kosmos/5-6": "l",
+      "kosmos/5-7": "a",
+      "kosmos/5-8": "k",
+      "kosmos/5-9": "t",
+      "kosmos/5-10": "y",
+      "kosmos/5-11": "k",
+      "kosmos/5-12": "a"
+    },
+    "expect": {
+      "score": 7,
+      "max": 7,
+      "correct": true,
+      "verdicts": {
+        "kosmos/kometa": "correct",
+        "kosmos/merkury": "correct",
+        "kosmos/bolid": "correct",
+        "kosmos/satelita": "correct",
+        "kosmos/teleskop": "correct",
+        "kosmos/galaktyka": "correct",
+        "kosmos/30-keyword": "correct"
+      }
+    }
+  },
+  {
+    "name": "zła litera hasła w jednym słowie psuje słowo i hasło krzyżówki",
+    "answers": {
+      "kosmos/0-4": "K",
+      "kosmos/0-5": "O",
+      "kosmos/0-6": "M",
+      "kosmos/0-7": "E",
+      "kosmos/0-8": "T",
+      "kosmos/0-9": "A",
+      "kosmos/1-3": "M",
+      "kosmos/1-4": "E",
+      "kosmos/1-5": "X",
+      "kosmos/1-6": "K",
+      "kosmos/1-7": "U",
+      "kosmos/1-8": "R",
+      "kosmos/1-9": "Y",
+      "kosmos/2-5": "B",
+      "kosmos/2-6": "O",
+      "kosmos/2-7": "L",
+      "kosmos/2-8": "I",
+      "kosmos/2-9": "D",
+      "kosmos/3-0": "S",
+      "kosmos/3-1": "A",
+      "kosmos/3-2": "T",
+      "kosmos/3-3": "E",
+      "kosmos/3-4": "L",
+      "kosmos/3-5": "I",
+      "kosmos/3-6": "T",
+      "kosmos/3-7": "A",
+      "kosmos/4-5": "T",
+      "kosmos/4-6": "E",
+      "kosmos/4-7": "L",
+      "kosmos/4-8": "E",
+      "kosmos/4-9": "S",
+      "kosmos/4-10": "K",
+      "kosmos/4-11": "O",
+      "kosmos/4-12": "P",
+      "kosmos/5-4": "G",
+      "kosmos/5-5": "A",
+      "kosmos/5-6": "L",
+      "kosmos/5-7": "A",
+      "kosmos/5-8": "K",
+      "kosmos/5-9": "T",
+      "kosmos/5-10": "Y",
+      "kosmos/5-11": "K",
+      "kosmos/5-12": "A"
+    },
+    "expect": {
+      "score": 5,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "kosmos/kometa": "correct",
+        "kosmos/merkury": "incorrect",
+        "kosmos/bolid": "correct",
+        "kosmos/satelita": "correct",
+        "kosmos/teleskop": "correct",
+        "kosmos/galaktyka": "correct",
+        "kosmos/30-keyword": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "tylko kolumna hasła",
+    "answers": {
+      "kosmos/0-5": "O",
+      "kosmos/1-5": "R",
+      "kosmos/2-5": "B",
+      "kosmos/3-5": "I",
+      "kosmos/4-5": "T",
+      "kosmos/5-5": "A"
+    },
+    "expect": {
+      "score": 1,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "kosmos/kometa": "incorrect",
+        "kosmos/merkury": "incorrect",
+        "kosmos/bolid": "incorrect",
+        "kosmos/satelita": "incorrect",
+        "kosmos/teleskop": "incorrect",
+        "kosmos/galaktyka": "incorrect",
+        "kosmos/30-keyword": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "kosmos/0-4": "X",
+      "kosmos/0-5": "X",
+      "kosmos/0-6": "X",
+      "kosmos/0-7": "X",
+      "kosmos/0-8": "X",
+      "kosmos/0-9": "X",
+      "kosmos/1-3": "X",
+      "kosmos/1-4": "X",
+      "kosmos/1-5": "X",
+      "kosmos/1-6": "X",
+      "kosmos/1-7": "X",
+      "kosmos/1-8": "X",
+      "kosmos/1-9": "X",
+      "kosmos/2-5": "X",
+      "kosmos/2-6": "X",
+      "kosmos/2-7": "X",
+      "kosmos/2-8": "X",
+      "kosmos/2-9": "X",
+      "kosmos/3-0": "X",
+      "kosmos/3-1": "X",
+      "kosmos/3-2": "X",
+      "kosmos/3-3": "X",
+      "kosmos/3-4": "X",
+      "kosmos/3-5": "X",
+      "kosmos/3-6": "X",
+      "kosmos/3-7": "X",
+      "kosmos/4-5": "X",
+      "kosmos/4-6": "X",
+      "kosmos/4-7": "X",
+      "kosmos/4-8": "X",
+      "kosmos/4-9": "X",
+      "kosmos/4-10": "X",
+      "kosmos/4-11": "X",
+      "kosmos/4-12": "X",
+      "kosmos/5-4": "X",
+      "kosmos/5-5": "X",
+      "kosmos/5-6": "X",
+      "kosmos/5-7": "X",
+      "kosmos/5-8": "X",
+      "kosmos/5-9": "X",
+      "kosmos/5-10": "X",
+      "kosmos/5-11": "X",
+      "kosmos/5-12": "X"
+    },
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "kosmos/kometa": "incorrect",
+        "kosmos/merkury": "incorrect",
+        "kosmos/bolid": "incorrect",
+        "kosmos/satelita": "incorrect",
+        "kosmos/teleskop": "incorrect",
+        "kosmos/galaktyka": "incorrect",
+        "kosmos/30-keyword": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędne odpowiedzi liczą się jako puste",
+    "answers": {
+      "kosmos/0-4": null,
+      "kosmos/0-5": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "kosmos/kometa": "empty",
+        "kosmos/merkury": "empty",
+        "kosmos/bolid": "empty",
+        "kosmos/satelita": "empty",
+        "kosmos/teleskop": "empty",
+        "kosmos/galaktyka": "empty",
+        "kosmos/30-keyword": "empty"
+      }
+    }
+  }
+]

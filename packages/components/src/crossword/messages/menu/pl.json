@@ -1,4 +1,5 @@
 {
-  "editor.description": "Hasła krzyżujące się w siatce kratek, z ponumerowanymi wskazówkami.",
-  "template.crossword.description": "Siatka 5 na 5, dwa hasła ze wspólną pierwszą literą"
+  "editor.description": "Hasła krzyżujące się w siatce kratek albo ułożone w wierszach, których wskazane litery tworzą hasło krzyżówki, z ponumerowanymi wskazówkami.",
+  "template.crossword.description": "Siatka 5 na 5, dwa hasła ze wspólną pierwszą literą",
+  "template.crosswordRows.description": "Hasła w wierszach przesuniętych tak, że wskazane litery tworzą w jednej kolumnie hasło krzyżówki"
 }

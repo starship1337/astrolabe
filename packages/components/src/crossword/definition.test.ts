@@ -166,14 +166,14 @@ describe('crossword validation', () => {
     ]);
   });
 
-  it('leaves manifest rules to the engine: sizes, at least one word, unique ids, positions, a known direction', () => {
+  it('leaves manifest rules to the engine: sizes, at least one word, unique ids, positions, a known direction; a grid needs its size and every place', () => {
     expect(errors(grid(CAT, 'rows="1" columns="5"'))).toEqual(['ATTRIBUTE_INVALID']);
     expect(errors(grid(CAT, 'rows="5" columns="31"'))).toEqual(['ATTRIBUTE_INVALID']);
-    expect(errors(grid(CAT, 'columns="5"'))).toEqual(['ATTRIBUTE_REQUIRED']);
+    expect(errors(grid(CAT, 'columns="5"'))).toEqual(['CROSSWORD_SIZE_MISSING']);
     expect(errors(grid(''))).toEqual(['CHILD_COUNT']);
     expect(errors(grid(CAT + word('cat', 'COW', 0, 0, 'down')))).toEqual(['ID_DUPLICATE']);
     expect(errors(grid(word('a', 'CAT', 0, 0, 'up' as Direction)))).toEqual(['ATTRIBUTE_INVALID']);
-    expect(errors(grid(CAT.replace(' direction="across"', '')))).toEqual(['ATTRIBUTE_REQUIRED']);
+    expect(errors(grid(CAT.replace(' direction="across"', '')))).toEqual(['CROSSWORD_PLACE_MISSING']);
     expect(errors(grid(CAT.replace('row="0"', 'row="-1"')))).toEqual(['ATTRIBUTE_INVALID']);
     expect(errors(grid(CAT, 'rows="5" columns="5" scoring="each"'))).toEqual(['SCORING_MODE_INVALID']);
   });
@@ -295,6 +295,125 @@ describe('crossword slots, groups and view', () => {
     expect(byId.get(await ref('zoo/deer'))).toBe('incorrect');
     expect(byId.get(await ref('zoo/frog'))).toBe('empty');
     expect([result.score, result.max, result.slots]).toEqual([1, 4, {}]);
+  });
+});
+
+/** A word of a crossword in rows: no place, a key. */
+const row = (id: string, answer: string, key: number | null, clue = `Clue ${id}`) =>
+  `<astl-crossword-word id="${id}" answer="${answer}"${key === null ? '' : ` key="${key}"`}>${clue}</astl-crossword-word>`;
+const rows = (body: string, attrs = '', lang = 'pl') =>
+  `<astl-doc lang="${lang}"><astl-crossword id="x" layout="rows"${attrs ? ` ${attrs}` : ''}>${body}</astl-crossword></astl-doc>`;
+const SPACE = row('k', 'KOMETA', 2) + row('m', 'MERKURY', 3) + row('b', 'BOLID', 1);
+
+describe('a crossword in rows, and its keyword', () => {
+  it('[author] shifts the rows so the key letters stand in one column, numbers them 1 to n, and sizes the grid', async () => {
+    const { el, words } = await compile(rows(SPACE));
+    // O (2 of KOMETA), R (3 of MERKURY) and B (1 of BOLID) all stand in column 2.
+    expect(
+      words.map((w) => [w.attrs.number, w.attrs.row, w.attrs.column, w.attrs.direction, w.attrs.key]),
+    ).toEqual([
+      ['1', '0', '1', 'across', '2'],
+      ['2', '1', '0', 'across', '3'],
+      ['3', '2', '2', 'across', '1'],
+    ]);
+    expect([el.attrs.layout, el.attrs.rows, el.attrs.columns]).toEqual(['rows', '3', '7']);
+  });
+
+  it('grades each square as a grid does, keyed by the rows the engine placed', async () => {
+    const { key } = await compile(rows(SPACE, 'scoring="letter"'));
+    const ids = await Promise.all(['0-1', '0-2', '1-0', '1-1', '1-2', '2-2'].map((sq) => ref(`x/${sq}`)));
+    expect(Object.keys(key.slots).filter((id) => ids.includes(id))).toEqual(ids);
+    expect(ids.map((id) => key.slots[id]?.key.letter)).toEqual(['K', 'O', 'M', 'E', 'R', 'B']);
+  });
+
+  it.each([
+    [
+      'a word without a key',
+      rows(row('k', 'KOMETA', 2) + row('m', 'MERKURY', null)),
+      'CROSSWORD_KEY_MISSING',
+      { word: 'MERKURY' },
+    ],
+    [
+      'a key outside the word',
+      rows(row('k', 'KOMETA', 2) + row('b', 'BOLID', 7)),
+      'CROSSWORD_KEY_OUTSIDE',
+      { word: 'BOLID', key: 7, length: 5 },
+    ],
+    ['a grid without its size', grid(word('a', 'CAT', 0, 0, 'across'), ''), 'CROSSWORD_SIZE_MISSING', {}],
+    [
+      'a grid word without a row',
+      grid(
+        '<astl-crossword-word id="a" answer="CAT" column="0" direction="across">Pet</astl-crossword-word>',
+      ),
+      'CROSSWORD_PLACE_MISSING',
+      { word: 'CAT' },
+    ],
+    [
+      'rows wider than 30 columns',
+      rows(row('a', 'ABCDEFGHIJKLMNOPQRST', 20) + row('b', 'ABCDEFGHIJKLMNOPQRST', 1)),
+      'CROSSWORD_ROWS_WIDE',
+      { rows: 2, columns: 39 },
+    ],
+  ])('reports %s', (_name, source, code, params) => {
+    const issue = found(source).find((i) => i.code === code);
+    expect(issue?.severity).toBe('error');
+    expect(issue?.params).toMatchObject({ id: 'x', ...params });
+  });
+
+  it('[author] checks the keyword: at least two key letters, and the word they spell when the author gives it', () => {
+    const one = grid(
+      `${word('a', 'CAT', 0, 0, 'across').replace('direction', 'key="1" direction')}`,
+      'rows="3" columns="3" keyword="auto"',
+    );
+    expect(found(one).find((i) => i.code === 'CROSSWORD_KEYWORD_KEYS')?.params).toMatchObject({ keys: 1 });
+    expect(errors(rows(SPACE, 'keyword="auto" keyword-answer="orb"'))).toEqual([]);
+    expect(
+      found(rows(SPACE, 'keyword="type" keyword-answer="OKO"')).find(
+        (i) => i.code === 'CROSSWORD_KEYWORD_MISMATCH',
+      )?.params,
+    ).toMatchObject({ keyword: 'OKO', letters: 'ORB' });
+  });
+
+  it('[student] keyword auto: under scoring word, one group more holding the key squares; nothing new to type', async () => {
+    const { key, el } = await compile(rows(SPACE, 'keyword="auto" keyword-answer="ORB"'));
+    const keyword = key.groups.at(-1);
+    expect(keyword?.id).toBe(await ref('x/30-keyword'));
+    expect(keyword?.slots).toEqual(await Promise.all(['0-2', '1-2', '2-2'].map((sq) => ref(`x/${sq}`))));
+    expect(key.groups).toHaveLength(4);
+    expect(el.attrs['keyword-group']).toBe(await ref('x/30-keyword'));
+    expect(el.attrs['keyword-cells']).toBeUndefined();
+    // The answer to check never reaches the view.
+    expect(Object.hasOwn(el.attrs, 'keyword-answer')).toBe(false);
+  });
+
+  it('[student] keyword type: a letter slot per box after the squares, its group of them, and their ids in the view', async () => {
+    const { key, el, metadata } = await compile(rows(SPACE, 'keyword="type"'));
+    const boxes = await Promise.all(['30-0', '30-1', '30-2'].map((sq) => ref(`x/${sq}`)));
+    expect(Object.keys(key.slots).slice(-3)).toEqual(boxes);
+    expect(boxes.map((id) => key.slots[id]?.key.letter)).toEqual(['O', 'R', 'B']);
+    expect(key.groups.at(-1)?.slots).toEqual(boxes);
+    expect(el.attrs['keyword-cells']?.split(' ')).toEqual(boxes);
+    expect(metadata.maxScore).toBe(4);
+    // Scoring letter: three more points; no keyword group, so no id for one.
+    const letters = await compile(rows(SPACE, 'keyword="type" scoring="letter"'));
+    // 18 squares and 3 boxes.
+    expect(letters.metadata.maxScore).toBe(18 + 3);
+    expect(letters.el.attrs['keyword-group']).toBeUndefined();
+  });
+
+  it('[student] keyword in a grid: the key squares in reading order, each once where two words mark it', async () => {
+    const marked = (w: string, key: number) => w.replace('direction=', `key="${key}" direction=`);
+    const source = grid(
+      marked(word('a', 'SUN', 0, 0, 'across'), 3) +
+        marked(word('b', 'NOD', 0, 2, 'down'), 1) +
+        marked(word('c', 'SKY', 0, 0, 'down'), 2),
+      'rows="3" columns="3" keyword="type"',
+    );
+    expect(errors(source)).toEqual([]);
+    const { key } = await compile(source);
+    const boxes = await Promise.all(['30-0', '30-1'].map((sq) => ref(`x/${sq}`)));
+    // N at 0-2 (marked twice) comes before K at 1-0.
+    expect(boxes.map((id) => key.slots[id]?.key.letter)).toEqual(['N', 'K']);
   });
 });
 

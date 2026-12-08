@@ -31,6 +31,10 @@ interface Word {
   readonly number: number;
   readonly direction: Direction;
   readonly squares: readonly number[];
+  /** Its first square's column (in rows, how far the engine shifted it). */
+  readonly column: number;
+  /** The position (from 1) of its keyword letter, or null. */
+  readonly key: number | null;
 }
 
 interface Layout {
@@ -41,10 +45,15 @@ interface Layout {
   /** The slot id of each open square. */
   readonly slots: ReadonlyMap<number, string>;
   readonly through: ReadonlyMap<number, Partial<Record<Direction, Word>>>;
+  /** The key squares in keyword order: top to bottom in rows, in reading order in a grid. */
+  readonly keys: readonly number[];
+  /** The slot ids of the keyword's own boxes (`keyword="type"`), in order. */
+  readonly boxes: readonly string[];
 }
 
 const LETTER = /^\p{L}$/u;
 const other = (d: Direction): Direction => (d === 'across' ? 'down' : 'across');
+const ids = (value: string | null): string[] => (value ?? '').split(' ').filter(Boolean);
 /** What a clue says: its text, with the alt text of its pictures. */
 const said = (el: Element): string =>
   [el.textContent ?? '', ...[...el.querySelectorAll('img')].map((img) => img.alt)]
@@ -60,6 +69,10 @@ const said = (el: Element): string =>
  *   leaves at the ends. The clue list is one more tab stop; pressing a clue goes to its first empty square.
  * - The current clue shows above the grid and goes to the player's live region when it changes.
  * - Verdicts: per word (`feedback.groups`, scoring `word`), per square (`letter`), or for the grid (`whole`).
+ * - In rows (`layout="rows"`) each word is a line with its number before it, shifted as the view says so the key
+ *   squares stand in one column; where that grid does not fit the field, every line starts at the field's start and
+ *   the key squares stay marked in each. A keyword (`keyword`) is a row under the board: boxes that copy the key
+ *   squares (`auto`) or that the student fills (`type`, slots `keyword-cells`, one more tab stop).
  */
 export class CrosswordElement extends AstlElement {
   static override manifest: ComponentManifest = crosswordManifest;
@@ -166,6 +179,121 @@ export class CrosswordElement extends AstlElement {
       }
       .cell[data-verdict] > .number {
         visibility: hidden;
+      }
+    `,
+    // A key square, in the grid and in the keyword's row, is marked by a tint and a thicker line in the accent (never
+    // dashed, dotted or double: those are the verdicts'); in high contrast the line alone, black. A verdict takes its
+    // place until the next edit, so a checked square looks like any other with that verdict.
+    css`
+      .cell[data-key]:not([data-verdict]) {
+        border-color: var(--astl-accent);
+        background: var(--astl-accent-soft);
+        box-shadow: inset 0 0 0 max(1px, calc(var(--astl-selected-bar) / 2)) var(--astl-accent);
+      }
+      .cell[data-key][data-word]:not([data-verdict]) {
+        background: color-mix(in srgb, var(--astl-selected-soft) 50%, var(--astl-accent-soft));
+      }
+    `,
+    // In rows each word is a line: its number in a column of its own, then its squares (each a border wider than its
+    // column, which it shares with the next, as in the grid), the first one shifted by the word's column, so the key
+    // squares stand in one column, its letters in the middle of their squares. Where that grid does not fit the field
+    // even at 26 px columns (`data-left`, from the field's width, set before the first paint: `#fit`), the shift and the
+    // column of numbers go: every line starts at the field's start, its number in its first square above the letter
+    // as in a grid, and squares share the room of the widest word.
+    css`
+      .board[data-rows] .field {
+        flex-basis: calc(var(--astl-cw-columns) * 2.75rem + var(--astl-cw-num) + 2 * var(--astl-cw-edge));
+      }
+      .board[data-rows] {
+        --astl-cw-num: 1.5rem;
+      }
+      .board[data-rows][data-many] {
+        --astl-cw-num: 2rem;
+      }
+      .grid.rows {
+        --astl-cw-cell: clamp(
+          1.625rem,
+          (100cqi - 2 * var(--astl-cw-edge) - var(--astl-cw-num)) / var(--astl-cw-columns),
+          2.75rem
+        );
+        display: flex;
+        flex-direction: column;
+      }
+      .grid.rows[data-left] {
+        --astl-cw-cell: clamp(1.625rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-widest), 2.75rem);
+      }
+      .line {
+        display: flex;
+        block-size: var(--astl-cw-row);
+      }
+      .line > .cell {
+        flex: none;
+        inline-size: calc(var(--astl-cw-cell) + var(--astl-outline-width));
+      }
+      .grid.rows:not([data-left]) .cell > input {
+        padding: 0;
+        font-size: min(var(--astl-cw-row) * 0.55, 1.5rem);
+      }
+      .grid.rows:not([data-left]) .number,
+      .grid.rows[data-left] .row-number {
+        display: none;
+      }
+      .row-number {
+        flex: none;
+        box-sizing: border-box;
+        inline-size: var(--astl-cw-num);
+        align-self: center;
+        padding-inline-end: var(--astl-space-1);
+        font-size: var(--astl-size-small);
+        font-weight: 700;
+        text-align: end;
+      }
+      .grid.rows:not([data-left]) .row-number + .cell {
+        margin-inline-start: calc(var(--astl-cw-shift) * var(--astl-cw-cell));
+      }
+    `,
+    // The keyword's row: its label, its boxes (as large as a square at most, a line of their own when they need it),
+    // a note that it fills itself, its verdict and, handed in, its solution.
+    css`
+      .keyword {
+        --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset) + var(--astl-outline-width));
+        --astl-cw-cell: 2.25rem;
+        --astl-cw-row: 2.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--astl-space-2) var(--astl-space-3);
+        margin-block: var(--astl-space-4) 0;
+      }
+      .keyword-label {
+        font-weight: 700;
+      }
+      .keyword-boxes {
+        display: flex;
+        flex-wrap: wrap;
+        padding: var(--astl-cw-edge);
+      }
+      .keyword-boxes > .cell {
+        inline-size: var(--astl-cw-cell);
+        block-size: var(--astl-cw-row);
+      }
+      .keyword-box:not(:has(input)) {
+        display: grid;
+        place-items: center;
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .keyword .cell > input {
+        padding: 0;
+      }
+      .keyword-note {
+        color: var(--astl-ink-muted);
+        font-size: var(--astl-size-small);
+      }
+      .keyword > .astl-solution {
+        flex-basis: 100%;
+        margin: 0;
       }
     `,
     // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to
@@ -293,6 +421,9 @@ export class CrosswordElement extends AstlElement {
   #again = false;
   readonly #grid: RovingFocus;
   readonly #list: RovingFocus;
+  readonly #boxes: RovingFocus;
+  /** Watches the field in rows, whose width says whether the aligned grid fits (`#fit`). */
+  #fields: ResizeObserver | null = null;
 
   constructor() {
     super();
@@ -312,14 +443,20 @@ export class CrosswordElement extends AstlElement {
       item: (i) => this.renderRoot.querySelector<HTMLElement>(`button[data-index="${i}"]`),
       axis: 'block',
     });
+    this.#boxes = new RovingFocus(this, {
+      count: () => this.#layoutNow.boxes.length,
+      item: (i) => this.renderRoot.querySelector<HTMLElement>(`input[data-box="${i}"]`),
+      axis: 'inline',
+    });
   }
 
   get slotIds(): readonly string[] {
-    return [...this.#layoutNow.slots.values()];
+    return [...this.#layoutNow.slots.values(), ...this.#layoutNow.boxes];
   }
 
   get groupIds(): readonly string[] {
-    return this.#words.map((w) => w.id);
+    const keyword = this.getAttribute('keyword-group');
+    return [...this.#words.map((w) => w.id), ...(keyword === null ? [] : [keyword])];
   }
 
   getAnswers(): Answers {
@@ -339,11 +476,13 @@ export class CrosswordElement extends AstlElement {
     this.letters = next;
   }
 
-  /** One unit per word, answered when every square of it holds a letter. */
+  /** One unit per word, answered when every square of it holds a letter; a keyword the student types is one more. */
   units(): Units {
     const words = this.#words;
     const full = words.filter((w) => w.squares.every((sq) => this.letters.has(this.#slot(sq))));
-    return { answered: full.length, total: words.length };
+    const boxes = this.#layoutNow.boxes;
+    const typed = boxes.length > 0 && boxes.every((id) => this.letters.has(id));
+    return { answered: full.length + Number(typed), total: words.length + Number(boxes.length > 0) };
   }
 
   protected override willUpdate(): void {
@@ -359,9 +498,45 @@ export class CrosswordElement extends AstlElement {
 
   protected override updated(): void {
     // Through the CSSOM, which a strict Content Security Policy allows (an inline style attribute it blocks).
-    this.renderRoot
-      .querySelector<HTMLElement>('.board')
-      ?.style.setProperty('--astl-cw-columns', `${this.#columns}`);
+    const board = this.renderRoot.querySelector<HTMLElement>('.board');
+    board?.style.setProperty('--astl-cw-columns', `${this.#columns}`);
+    if (!this.#inRows) return;
+    const words = this.#words;
+    board?.style.setProperty('--astl-cw-widest', `${Math.max(1, ...words.map((w) => w.squares.length))}`);
+    for (const line of this.renderRoot.querySelectorAll<HTMLElement>('.line'))
+      line.style.setProperty('--astl-cw-shift', `${words[Number(line.dataset.word)]?.column ?? 0}`);
+    const field = this.renderRoot.querySelector('.field');
+    if (field !== null && this.#fields === null) {
+      // A resize is delivered after layout and before paint: the first paint already has the lines as they fit.
+      this.#fields = new ResizeObserver(() => this.#fit());
+      this.#fields.observe(field);
+    }
+    this.#fit();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#fields?.disconnect();
+    this.#fields = null;
+  }
+
+  /**
+   * In rows, whether the aligned grid fits its field at 26 px columns, after the column of numbers and the edges:
+   * where it does not, `data-left` starts every line at the field's start. Read from the shadow root, as an observer
+   * may run on a copy that never rendered.
+   */
+  #fit(): void {
+    const root = this.shadowRoot;
+    const field = root?.querySelector<HTMLElement>('.field');
+    const grid = root?.querySelector<HTMLElement>('.grid.rows');
+    if (field == null || grid == null) return;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const style = getComputedStyle(grid);
+    const edges = Number.parseFloat(style.paddingInlineStart) + Number.parseFloat(style.paddingInlineEnd);
+    const numbers = (this.#words.length > 9 ? 2 : 1.5) * rem;
+    const border = Number.parseFloat(style.getPropertyValue('--astl-outline-width')) || 0;
+    const needed = this.#columns * 1.625 * rem + numbers + edges + border;
+    grid.toggleAttribute('data-left', field.clientWidth + 0.5 < needed);
   }
 
   protected override render(): TemplateResult {
@@ -375,10 +550,10 @@ export class CrosswordElement extends AstlElement {
         <span class="hint" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.hint')}</span>
       </legend>
       <p class="current" part="current" lang=${ui.lang} dir=${ui.dir}>${word === null ? nothing : this.#clueText(word)}</p>
-      <div class="board">
+      <div class="board" ?data-rows=${this.#inRows} ?data-many=${this.#inRows && words.length > 9}>
         <div class="field">
           <div
-            class="grid"
+            class=${this.#inRows ? 'grid rows' : 'grid'}
             part="grid"
             role="group"
             aria-label=${this.t('ui.grid', { rows, columns })}
@@ -389,24 +564,39 @@ export class CrosswordElement extends AstlElement {
             @pointerdown=${this.#pointerdown}
             @click=${this.#click}
           >
-            ${Array.from({ length: rows * columns }, (_, i) => this.#renderSquare(i, word))}
+            ${
+              this.#inRows
+                ? words.map((w, n) => this.#renderLine(w, n, word))
+                : Array.from({ length: rows * columns }, (_, i) => this.#renderSquare(i, word))
+            }
           </div>
         </div>
         <div class="clues" part="clues" role="group" aria-label=${this.t('ui.clues')} lang=${ui.lang} dir=${ui.dir}>
           ${(['across', 'down'] as const).map((d) => {
             const list = words.filter((w) => w.direction === d);
+            // In rows every word runs across: the list is just the words.
+            const title = this.#inRows ? this.t('ui.words') : this.t(`ui.${d}`);
             return list.length === 0
               ? nothing
-              : html`<p class="title" id="title-${d}">${this.t(`ui.${d}`)}</p>
+              : html`<p class="title" id="title-${d}">${title}</p>
                   <ol role="list" aria-labelledby="title-${d}">
                     ${list.map((w) => this.#renderClue(w, w === word, w === crossing))}
                   </ol>`;
           })}
         </div>
       </div>
+      ${this.#renderKeyword()}
       <span class="astl-vh" id="instructions" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.instructions')}</span>
       ${this.renderGroupVerdict()}
     </fieldset>`;
+  }
+
+  /** A word in rows: its number, then its squares, the line shifted by `--astl-cw-shift` columns (`updated`). */
+  #renderLine(word: Word, n: number, active: Word | null): TemplateResult {
+    return html`<div class="line" data-word=${n}>
+      <span class="row-number" part="row-number" aria-hidden="true">${word.number}.</span
+      >${word.squares.map((sq) => this.#renderSquare(sq, active))}
+    </div>`;
   }
 
   #renderSquare(i: number, active: Word | null): TemplateResult {
@@ -414,6 +604,7 @@ export class CrosswordElement extends AstlElement {
     if (slot === undefined) return html`<span aria-hidden="true"></span>`;
     const ways = this.#layoutNow.through.get(i) ?? {};
     const word = ways[this.direction] ?? ways[other(this.direction)];
+    // In rows the number stands before the line too: which one shows, the stylesheet says (`data-left`).
     const start = [ways.across, ways.down].find((w) => w?.squares[0] === i);
     const verdict = this.#squareVerdict(i);
     const name = word === undefined ? '' : this.#squareName(word, i);
@@ -422,6 +613,7 @@ export class CrosswordElement extends AstlElement {
       part="cell"
       data-verdict=${ifDefined(verdict ?? undefined)}
       ?data-word=${active?.squares.includes(i) ?? false}
+      ?data-key=${this.#layoutNow.keys.includes(i)}
     >
       ${start === undefined ? nothing : html`<span class="number" part="number" aria-hidden="true">${start.number}</span>`}
       <input
@@ -441,6 +633,85 @@ export class CrosswordElement extends AstlElement {
         .value=${live(this.letters.get(slot) ?? '')}
       />
       ${verdict === null ? nothing : this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}
+    </span>`;
+  }
+
+  /** The keyword's row under the board: its label, a box per key letter, its verdict and, handed in, its solution. */
+  #renderKeyword(): TemplateResult | typeof nothing {
+    const { keys, boxes } = this.#layoutNow;
+    const typed = this.#keyword === 'type';
+    if (this.#keyword === 'none' || keys.length === 0) return nothing;
+    const ui = this.uiLanguage;
+    const length = typed ? boxes.length : keys.length;
+    const verdict = this.#keywordVerdict();
+    const solution = typed ? this.#keywordSolution() : null;
+    // Its group's id, as a word's clue has its word's: where a host or a test finds the keyword's verdict.
+    const group = this.getAttribute('keyword-group') ?? undefined;
+    return html`<div class="keyword" part="keyword" id=${ifDefined(group)} lang=${ui.lang} dir=${ui.dir}>
+      <span class="keyword-label" aria-hidden="true">${this.t('ui.keyword')}</span>
+      <span
+        class="keyword-boxes"
+        role="group"
+        aria-label=${this.t('ui.keywordName', { length })}
+        @keydown=${this.#boxKeydown}
+        @input=${this.#boxInput}
+        @focusin=${this.#boxFocusin}
+      >
+        ${typed ? boxes.map((slot, n) => this.#renderBox(slot, n, length)) : keys.map((sq) => this.#renderCopy(sq))}
+      </span>
+      ${typed ? nothing : html`<span class="keyword-note">${this.t('ui.keywordFills')}</span>`}
+      ${verdict === null ? nothing : this.renderVerdict(verdict, { hiddenWord: true, id: 'keyword-verdict' })}
+      ${
+        solution === null
+          ? nothing
+          : html`<p class="astl-solution" part="solution">
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+              <bdi lang=${ifDefined(this.contentLang || undefined)}>${solution}</bdi>
+            </p>`
+      }
+    </div>`;
+  }
+
+  /** A box that copies the letter of a key square as it is typed (`keyword="auto"`). */
+  #renderCopy(square: number): TemplateResult {
+    const slot = this.#slot(square);
+    const verdict = this.#boxVerdict(slot);
+    return html`<span
+      class="cell astl-box keyword-box"
+      part="keyword-box"
+      data-key
+      data-verdict=${ifDefined(verdict ?? undefined)}
+      lang=${ifDefined(this.contentLang || undefined)}
+      >${this.letters.get(slot) ?? ''}</span
+    >`;
+  }
+
+  /** A box of a keyword the student writes (`keyword="type"`): a text field of its own, in one tab stop with the rest. */
+  #renderBox(slot: string, n: number, length: number): TemplateResult {
+    const verdict = this.#boxVerdict(slot);
+    return html`<span
+      class="cell astl-box astl-ring keyword-box"
+      part="keyword-box"
+      data-key
+      data-verdict=${ifDefined(verdict ?? undefined)}
+    >
+      <input
+        type="text"
+        data-box=${n}
+        tabindex=${this.#boxes.tabIndex(n)}
+        lang=${ifDefined(this.contentLang || undefined)}
+        autocomplete="off"
+        autocapitalize="characters"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="next"
+        aria-label=${this.t('ui.keywordBox', { position: n + 1, length })}
+        aria-invalid=${verdict === 'incorrect' ? 'true' : nothing}
+        aria-describedby=${ifDefined(verdict === null ? undefined : `box-verdict-${n}`)}
+        ?readonly=${this.disabled}
+        .value=${live(this.letters.get(slot) ?? '')}
+      />
+      ${verdict === null ? nothing : this.renderVerdict(verdict, { hiddenWord: true, id: `box-verdict-${n}` })}
     </span>`;
   }
 
@@ -495,6 +766,15 @@ export class CrosswordElement extends AstlElement {
     return this.numberAttribute('rows') ?? 0;
   }
 
+  get #inRows(): boolean {
+    return this.getAttribute('layout') === 'rows';
+  }
+
+  get #keyword(): 'none' | 'auto' | 'type' {
+    const value = this.getAttribute('keyword');
+    return value === 'auto' || value === 'type' ? value : 'none';
+  }
+
   get #columns(): number {
     return this.numberAttribute('columns') ?? 0;
   }
@@ -518,21 +798,28 @@ export class CrosswordElement extends AstlElement {
       const squares = squaresOf(placed)
         .filter(([r, c]) => r >= 0 && r < rows && c >= 0 && c < columns)
         .map(([r, c]) => r * columns + c);
+      const key = Number(el.getAttribute('key'));
       return {
         id: el.id,
         el,
         number: Number(el.getAttribute('number')),
         direction: placed.direction,
         squares,
+        column: placed.column,
+        key: Number.isInteger(key) && key >= 1 && key <= squares.length ? key : null,
       };
     });
     const through = new Map<number, Partial<Record<Direction, Word>>>();
     for (const w of words)
       for (const sq of w.squares) through.set(sq, { ...through.get(sq), [w.direction]: w });
-    const ids = (this.getAttribute('cells') ?? '').split(' ').filter(Boolean);
+    const cells = ids(this.getAttribute('cells'));
     const open = [...through.keys()].sort((a, b) => a - b);
-    const slots = new Map(open.flatMap((sq, k) => (ids[k] === undefined ? [] : [[sq, ids[k]] as const])));
-    this.#layout = { rows, columns, words, slots, through };
+    const slots = new Map(open.flatMap((sq, k) => (cells[k] === undefined ? [] : [[sq, cells[k]] as const])));
+    // Rows list their words top to bottom; a grid reads its key squares in reading order, each once.
+    const keyed = words.flatMap((w) => (w.key === null ? [] : [w.squares[w.key - 1] as number]));
+    const keys = this.#inRows ? keyed : [...new Set(keyed)].sort((a, b) => a - b);
+    const boxes = this.#keyword === 'type' ? ids(this.getAttribute('keyword-cells')) : [];
+    this.#layout = { rows, columns, words, slots, through, keys, boxes };
     return this.#layout;
   }
 
@@ -553,18 +840,29 @@ export class CrosswordElement extends AstlElement {
     return word === null ? null : (ways[other(word.direction)] ?? null);
   }
 
+  /** The direction a name says: none in rows, where every word is a row. */
+  #way(word: Word): string {
+    return this.#inRows ? 'row' : word.direction;
+  }
+
   #clueText(word: Word): string {
-    const { number, direction } = word;
-    return this.t('ui.current', { number, direction, length: word.squares.length, clue: said(word.el) });
+    const { number } = word;
+    return this.t('ui.current', {
+      number,
+      direction: this.#way(word),
+      length: word.squares.length,
+      clue: said(word.el),
+    });
   }
 
   #squareName(word: Word, square: number): string {
-    const { number, direction, squares } = word;
+    const { number, squares } = word;
     return this.t('ui.cell', {
       number,
-      direction,
+      direction: this.#way(word),
       position: squares.indexOf(square) + 1,
       length: squares.length,
+      key: this.#layoutNow.keys.includes(square) ? 'yes' : 'no',
     });
   }
 
@@ -612,6 +910,28 @@ export class CrosswordElement extends AstlElement {
     return letters.join('');
   }
 
+  /** The keyword's verdict after a check (scoring `word`): its group's. */
+  #keywordVerdict(): GroupVerdict | null {
+    const group = this.getAttribute('keyword-group');
+    return group === null ? null : (this.feedback?.groups?.[group] ?? null);
+  }
+
+  /** A keyword box holding a letter: its slot's verdict (`letter`), else the keyword's (`word`). */
+  #boxVerdict(slot: string): GroupVerdict | null {
+    if (!this.letters.has(slot)) return null;
+    const keyword = this.#keywordVerdict();
+    return this.slotVerdict(slot) ?? (keyword === 'empty' ? null : keyword);
+  }
+
+  /** Handed in: the keyword the student had to write, when their boxes differ from it. */
+  #keywordSolution(): string | null {
+    const solution = this.solution;
+    if (solution === null) return null;
+    const boxes = this.#layoutNow.boxes;
+    const letters = boxes.map((id) => solution[id] ?? '');
+    return letters.every((l, n) => l === this.letters.get(boxes[n] ?? '')) ? null : letters.join('');
+  }
+
   // Moving and typing
 
   /** Makes `square` active, in `direction` when a word runs that way there, and says the clue when it changes. */
@@ -639,7 +959,10 @@ export class CrosswordElement extends AstlElement {
   }
 
   #set(square: number, letter: string): void {
-    const slot = this.#slot(square);
+    this.#setSlot(this.#slot(square), letter);
+  }
+
+  #setSlot(slot: string, letter: string): void {
     if ((this.letters.get(slot) ?? '') === letter) return;
     const next = new Map(this.letters);
     if (letter === '') next.delete(slot);
@@ -736,6 +1059,55 @@ export class CrosswordElement extends AstlElement {
       if (slots.has(r * columns + c)) break;
     }
     this.#activate(r * columns + c, way);
+  }
+
+  // The keyword's boxes (`keyword="type"`)
+
+  #boxOf(event: Event): number | null {
+    const box = (event.target as HTMLElement).dataset.box;
+    return box === undefined ? null : Number(box);
+  }
+
+  #boxFocusin(event: FocusEvent): void {
+    const n = this.#boxOf(event);
+    if (n === null) return;
+    (event.target as HTMLInputElement).select();
+    this.#boxes.focus(n);
+  }
+
+  /** A letter fills the box and moves on to the next; other characters are ignored; deleting clears it. */
+  #boxInput(event: InputEvent): void {
+    const n = this.#boxOf(event);
+    if (n === null || this.disabled) return;
+    const boxes = this.#layoutNow.boxes;
+    const slot = boxes[n] ?? '';
+    const input = event.target as HTMLInputElement;
+    if (event.inputType.startsWith('delete')) {
+      this.#setSlot(slot, '');
+      return;
+    }
+    const typed = [...(event.data ?? input.value).normalize('NFC')].reverse().find((ch) => LETTER.test(ch));
+    if (typed !== undefined) this.#setSlot(slot, this.#upper(typed));
+    input.value = this.letters.get(slot) ?? '';
+    if (typed !== undefined && n + 1 < boxes.length) this.#boxes.focus(n + 1);
+  }
+
+  /** Backspace clears the box, or steps back and clears the one before; the arrow keys, Home and End move. */
+  #boxKeydown(event: KeyboardEvent): void {
+    const n = this.#boxOf(event);
+    if (n === null || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'Backspace') {
+      this.#boxes.keydown(event);
+      return;
+    }
+    event.preventDefault();
+    if (this.disabled) return;
+    const boxes = this.#layoutNow.boxes;
+    if (this.letters.has(boxes[n] ?? '') || n === 0) this.#setSlot(boxes[n] ?? '', '');
+    else {
+      this.#setSlot(boxes[n - 1] ?? '', '');
+      this.#boxes.focus(n - 1);
+    }
   }
 }
 

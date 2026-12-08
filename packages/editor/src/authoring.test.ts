@@ -861,8 +861,8 @@ describe('child tables', () => {
       kind: 'child-table',
       label: 'Words',
       rows: [
-        { index: 0, id: 'crossword-word-3', label: 'A pet', values: ['CAT', '0', '0', 'across'] },
-        { index: 1, id: 'b', label: 'Item 2 (empty)', values: ['COW', '0', '0', 'sideways'] },
+        { index: 0, id: 'crossword-word-3', label: 'A pet', values: ['CAT', '0', '0', 'across', ''] },
+        { index: 1, id: 'b', label: 'Item 2 (empty)', values: ['COW', '0', '0', 'sideways', ''] },
       ],
       min: 1,
       max: null,
@@ -872,22 +872,17 @@ describe('child tables', () => {
       table.columns.map((c) => [c.attribute, c.label, c.control, c.step, c.min, c.max, c.required]),
     ).toEqual([
       ['answer', 'Answer', 'text', 'any', null, null, true],
-      ['row', 'Row', 'number', '1', 0, 29, true],
-      ['column', 'Column', 'number', '1', 0, 29, true],
-      ['direction', 'Direction', 'select', 'any', null, null, true],
+      ['row', 'Row', 'number', '1', 0, 29, false],
+      ['column', 'Column', 'number', '1', 0, 29, false],
+      ['direction', 'Direction', 'select', 'any', null, null, false],
+      ['key', 'Keyword letter', 'number', '1', 1, 30, false],
     ]);
     expect(table.columns[3]?.options).toEqual([
       { value: 'across', label: 'Across' },
       { value: 'down', label: 'Down' },
     ]);
     // A new row: a local id no child has, and the first value of each required attribute.
-    expect(table.added).toEqual({
-      id: 'crossword-word-4',
-      answer: '',
-      row: '0',
-      column: '0',
-      direction: 'across',
-    });
+    expect(table.added).toEqual({ id: 'crossword-word-4', answer: '' });
   });
 
   it('adds a row after the last child, changes one cell in place and removes a row', () => {
@@ -897,7 +892,7 @@ describe('child tables', () => {
     expect(added).toBe(
       XW.replace(
         '</astl-crossword>',
-        '<astl-crossword-word id="crossword-word-4" answer="" row="0" column="0" direction="across"></astl-crossword-word></astl-crossword>',
+        '<astl-crossword-word id="crossword-word-4" answer=""></astl-crossword-word></astl-crossword>',
       ),
     );
     const set = (attributes: Record<string, string | null>) =>

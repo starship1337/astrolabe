@@ -1,4 +1,5 @@
 {
-  "editor.description": "Words that cross in a grid of squares, with numbered clues.",
-  "template.crossword.description": "A 5 by 5 grid, two words crossing at their first letter"
+  "editor.description": "Words that cross in a grid of squares, or stand in rows whose marked letters spell a keyword, with numbered clues.",
+  "template.crossword.description": "A 5 by 5 grid, two words crossing at their first letter",
+  "template.crosswordRows.description": "A crossword of words in rows, shifted so a marked letter of each spells a keyword in one column"
 }

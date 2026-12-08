@@ -2,12 +2,17 @@
   "ui.hint": "Wpisz po jednej literze w każdą kratkę. Naciśnij wskazówkę, aby przejść do jej hasła.",
   "ui.instructions": "Po wpisaniu litery kursor przechodzi dalej wzdłuż hasła. Strzałki przesuwają, spacja zmienia kierunek, Tab albo Enter przechodzi do następnej wskazówki.",
   "ui.grid": "Krzyżówka, {rows, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}, {columns, plural, one {# kolumna} few {# kolumny} many {# kolumn} other {# kolumny}}",
-  "ui.cell": "{number} {direction, select, across {poziomo} other {pionowo}}, litera {position} z {length}",
-  "ui.current": "{number} {direction, select, across {poziomo} other {pionowo}}, {length, plural, one {# litera} few {# litery} many {# liter} other {# litery}}: {clue}",
+  "ui.cell": "{direction, select, across {{number} poziomo} down {{number} pionowo} other {Hasło {number}}}, litera {position} z {length}{key, select, yes {, litera hasła krzyżówki} other {}}",
+  "ui.current": "{direction, select, across {{number} poziomo} down {{number} pionowo} other {{number}}}, {length, plural, one {# litera} few {# litery} many {# liter} other {# litery}}: {clue}",
   "ui.clues": "Wskazówki",
   "ui.across": "Poziomo",
   "ui.down": "Pionowo",
   "ui.length": "({length, plural, one {# litera} few {# litery} many {# liter} other {# litery}})",
   "ui.crossing": "krzyżuje się z bieżącym hasłem",
-  "ui.solution": "Poprawna odpowiedź:"
+  "ui.solution": "Poprawna odpowiedź:",
+  "ui.words": "Hasła",
+  "ui.keyword": "Hasło:",
+  "ui.keywordName": "Hasło krzyżówki, {length, plural, one {# litera} few {# litery} many {# liter} other {# litery}}",
+  "ui.keywordFills": "Wpisuje się samo z wyróżnionych kratek.",
+  "ui.keywordBox": "Hasło krzyżówki, litera {position} z {length}"
 }

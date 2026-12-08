@@ -537,3 +537,145 @@ describe('in a player', () => {
     await vi.waitFor(() => expect(mounted.root.querySelector('.result')).toBeNull());
   });
 });
+
+// crossword-rows, 6 words in rows, keyword ORBITA in column 5 (square = row x 13 + column):
+//   row 0 KOMETA from 4, row 1 MERKURY from 3, row 2 BOLID from 5, row 3 SATELITA from 0, row 4 TELESKOP from 5,
+//   row 5 GALAKTYKA from 4.
+describe('a crossword in rows, and its keyword', () => {
+  const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const lefts = (m: Mounted, squares: readonly number[]) =>
+    squares.map((sq) => Math.round(square(m, sq).getBoundingClientRect().left));
+  const keySquares = (m: Mounted) => [...m.root.querySelectorAll<HTMLElement>('.grid .cell[data-key]')];
+
+  it('[student] shows each word as a line after its number, the key squares in one marked column', async () => {
+    const m = await mount(byName('crossword-rows'), { locale: 'pl', width: 1000 });
+    expectNoOverflow(m.container);
+    const lines = [...m.root.querySelectorAll<HTMLElement>('.line')];
+    expect(lines.map((line) => text(line.querySelector('[part~="row-number"]')))).toEqual([
+      '1.',
+      '2.',
+      '3.',
+      '4.',
+      '5.',
+      '6.',
+    ]);
+    expect(keySquares(m)).toHaveLength(6);
+    expect(new Set(keySquares(m).map((cell) => Math.round(cell.getBoundingClientRect().left))).size).toBe(1);
+    // Squares are square here, and the list is the words.
+    const box = square(m, 5).getBoundingClientRect();
+    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
+    expect([...m.root.querySelectorAll('.clues > .title')].map(text)).toEqual(['Hasła']);
+    expect(input(m, 5).getAttribute('aria-label')).toBe('Hasło 1, litera 2 z 6, litera hasła krzyżówki');
+    expect(input(m, 4).getAttribute('aria-label')).toBe('Hasło 1, litera 1 z 6');
+  });
+
+  it("[student] on a phone starts every line at the field's start, its number in its first square, nothing scrolling sideways, the key squares still marked", async () => {
+    const m = await mount(byName('crossword-rows'), { locale: 'pl', width: 300 });
+    expectNoOverflow(m.container);
+    const field = m.root.querySelector('.field') as HTMLElement;
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+    expect(m.root.querySelector('.grid')?.hasAttribute('data-left')).toBe(true);
+    // The first square of each word, 4-9 of KOMETA's row and so on, all at one place, the field's start.
+    const firsts = [4, 13 + 3, 26 + 5, 39 + 0, 52 + 5, 65 + 4];
+    expect(new Set(lefts(m, firsts)).size).toBe(1);
+    expect(m.root.querySelector<HTMLElement>('.row-number')?.checkVisibility()).toBe(false);
+    for (const [k, sq] of firsts.entries()) {
+      const number = square(m, sq).querySelector('.number') as HTMLElement;
+      expect([number.checkVisibility(), text(number)]).toEqual([true, String(k + 1)]);
+    }
+    expect(keySquares(m)).toHaveLength(6);
+    for (const cell of m.root.querySelectorAll<HTMLElement>('.grid .cell')) {
+      const r = cell.getBoundingClientRect();
+      expect(r.height).toBeGreaterThanOrEqual(31.5);
+      expect(
+        (cell.querySelector('input') as HTMLInputElement).getBoundingClientRect().width,
+      ).toBeGreaterThanOrEqual(24);
+    }
+    // Wider, the column comes back: the numbers before the lines, the key squares in one column.
+    m.container.style.inlineSize = '1000px';
+    await settled(m.element);
+    expect(m.root.querySelector('.grid')?.hasAttribute('data-left')).toBe(false);
+    expect(new Set(keySquares(m).map((cell) => Math.round(cell.getBoundingClientRect().left))).size).toBe(1);
+  });
+
+  it('[student] keyword auto: a letter typed in a key square shows in the keyword, named and noted as filling itself', async () => {
+    const m = await mount(byName('crossword-rows'), { locale: 'pl', width: 1000 });
+    const row = m.root.querySelector('.keyword') as HTMLElement;
+    expect(text(row.querySelector('.keyword-label'))).toBe('Hasło:');
+    expect(row.querySelector('.keyword-boxes')?.getAttribute('aria-label')).toBe('Hasło krzyżówki, 6 liter');
+    expect(text(row.querySelector('.keyword-note'))).toBe('Wpisuje się samo z wyróżnionych kratek.');
+    input(m, 4).focus();
+    await press([{ text: 'k' }, { text: 'o' }]);
+    await settled(m.element);
+    expect([...row.querySelectorAll('.keyword-box')].map(text)).toEqual(['O', '', '', '', '', '']);
+    // Nothing to type there: the boxes are no tab stop.
+    expect(row.querySelector('input')).toBeNull();
+  });
+
+  it('[student] keyword type: the boxes are one more stop past the clue list; a letter moves on, Backspace clears and steps back, the arrows move', async () => {
+    const m = await mount(byName('crossword-rows-type'), { width: 1000 });
+    const boxes = () => [...m.root.querySelectorAll<HTMLInputElement>('input[data-box]')];
+    expect(boxes().map((b) => b.tabIndex)).toEqual([0, -1, -1, -1]);
+    expect(boxes()[0]?.getAttribute('aria-label')).toBe('Keyword, letter 1 of 4');
+    (m.root.querySelector('.entry > button[tabindex="0"]') as HTMLButtonElement).focus();
+    await press(['Tab']);
+    await settled(m.element);
+    expect(m.root.activeElement).toBe(boxes()[0]);
+    await press([{ text: 'm' }, { text: 'a' }]);
+    await settled(m.element);
+    expect([boxes().map((b) => b.value), m.root.activeElement]).toEqual([['M', 'A', '', ''], boxes()[2]]);
+    await press(['Backspace']);
+    await settled(m.element);
+    expect([boxes().map((b) => b.value), m.root.activeElement]).toEqual([['M', '', '', ''], boxes()[1]]);
+    await press(['ArrowRight', 'ArrowRight']);
+    await settled(m.element);
+    expect(m.root.activeElement).toBe(boxes()[3]);
+    const slots = m.component.boxes;
+    expect(m.element.getAnswers()).toMatchObject({ [slots[0] as string]: 'M' });
+    expect(m.element.slotIds.slice(-4)).toEqual(slots);
+    expect(m.element.units()).toEqual({ answered: 0, total: 5 });
+  });
+
+  it('[student] word scoring: a wrong key letter makes its word and the keyword wrong, shown beside the keyword and on its boxes', async () => {
+    const model = byName('crossword-rows');
+    const mounted = await mountPlayer(model, { locale: 'pl', theme: 'light', width: 1000 });
+    const element = mounted.root.querySelector(crosswordManifest.tag) as CrosswordElement;
+    const m = { root: element.shadowRoot as ShadowRoot, component: model.components[0] } as Mounted;
+    const words = ['KOMETA', 'MERXURY', 'BOLID', 'SATELITA', 'TELESKOP', 'GALAKTYKA'];
+    input(m, 4).focus();
+    for (const [k, w] of words.entries()) {
+      if (k > 0) await press(['Tab']);
+      await press([...w].map((ch) => ({ text: ch })));
+    }
+    // MERXURY: its key letter (R, 3rd) is right; the 4th is wrong. Then a wrong key letter in BOLID.
+    input(m, 26 + 5).focus();
+    await press([{ text: 'x' }]);
+    await settlePlayer(mounted);
+    await userEvent.click(questionCheck(mounted.root));
+    await vi.waitFor(() => expect((element as { feedback: unknown }).feedback).not.toBeNull());
+    await settlePlayer(mounted);
+    const row = m.root.querySelector('.keyword') as HTMLElement;
+    const verdict = row.querySelector(':scope > .astl-verdict') as HTMLElement;
+    expect([verdict.dataset.verdict, verdict.textContent?.trim()]).toEqual(['incorrect', 'Jeszcze nie']);
+    expect([...row.querySelectorAll<HTMLElement>('.keyword-box')].map((b) => b.dataset.verdict)).toEqual(
+      Array(6).fill('incorrect'),
+    );
+    expect(clue(m, 1, 'across').dataset.verdict).toBe('correct');
+    expect(clue(m, 2, 'across').dataset.verdict).toBe('incorrect');
+    expect(clue(m, 3, 'across').dataset.verdict).toBe('incorrect');
+  });
+
+  it('[student] keyword in a grid: the key squares, in reading order, each once, fill the keyword', async () => {
+    const m = await mount(byName('crossword-grid-keyword'), { width: 1000 });
+    // 3 rows by 4 columns: TEN's E (5), RAT's A (7) and the T RAT and NET share (11).
+    expect(
+      keySquares(m).map((cell) => Number((cell.querySelector('input') as HTMLInputElement).dataset.cell)),
+    ).toEqual([5, 7, 11]);
+    input(m, 11).focus();
+    await press([{ text: 't' }]);
+    await settled(m.element);
+    expect([...m.root.querySelectorAll('.keyword-box')].map(text)).toEqual(['', '', 'T']);
+    // NET and RAT share it; the focus came across, so it is named by NET.
+    expect(input(m, 11).getAttribute('aria-label')).toBe('4 across, letter 3 of 3, a keyword letter');
+  });
+});

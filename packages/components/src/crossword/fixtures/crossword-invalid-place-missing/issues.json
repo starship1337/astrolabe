@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CROSSWORD_PLACE_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-crossword#zabawki > astl-crossword-word#lalka"
+  }
+]

@@ -1,0 +1,174 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  },
+  {
+    "name": "every letter right, the keyword too",
+    "answers": {
+      "planets/0-0": "C",
+      "planets/0-1": "O",
+      "planets/0-2": "M",
+      "planets/0-3": "E",
+      "planets/0-4": "T",
+      "planets/1-0": "P",
+      "planets/1-1": "L",
+      "planets/1-2": "A",
+      "planets/1-3": "N",
+      "planets/1-4": "E",
+      "planets/1-5": "T",
+      "planets/2-1": "O",
+      "planets/2-2": "R",
+      "planets/2-3": "B",
+      "planets/2-4": "I",
+      "planets/2-5": "T",
+      "planets/3-2": "S",
+      "planets/3-3": "T",
+      "planets/3-4": "A",
+      "planets/3-5": "R",
+      "planets/30-0": "M",
+      "planets/30-1": "A",
+      "planets/30-2": "R",
+      "planets/30-3": "S"
+    },
+    "expect": {
+      "score": 24,
+      "max": 24,
+      "correct": true,
+      "verdicts": {
+        "planets": "correct"
+      }
+    }
+  },
+  {
+    "name": "the words right, the keyword not written",
+    "answers": {
+      "planets/0-0": "C",
+      "planets/0-1": "O",
+      "planets/0-2": "M",
+      "planets/0-3": "E",
+      "planets/0-4": "T",
+      "planets/1-0": "P",
+      "planets/1-1": "L",
+      "planets/1-2": "A",
+      "planets/1-3": "N",
+      "planets/1-4": "E",
+      "planets/1-5": "T",
+      "planets/2-1": "O",
+      "planets/2-2": "R",
+      "planets/2-3": "B",
+      "planets/2-4": "I",
+      "planets/2-5": "T",
+      "planets/3-2": "S",
+      "planets/3-3": "T",
+      "planets/3-4": "A",
+      "planets/3-5": "R"
+    },
+    "expect": {
+      "score": 20,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "the keyword in small letters, one box wrong",
+    "answers": {
+      "planets/0-0": "C",
+      "planets/0-1": "O",
+      "planets/0-2": "M",
+      "planets/0-3": "E",
+      "planets/0-4": "T",
+      "planets/1-0": "P",
+      "planets/1-1": "L",
+      "planets/1-2": "A",
+      "planets/1-3": "N",
+      "planets/1-4": "E",
+      "planets/1-5": "T",
+      "planets/2-1": "O",
+      "planets/2-2": "R",
+      "planets/2-3": "B",
+      "planets/2-4": "I",
+      "planets/2-5": "T",
+      "planets/3-2": "S",
+      "planets/3-3": "T",
+      "planets/3-4": "A",
+      "planets/3-5": "R",
+      "planets/30-0": "m",
+      "planets/30-1": "a",
+      "planets/30-2": "r",
+      "planets/30-3": "x"
+    },
+    "expect": {
+      "score": 23,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "everything wrong",
+    "answers": {
+      "planets/0-0": "X",
+      "planets/0-1": "X",
+      "planets/0-2": "X",
+      "planets/0-3": "X",
+      "planets/0-4": "X",
+      "planets/1-0": "X",
+      "planets/1-1": "X",
+      "planets/1-2": "X",
+      "planets/1-3": "X",
+      "planets/1-4": "X",
+      "planets/1-5": "X",
+      "planets/2-1": "X",
+      "planets/2-2": "X",
+      "planets/2-3": "X",
+      "planets/2-4": "X",
+      "planets/2-5": "X",
+      "planets/3-2": "X",
+      "planets/3-3": "X",
+      "planets/3-4": "X",
+      "planets/3-5": "X",
+      "planets/30-0": "X",
+      "planets/30-1": "X",
+      "planets/30-2": "X",
+      "planets/30-3": "X"
+    },
+    "expect": {
+      "score": 0,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as empty",
+    "answers": {
+      "planets/30-0": null,
+      "planets/30-1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "planets/0-0": "C"
+    },
+    "expect": {
+      "score": 1,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  }
+]

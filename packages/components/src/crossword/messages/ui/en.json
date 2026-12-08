@@ -2,12 +2,17 @@
   "ui.hint": "Write one letter in each square. Press a clue to go to its word.",
   "ui.instructions": "A letter moves on along the word. The arrow keys move, Space turns to the other direction, Tab or Enter goes to the next clue.",
   "ui.grid": "Crossword, {rows, plural, one {# row} other {# rows}}, {columns, plural, one {# column} other {# columns}}",
-  "ui.cell": "{number} {direction, select, across {across} other {down}}, letter {position} of {length}",
-  "ui.current": "{number} {direction, select, across {across} other {down}}, {length, plural, one {# letter} other {# letters}}: {clue}",
+  "ui.cell": "{direction, select, across {{number} across} down {{number} down} other {Word {number}}}, letter {position} of {length}{key, select, yes {, a keyword letter} other {}}",
+  "ui.current": "{direction, select, across {{number} across} down {{number} down} other {{number}}}, {length, plural, one {# letter} other {# letters}}: {clue}",
   "ui.clues": "Clues",
   "ui.across": "Across",
   "ui.down": "Down",
   "ui.length": "({length, plural, one {# letter} other {# letters}})",
   "ui.crossing": "crosses the current word",
-  "ui.solution": "Correct answer:"
+  "ui.solution": "Correct answer:",
+  "ui.words": "Words",
+  "ui.keyword": "Keyword:",
+  "ui.keywordName": "Keyword, {length, plural, one {# letter} other {# letters}}",
+  "ui.keywordFills": "It fills itself from the marked squares.",
+  "ui.keywordBox": "Keyword, letter {position} of {length}"
 }

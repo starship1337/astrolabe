@@ -97,7 +97,44 @@ it.each([
   },
 );
 
-it('shows the words in a table: each row named by its clue, with its answer, row, column and direction', async () => {
+it.each([
+  [
+    'pl',
+    'Krzyżówka z hasłem: Hasła w wierszach przesuniętych tak, że wskazane litery tworzą w jednej kolumnie hasło krzyżówki',
+    'GAZ',
+    ['1', '3', '1'],
+  ],
+  [
+    'en',
+    'Crossword with a keyword: A crossword of words in rows, shifted so a marked letter of each spells a keyword in one column',
+    'SUN',
+    ['1', '3', '4'],
+  ],
+] as const)(
+  '[author] %s: inserts the starter with a keyword, words in rows whose marked letters spell it, valid as it comes',
+  async (locale, name, keyword, keys) => {
+    const authoring = authoringFor(locale);
+    const kit = await mountKit(START(locale), { authoring, width: 640 });
+    const rows = root(kit.menu).querySelector<HTMLButtonElement>('button[data-template="crossword-rows"]');
+    expect(rows?.ariaLabel).toBe(name);
+    await caretAt(kit, '</astl-page>');
+    await userEvent.click(rows as HTMLButtonElement);
+    await settle(kit);
+    const source = kit.textarea.value;
+    expect(source).toContain(
+      `<astl-crossword id="crossword-1" layout="rows" keyword="auto" keyword-answer="${keyword}">`,
+    );
+    expect(authoring.validate(source).issues).toEqual([]);
+    await caretAt(kit, '<astl-crossword-word id="w1"');
+    await waitFor(() => table(kit));
+    expect([0, 1, 2].map((row) => cell(kit, row, 'key').value)).toEqual(keys);
+    expect(text(root(kit.inspector).querySelector('[data-name="keyword"] option:checked'))).toBe(
+      locale === 'pl' ? 'Wpisuje się samo' : 'Fills itself',
+    );
+  },
+);
+
+it('shows the words in a table: each row named by its clue, with its answer, row, column, direction and keyword letter', async () => {
   const kit = await insertStarter('en');
   expect(text(root(kit.inspector).querySelector('h2'))).toBe('Crossword');
   expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('crossword-1');
@@ -108,14 +145,15 @@ it('shows the words in a table: each row named by its clue, with its answer, row
       [...r.querySelectorAll<HTMLInputElement & HTMLSelectElement>('[data-name]')].map((c) => c.value),
     ]),
   ).toEqual([
-    ['It is green, jumps and croaks.', ['FROG', '0', '0', 'across']],
-    ['It swims and breathes under water.', ['FISH', '0', '0', 'down']],
+    ['It is green, jumps and croaks.', ['FROG', '0', '0', 'across', '']],
+    ['It swims and breathes under water.', ['FISH', '0', '0', 'down', '']],
   ]);
-  expect([...table(kit).querySelectorAll('.cell > span')].slice(0, 4).map(text)).toEqual([
+  expect([...table(kit).querySelectorAll('.cell > span')].slice(0, 5).map(text)).toEqual([
     'Answer',
     'Row',
     'Column',
     'Direction',
+    'Keyword letter',
   ]);
   expect([...cell(kit, 0, 'direction').options].map((o) => o.textContent?.trim())).toEqual([
     'Across',
@@ -154,12 +192,13 @@ it.each(['pl', 'en'] as const)(
   },
 );
 
-it('adds a word with a fresh id and first values, which the issues ask to finish, and removes it', async () => {
+it('adds a word with a fresh id and an empty answer, which the issues ask to finish, and removes it', async () => {
   const kit = await insertStarter('en');
   await userEvent.click(table(kit).querySelector('[data-add]') as HTMLButtonElement);
   await waitFor(() => table(kit).querySelectorAll('fieldset.row').length === 3);
+  // Its place is the layout's: a grid asks for a row, a column and a direction, rows for a keyword letter.
   expect(kit.textarea.value).toContain(
-    '<astl-crossword-word id="crossword-word-3" answer="" row="0" column="0" direction="across"></astl-crossword-word>',
+    '<astl-crossword-word id="crossword-word-3" answer=""></astl-crossword-word>',
   );
   // The focus goes to the new row's first control.
   expect(root(kit.inspector).activeElement).toBe(cell(kit, 2, 'answer'));

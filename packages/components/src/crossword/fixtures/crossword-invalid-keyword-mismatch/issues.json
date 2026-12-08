@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CROSSWORD_KEYWORD_MISMATCH",
+    "severity": "error",
+    "path": "astl-doc > astl-crossword#pets"
+  }
+]

@@ -1,7 +1,8 @@
 /**
  * The fixture matrix driver of `<astl-crossword>` (see testing/driver.ts). Tab stops: the grid's (the first square of
  * the first clue), then each Tab the next clue (its first empty square, else its first: the same square twice in a
- * row when two clues start there), then the clue list. Every open square is a `letter` slot. Test-only.
+ * row when two clues start there), then the clue list, then the keyword's boxes (`keyword="type"`). Every open square
+ * is a `letter` slot, and so is every box of a keyword the student types. Test-only.
  */
 import type { GroupVerdict, Translate } from '@astl/core';
 import {
@@ -27,6 +28,8 @@ interface WordModel {
   readonly slots: readonly string[];
   /** Square indexes (row x columns + column), first to last. */
   readonly squares: readonly number[];
+  /** The position (from 1) of its keyword letter, or null. */
+  readonly key: number | null;
 }
 
 export interface CrosswordModel {
@@ -34,6 +37,15 @@ export interface CrosswordModel {
   readonly columns: number;
   /** In clue order: across, then down, by number. */
   readonly words: readonly WordModel[];
+  /** One word a row (`layout="rows"`): names say no direction, and the list is the words. */
+  readonly inRows: boolean;
+  readonly keyword: 'none' | 'auto' | 'type';
+  /** The key squares' slots, in keyword order (top to bottom in rows, reading order in a grid). */
+  readonly keys: readonly string[];
+  /** The slots of the keyword's own boxes (`type`). */
+  readonly boxes: readonly string[];
+  /** The keyword's group (scoring `word`), or null. */
+  readonly keywordGroup: string | null;
 }
 
 interface SquareShown {
@@ -48,9 +60,20 @@ interface ClueShown {
   readonly solution: string | null;
 }
 
+interface KeywordShown {
+  /** The letter in each box. */
+  readonly letters: readonly string[];
+  /** Each box's verdict. */
+  readonly boxes: readonly (string | null)[];
+  /** The keyword's own verdict beside its row (scoring `word`): its icon and hidden word. */
+  readonly verdict: { readonly verdict: string; readonly word: string; readonly icon: boolean } | null;
+  readonly solution: string | null;
+}
+
 interface CrosswordShown {
   readonly squares: Readonly<Record<string, SquareShown>>;
   readonly clues: readonly ClueShown[];
+  readonly keyword: KeywordShown | null;
   readonly group: VerdictShown | null;
   readonly locked: boolean;
 }
@@ -94,6 +117,8 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
   model(el) {
     const rows = Number(el.attrs.rows);
     const columns = Number(el.attrs.columns);
+    const inRows = el.attrs.layout === 'rows';
+    const keyword = el.attrs.keyword === 'auto' || el.attrs.keyword === 'type' ? el.attrs.keyword : 'none';
     const words = el.children.flatMap((n) =>
       n.type === 'element' && n.tag === 'astl-crossword-word' ? [n] : [],
     );
@@ -107,11 +132,23 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         direction: w.attrs.direction === 'down' ? 'down' : 'across',
         length: Number(w.attrs.length),
       }).map(([r, c]) => r * columns + c),
+      key: w.attrs.key === undefined ? null : Number(w.attrs.key),
     }));
     const open = [...new Set(placed.flatMap((w) => w.squares))].sort((a, b) => a - b);
     const ids = (el.attrs.cells ?? '').split(' ');
     const slotOf = (square: number) => ids[open.indexOf(square)] ?? '';
-    return { rows, columns, words: placed.map((w) => ({ ...w, slots: w.squares.map(slotOf) })) };
+    const keyed = placed.flatMap((w) => (w.key === null ? [] : [w.squares[w.key - 1] as number]));
+    const keys = (inRows ? keyed : [...new Set(keyed)].sort((a, b) => a - b)).map(slotOf);
+    return {
+      rows,
+      columns,
+      words: placed.map((w) => ({ ...w, slots: w.squares.map(slotOf) })),
+      inRows,
+      keyword,
+      keys,
+      boxes: keyword === 'type' ? (el.attrs['keyword-cells'] ?? '').split(' ').filter(Boolean) : [],
+      keywordGroup: el.attrs['keyword-group'] ?? null,
+    };
   },
   // One letter per square is typed; anything else (two letters, a digit, an overlong value) can only be set, and the
   // element keeps no such value.
@@ -134,19 +171,23 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
       sent,
     };
   },
-  emptyUnits: (component, sent) => component.words.filter((w) => w.slots.some((s) => !sent[s])).length,
+  emptyUnits: (component, sent) =>
+    component.words.filter((w) => w.slots.some((s) => !sent[s])).length +
+    Number(component.boxes.some((s) => !sent[s])),
   stops(element, component) {
-    const grid = rootOf(element).querySelector<HTMLElement>('input[tabindex="0"]');
+    const grid = rootOf(element).querySelector<HTMLElement>('input[data-cell][tabindex="0"]');
     const list = rootOf(element).querySelector<HTMLElement>('.entry > button[tabindex="0"]');
+    const boxes = rootOf(element).querySelector<HTMLElement>('input[data-box][tabindex="0"]');
     if (grid === null) return [];
     const letters = element.getAnswers();
     const clues = component.words.slice(1).map((w) => inputAt(element, landing(w, letters)));
-    return [grid, ...clues, ...(list === null ? [] : [list])];
+    return [grid, ...clues, ...(list === null ? [] : [list]), ...(boxes === null ? [] : [boxes])];
   },
   /**
    * Tab into the grid (the first square of the first clue), then clue by clue: type the letters from the square the
    * focus lands on (an arrow along the word over a square left empty), Tab to the next clue; at the end Tab to the
-   * clue list, the element's last stop.
+   * clue list, and on to the keyword's boxes where the student types it: a letter per box from the first, an arrow
+   * over a box left empty.
    */
   answer(element, component, input) {
     const letters: Record<string, string> = { ...element.getAnswers() };
@@ -165,7 +206,15 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         }
       }
     });
-    return [...steps, 'Tab'];
+    steps.push('Tab');
+    if (component.boxes.length === 0) return steps;
+    steps.push('Tab');
+    const last = component.boxes.findLastIndex((s) => input?.[s] !== undefined);
+    for (let j = 0; j <= last; j++) {
+      const value = input?.[component.boxes[j] as string];
+      steps.push(value === undefined ? 'ArrowRight' : { text: value });
+    }
+    return steps;
   },
   // Backspace clears the first square with a letter; with none, a letter goes into the first square.
   edit(element) {
@@ -199,7 +248,28 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         solution: isVisible(solution) ? text(solution) : null,
       };
     });
-    return { squares, clues, group: groupShown(root), locked: inputsOf(element).every((i) => i.readOnly) };
+    const row = root.querySelector<HTMLElement>('.keyword');
+    const boxes = [...(row?.querySelectorAll<HTMLElement>('.keyword-box') ?? [])];
+    const icon = row?.querySelector<HTMLElement>(':scope > .astl-verdict') ?? null;
+    const solution = row?.querySelector('[part~="solution"]') ?? null;
+    const keyword: KeywordShown | null =
+      row === null
+        ? null
+        : {
+            letters: boxes.map((box) => box.querySelector('input')?.value ?? text(box)),
+            boxes: boxes.map((box) => box.dataset.verdict ?? null),
+            verdict:
+              icon === null || !isVisible(icon)
+                ? null
+                : {
+                    verdict: icon.dataset.verdict ?? '',
+                    word: text(icon.querySelector('.astl-vh, .astl-verdict-word')),
+                    icon: isVisible(icon.querySelector('svg.astl-verdict-icon')),
+                  },
+            solution: isVisible(solution) ? text(solution) : null,
+          };
+    const locked = inputsOf(element).every((i) => i.readOnly);
+    return { squares, clues, keyword, group: groupShown(root), locked };
   },
   expected(component, state, t): CrosswordShown {
     const { answers, feedback, solution, disabled } = state;
@@ -222,7 +292,28 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         solution: differs ? `${t('ui.solution')} ${correct.join('')}` : null,
       };
     });
-    return { squares, clues, group: verdictExpected(feedback?.group, t), locked: disabled };
+    // The keyword: its boxes copy the key squares (`auto`) or hold their own slots (`type`); a box with a letter shows
+    // its slot's verdict (letter scoring), else the keyword's (word scoring).
+    const own = component.keywordGroup === null ? null : (feedback?.groups?.[component.keywordGroup] ?? null);
+    const slots = component.keyword === 'type' ? component.boxes : component.keys;
+    const correct = slots.map((s) => solution?.[s] ?? '');
+    const keyword: KeywordShown | null =
+      component.keyword === 'none'
+        ? null
+        : {
+            letters: slots.map((s) => answers[s] ?? ''),
+            boxes: slots.map((s) =>
+              (answers[s] ?? '') === '' ? null : (feedback?.slots[s] ?? (own === 'empty' ? null : own)),
+            ),
+            verdict: own === null ? null : { verdict: own, word: t(`verdict.${own}`), icon: true },
+            solution:
+              component.keyword === 'type' &&
+              solution !== null &&
+              slots.some((s, k) => (answers[s] ?? '') !== correct[k])
+                ? `${t('ui.solution')} ${correct.join('')}`
+                : null,
+          };
+    return { squares, clues, keyword, group: verdictExpected(feedback?.group, t), locked: disabled };
   },
   texts(element, component, t: Translate) {
     const root = rootOf(element);
@@ -250,7 +341,7 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         [...root.querySelectorAll('.clues > .title')].map(text),
         (['across', 'down'] as const)
           .filter((d) => component.words.some((w) => w.direction === d))
-          .map((d) => t(`ui.${d}`)),
+          .map((d) => (component.inRows ? t('ui.words') : t(`ui.${d}`))),
       ],
       [
         'lengths',
@@ -269,7 +360,9 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         : []),
     ];
     if (first !== undefined) {
-      const { number, direction } = first;
+      const { number } = first;
+      const direction = component.inRows ? 'row' : first.direction;
+      const key = first.key === 1 ? 'yes' : 'no';
       checks.push(
         [
           'current clue',
@@ -279,7 +372,29 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         [
           'first square name',
           inputAt(element, first.squares[0] as number).getAttribute('aria-label'),
-          t('ui.cell', { number, direction, position: 1, length: length(first) }),
+          t('ui.cell', { number, direction, position: 1, length: length(first), key }),
+        ],
+      );
+    }
+    if (component.keyword !== 'none') {
+      const count = component.keyword === 'type' ? component.boxes.length : component.keys.length;
+      const boxes = [...root.querySelectorAll<HTMLInputElement>('input[data-box]')];
+      checks.push(
+        ['keyword label', text(root.querySelector('.keyword-label')), t('ui.keyword')],
+        [
+          'keyword name',
+          root.querySelector('.keyword-boxes')?.getAttribute('aria-label'),
+          t('ui.keywordName', { length: count }),
+        ],
+        [
+          'keyword note',
+          text(root.querySelector('.keyword-note')),
+          component.keyword === 'auto' ? t('ui.keywordFills') : '',
+        ],
+        [
+          'keyword box names',
+          boxes.map((b) => b.getAttribute('aria-label')),
+          component.boxes.map((_, n) => t('ui.keywordBox', { position: n + 1, length: count })),
         ],
       );
     }
@@ -314,7 +429,12 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
     const board = root.querySelector('.board') as HTMLElement;
     const shown = Math.min(grid.getBoundingClientRect().width, board.clientWidth);
     const checks: Check[] = [['grid shown', field.clientWidth >= shown - 1, true]];
-    for (const cell of rootOf(element).querySelectorAll<HTMLElement>('.cell')) {
+    for (const box of root.querySelectorAll<HTMLElement>('.keyword-box')) {
+      if (!isVisible(box)) continue;
+      const r = box.getBoundingClientRect();
+      checks.push(['keyword box at least 24 px', Math.min(r.width, r.height) >= 23.99, true]);
+    }
+    for (const cell of root.querySelectorAll<HTMLElement>('.grid .cell')) {
       // A crossword on a page the player hides has no boxes to measure.
       if (!isVisible(cell)) continue;
       const box = cell.getBoundingClientRect();
