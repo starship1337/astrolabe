@@ -1,5 +1,14 @@
 # @astl/editor
 
+## 0.19.3
+
+### Patch Changes
+
+- @astl/core@0.19.3
+  - @astl/engine@0.19.3
+  - @astl/player@0.19.3
+  - @astl/tokens@0.19.3
+
 ## 0.19.2
 
 ### Patch Changes
