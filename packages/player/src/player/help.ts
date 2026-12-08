@@ -9,20 +9,23 @@
  * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said beside it before it is used,
  *   and the hints given; with `hintPosition` `top` these go with the question instead (`Top`): a small "?" in its line,
  *   right after a field in a line of text or at the end of a block's first line, and the hints given under that line or
- *   above the block. Nothing takes room for a hint before one is given;
+ *   above the block. Nothing takes room for a hint before one is given. There the "?" asks for the first hint, then
+ *   opens and closes the hints given; the next one comes from a button in their open box, each asked for once;
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation; with `hintPosition` `top` a field in a line of text has it with the
  *   question instead, as its hints: a small round "i" after the field's word (after its "?"), which opens it in a box
  *   under that line. A hint and an explanation are one thing to see, drawn by the same code: a round button with the
  *   question (`trigger`) and the note it shows (`note`), told apart by their icon, their label and when they show (a
- *   hint when asked for, an explanation after a check).
+ *   hint when asked for, an explanation after a check). An open note with the question has a "×" (`closer`), and
+ *   Escape in it or on its button closes it too, the focus going back to its "?" or "i".
  * Every control and text of a row has a part of its own (`check-button`, `hint-offer`, `hint-button`, `hint-icon`,
  * `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`), in a flex row
  * (`help-actions`) inside a flex column (`help`), so a host orders, aligns, spaces or hides them in its own CSS; the DOM
  * goes in the order shown. A hint's and an explanation's share a part too, so one rule styles both: `help-button` (the
  * "?", the "i" and the row's hint button), `help-icon`, `help-offer` (a field's "?" with its cost, and its "i"),
- * `help-note` (a hint given, an explanation shown) and `help-note-label`; an explanation with its field has its own
- * beside them (`why-offer`, `why-button`, `why-icon`, `why`, `why-label`). The "?" and the "i" are as large as
+ * `help-note` (a hint given, an explanation shown), `help-note-label` and `help-close` (the "×" of an open note with
+ * the question, `hint-close` or `why-close` too); an explanation with its field has its own beside them (`why-offer`,
+ * `why-button`, `why-icon`, `why`, `why-label`). The "?" and the "i" are as large as
  * `--astl-hint-size` says (24 px at least); the "?" draws the icon `--astl-hint-icon` names (`question`, the default,
  * or `bulb`), the "i" the one `--astl-why-icon` names (`info`, the default, or `bubble`), read when the rows are
  * drawn.
@@ -250,6 +253,8 @@ interface Row {
   readonly field: number;
   /** Its explanation with the field (`hintPosition` `top`) is open under the field's line. */
   whyOpen: boolean;
+  /** Its hints given with the question (`hintPosition` `top`) show; its "?" opens and closes them. */
+  hintsOpen: boolean;
 }
 
 /**
@@ -439,6 +444,7 @@ export function mountHelp(host: HelpHost): Help {
       feedback: null,
       explanation: null,
       whyOpen: false,
+      hintsOpen: false,
     };
     rows.push(entry);
     return entry;
@@ -747,6 +753,7 @@ export function mountHelp(host: HelpHost): Help {
       const index = isCount(hint.index) ? hint.index : entry.used;
       const shown = content(hint.html, entry) as HTMLElement;
       entry.hints = [...entry.hints, { n: index + 1, content: shown }];
+      entry.hintsOpen = true;
       entry.used = index + 1;
       entry.total = isCount(hint.left) ? entry.used + hint.left : Math.max(entry.total, entry.used);
       host.announce(t('help.hintAnnounce', { n: index + 1, text: shown.textContent?.trim() ?? '' }));
@@ -769,8 +776,9 @@ export function mountHelp(host: HelpHost): Help {
       const top = withQuestion(entry);
       const focused = (top === null ? [entry.box] : [top.box, top.mark]).some((el) => el?.contains(active));
       update();
-      // The last hint takes its button away: the focus goes to that hint, not to the page.
-      if (focused && entry.used >= entry.total) {
+      // The last hint takes its button away (the row's, or the next hint's in the box; never the "?", which stays to
+      // open and close them): the focus goes to that hint, not to the page.
+      if (focused && entry.used >= entry.total && !active?.isConnected) {
         (top?.box ?? entry.box).querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
       }
     }
@@ -799,6 +807,7 @@ export function mountHelp(host: HelpHost): Help {
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', entry.topLabel ?? entry.label);
     box.lang = locale;
+    box.addEventListener('keydown', (event) => onEscape(entry, event));
     top.box = box;
     if (!top.inline) {
       top.corner = top.element.shadowRoot?.querySelector('[part~="prompt"]') != null;
@@ -821,6 +830,7 @@ export function mountHelp(host: HelpHost): Help {
     top.offer = offer('hint');
     top.why = offer('why');
     top.mark = mark;
+    mark.addEventListener('keydown', (event) => onEscape(entry, event));
     ((top.element as { wordEnd?: HTMLElement | null }).wordEnd ?? top.element).after(mark);
     const word = mark.closest<HTMLElement>('.astl-word');
     if (word !== null) marked.add(word);
@@ -883,6 +893,44 @@ export function mountHelp(host: HelpHost): Help {
   const note = (kind: HelpKind, label: string, content: HTMLElement | null): TemplateResult =>
     html`<span class="help-label" part="${kind}-label help-note-label">${label}</span>${content}`;
 
+  /** The button with the question that opens and closes a kind's note: the "?" (its box's corner one for a block). */
+  const triggerOf = (entry: Row, kind: HelpKind): HTMLElement | null | undefined =>
+    (kind === 'why' ? entry.top?.why : (entry.top?.offer ?? entry.top?.box))?.querySelector<HTMLElement>(
+      `[part~="${kind}-button"]`,
+    );
+
+  /** Closes a kind's note with the question and gives the focus back to the button that opens it. */
+  const close = (entry: Row, kind: HelpKind): void => {
+    if (kind === 'why') entry.whyOpen = false;
+    else entry.hintsOpen = false;
+    update();
+    triggerOf(entry, kind)?.focus();
+  };
+
+  /** Escape in a note with the question, or on its button, closes it. */
+  const onEscape = (entry: Row, event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    const target = event.composedPath()[0];
+    const why = target instanceof Element && target.closest('[part~="why"], [part~="why-offer"]') !== null;
+    if (why ? !entry.whyOpen : !entry.hintsOpen) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close(entry, why ? 'why' : 'hint');
+  };
+
+  /** The "×" in an open note with the question: `help-close`, and `hint-close` or `why-close`. */
+  const closer = (entry: Row, kind: HelpKind): TemplateResult =>
+    html`<button
+      type="button"
+      class="help-close"
+      part="${kind}-close help-close"
+      title=${t(kind === 'why' ? 'help.closeWhy' : 'help.closeHint')}
+      @click=${() => close(entry, kind)}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"></path></svg
+      ><span class="astl-vh">${t(kind === 'why' ? 'help.closeWhy' : 'help.closeHint')}</span>
+    </button>`;
+
   const view = (entry: Row): TemplateResult | typeof nothing => {
     const open = !controller.readOnly;
     const next = entry.used < entry.total && help.hints && practice && open ? entry.used : null;
@@ -909,17 +957,53 @@ export function mountHelp(host: HelpHost): Help {
         { describedBy: cost > 0 ? costId : undefined, disabled: entry.pending, busy: entry.hintBusy },
         () => void ask(entry),
       );
-    const hintsView =
-      entry.hints.length === 0
-        ? nothing
-        : html`<ol class="help-hints" part="hints">
+    const given = entry.hints.length > 0;
+    const hintsId = `astl-help-hints-${rows.indexOf(entry)}`;
+    // With the question the "?" opens the hints and closes them again; it asks for the first one, and the next ones
+    // come from a button in the open box, each costing once.
+    const toggle = () =>
+      given
+        ? trigger(
+            'hint',
+            true,
+            entry.topLabel ?? label,
+            { expanded: entry.hintsOpen, controls: hintsId },
+            () => {
+              entry.hintsOpen = !entry.hintsOpen;
+              update();
+            },
+          )
+        : trigger(
+            'hint',
+            true,
+            label,
+            {
+              describedBy: cost > 0 ? costId : undefined,
+              disabled: entry.pending,
+              busy: entry.hintBusy,
+              // Nothing to point at before the first hint: it controls the hints once they are given.
+              expanded: false,
+            },
+            () => void ask(entry),
+          );
+    const offered = help.hints && practice && open && (next !== null || given);
+    const shut = withQuestion(entry) !== null && !entry.hintsOpen;
+    const hintsView = !given
+      ? nothing
+      : html`<ol class="help-hints" part="hints" id=${hintsId} ?hidden=${shut}>
             ${entry.hints.map(
-              (hint) =>
+              (hint, i) =>
                 html`<li tabindex="-1" class="help-note" part="hint help-note">
-                  ${note('hint', t('help.hintItem', { n: hint.n }), hint.content)}
+                  ${note('hint', t('help.hintItem', { n: hint.n }), hint.content)}${
+                    i === 0 && withQuestion(entry) !== null ? closer(entry, 'hint') : nothing
+                  }
                 </li>`,
             )}
           </ol>`;
+    const nextView =
+      given && next !== null && !shut
+        ? html`<span class="help-hint help-next" part="hint-offer">${button(false)}${costView}</span>`
+        : nothing;
     const problemView =
       entry.problem === null
         ? nothing
@@ -929,7 +1013,7 @@ export function mountHelp(host: HelpHost): Help {
     const whyId = `astl-help-why-${rows.indexOf(entry)}`;
     if (entry.top?.box) {
       const { box, mark } = entry.top;
-      const given = entry.hints.length > 0 || entry.problem !== null;
+      const shown = (given && entry.hintsOpen) || entry.problem !== null;
       if (top === null) {
         box.hidden = true;
         render(nothing, box);
@@ -937,13 +1021,13 @@ export function mountHelp(host: HelpHost): Help {
         // A field: its "?" right after it, its cost after that; the hints given, a problem and its explanation once
         // opened under its line.
         const opened = why && entry.whyOpen;
-        box.hidden = !given && !opened;
+        box.hidden = !shown && !opened;
         render(
-          given || why
-            ? html`${hintsView}${problemView}${
+          given || entry.problem !== null || why
+            ? html`${hintsView}${nextView}${problemView}${
                 why
                   ? html`<div class="help-note" part="why help-note" id=${whyId} ?hidden=${!opened}>
-                      ${note('why', t('help.why'), entry.explanation)}
+                      ${note('why', t('help.why'), entry.explanation)}${closer(entry, 'why')}
                     </div>`
                   : nothing
               }`
@@ -953,14 +1037,14 @@ export function mountHelp(host: HelpHost): Help {
       } else {
         // A block: the hints given and a problem above it, then what the next one costs, its "?" at the end of the
         // block's first line.
-        box.hidden = !given && next === null;
-        box.toggleAttribute('data-offer', next !== null);
+        box.hidden = !shown && !offered;
+        box.toggleAttribute('data-offer', offered);
         render(
-          html`${hintsView}${problemView}${
-            next === null
+          html`${hintsView}${nextView}${problemView}${
+            !offered
               ? nothing
               : html`<span class="help-hint" part="hint-offer"
-                  >${costView}<span class="help-corner">${button(true)}</span></span
+                  >${given ? nothing : costView}<span class="help-corner">${toggle()}</span></span
                 >`
           }`,
           box,
@@ -968,8 +1052,8 @@ export function mountHelp(host: HelpHost): Help {
       }
       const { offer, why: whyOffer } = entry.top;
       if (mark !== null && offer !== null && whyOffer !== null) {
-        offer.hidden = top === null || next === null;
-        render(offer.hidden ? nothing : html`${button(true)}${costView}`, offer);
+        offer.hidden = top === null || !offered;
+        render(offer.hidden ? nothing : html`${toggle()}${given ? nothing : costView}`, offer);
         whyOffer.hidden = !why;
         render(
           why
@@ -993,9 +1077,9 @@ export function mountHelp(host: HelpHost): Help {
         // column takes it with its buttons.
         const field = entry.top.element as HTMLElement;
         const inCell = CELLS.has(entry.top.line.localName);
-        const shown = Number(!offer.hidden) + Number(!whyOffer.hidden);
+        const buttons = Number(!offer.hidden) + Number(!whyOffer.hidden);
         for (const el of [field, mark]) {
-          if (shown > 0) el.style.setProperty('--astl-help-marks', String(shown));
+          if (buttons > 0) el.style.setProperty('--astl-help-marks', String(buttons));
           else el.style.removeProperty('--astl-help-marks');
         }
         if (mark.hidden || inCell) field.style.removeProperty('--astl-inline-line');
@@ -1008,7 +1092,7 @@ export function mountHelp(host: HelpHost): Help {
         else field.style.setProperty('--astl-inline-min', 'max-content');
         // After the end of its word (letters or a full stop after it), a field that sizes itself to its line keeps
         // its buttons' room there (letter boxes measure them): told when they show, hide or change.
-        const key = mark.hidden || inCell ? '' : String(shown);
+        const key = mark.hidden || inCell ? '' : String(buttons);
         if ((field as { wordEnd?: HTMLElement | null }).wordEnd && mark.dataset.room !== key) {
           mark.dataset.room = key;
           (field as { requestUpdate?: () => void }).requestUpdate?.();
@@ -1231,6 +1315,7 @@ const helpSheet = css`
   .canvas {
     --astl-help-hint: max(24px, var(--astl-hint-size, 1.75rem));
     --astl-help-room: calc(var(--astl-help-hint) + var(--astl-space-1));
+    --astl-help-close: 24px;
   }
   .canvas .astl-help {
     display: flex;
@@ -1241,7 +1326,7 @@ const helpSheet = css`
     font-size: var(--astl-size-ui);
     line-height: 1.4;
   }
-  .canvas :is(.astl-help, .astl-help-top, .astl-help-mark, .astl-help-mark > *, .help-note)[hidden] {
+  .canvas :is(.astl-help, .astl-help-top, .astl-help-mark, .astl-help-mark > *, .help-note, .help-hints)[hidden] {
     display: none;
   }
   .canvas astl-check[data-shown] {
@@ -1284,10 +1369,10 @@ const helpSheet = css`
     position: relative;
     margin-block: 0;
   }
-  .canvas .astl-help-top[data-corner]:has(.help-hints, .help-problem, .help-cost) {
+  .canvas .astl-help-top[data-corner]:has(.help-hints:not([hidden]), .help-problem, .help-cost) {
     padding-block-end: var(--astl-space-3);
   }
-  .astl-help-top > :is(.help-hints, .help-problem, .help-note) {
+  .astl-help-top > :is(.help-hints, .help-problem, .help-note, .help-next) {
     font-size: var(--astl-size-ui);
     line-height: 1.4;
   }
@@ -1295,6 +1380,11 @@ const helpSheet = css`
     align-self: flex-end;
     justify-content: flex-end;
     text-align: end;
+  }
+  .astl-help-top[data-line] > .help-hint {
+    align-self: flex-start;
+    justify-content: flex-start;
+    text-align: start;
   }
   .astl-help-top .help-corner {
     position: absolute;
@@ -1387,6 +1477,45 @@ const helpSheet = css`
     border-radius: var(--astl-radius-m);
     background: var(--astl-surface-raised);
     color: var(--astl-ink);
+  }
+  .help-note:has(> .help-close) {
+    position: relative;
+    padding-inline-end: calc(var(--astl-help-close) + var(--astl-space-2));
+  }
+  .help-close {
+    position: absolute;
+    inset-block-start: var(--astl-space-1);
+    inset-inline-end: var(--astl-space-1);
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--astl-help-close);
+    block-size: var(--astl-help-close);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--astl-ink-muted);
+    cursor: pointer;
+  }
+  .help-close::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - var(--astl-target-min) / 2);
+  }
+  .help-close:hover {
+    color: var(--astl-ink);
+  }
+  .help-close:focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: 0;
+  }
+  .help-close > svg {
+    inline-size: 70%;
+    block-size: 70%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
   }
   .help-label {
     display: block;

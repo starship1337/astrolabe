@@ -18,6 +18,8 @@
   "help.hintWaiting": "Getting the hint…",
   "help.why": "Why?",
   "help.whyField": "Why? (field {n})",
+  "help.closeHint": "Close the hint",
+  "help.closeWhy": "Close the explanation",
   "error.hints_not_allowed": "Hints are not available in this exercise.",
   "error.hints_exhausted": "There are no more hints."
 }

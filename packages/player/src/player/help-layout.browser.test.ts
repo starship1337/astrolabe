@@ -282,43 +282,58 @@ describe('hint-position="top", a block question', () => {
     }
   });
 
-  it('shows a given hint above it, what the next one costs under that, the "?" still on its first line; the last one takes the focus and the room goes', async () => {
+  it('shows a given hint above it with a "×", the next one and what it costs under that, the "?" on its first line opening and closing them; the last one takes the focus', async () => {
     await page.viewport(1280, 800);
     const player = await mount('choice/choice-help', { 'hint-position': 'top' });
     const question = root(player).querySelector('astl-choice') as HTMLElement;
     const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
-    (byPart(top, 'hint-button') as HTMLButtonElement).click();
+    const toggle = () =>
+      top.querySelector<HTMLButtonElement>('.help-corner [part~="hint-button"]') as HTMLButtonElement;
+    toggle().click();
     await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(1));
     await settle(player);
-    const button = byPart(top, 'hint-button') as HTMLButtonElement;
+    const next = top.querySelector<HTMLButtonElement>(
+      ':scope > .help-hint [part~="hint-button"]',
+    ) as HTMLButtonElement;
     const cost = byPart(top, 'hint-cost') as HTMLElement;
     expect(norm(cost)).toBe('Kosztuje 0,25 punktu');
-    expect(button.getAttribute('aria-describedby')).toBe(cost.id);
-    // The hint, then the offer: the DOM goes as seen, top to bottom.
+    expect(next.getAttribute('aria-describedby')).toBe(cost.id);
+    expect(norm(next)).toBe('Podpowiedź 2 z 2');
+    // The hint with its "×", the next one with its cost, then the "?": the DOM goes as seen, top to bottom.
     expect(parts(top)).toEqual([
       'hints',
       'hint help-note',
       'hint-label help-note-label',
+      'hint-close help-close',
       'hint-offer',
+      'hint-button help-button',
       'hint-cost',
+      'hint-offer',
       'hint-button help-button',
       'hint-icon help-icon',
     ]);
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().getAttribute('aria-controls')).toBe((byPart(top, 'hints') as HTMLElement).id);
     const area = question.getBoundingClientRect();
     const given = (byPart(top, 'hints') as HTMLElement).getBoundingClientRect();
     expect(given.bottom).toBeLessThanOrEqual(cost.getBoundingClientRect().top + 1);
     expect(cost.getBoundingClientRect().bottom).toBeLessThanOrEqual(area.top);
     const first = lines(question.querySelector('astl-prompt'))[0] as DOMRect;
-    expect(middle(button.getBoundingClientRect())).toBeGreaterThan(first.top);
-    expect(middle(button.getBoundingClientRect())).toBeLessThan(first.bottom);
-    button.focus();
-    button.click();
+    expect(middle(toggle().getBoundingClientRect())).toBeGreaterThan(first.top);
+    expect(middle(toggle().getBoundingClientRect())).toBeLessThan(first.bottom);
+    next.focus();
+    next.click();
     await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(2));
     await settle(player);
-    expect(byPart(top, 'hint-button')).toBeNull();
+    // The last hint takes the next one's button away: the focus goes to that hint; the "?" stays.
+    expect(top.querySelector(':scope > .help-hint [part~="hint-button"]:not(.help-hint-compact)')).toBeNull();
     expect(root(player).activeElement).toBe(top.querySelector('.help-hints li:last-child'));
-    const prompt = question.shadowRoot?.querySelector('[part~="prompt"]') as HTMLElement;
-    expect(getComputedStyle(prompt).paddingInlineEnd).toBe('0px');
+    // The "?" closes them, and the box keeps no room but the "?"'s on the first line.
+    toggle().click();
+    await settle(player);
+    expect((byPart(top, 'hints') as HTMLElement).hidden).toBe(true);
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(top.getBoundingClientRect().height).toBe(0);
     await expectNoSeriousViolations(player);
   });
 
@@ -428,7 +443,7 @@ describe('hint-position="top", fields in a line of text', () => {
     }
   });
 
-  it('a field in a paragraph: its cost after its "?", its hints after the paragraph; a page\'s hint stays in its row', async () => {
+  it('a field in a paragraph: its cost after its "?" (the next one\'s in its open box), its hints after the paragraph; a page\'s hint stays in its row', async () => {
     const player = await mount('gap/gap-help-polish', { 'hint-position': 'top' }, 'en');
     const gap = root(player).querySelector('astl-gap') as HTMLElement;
     const mark = markOf(gap);
@@ -444,10 +459,10 @@ describe('hint-position="top", fields in a line of text', () => {
       'hint-offer help-offer',
       'hint-button help-button',
       'hint-icon help-icon',
-      'hint-cost',
       'why-offer help-offer',
     ]);
-    expect(norm(byPart(mark, 'hint-cost'))).toBe('Costs 0.5 points');
+    // The next hint, with what it costs, in the open box under the line.
+    expect(norm(byPart(box, 'hint-cost'))).toBe('Costs 0.5 points');
     const pageRow = rows(player).find((row) => row.hasAttribute('data-page'));
     expect(byPart(pageRow, 'hint-button')).not.toBeNull();
   });

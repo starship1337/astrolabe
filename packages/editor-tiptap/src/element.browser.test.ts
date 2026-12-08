@@ -617,10 +617,13 @@ describe('the help layout of the preview', () => {
     'why-icon',
     'why',
     'why-label',
+    'hint-close',
+    'why-close',
+    'help-close',
   ];
 
   /** The parts only a field's hint and explanation with it show (`hint-position="top"`), after a check. */
-  const FIELD_PARTS = ['help-offer', 'why-offer', 'why-button', 'why-icon', 'why', 'why-label'];
+  const FIELD_PARTS = ['help-offer', 'why-offer', 'why-button', 'why-icon', 'why', 'why-label', 'why-close'];
 
   const player = (editor: AstlEditor) => kit(editor).preview.player as AstlPlayer;
   /** The hint buttons of the questions' help, wherever it is. */

@@ -210,6 +210,14 @@ given:
   own. The field keeps a room for its "i" as for its "?", so a field as wide as its line keeps both in it. A block
   question keeps its "Why?" in its row, as with `hint-position="row"`, where every explanation stays in its row.
 
+The "?" asks for the first hint and opens it; after that it opens and closes the hints given, asking for nothing: the
+next hint, with its cost, comes from a button under them in the open box ("Hint 2 of 2"), so each hint is asked for,
+and its cost counted, once. The "i" opens and closes its explanation alike; both say so to screen readers
+(`aria-expanded`, and `aria-controls` once there is something to open). An open note has a "×" in its corner (the
+hints' first note, the explanation), named "Close the hint" or "Close the explanation" for screen readers, 24 px and
+taking presses on a square of `--astl-target-min` (44 px) around it; Escape closes the note too while the focus is in
+it or on its "?" or "i". Either gives the focus back to that "?" or "i", and a closed note takes no room.
+
 A hint and an explanation are one thing to see, told apart only by their icon, their label and when they show (a hint
 when asked for, an explanation after a check): the "i" is the same button as the "?", the explanation shown the same
 note as a hint given, framed alike, its label ("Why?") where a hint's is ("Hint 1"). Whatever a host sets for one it
@@ -220,8 +228,8 @@ bubble in place of the "i".
 
 The "?" is named "Hint 1 of 2" for screen readers and in its tooltip; the box is a group named "Hints for this
 question" ("Hints for field 2"; the row keeps "Help with this question"); in the DOM, and so in the reading and tab
-order, a field's "?" comes right after the field and a block's box right before the block. When the last hint is given
-the focus goes to it. The "?" is 1.75rem round, `--astl-hint-size` on the player (or any element around it) sets
+order, a field's "?" comes right after the field and a block's box right before the block. When the last hint takes
+its button away (the row's, or the next hint's in the box) the focus goes to that hint; the "?" keeps it. The "?" is 1.75rem round, `--astl-hint-size` on the player (or any element around it) sets
 another size, never under 24 px (WCAG 2.5.8, for a target in a line of text); `--astl-hint-icon: bulb` draws a light
 bulb in place of the question mark (read when the rows are drawn; so is `--astl-why-icon`). A block's "?", in no line of text, takes presses on
 a square of `--astl-target-min` (44 px) around it, whatever its size; a field's takes them on itself, so it never
@@ -343,9 +351,10 @@ controls), `check-button`, `hint-offer` (the next hint's button with its cost), 
 the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its
 "Hint 1"), `help-feedback`, `help-why` and `help-problem`; with the question, a field's `why-offer`, `why-button`
 and `why-icon` (its "i") and `why` with `why-label` (its explanation opened under its line); `help-top`, a question's
-box of hints with it (`hint-position="top"`); shared by a hint and an explanation, beside their own: `help-button` (the
-"?", the "i" and a row's hint button), `help-icon` (their icons), `help-offer` (a field's "?" with its cost, and its
-"i"), `help-note` (a hint given, an explanation shown, the row's "Why?") and `help-note-label` (their labels); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
+box of hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of an open note with the question;
+shared by a hint and an explanation, beside their own: `help-button` (the "?", the "i" and a row's hint button),
+`help-icon` (their icons), `help-offer` (a field's "?" with its cost, and its "i"), `help-note` (a hint given, an
+explanation shown, the row's "Why?"), `help-note-label` (their labels) and `help-close` (the "×"); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
 `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
 in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 

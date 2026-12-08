@@ -18,6 +18,8 @@
   "help.hintWaiting": "Wczytuję podpowiedź…",
   "help.why": "Dlaczego?",
   "help.whyField": "Dlaczego? (pole {n})",
+  "help.closeHint": "Zamknij podpowiedź",
+  "help.closeWhy": "Zamknij wyjaśnienie",
   "error.hints_not_allowed": "W tym zadaniu nie ma podpowiedzi.",
   "error.hints_exhausted": "Nie ma już więcej podpowiedzi."
 }

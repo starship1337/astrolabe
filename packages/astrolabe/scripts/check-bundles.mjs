@@ -270,8 +270,10 @@ const BUDGETS = {
   // 21.2 / 7.4. 21.5 / 7.5 until 2026-12-08: the "?" of two fields of one word kept side by side, and a word wider than
   // its line with them measured (their blocks observed) came to 22.3 / 7.7. 22.5 / 7.75 until 2026-12-08: a field's
   // explanation with it, the same button and note as a hint's (its "i" after the "?", the icons drawn from one table,
-  // a room kept for each button, the shared parts) came to 24.1 / 8.3.
-  help: { raw: 24.5 * KIB, gzip: 8.5 * KIB },
+  // a room kept for each button, the shared parts) came to 24.1 / 8.3. 24.5 / 8.5 until 2026-12-08: the "?" and the
+  // "i" opening and closing their notes (the next hint from a button in the open box), a "×" in an open note with its
+  // names in en and pl, Escape closing it came to 26.6 / 9.0.
+  help: { raw: 27 * KIB, gzip: 9.25 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -330,8 +332,9 @@ const BUDGETS = {
   // one word kept side by side, a word wider than its line with them measured, came to 1700.5 / 488.4. 1701 / 488.75
   // until 2026-12-08: a field's explanation as its hints (see `help`), punctuation after a field's word (letter boxes
   // measuring the "?" after it) and the fields' look (`field-look`, the `--astl-field-*` properties) came to
-  // 1704.7 / 489.8.
-  standalone: { raw: 1705 * KIB, gzip: 490 * KIB },
+  // 1704.7 / 489.8. 1705 / 490 until 2026-12-08: the "?" and the "i" opening and closing their notes, with a "×"
+  // (see `help`), came to 1707.4 / 490.5.
+  standalone: { raw: 1707.5 * KIB, gzip: 490.75 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
