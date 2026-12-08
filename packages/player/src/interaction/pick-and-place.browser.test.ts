@@ -3,7 +3,7 @@
  * and a list being reordered (`live`, like order). Keys, mouse and touch are trusted input through the DevTools
  * protocol. Announcements read `moment item to from` ('-' is the bank).
  */
-import { html, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { html, LitElement, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -15,6 +15,12 @@ const ITEMS = ['a', 'b', 'c'] as const;
 const ZONES = ['', 'x', 'y'] as const;
 const say = (moment: string, item: string, to: unknown, from: unknown) =>
   [moment, item, to === '' ? '-' : to, from === '' ? '-' : from].join(' ');
+/** A cancelable event that crosses shadow roots, as the browser's own are. */
+const INIT = { bubbles: true, cancelable: true, composed: true } as const;
+/** A picture for the items: an `img` is one of the browser's own drag sources. */
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>',
+)}`;
 
 beforeAll(async () => {
   await page.viewport(1000, 800);
@@ -124,9 +130,9 @@ function zones(options: Partial<PickAndPlaceOptions<string>> = {}): string {
 
 /**
  * Items `a` to `e` in a list with one tab stop that follows the picked item; the picked item is shown at its target;
- * each item stands for its position.
+ * each item stands for its position. With `picture`, each item shows a picture after its grip.
  */
-function list(options: Partial<PickAndPlaceOptions<number>> = {}): string {
+function list(options: Partial<PickAndPlaceOptions<number>> = {}, picture = false): string {
   const tag = `x-list-${++hosts}`;
   customElements.define(
     tag,
@@ -189,7 +195,8 @@ function list(options: Partial<PickAndPlaceOptions<number>> = {}): string {
                 @keydown=${(e: KeyboardEvent) => pick.keydown(e, item) || this.roving.keydown(e, k)}
                 @pointerdown=${(e: PointerEvent) => pick.pointerdown(e, item)}
               >
-                <span class="grip">::</span> ${item}
+                <span class="grip">::</span>
+                ${picture ? html`<img src=${PICTURE} alt="" width="24" height="24" />` : nothing} ${item}
               </button>
             </li>`,
           )}
@@ -576,17 +583,39 @@ describe('PickAndPlace: pointer drag', () => {
     await mouse('mouseReleased', point(zone(host, 'x')));
   });
 
-  it('no menu opens while an item is pressed', async () => {
+  it('no menu opens and the browser drags nothing while an item is pressed, and only then', async () => {
     const host = await mount<ZonesHost>(zones());
-    const menu = () => {
-      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true });
-      button(host, 'a').dispatchEvent(event);
-      return event.defaultPrevented;
-    };
-    expect(menu()).toBe(false);
+    const blocked = () =>
+      [new MouseEvent('contextmenu', INIT), new DragEvent('dragstart', INIT)].map((event) => {
+        button(host, 'a').dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    expect(blocked()).toEqual([false, false]);
     await mouse('mousePressed', point(button(host, 'a')));
-    expect(menu()).toBe(true);
+    expect(blocked()).toEqual([true, true]);
     await mouse('mouseReleased', point(button(host, 'a')));
+    expect(blocked()).toEqual([false, false]);
+  });
+
+  it("a drag from a picture in an item moves the item: the browser's own drag of the picture is cancelled", async () => {
+    const host = await mount<ListHost>(list({}, true));
+    const picture = root(host).querySelector('button[data-item="a"] img') as HTMLImageElement;
+    await picture.decode();
+    const starts: boolean[] = [];
+    const heard = (event: DragEvent) => starts.push(event.defaultPrevented);
+    window.addEventListener('dragstart', heard);
+    const from = point(picture);
+    const to = point(root(host).querySelectorAll('li')[2] as Element);
+    await mouse('mouseMoved', from);
+    await mouse('mousePressed', from);
+    // A hand starts a drag a pixel a move: the browser's drag would start after 4 px, before the item's.
+    for (let dy = 1; dy <= DRAG_THRESHOLD + 2; dy++)
+      await mouse('mouseMoved', { x: from.x, y: from.y + dy }, true);
+    await mouse('mouseMoved', to, true);
+    await mouse('mouseReleased', to);
+    window.removeEventListener('dragstart', heard);
+    await settle(host);
+    expect([starts, host.order.join(''), host.announced]).toEqual([[true], 'bcade', ['put a 2 0']]);
   });
 });
 
@@ -649,6 +678,22 @@ describe('PickAndPlace: touch', () => {
     await drag(button(host, 'e'), row(0));
     await settle(host);
     expect(host.order.join('')).toBe('ebcad');
+  });
+
+  it('with a handle, a touch elsewhere drags nothing, but opens no menu and no drag of the browser while it lasts', async () => {
+    const host = await mount<ListHost>(list({}, true));
+    const picture = root(host).querySelector('button[data-item="a"] img') as HTMLImageElement;
+    const blocked = () =>
+      [new MouseEvent('contextmenu', INIT), new DragEvent('dragstart', INIT)].map((event) => {
+        picture.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    await touch('touchStart', point(picture));
+    expect(blocked()).toEqual([true, true]);
+    await touch('touchEnd');
+    await settle(host);
+    expect(blocked()).toEqual([false, false]);
+    expect([host.pick.dragging, host.order.join('')]).toEqual([null, 'abcde']);
   });
 });
 

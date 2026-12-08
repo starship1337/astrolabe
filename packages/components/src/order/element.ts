@@ -151,7 +151,8 @@ export class OrderElement extends AstlElement {
         font-weight: var(--astl-selected-weight);
       }
     `,
-    // While an item is picked up, the place a click or tap would send it to.
+    // While an item is picked up, the place a click or tap would send it to. A long press on a picture in an item
+    // opens no callout (iOS; a press keeps the other browsers' menus away), as on the other types' chips.
     css`
       .lifting .row:not([data-lifted]):has(.item:hover) {
         border-color: var(--astl-selected);
@@ -174,6 +175,7 @@ export class OrderElement extends AstlElement {
         font: inherit;
         text-align: start;
         cursor: grab;
+        -webkit-touch-callout: none;
       }
       .item:disabled {
         cursor: default;

@@ -60,7 +60,10 @@ export interface PickAndPlaceOptions<D> {
   readonly leave?: 'cancel' | 'drop';
   /** A touch drags only after it is held this long (ms) without moving; a touch that moves sooner scrolls the page. */
   readonly hold?: number;
-  /** Touches drag only from this part of an item (CSS selector); elsewhere they scroll. Mouse and pen drag anywhere. */
+  /**
+   * Touches drag only from this part of an item (CSS selector); elsewhere they scroll, and are presses all the same
+   * (no menu, no drag of the browser's). Mouse and pen drag anywhere.
+   */
   readonly handle?: string | null;
   /**
    * Elements outside the host that take part, such as destinations elsewhere in the page (the gaps of a word bank):
@@ -91,6 +94,8 @@ interface Press {
  *   a touch drags after a long press (`hold`) or from a handle (`handle`), so other touches scroll the page.
  * Escape and a press outside the host work wherever the focus is; held keys do not repeat a pick; Alt, Ctrl and Meta
  * shortcuts stay with the browser; a disabled host forgets any pick. Announcements go through `context.announce`.
+ * While an item is pressed the browser opens no menu over it and drags nothing in it: a picture or a link is a drag
+ * source of the browser's, whose drag would take the pointer away from the item.
  *
  * Wire each item: `@click=${(e) => pick.click(e, id)}`, `@keydown=${(e) => pick.keydown(e, id)}`,
  * `@pointerdown=${(e) => pick.pointerdown(e, id)}` and, for touches that may scroll first (`hold`),
@@ -261,12 +266,12 @@ export class PickAndPlace<D> implements ReactiveController {
     const touch = event.pointerType === 'touch';
     const handle = options.handle;
     if (this.#host.disabled || !event.isPrimary || event.button !== 0) return;
-    if (
+    // A touch off the handle scrolls the page and never drags; it is a press all the same, for what the browser would
+    // do meanwhile (a menu, a drag of a picture).
+    const loose =
       touch &&
-      handle &&
-      !event.composedPath().some((node) => node instanceof Element && node.matches(handle))
-    )
-      return;
+      !!handle &&
+      !event.composedPath().some((node) => node instanceof Element && node.matches(handle));
     const target = event.currentTarget as HTMLElement;
     const press: Press = {
       item,
@@ -274,11 +279,12 @@ export class PickAndPlace<D> implements ReactiveController {
       x: event.clientX,
       y: event.clientY,
       box: options.box ? target.closest<HTMLElement>(options.box) : null,
-      armed: !touch || !options.hold,
+      armed: !loose && (!touch || !options.hold),
       dragging: false,
     };
     this.#press = press;
     this.#hear('addEventListener');
+    if (loose) return;
     if (!press.armed) {
       press.timer = setTimeout(() => {
         if (this.#press === press && !this.#host.disabled) this.#start(press);
@@ -304,7 +310,7 @@ export class PickAndPlace<D> implements ReactiveController {
     const dy = event.clientY - press.y;
     const far = Math.hypot(dx, dy) >= DRAG_THRESHOLD;
     if (!press.armed) {
-      // A touch that moves before the long press scrolls the page: let it go.
+      // A touch that moves before the long press, or off the handle, scrolls the page: let it go.
       if (far) this.#endPress();
       return;
     }
@@ -348,8 +354,11 @@ export class PickAndPlace<D> implements ReactiveController {
     if (press.dragging && this.#options.preview === 'live') this.#cancel(true);
   };
 
-  /** A long press must not open a menu over the item it is about to drag. */
-  readonly #menu = (event: Event): void => {
+  /**
+   * A pressed item is ours: a long press opens no menu over it, and a picture or a link in it starts no drag of the
+   * browser's (`dragstart`), which would cancel the pointer and so the item's own drag.
+   */
+  readonly #native = (event: Event): void => {
     if (this.#press !== null) event.preventDefault();
   };
 
@@ -463,13 +472,17 @@ export class PickAndPlace<D> implements ReactiveController {
     document[method]('focusin', this.#focusin as EventListener, true);
   }
 
-  /** The moves, release and menu of a press, heard on the document while it lasts (the item may be anywhere). */
+  /**
+   * The moves, release, menu and drag start of a press, heard on the document while it lasts (the item may be
+   * anywhere, its picture in the light DOM or in a shadow root).
+   */
   #hear(method: 'addEventListener' | 'removeEventListener'): void {
     document[method]('pointermove', this.#move as EventListener);
     document[method]('pointerup', this.#up as EventListener);
     document[method]('pointercancel', this.#lost as EventListener);
     document[method]('lostpointercapture', this.#lost as EventListener);
-    document[method]('contextmenu', this.#menu);
+    document[method]('contextmenu', this.#native);
+    document[method]('dragstart', this.#native);
   }
 
   /** Whether an event's composed path runs through the host or one of its parts. */
