@@ -1,5 +1,16 @@
 # @astl/devkit
 
+## 0.19.2
+
+### Patch Changes
+
+- Updated dependencies [397a1f3]
+- Updated dependencies [3af4dab]
+  - @astl/components@0.19.2
+  - @astl/core@0.19.2
+  - @astl/engine@0.19.2
+  - @astl/tokens@0.19.2
+
 ## 0.19.1
 
 ### Patch Changes

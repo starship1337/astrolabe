@@ -1,6 +1,6 @@
 {
   "name": "@astl/core",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "description": "Contracts and types of Astrolabe: content model, manifests, slots, scoring, checker protocol, i18n runtime. No runtime dependencies.",
   "keywords": [
     "astrolabe",
