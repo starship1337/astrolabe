@@ -244,14 +244,14 @@ export class GapElement extends InlineFieldElement {
         cursor: default;
       }
     `,
-    // A worked example: the answer written in by hand, in the example ink, on a line (or in its boxes); the text right
-    // after it follows as after a field.
+    // A worked example: the answer written in by hand, in the example ink, on a line (or in its boxes). The line ends a
+    // hair after the last letter and the text right after it follows at once ("rowerze."): a full stop never stands a
+    // space away from the word, as it did with a field's room after the line.
     css`
       .example {
         display: inline-block;
         min-inline-size: 4ch;
-        margin-inline-end: 0.2em;
-        padding-inline: 0.3em;
+        padding-inline: 0.3em 0.1em;
         border-block-end: var(--astl-outline-width) solid var(--astl-outline);
         color: var(--astl-example-ink);
         font-family: var(--astl-font-hand);

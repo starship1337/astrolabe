@@ -44,6 +44,16 @@ const WORDS = `<astl-doc lang="pl"><astl-page id="p1">
 <p>Na tablicy było długie słowo przyporządkowa<astl-gap id="g8" answer="n"></astl-gap>ie.</p>
 </astl-page></astl-doc>`;
 
+/**
+ * Punctuation glued to fields: closing after a field ("wielbłą[d].") or after its word ("o[ł]ówek),", "bia[ł]e”."),
+ * opening before ("(", "„"); and a worked example right before a full stop.
+ */
+const PUNCT = `<astl-doc lang="pl"><astl-page id="p1">
+<p>W zoo mieszka duży wielbłą<astl-gap id="g1" answer="d"><astl-hint>Posłuchaj: wielbłądy.</astl-hint></astl-gap>.</p>
+<p>Mama kupiła (o<astl-select id="s1"><astl-option id="ly" correct>ł</astl-option><astl-option id="el">l</astl-option><astl-hint>Posłuchaj: ołówek.</astl-hint></astl-select>ówek), a tata „bia<astl-gap id="g2" answer="ł"><astl-hint>Jak w słowie biały.</astl-hint></astl-gap>e”.</p>
+<p>Kot śpi na <astl-gap id="ex" answer="kanapie" example="kanapie"></astl-gap>.</p>
+</astl-page></astl-doc>`;
+
 /** A word with a field, longer than a very narrow line. */
 const LONG = `<astl-doc lang="pl"><astl-page id="p1">
 <p>Na tablicy było długie słowo przyporządkowa<astl-gap id="g1" answer="n"><astl-hint>Jak w słowie: pan.</astl-hint></astl-gap>ie.</p>
@@ -90,7 +100,7 @@ const fields = (player: AstlPlayer) => [
 const control = (field: HTMLElement) =>
   (
     (field.shadowRoot as ShadowRoot).querySelector(
-      '[part~="input"], [part~="drop"], [part~="control"]',
+      '[part~="input"], [part~="drop"], [part~="control"], [part~="example"]',
     ) as HTMLElement
   ).getBoundingClientRect();
 const middle = (rect: DOMRect) => rect.top + rect.height / 2;
@@ -381,5 +391,83 @@ describe("a field in a table's cell", () => {
       }
       document.body.replaceChildren();
     }
+  });
+});
+
+describe('punctuation glued to a field', () => {
+  it('keeps closing punctuation right after a field or its word, its "?" and its verdict after the punctuation, as a footnote\'s mark; opening punctuation before it', async () => {
+    for (const width of [1280, 390, 320]) {
+      const player = await play(PUNCT, width);
+      expectWordsWhole(player, `${width} px`);
+      const closing = (field: HTMLElement) => {
+        const items = reading(field);
+        const out: Char[] = [];
+        for (const item of items.slice(items.indexOf(field) + 1)) {
+          if (!isChar(item)) continue;
+          if (/\s/u.test(item.char)) break;
+          if (!/\p{L}/u.test(item.char)) out.push(item);
+        }
+        return out;
+      };
+      const marked = () => fields(player).filter((one) => one.hasAttribute('hints'));
+      for (const field of marked()) {
+        const at = `${width} px, ${field.localName} ${field.id}`;
+        const stops = closing(field);
+        expect(stops.length, at).toBeGreaterThan(0);
+        const last = (stops.at(-1) as Char).rect;
+        const button = (
+          markOf(field).querySelector('[part~="hint-button"]') as HTMLElement
+        ).getBoundingClientRect();
+        expect(button.left, `${at}: "?" after the punctuation`).toBeGreaterThanOrEqual(last.right - 0.5);
+        expect(Math.abs(middle(button) - middle(last)), at).toBeLessThan(last.height);
+        // The first closing mark right after the word's last letter (or the field): no icon between them.
+        const before = lettersAfter(field).at(-1)?.rect ?? control(field);
+        expect((stops[0] as Char).rect.left - before.right, at).toBeLessThan(12);
+      }
+      for (const gap of marked().filter((one) => one.localName === 'astl-gap')) {
+        const input = gap.shadowRoot?.querySelector('input') as HTMLInputElement;
+        input.value = 'x';
+        input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      }
+      await player.check();
+      await frames();
+      for (const field of marked()) {
+        const at = `${width} px, ${field.localName} ${field.id}, checked`;
+        const last = (closing(field).at(-1) as Char).rect;
+        const icons = drawn(field.closest('p') as Element, 'verdict').map((el) => el.getBoundingClientRect());
+        expect(
+          icons.some(
+            (icon) => icon.left >= last.right - 0.5 && Math.abs(middle(icon) - middle(last)) < last.height,
+          ),
+          `${at}: a verdict after the punctuation`,
+        ).toBe(true);
+        expect(
+          icons.some((icon) => icon.left >= control(field).right - 0.5 && icon.right <= last.left + 0.5),
+          `${at}: a verdict before the punctuation`,
+        ).toBe(false);
+      }
+      document.body.replaceChildren();
+    }
+  });
+
+  it("puts a worked example's full stop right after its last letter, no space between", async () => {
+    const player = await play(PUNCT, 390);
+    const example = fields(player).find((one) => one.hasAttribute('example')) as HTMLElement;
+    const shown = (example.shadowRoot as ShadowRoot).querySelector('[part~="example"]') as HTMLElement;
+    const text = [...shown.childNodes].find(
+      (node) => node.nodeType === Node.TEXT_NODE && /\S/u.test(node.textContent ?? ''),
+    ) as Text;
+    const range = document.createRange();
+    range.setStart(text, text.data.trimEnd().length - 1);
+    range.setEnd(text, text.data.trimEnd().length);
+    const letter = range.getBoundingClientRect();
+    const stop = lettersAfter(example);
+    const items = reading(example);
+    const dot = items
+      .slice(items.indexOf(example) + 1)
+      .find((item) => isChar(item) && item.char === '.') as Char;
+    expect(stop).toHaveLength(0);
+    const size = Number.parseFloat(getComputedStyle(shown).fontSize);
+    expect(dot.rect.left - letter.right).toBeLessThan(0.25 * size);
   });
 });

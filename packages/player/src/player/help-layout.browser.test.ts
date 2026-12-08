@@ -82,6 +82,9 @@ const rows = (player: AstlPlayer) => [...root(player).querySelectorAll<HTMLEleme
 /** The parts in a row or a top box, in DOM order. */
 const parts = (box: Element) =>
   [...box.querySelectorAll('[part]')].map((el) => el.getAttribute('part')).filter((p) => p !== null);
+/** A field's buttons: right after it, or after the end of its word where letters or a full stop follow it. */
+const markOf = (field: Element) =>
+  ((field as { wordEnd?: Element | null }).wordEnd ?? field).nextElementSibling as HTMLElement;
 const byPart = (box: ParentNode | null | undefined, name: string) =>
   box?.querySelector<HTMLElement>(`[part~="${name}"]`) ?? null;
 const settle = async (player: AstlPlayer) => {
@@ -416,9 +419,7 @@ describe('hint-position="top", fields in a line of text', () => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       for (const select of selects) {
         const field = select.getBoundingClientRect();
-        const button = (
-          byPart(select.nextElementSibling, 'hint-button') as HTMLElement
-        ).getBoundingClientRect();
+        const button = (byPart(markOf(select), 'hint-button') as HTMLElement).getBoundingClientRect();
         const line = (select.closest('li') as HTMLElement).getBoundingClientRect();
         expect(middle(button), `${width} px`).toBeGreaterThan(field.top);
         expect(middle(button), `${width} px`).toBeLessThan(field.bottom);
@@ -430,7 +431,7 @@ describe('hint-position="top", fields in a line of text', () => {
   it('a field in a paragraph: its cost after its "?", its hints after the paragraph; a page\'s hint stays in its row', async () => {
     const player = await mount('gap/gap-help-polish', { 'hint-position': 'top' }, 'en');
     const gap = root(player).querySelector('astl-gap') as HTMLElement;
-    const mark = gap.nextElementSibling as HTMLElement;
+    const mark = markOf(gap);
     const paragraph = gap.closest('p') as HTMLElement;
     const box = paragraph.nextElementSibling as HTMLElement;
     expect(box.getAttribute('aria-label')).toBe('Hints for field 1');
@@ -468,7 +469,7 @@ describe('hint-position="top", in sub-tasks', () => {
     expect(choice.previousElementSibling?.classList.contains('astl-help-top')).toBe(true);
     expect(choice.parentElement?.classList.contains('astl-subtask-body')).toBe(true);
     const select = root(player).querySelector('astl-select') as HTMLElement;
-    expect(byPart(select.nextElementSibling, 'hint-button')).not.toBeNull();
+    expect(byPart(markOf(select), 'hint-button')).not.toBeNull();
   });
 });
 

@@ -386,12 +386,12 @@ export class SelectElement extends InlineFieldElement {
         }
       }
     `,
-    // A worked example: the option shown as chosen, written in by hand in the example ink on a line, read-only.
+    // A worked example: the option shown as chosen, written in by hand in the example ink on a line, read-only; the line
+    // ends a hair after it and the text right after it follows at once, as after a gap's example.
     css`
       .example {
         display: inline-block;
-        margin-inline-end: 0.2em;
-        padding-inline: 0.3em;
+        padding-inline: 0.3em 0.1em;
         border-block-end: var(--astl-outline-width) solid var(--astl-outline);
         color: var(--astl-example-ink);
         font-family: var(--astl-font-hand);

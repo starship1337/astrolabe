@@ -12,9 +12,10 @@
  * line, but never right before a box: Chromium takes a break before a box from the letter before it, so the letters
  * next to a box stay out of the runs.
  *
- * Where letters follow a field in its word ("bia[ł]e"), the word gets a span at its end for each of its fields, in
- * their order (`astl-word-end`, the field's `wordEnd`): a field draws its verdict and its solution there, not inside the
- * word, and the help module puts its "?" after it.
+ * Where letters follow a field in its word ("bia[ł]e"), or punctuation closes the word after it ("wielbłą[d].",
+ * "[pole]),"), the word gets a span at its end for each of its fields, in their order (`astl-word-end`, the field's
+ * `wordEnd`), after that punctuation: a field draws its verdict and its solution there, not inside the word, and the
+ * help module puts its "?" after it, so the full stop stays right after the word, as before a footnote's mark.
  *
  * Only the mounted copy changes: the view, the answers and what an editor saves stay as they are.
  */
@@ -181,27 +182,40 @@ function arrange(
     if (last !== undefined && last[1] === i - 1) last[1] = i;
     else parts.push([i, i]);
   }
+  const last = parts.at(-1)?.[1] ?? -1;
   for (const [from, to] of parts.reverse()) {
     const inPart = list.slice(from, to + 1);
     const fields = inPart.flatMap((atom) => ('box' in atom && isField(atom.box) ? [atom.box] : []));
     const first = inPart.findIndex((atom) => 'box' in atom);
-    if (first < 0 || !inPart.slice(first).some((atom) => !('box' in atom) && LETTER.test(atom.char)))
-      continue;
+    if (first < 0) continue;
+    // What closes the word after its last part, punctuation glued to it (a full stop, a comma, a closing bracket or
+    // quote), stays with the letters: the end goes after it, as a footnote's mark does.
+    const closing = to === last && to < list.length - 1;
+    if (!closing && !inPart.slice(first).some((atom) => !('box' in atom) && LETTER.test(atom.char))) continue;
     const spans = fields.map((field) => {
       const span = doc.createElement('span');
       span.className = END;
       ends.set(field, span);
       return span;
     });
-    placeAfter(inPart.at(-1) as Atom, spans, word);
+    placeAfter((closing ? list.at(-1) : inPart.at(-1)) as Atom, spans, word);
   }
-  // The runs: per text, its letters but a last one before a box (only a text's last letter can be).
+  // The runs: per text, its letters but those kept with a box: the one right before it, and punctuation next to a kept
+  // one with the letter beside it ("ie." before the word's end, "(o" before a field), as a break there would leave
+  // a full stop or a bracket alone on a line, or on the next one with a verdict. Only a text's last ones can be kept.
   const fresh = atoms(word);
+  const kept: boolean[] = [];
+  for (let i = fresh.length - 1; i >= 0; i--) {
+    const atom = fresh[i] as Atom;
+    const after = fresh[i + 1];
+    if ('box' in atom || after === undefined) kept[i] = false;
+    else if ('box' in after) kept[i] = true;
+    else kept[i] = kept[i + 1] === true && (!LETTER.test(atom.char) || !LETTER.test(after.char));
+  }
   const runs = new Map<Text, [number, number]>();
   for (let i = 0; i < fresh.length; i++) {
     const atom = fresh[i] as Atom;
-    const after = fresh[i + 1];
-    if ('box' in atom || (after !== undefined && 'box' in after)) continue;
+    if ('box' in atom || kept[i] === true) continue;
     const run = runs.get(atom.text);
     if (run === undefined) runs.set(atom.text, [atom.from, atom.to]);
     else run[1] = atom.to;
