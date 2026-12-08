@@ -105,7 +105,8 @@ const BUDGETS = {
   // bytes over. 113.5 / 38.75 until 2026-12-07: the arrow keys turning the pages (`page-keys`, the roles that keep them)
   // and a host's own switch (`book-switch`, the state `spread-fits`) came to 114.6 / 39.0. 115 / 39.25 until
   // 2026-12-08: the canvas measuring its room (`data-tight`, no longer a size container) came to 115.4 / 39.2.
-  firstLoad: { raw: 115.5 * KIB, gzip: 39.25 * KIB },
+  // 115.5 / 39.25 until 2026-12-08: the canvas as one column that its content never widens came to 115.4 / 39.3.
+  firstLoad: { raw: 115.5 * KIB, gzip: 39.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
