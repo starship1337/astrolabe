@@ -160,14 +160,20 @@ export const driver: ComponentDriver<GapModel, string> = {
     return controlOf(shadow)?.getBoundingClientRect().width;
   },
   /**
-   * A gap never gets narrower than at rest, except by the room its verdict icon takes on the same line: answers,
-   * verdicts and solutions may widen it or wrap, but must not squeeze the input (an empty gap must stay typeable).
+   * A gap never gets narrower than at rest, except by the room its verdict icon takes on the same line (in the gap, or
+   * at the end of its word where letters or a full stop follow it, `wordEnd`): answers, verdicts and solutions may
+   * widen it or wrap, but must not squeeze the input (an empty gap must stay typeable).
    */
   layout(element, rest) {
     const shadow = element.shadowRoot as ShadowRoot;
     const input = controlOf(shadow);
     if (typeof rest !== 'number' || rest === 0 || !isVisible(input)) return [];
-    const icon = shadow.querySelector('.astl-verdict');
+    const end = (element as { wordEnd?: HTMLElement | null }).wordEnd?.shadowRoot;
+    // The icon drawn: not the verdict for screen readers (`astl-vh`), which a gap with a word's end keeps in itself.
+    const icon =
+      [shadow, end]
+        .flatMap((root) => (root ? [...root.querySelectorAll<HTMLElement>('.astl-verdict')] : []))
+        .find((el) => el.closest('.astl-vh') === null) ?? null;
     const gap = Number.parseFloat(getComputedStyle(shadow.querySelector('.gap') as Element).columnGap) || 0;
     const room = isVisible(icon) ? icon.getBoundingClientRect().width + gap : 0;
     const width = input.getBoundingClientRect().width;
