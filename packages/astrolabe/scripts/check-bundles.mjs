@@ -265,8 +265,9 @@ const BUDGETS = {
   // parts of a hint given, the room a field keeps for its "?") came to 20.7 / 7.2. 21 / 7.25 until 2026-12-08: a block's
   // "?" taking presses on a 44 px square around it came to 20.9 / 7.3, a few bytes over. 21 / 7.5 until 2026-12-08: a
   // field's "?" after the end of its word, and a field in a table's cell keeping its whole width with its "?", came to
-  // 21.2 / 7.4.
-  help: { raw: 21.5 * KIB, gzip: 7.5 * KIB },
+  // 21.2 / 7.4. 21.5 / 7.5 until 2026-12-08: the "?" of two fields of one word kept side by side, and a word wider than
+  // its line with them measured (their blocks observed) came to 22.3 / 7.7.
+  help: { raw: 22.5 * KIB, gzip: 7.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -321,8 +322,9 @@ const BUDGETS = {
   // 1692.9 / 485.7. 1693.5 / 486 until 2026-12-08: a match's names measuring their words (hyphenation only where a word
   // does not fit) and the boxes keeping a "?"'s room came to 1694.6 / 486.3. 1695 / 486.5 until 2026-12-08: fields in
   // running text kept with the text glued to them (the words module, the fields drawing their verdict at the end of
-  // their word, the "?" after it) came to 1699.1 / 488.1.
-  standalone: { raw: 1699.5 * KIB, gzip: 488.5 * KIB },
+  // their word, the "?" after it) came to 1699.1 / 488.1. 1699.5 / 488.5 until 2026-12-08: the "?" of two fields of
+  // one word kept side by side, a word wider than its line with them measured, came to 1700.5 / 488.4.
+  standalone: { raw: 1701 * KIB, gzip: 488.75 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

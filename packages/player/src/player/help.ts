@@ -338,6 +338,23 @@ function place(box: HTMLElement, anchor: Element): void {
   if (float !== '' && float !== 'none') box.style.setProperty('clear', float);
 }
 
+/** The block a word's line is in: its nearest container that is no inline box (a paragraph, a list item, a cell). */
+function blockOf(word: Element): Element {
+  let at = word.parentElement;
+  while (at?.parentElement && /^(?:inline|contents)/.test(getComputedStyle(at).display))
+    at = at.parentElement;
+  return at ?? word;
+}
+
+/** Whether a word (a line box of it) sticks out of its block's content box, at either side. */
+function overflows(word: Element, block: Element): boolean {
+  const box = block.getBoundingClientRect();
+  const style = getComputedStyle(block);
+  const start = box.left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
+  const end = box.right - Number.parseFloat(style.borderRightWidth) - Number.parseFloat(style.paddingRight);
+  return Array.from(word.getClientRects()).some((r) => r.left < start - 0.5 || r.right > end + 0.5);
+}
+
 /** Mounts the rows into a mounted view and keeps them in step with the attempt. */
 export function mountHelp(host: HelpHost): Help {
   const { controller, locale } = host;
@@ -557,6 +574,32 @@ export function mountHelp(host: HelpHost): Help {
     }
   };
 
+  /**
+   * The words a field's "?" went into (`words.ts`). Where two of a word's fields have theirs side by side at its end,
+   * they keep together, never one alone at the start of the next line; only a word wider than its whole line with them
+   * lets them go on to the next line (`data-wrap`), rather than make the page scroll sideways. Measured after each
+   * drawing and when such a word's block changes its size.
+   */
+  const marked = new Set<HTMLElement>();
+  const watched = new Set<Element>();
+  let resized: ResizeObserver | null = null;
+  const fitWords = (): void => {
+    for (const word of marked) word.removeAttribute('data-wrap');
+    const crowded = [...marked].filter(
+      (word) => word.isConnected && word.querySelectorAll('.astl-help-mark:not([hidden])').length > 1,
+    );
+    const wide = crowded.filter((word) => {
+      const block = blockOf(word);
+      if (!watched.has(block)) {
+        watched.add(block);
+        resized ??= new ResizeObserver(() => requestAnimationFrame(fitWords));
+        resized.observe(block);
+      }
+      return overflows(word, block);
+    });
+    for (const word of wide) word.setAttribute('data-wrap', '');
+  };
+
   /** The icon of the "?" with a question: a host's CSS picks it (`--astl-hint-icon`), read once a drawing. */
   let icon: 'question' | 'bulb' = 'question';
   const update = (): void => {
@@ -568,6 +611,7 @@ export function mountHelp(host: HelpHost): Help {
         : 'question';
     for (const entry of rows) render(view(entry), entry.box);
     for (const check of checkRows) render(checkView(check), check.box);
+    if (marked.size > 0) fitWords();
   };
 
   /**
@@ -721,6 +765,8 @@ export function mountHelp(host: HelpHost): Help {
     mark.lang = locale;
     top.mark = mark;
     ((top.element as { wordEnd?: HTMLElement | null }).wordEnd ?? top.element).after(mark);
+    const word = mark.closest<HTMLElement>('.astl-word');
+    if (word !== null) marked.add(word);
     const last = under.get(top.line);
     if (last !== undefined) last.after(box);
     else if (top.into) top.line.append(box);
@@ -995,6 +1041,8 @@ export function mountHelp(host: HelpHost): Help {
   return {
     destroy() {
       unsubscribe();
+      resized?.disconnect();
+      for (const word of marked) word.removeAttribute('data-wrap');
       for (const entry of rows) {
         entry.box.remove();
         entry.top?.box?.remove();
@@ -1018,7 +1066,9 @@ export function mountHelp(host: HelpHost): Help {
 // its word, where letters follow it) it sits in the field's word, which never breaks before it (`words.ts`). Right
 // after a field it stands in the room the field keeps at its end (a margin, which letter boxes leave free); after a
 // word's end it takes that room itself, as nothing then could part a margin from its "?". Its middle is on the text's,
-// its cost after it, free to go on to the next line; the hints given go in a box under that line. The field is never
+// its cost after it, free to go on to the next line (the only break the "?" makes: Chromium breaks after a box as its
+// parent says, so a "?" with no cost keeps the word's nowrap and the "?" of the word's next field stays beside it, but
+// in a word wider than its line with them, `data-wrap`); the hints given go in a box under that line. The field is never
 // wider than its line less that room (`--astl-inline-line`). A block's box takes no
 // room until it holds something (the hints given, a problem, what the next one costs, above the block); its "?" stands
 // out of the flow at the end of the block's first line, as tall as a line of the content (the box keeps the content's
@@ -1121,6 +1171,8 @@ const helpSheet = css`
     display: inline;
     margin-inline-start: calc(-1 * var(--astl-help-hint));
     line-height: 1;
+  }
+  .canvas :is(.astl-help-mark:has(> .help-cost), .astl-word[data-wrap] .astl-help-mark) {
     text-wrap-mode: wrap;
   }
   .canvas .astl-word-end + .astl-help-mark {

@@ -214,6 +214,8 @@ describe('a field in a word', () => {
     const player = await play(WORDS, 390);
     for (let width = 390; width >= 240; width -= 6) {
       player.style.inlineSize = `${width}px`;
+      // A frame more: a word's "?" side by side follow a change of its line's width a frame later (`data-wrap`).
+      await frames();
       await frames();
       expectWordsWhole(player, `a player ${width} px wide`);
       expect(canvas(player).scrollWidth, `a player ${width} px wide`).toBeLessThanOrEqual(
@@ -223,13 +225,18 @@ describe('a field in a word', () => {
   });
 
   it('has its "?" after the whole word, on its line and over no letter; in the DOM, and so in the tab order, after the field', async () => {
-    for (const width of [1280, 390, 320]) {
+    // Every width from 400 to 240 px: where a line ends depends on the fonts (CI's are wider than macOS's), and two
+    // fields of one word put their "?" side by side at its end, which once parted at 338 to 362 px here.
+    for (const width of [1280, ...Array.from({ length: 81 }, (_, i) => 400 - 2 * i)]) {
       const player = await play(WORDS, width);
       for (const field of fields(player).filter((one) => one.hasAttribute('hints'))) {
         const at = `${width} px, ${field.localName} ${field.id}`;
         const mark = markOf(field);
         expect(mark.getAttribute('part'), at).toBe('hint-offer');
         expect(field.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING, at).toBeTruthy();
+        // A word's later "?" may go on to the next line only where the word is wider than its line with them all.
+        const word = mark.closest('.astl-word') as HTMLElement;
+        if (word.querySelector('.astl-help-mark') !== mark && word.hasAttribute('data-wrap')) continue;
         const button = (mark.querySelector('[part~="hint-button"]') as HTMLElement).getBoundingClientRect();
         const last = lettersAfter(field).at(-1)?.rect ?? control(field);
         expect(button.left, at).toBeGreaterThanOrEqual(last.right - 0.5);
@@ -237,6 +244,50 @@ describe('a field in a word', () => {
       }
       document.body.replaceChildren();
     }
+  });
+
+  it('two fields of one word keep their "?" side by side after it, as long as the word fits its line with them; wider, the later "?" goes on to the next line and the player never scrolls sideways', async () => {
+    const player = await play(WORDS, 390);
+    const word = markOf(
+      fields(player).find(
+        (one) => one.id && one.closest('p')?.textContent?.startsWith('Mały'),
+      ) as HTMLElement,
+    ).closest('.astl-word') as HTMLElement;
+    const marks = () =>
+      [...word.querySelectorAll<HTMLElement>('.astl-help-mark [part~="hint-button"]')].map((b) =>
+        b.getBoundingClientRect(),
+      );
+    const block = word.closest('p') as HTMLElement;
+    let wrapped = 0;
+    for (let width = 390; width >= 240; width -= 2) {
+      player.style.inlineSize = `${width}px`;
+      await frames();
+      await frames();
+      const at = `a player ${width} px wide`;
+      const [first, second] = marks() as [DOMRect, DOMRect];
+      expect(canvas(player).scrollWidth, at).toBeLessThanOrEqual(canvas(player).clientWidth);
+      if (word.hasAttribute('data-wrap')) {
+        wrapped++;
+        // Only a word wider than its line with both: without data-wrap, it would stick out of its paragraph.
+        word.removeAttribute('data-wrap');
+        const end =
+          block.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(block).paddingRight);
+        expect((marks()[1] as DOMRect).right, at).toBeGreaterThan(end);
+        word.setAttribute('data-wrap', '');
+        continue;
+      }
+      expect(Math.abs(middle(second) - middle(first)), `${at}: both "?" on one line`).toBeLessThan(
+        first.height / 2,
+      );
+      expect(second.left, at).toBeGreaterThan(first.right);
+    }
+    // The narrowest lines cannot hold the word with both: the later "?" went on to the next line there.
+    expect(wrapped).toBeGreaterThan(0);
+    expect(word.hasAttribute('data-wrap')).toBe(true);
+    player.style.inlineSize = '390px';
+    await frames();
+    await frames();
+    expect(word.hasAttribute('data-wrap'), 'back at 390 px').toBe(false);
   });
 
   it('has its verdict after the whole word once checked: none between the field and its letters, one after its last letter, on its line', async () => {
