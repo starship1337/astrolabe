@@ -293,8 +293,9 @@ const BUDGETS = {
   // fields and starter, their messages) came to 1628.0 / 468.1. 1630 / 469 until 2026-12-08: the timeline (the
   // engine, the element with its axis, labels, floors and names, the kit's fields, table column and starters, their
   // messages) came to 1658.8 / 476.8. 1660 / 478 until 2026-12-08: a question's hint with it (see `help`) came to
-  // 1661.6 / 477.6.
-  standalone: { raw: 1662.5 * KIB, gzip: 478.25 * KIB },
+  // 1661.6 / 477.6. 1662.5 / 478.25 until 2026-12-08: a match's lines measuring their narrow board, with the hint's
+  // target square, came to 1662.7 / 477.8.
+  standalone: { raw: 1663 * KIB, gzip: 478.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

@@ -24,6 +24,8 @@ const NONE = '';
 
 /** A touch held this long (ms) without moving starts a drag; a touch that moves sooner scrolls the page. */
 const LONG_PRESS = 250;
+/** At most this many rem wide, the lines' board gives each side the room its names need. */
+const NARROW = 30;
 
 const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -40,7 +42,7 @@ const slotOf = (index: number): number => (index % 8) + 1;
  *   first), or choose the partner with the arrow keys and press Enter; or drag from one to the other (a touch after
  *   a long press). Tapping a line, pressing a picked row again, or Delete and Backspace on a row remove its line.
  *   Lines are for the eye only: the buttons say what they are joined to, and a disclosure offers one native select
- *   per row.
+ *   per row. Narrower than 30rem, each side takes the room its names need and the other the rest.
  */
 export class MatchElement extends AstlElement {
   static override manifest: ComponentManifest = matchManifest;
@@ -52,6 +54,7 @@ export class MatchElement extends AstlElement {
 
   static override properties: PropertyDeclarations = {
     joined: { state: true },
+    narrow: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -88,17 +91,24 @@ export class MatchElement extends AstlElement {
       .tile {
         border-color: var(--astl-outline);
       }
-      .label,
-      .column,
-      .text {
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-      }
       .options {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--astl-space-2);
+      }
+    `,
+    // Names wrap between words; a word wraps only where it has no room of its own: hyphenated in the content's language,
+    // else broken where it must be (an address). Breaking anywhere split ordinary words without a hyphen wherever a
+    // side was short of room. The browser's own limits for hyphenation: stricter ones (no part under three letters)
+    // left short words with no allowed break, broken without a hyphen on a narrow phone.
+    css`
+      .label,
+      .column,
+      .text {
+        min-inline-size: 0;
+        overflow-wrap: break-word;
+        hyphens: auto;
       }
     `,
     // Selected: an option takes the fill and the bar of optionStyles, a picked tile the same here; in hc also bold text
@@ -219,12 +229,19 @@ export class MatchElement extends AstlElement {
     `,
     // Lines: rows on the inline-start side, columns on the inline-end side, the lines between them. The SVG lies
     // under the tiles, so a press near a dot reaches the tile; only the wide, invisible stroke of a line takes taps.
+    // The sides share the board evenly; on a narrow one (`data-narrow`: 30rem or less, the room the block gets: a phone)
+    // each side takes the room its names need, while both need more each as much as the other, so short names keep their
+    // line and long ones take the rest, and the lines keep 2rem between the dots.
     css`
       .board {
         position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(var(--astl-space-7), 0.4fr) minmax(0, 1fr);
         align-items: center;
+      }
+      .board[data-narrow] {
+        grid-template-columns: minmax(0, max-content) var(--astl-space-6) minmax(0, max-content);
+        justify-content: space-between;
       }
       .side {
         display: flex;
@@ -260,7 +277,7 @@ export class MatchElement extends AstlElement {
     `,
     // A tile: its button, the verdict icon (at the end, on a line of its own when the text needs the room) and a dot
     // on the edge facing the other side: a ring in the row's palette colour, filled once joined (also under forced
-    // colours). The solution line wraps under them.
+    // colours). The solution line wraps under them, at their width: it never widens its side after a check.
     css`
       .tile {
         --astl-match-ink: var(--astl-outline);
@@ -299,6 +316,7 @@ export class MatchElement extends AstlElement {
         flex-basis: 100%;
         padding-inline: var(--astl-space-3);
         padding-block-end: var(--astl-space-2);
+        contain: inline-size;
       }
       .dot {
         position: absolute;
@@ -320,7 +338,8 @@ export class MatchElement extends AstlElement {
       }
     `,
     // The disclosure with one native select per row: another way to answer, so it stays quiet under the board, in the
-    // muted ink, never the accent.
+    // muted ink, never the accent. A select is no wider than its row: a long partner shows cut in it on a phone, and
+    // whole in its list.
     css`
       .fallback {
         margin-block-start: var(--astl-space-4);
@@ -334,6 +353,7 @@ export class MatchElement extends AstlElement {
       }
       .pick {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--astl-space-1);
         margin-block-start: var(--astl-space-3);
       }
@@ -367,6 +387,11 @@ export class MatchElement extends AstlElement {
 
   /** Row id to column id, in the order they were joined: a column's dot takes the colour of its first row. */
   declare protected joined: ReadonlyMap<string, string>;
+  /**
+   * The board is 30rem wide or less (in the page's root font size). Measured, not queried: a size container takes no
+   * width in a float or in any other box that sizes to its content, and the board would get none there.
+   */
+  declare protected narrow: boolean;
   /** Where a drag points (viewport) and the partner under it: the end of the line being drawn. */
   #pointer: readonly [number, number] | null = null;
   #aim: string | null = null;
@@ -402,6 +427,7 @@ export class MatchElement extends AstlElement {
   constructor() {
     super();
     this.joined = new Map();
+    this.narrow = false;
   }
 
   /** `<astl-row>` children in rendered order: view order, or shuffled per attempt with a seed. */
@@ -525,7 +551,7 @@ export class MatchElement extends AstlElement {
     const drafting = from !== null && (pick.dragging !== null || (pick.target ?? NONE) !== NONE);
     const content = this.contentLang || undefined;
     return html`<span class="astl-vh" id="instructions" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.instructions')}</span>
-      <div class="board">
+      <div class="board" ?data-narrow=${this.narrow}>
         <svg class="lines" part="line" aria-hidden="true" focusable="false">
           ${[...this.joined].map(
             ([row, column]) =>
@@ -659,8 +685,14 @@ export class MatchElement extends AstlElement {
       .querySelector<HTMLElement>('.fit')
       ?.style.setProperty('--astl-match-columns', `${this.columns.length}`);
     if (this.#lines && this.#observer === null) {
-      // Lines follow the tiles: on resize (the host's size changes with every tile) and once fonts are loaded.
-      this.#observer = new ResizeObserver(() => this.#draw());
+      // Lines follow the tiles: on resize (the host's size changes with every tile) and once fonts are loaded. The
+      // board's layout follows the host's width, set before the frame is painted (a hidden page, 0 wide, keeps its own).
+      this.#observer = new ResizeObserver(([entry]) => {
+        const width = entry?.contentBoxSize[0]?.inlineSize ?? 0;
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        if (width > 0) this.narrow = width <= NARROW * rem;
+        this.#draw();
+      });
       this.#observer.observe(this);
       void document.fonts.ready.then(() => this.#draw());
     }

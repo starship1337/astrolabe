@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nothing joined",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zawody": "empty" } }
+  },
+  {
+    "name": "every trade with what it does",
+    "answers": {
+      "zawody/pszczelarz": "@zawody/miod",
+      "zawody/weterynarz": "@zawody/zwierzeta",
+      "zawody/przewodnik": "@zawody/zabytki",
+      "zawody/kominiarz": "@zawody/kominy"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "zawody": "correct" } }
+  },
+  {
+    "name": "every trade with another one's work",
+    "answers": {
+      "zawody/pszczelarz": "@zawody/zwierzeta",
+      "zawody/weterynarz": "@zawody/zabytki",
+      "zawody/przewodnik": "@zawody/kominy",
+      "zawody/kominiarz": "@zawody/miod"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zawody": "incorrect" } }
+  },
+  {
+    "name": "half of them right",
+    "answers": {
+      "zawody/pszczelarz": "@zawody/miod",
+      "zawody/weterynarz": "@zawody/zwierzeta",
+      "zawody/przewodnik": "@zawody/kominy",
+      "zawody/kominiarz": "@zawody/zabytki"
+    },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "zawody": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "zawody/pszczelarz": ["miod"], "zawody/kominiarz": false },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zawody": "empty" } }
+  }
+]
