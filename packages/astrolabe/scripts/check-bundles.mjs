@@ -328,10 +328,10 @@ const BUDGETS = {
   // running text kept with the text glued to them (the words module, the fields drawing their verdict at the end of
   // their word, the "?" after it) came to 1699.1 / 488.1. 1699.5 / 488.5 until 2026-12-08: the "?" of two fields of
   // one word kept side by side, a word wider than its line with them measured, came to 1700.5 / 488.4. 1701 / 488.75
-  // until 2026-12-08: a field's explanation with it (see `help`) came to 1702.5 / 489.1. 1703 / 489.5 until 2026-12-08:
-  // punctuation after a field's word and the fields' look (`field-look`, the `--astl-field-*` properties) came to
-  // 1703.9 / 489.5.
-  standalone: { raw: 1704.5 * KIB, gzip: 489.75 * KIB },
+  // until 2026-12-08: a field's explanation as its hints (see `help`), punctuation after a field's word (letter boxes
+  // measuring the "?" after it) and the fields' look (`field-look`, the `--astl-field-*` properties) came to
+  // 1704.7 / 489.8.
+  standalone: { raw: 1705 * KIB, gzip: 490 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
