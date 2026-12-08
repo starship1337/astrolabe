@@ -296,9 +296,10 @@ describe('lines: a narrow board', () => {
     return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
   };
 
-  it('[student, phone] on a 390 px screen: short names keep their line, long ones take the rest, 2rem for the lines', async () => {
-    // A question 306 px wide, as a 390 px screen gives one in a task: the test canvas pads it by 12 px.
-    const m = await mount(byName('match-lines-long-words'), { width: 330 });
+  it('[student, phone] on a narrow board: short names keep their line, long ones take the rest, 2rem for the lines', async () => {
+    // A question 376 px wide (the test canvas pads it by 12 px), under 30rem: room for each name on one line in any
+    // face (CI's are wider than macOS's), while the even split gave the descriptions no more than the names.
+    const m = await mount(byName('match-lines-long-words'), { width: 400 });
     const [rows, columns] = sides(m) as [DOMRect, DOMRect];
     for (const name of NAMES) expect(linesOf(m, name), name).toBe(1);
     expect(columns.width).toBeGreaterThan(rows.width + 20);
