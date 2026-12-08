@@ -497,6 +497,16 @@ const PREVIEW_PARTS = [
   'help-why',
   'help-problem',
   'help-top',
+  'help-offer',
+  'help-button',
+  'help-icon',
+  'help-note',
+  'help-note-label',
+  'why-offer',
+  'why-button',
+  'why-icon',
+  'why',
+  'why-label',
 ]
   .map((name) => `${name}: preview-${name}`)
   .join(', ');

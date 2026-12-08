@@ -232,7 +232,7 @@ describe('a field in a word', () => {
       for (const field of fields(player).filter((one) => one.hasAttribute('hints'))) {
         const at = `${width} px, ${field.localName} ${field.id}`;
         const mark = markOf(field);
-        expect(mark.getAttribute('part'), at).toBe('hint-offer');
+        expect(mark.querySelector(':scope > [part~="hint-offer"]'), at).not.toBeNull();
         expect(field.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING, at).toBeTruthy();
         // A word's later "?" may go on to the next line only where the word is wider than its line with them all.
         const word = mark.closest('.astl-word') as HTMLElement;
