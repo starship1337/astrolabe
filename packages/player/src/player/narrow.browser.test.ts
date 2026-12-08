@@ -27,6 +27,19 @@ const SOURCE = `<astl-doc lang="en"><astl-page id="p1">
 <astl-choice id="q1"><astl-prompt>Which sentence is right?</astl-prompt><astl-option id="a" correct>He goes to school every day.</astl-option><astl-option id="b">He go to school every day.</astl-option></astl-choice>
 </astl-page></astl-doc>`;
 
+/**
+ * Content wider than a phone: a table that scrolls in its own box (`data-wide`), an address with no place to break, a
+ * picture 1200 px wide, and a question under them.
+ */
+const WIDE = `<astl-doc lang="en"><astl-page id="p1"><p>Read it at https://example.com/a-very-long-address-with-no-place-to-break-on-a-phone-screen-at-all before you start.</p>
+<p><img src="https://example.com/planets.png" alt="The planets in a row" width="1200" height="300"></p>
+<table><caption>Planets</caption>
+<thead><tr><th scope="col">Planet</th><th scope="col">Day length</th><th scope="col">Year length</th><th scope="col">Diameter</th><th scope="col">Distance from the Sun</th></tr></thead>
+<tbody><tr><th scope="row">Venus</th><td>243 Earth days</td><td>225 Earth days</td><td>12 104 kilometres</td><td>108 million kilometres</td></tr>
+<tr><th scope="row">Mars</th><td>24 hours and 37 minutes</td><td>687 Earth days</td><td>6 779 kilometres</td><td>228 million kilometres</td></tr></tbody></table>
+<astl-choice id="q1"><astl-prompt>Which planet is nearer the Sun?</astl-prompt><astl-option id="a" correct>Venus</astl-option><astl-option id="b">Mars</astl-option></astl-choice>
+</astl-page></astl-doc>`;
+
 /** The same question beside a column of text: a view with layouts, which loads the module of styles and layouts. */
 const LAID_OUT = `<astl-doc lang="en"><astl-page id="p1"><astl-columns>
 <astl-column><p style="color: #1f6f43">Read the sentences first.</p></astl-column>
@@ -61,6 +74,18 @@ const LAYOUTS: Readonly<Record<string, (player: HTMLElement) => HTMLElement>> = 
   'a grid column sized auto, beside 1fr': (player) =>
     wrap('display: grid; grid-template-columns: auto 1fr', player, document.createElement('div')),
   'an inline-block': (player) => wrap('display: inline-block', player),
+  'a float': (player) => {
+    player.style.setProperty('float', 'inline-start');
+    return wrap('display: flow-root', player);
+  },
+  "a table's cell": (player) => {
+    const table = document.createElement('table');
+    table.style.inlineSize = '100%';
+    table.insertRow().insertCell().append(player);
+    return wrap('', table);
+  },
+  'a wrapper in a page grid, as a page column': (player) =>
+    wrap('display: grid; gap: 20px', wrap('', player), document.createElement('p')),
   'a block, with side margins': (player) => {
     player.style.marginInline = '40px';
     return wrap('', player);
@@ -127,6 +152,10 @@ describe('a narrow player', () => {
 
   it('a view with layouts too: its canvas is measured, not a size container (which took the player to 12 px)', async () => {
     await expectWidthInLayouts(LAID_OUT);
+  });
+
+  it('a view with content wider than its box (a table, an address, a picture): the player never widens past its box', async () => {
+    await expectWidthInLayouts(WIDE);
   });
 
   it('marks its canvas tight at 30rem of room or less, as its tasks, floats and margins follow', async () => {
