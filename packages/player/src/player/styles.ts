@@ -15,6 +15,13 @@ export const playerStyles: CSSResultGroup = [
     :host([hidden]) {
       display: none;
     }
+    :host([field-look='line']) {
+      --astl-field-edge: 0px;
+      --astl-field-line: max(2px, var(--astl-outline-width));
+      --astl-field-verdict-line: max(3px, var(--astl-outline-width));
+      --astl-field-radius: 0;
+      --astl-field-fill: transparent;
+    }
     .root {
       display: flex;
       flex-direction: column;

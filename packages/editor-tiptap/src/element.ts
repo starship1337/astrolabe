@@ -47,7 +47,7 @@ import {
   type UploadAsset,
 } from '@astl/editor';
 import { createEngine } from '@astl/engine';
-import type { ElementEntry, HintPosition, PageNav } from '@astl/player';
+import type { ElementEntry, FieldLook, HintPosition, PageNav } from '@astl/player';
 import { type ThemeSetting, tokens, tokensCss } from '@astl/tokens';
 import {
   type CSSResult,
@@ -528,6 +528,7 @@ export class AstlEditor extends LitElement {
     views: { converter: viewsAttribute },
     theme: {},
     hintPosition: { attribute: 'hint-position', reflect: true },
+    fieldLook: { attribute: 'field-look', reflect: true },
     pageNav: { attribute: 'page-nav', reflect: true },
     previewPolicy: { attribute: false },
     adapter: { attribute: false },
@@ -584,6 +585,11 @@ export class AstlEditor extends LitElement {
    * students' player has it. A change applies at once.
    */
   declare hintPosition: HintPosition;
+  /**
+   * How the preview's fields in running text look (`field-look`), as on `<astl-player>`: `box` (the default) or `line`,
+   * a line under each. Set it as your students' player has it. A change applies at once.
+   */
+  declare fieldLook: FieldLook;
   /**
    * How the preview's player shows a view of several pages (`page-nav`), as on `<astl-player>`: `bar` (the default)
    * or `contents`, a table of contents. Set it as your students' player has it. A change applies at once.
@@ -688,6 +694,7 @@ export class AstlEditor extends LitElement {
     this.views = null;
     this.theme = 'auto';
     this.hintPosition = 'row';
+    this.fieldLook = 'box';
     this.pageNav = 'bar';
     this.previewPolicy = null;
     this.adapter = null;
@@ -1085,7 +1092,7 @@ export class AstlEditor extends LitElement {
         </div>
       </div>
       <astl-preview part="preview" exportparts=${PREVIEW_PARTS} data-theme=${theme} .authoring=${authoring}
-        .adapter=${adapter} .policy=${this.previewPolicy ?? PRACTICE_POLICY} .hintPosition=${this.hintPosition}
+        .adapter=${adapter} .policy=${this.previewPolicy ?? PRACTICE_POLICY} .hintPosition=${this.hintPosition} .fieldLook=${this.fieldLook}
         .pageNav=${this.pageNav}></astl-preview>
     </div>`;
   }

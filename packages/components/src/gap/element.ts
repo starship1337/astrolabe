@@ -201,7 +201,10 @@ export class GapElement extends InlineFieldElement {
         justify-content: center;
         margin-inline: 0 ${BOX.gap}em;
         border: var(--astl-outline-width) solid var(--astl-outline);
-        background: var(--astl-surface);
+        border-block-width: var(--astl-field-edge, var(--astl-outline-width)) var(--astl-field-line, var(--astl-outline-width));
+        border-inline-width: var(--astl-field-edge, var(--astl-outline-width));
+        border-radius: var(--astl-field-radius, var(--astl-radius-s));
+        background: var(--astl-field-fill, var(--astl-surface));
         color: var(--astl-ink);
         font-weight: 600;
         line-height: 1;
@@ -220,7 +223,11 @@ export class GapElement extends InlineFieldElement {
       .box[data-verdict] {
         border-color: var(--astl-verdict-color);
         border-style: var(--astl-verdict-border);
+        border-block-end-width: var(--astl-field-verdict-line, var(--astl-field-line, var(--astl-outline-width)));
         background: var(--astl-verdict-soft);
+      }
+      .box[data-verdict='empty'] {
+        background: var(--astl-field-fill, var(--astl-verdict-soft));
       }
       .boxes-input {
         position: absolute;
