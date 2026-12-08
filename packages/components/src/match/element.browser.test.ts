@@ -302,8 +302,19 @@ describe('lines: a narrow board', () => {
   };
   /** The boxes of the names, rows' labels and columns' texts. */
   const names = (m: Mounted) => [...m.root.querySelectorAll<HTMLElement>('.label, .text')];
-  /** The words of a name's box that take two lines (hyphenated or broken). */
-  const splitWords = (box: HTMLElement) => {
+  /**
+   * The words of a name's box that take two lines (hyphenated or broken) though they fit whole in the box it has for a
+   * line (the nearest box around it that is no inline: a tile's button).
+   */
+  const fittingSplit = (box: HTMLElement) => {
+    let holder: HTMLElement = box;
+    while (getComputedStyle(holder).display === 'inline' && holder.parentElement !== null)
+      holder = holder.parentElement;
+    const style = getComputedStyle(holder);
+    const room =
+      holder.clientWidth -
+      Number.parseFloat(style.paddingInlineStart) -
+      Number.parseFloat(style.paddingInlineEnd);
     const split: string[] = [];
     const range = document.createRange();
     for (const slot of box.querySelectorAll('slot')) {
@@ -318,8 +329,9 @@ describe('lines: a narrow board', () => {
           for (const word of text.data.matchAll(/\S+/g)) {
             range.setStart(text, word.index);
             range.setEnd(text, word.index + word[0].length);
-            const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
-            if (new Set(tops).size > 1) split.push(word[0]);
+            const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+            const width = rects.reduce((sum, r) => sum + r.width, 0);
+            if (new Set(rects.map((r) => Math.round(r.top))).size > 1 && width <= room) split.push(word[0]);
           }
         }
       }
@@ -340,9 +352,7 @@ describe('lines: a narrow board', () => {
     // Words go to the next line whole, never broken anywhere: a name hyphenates only where a word is wider than it.
     const text = getComputedStyle(tile(m, WORKS[2] as string).querySelector('.text') as Element);
     expect(text.overflowWrap).toBe('break-word');
-    for (const box of names(m))
-      if (getComputedStyle(box).hyphens === 'manual')
-        expect(splitWords(box), box.textContent ?? '').toEqual([]);
+    for (const box of names(m)) expect(fittingSplit(box), box.textContent ?? '').toEqual([]);
     // Wide, the sides share the board evenly, as before.
     m.container.style.inlineSize = '768px';
     await resized(m);
@@ -358,10 +368,10 @@ describe('lines: a narrow board', () => {
     expect(names(m)).toHaveLength(8);
     for (const box of names(m)) {
       expect(getComputedStyle(box).hyphens, box.textContent ?? '').toBe('manual');
-      expect(splitWords(box), box.textContent ?? '').toEqual([]);
+      expect(fittingSplit(box), box.textContent ?? '').toEqual([]);
     }
-    // A word wider than any side on a phone: its name hyphenates, in the content's language; in the others no word
-    // takes two lines.
+    // A word wider than any side on a phone: its name hyphenates, in the content's language, and only words as long:
+    // no word that fits takes two lines, in that name or another.
     const long = [...m.element.children].find((c) => c.textContent?.trim() === 'Kominiarz') as HTMLElement;
     long.textContent = 'Konstantynopolitańczykowianeczka';
     m.container.style.inlineSize = '330px';
@@ -372,9 +382,7 @@ describe('lines: a narrow board', () => {
         [...box.querySelectorAll('slot')].some((slot) => slot.assignedElements().includes(item)),
       ) as HTMLElement;
     expect(getComputedStyle(boxOf(long)).hyphens).toBe('auto');
-    for (const box of names(m))
-      if (getComputedStyle(box).hyphens === 'manual')
-        expect(splitWords(box), box.textContent ?? '').toEqual([]);
+    for (const box of names(m)) expect(fittingSplit(box), box.textContent ?? '').toEqual([]);
     expectNoOverflow(m.container);
   });
 

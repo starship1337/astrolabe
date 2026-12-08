@@ -45,9 +45,12 @@ function holderOf(box: HTMLElement): HTMLElement {
   return box;
 }
 
-/** The widest word a name's box shows, in px as laid out: a word broken over two lines counts whole. */
-function widestWord(box: Element): number {
-  let widest = 0;
+/**
+ * The fewest letters of a word a name's box shows that is wider than `room` px, as laid out (a word broken over two
+ * lines counts whole); 0 when every word fits.
+ */
+function shortestTooWide(box: Element, room: number): number {
+  let fewest = 0;
   const range = document.createRange();
   for (const slot of box.querySelectorAll('slot')) {
     for (const node of slot.assignedNodes({ flatten: true })) {
@@ -63,12 +66,14 @@ function widestWord(box: Element): number {
           range.setEnd(text, word.index + word[0].length);
           let width = 0;
           for (const rect of range.getClientRects()) width += rect.width;
-          widest = Math.max(widest, width);
+          if (width <= room + 0.5) continue;
+          const letters = word[0].replace(/[^\p{L}\p{N}]/gu, '').length;
+          if (letters > 0 && (fewest === 0 || letters < fewest)) fewest = letters;
         }
       }
     }
   }
-  return widest;
+  return fewest;
 }
 
 /** Palette slot 1 to 8 of the row at `index`, starting again after the eighth. */
@@ -771,9 +776,10 @@ export class MatchElement extends AstlElement {
   }
 
   /**
-   * Lets a name hyphenate (`data-hyphens`) only while one of its words is wider than its room: the others go to the
-   * next line whole. The words' widths do not follow the breaks, so the choice never flips back and forth; a name
-   * not laid out (a hidden page) keeps the one it had.
+   * Lets a name hyphenate (`data-hyphens`) only while one of its words is wider than its room, and in it only words
+   * as long as the shortest of those (`hyphenate-limit-chars`, through the CSSOM, which a strict CSP allows): the
+   * others go to the next line whole. The words' widths do not follow the breaks, so the choice never flips back and
+   * forth; a name not laid out (a hidden page) keeps the one it had.
    */
   #hyphenate(): void {
     for (const box of (this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>(NAMES)) {
@@ -783,7 +789,11 @@ export class MatchElement extends AstlElement {
         holder.clientWidth -
         (Number.parseFloat(style.paddingInlineStart) || 0) -
         (Number.parseFloat(style.paddingInlineEnd) || 0);
-      if (room > 0) box.toggleAttribute('data-hyphens', widestWord(box) > room + 0.5);
+      if (room <= 0) continue;
+      const letters = shortestTooWide(box, room);
+      box.toggleAttribute('data-hyphens', letters > 0);
+      if (letters > 0) box.style.setProperty('hyphenate-limit-chars', `${letters} auto auto`);
+      else box.style.removeProperty('hyphenate-limit-chars');
     }
   }
 
