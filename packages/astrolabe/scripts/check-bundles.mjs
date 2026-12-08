@@ -309,8 +309,9 @@ const BUDGETS = {
   // picture with labels and the player's canvas measuring their width (no size containers) came to 1664.6 / 478.4.
   // 1665 / 478.5 until 2026-12-08: the timeline's markers, letters to read and cards to place (the engine's fractions,
   // the definition, the element's three new ways of answering, the kit's tables and starters, their messages) came to
-  // 1692.9 / 485.7.
-  standalone: { raw: 1693.5 * KIB, gzip: 486 * KIB },
+  // 1692.9 / 485.7. 1693.5 / 486 until 2026-12-08: a match's names measuring their words (hyphenation only where a word
+  // does not fit) and the boxes keeping a "?"'s room came to 1694.3 / 486.2.
+  standalone: { raw: 1695 * KIB, gzip: 486.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
