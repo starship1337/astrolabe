@@ -13,6 +13,8 @@ import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
 import { longAnswerEditor } from '../../components/src/long-answer/editor.js';
+import { timelineDefinition } from '../../components/src/timeline/definition.js';
+import { timelineEditor } from '../../components/src/timeline/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
 import { trueFalseEditor } from '../../components/src/true-false/editor.js';
 import { wordBankDefinition } from '../../components/src/word-bank/definition.js';
@@ -902,6 +904,31 @@ describe('child tables', () => {
       XW.replace('answer="COW" row="0" column="0"', 'answer="COW" row="2" column="1"'),
     );
     expect(xw.update(added, { kind: 'child-remove', tag: 'astl-crossword-word', index: 2 })).toBe(XW);
+  });
+
+  it("makes a column a select of other children's ids by their text, and names a row that says nothing by `item`", () => {
+    const tlEngine = createEngine({ components: [timelineDefinition], secret: SECRET });
+    const tl = createAuthoring({ engine: tlEngine, descriptors: [timelineEditor], locale: 'en' });
+    const TL =
+      '<astl-timeline id="t" min="0" max="10" step="1"><astl-timeline-event id="a">Start</astl-timeline-event>' +
+      '<astl-timeline-event id="b"> </astl-timeline-event>' +
+      '<astl-timeline-slot id="x" at="3" answer="a"></astl-timeline-slot>' +
+      '<astl-timeline-slot id="y" at="7" answer="gone"></astl-timeline-slot></astl-timeline>';
+    const table = field(tl.inspect(TL), 'astl-timeline-slot');
+    if (table.kind !== 'child-table') throw new Error('not a table');
+    expect(table.rows.map((r) => [r.label, r.values])).toEqual([
+      ['Field at 3', ['3', 'a']],
+      ['Field at 7', ['7', 'gone']],
+    ]);
+    expect(table.columns.map((c) => [c.attribute, c.control])).toEqual([
+      ['at', 'text'],
+      ['answer', 'select'],
+    ]);
+    // The events by their text (an empty one numbered), whatever a row holds: the inspector adds a value none names.
+    expect(table.columns[1]?.options).toEqual([
+      { value: 'a', label: 'Start' },
+      { value: 'b', label: 'Item 2 (empty)' },
+    ]);
   });
 });
 

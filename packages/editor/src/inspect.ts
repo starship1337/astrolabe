@@ -145,13 +145,19 @@ export interface ChildChoiceFieldModel extends FieldTexts {
   readonly children: readonly ChildChoiceModel[];
 }
 
-/** A column of a `child-table` field: one child attribute, its control picked by the attribute's type. */
+/**
+ * A column of a `child-table` field: one child attribute, its control picked by the attribute's type, or a select of
+ * other children's ids (`options`).
+ */
 export interface ChildTableColumnModel {
   readonly attribute: string;
   /** Translated label. */
   readonly label: string;
   readonly control: 'text' | 'number' | 'select';
-  /** The choices of a select: the enum's values (a row whose value is none of them shows it, or "not set"). */
+  /**
+   * The choices of a select: the enum's values, or the ids of the children of the column's `options` tag by their
+   * text (a row whose value is none of them shows it, or "not set").
+   */
   readonly options: readonly InspectorOption[];
   readonly min: number | null;
   readonly max: number | null;
@@ -607,15 +613,18 @@ function childTable(
     const attr = spec.attributes.find((a) => a.name === column.attribute);
     if (attr === undefined) return [];
     const number = attr.type === 'integer' || attr.type === 'number';
+    const choices = column.options === undefined ? null : choicesOf(el, column.options, texts);
     return [
       {
         attribute: attr.name,
         label: texts.message(column.label, attr.name),
-        control: attr.type === 'enum' ? 'select' : number ? 'number' : 'text',
-        options: (attr.values ?? []).map((value) => ({
-          value,
-          label: texts.message(`editor.value.${attr.name}.${value}`, value),
-        })),
+        control: attr.type === 'enum' || choices !== null ? 'select' : number ? 'number' : 'text',
+        options:
+          choices ??
+          (attr.values ?? []).map((value) => ({
+            value,
+            label: texts.message(`editor.value.${attr.name}.${value}`, value),
+          })),
         min: attr.min ?? null,
         max: attr.max ?? null,
         step: attr.type === 'integer' ? '1' : 'any',
@@ -642,7 +651,10 @@ function childTable(
     rows: children.map((child, index) => ({
       index,
       id: own(child, 'id'),
-      label: labelOf(child, index, texts),
+      label:
+        field.item === undefined || said(child).trim() !== ''
+          ? labelOf(child, index, texts)
+          : texts.message(field.item, texts.untitled(index + 1), { ...child.attrs, n: index + 1 }),
       values: columns.map((c) => own(child, c.attribute) ?? ''),
     })),
     added,
@@ -702,16 +714,21 @@ function childOptions(
   tag: string,
   texts: InspectTexts,
 ): (value: string) => InspectorOption[] {
-  const choices = childrenOf(parent, tag).flatMap((option, index): InspectorOption[] => {
-    const id = own(option, 'id');
-    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
-  });
+  const choices = choicesOf(parent, tag, texts);
   return (value) =>
     value === ''
       ? [{ value: '', label: texts.unset }, ...choices]
       : choices.some((o) => o.value === value)
         ? choices
         : [...choices, { value, label: value }];
+}
+
+/** The ids of the `tag` children of `parent` (those with one), by their text. */
+function choicesOf(parent: ElementNode, tag: string, texts: InspectTexts): InspectorOption[] {
+  return childrenOf(parent, tag).flatMap((option, index): InspectorOption[] => {
+    const id = own(option, 'id');
+    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
+  });
 }
 
 /**

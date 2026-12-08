@@ -52,6 +52,7 @@ const PROMPTS = [
   'astl-match',
   'astl-memory',
   'astl-order',
+  'astl-timeline',
   'astl-true-false',
   'astl-word-search',
 ];

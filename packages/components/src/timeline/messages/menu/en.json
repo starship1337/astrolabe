@@ -1,0 +1,5 @@
+{
+  "editor.description": "An axis of years or numbers with fields above it, in which the student picks the letters of events or numbers.",
+  "template.timeline.description": "Years 950 to 1050 with an era and four events, two fields between ticks",
+  "template.numberLine.description": "An axis from 0 to 2 in quarters with its unit marked and three fractions"
+}

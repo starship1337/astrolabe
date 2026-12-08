@@ -17,6 +17,7 @@ import { matchEditor } from './match/editor.js';
 import { memoryEditor } from './memory/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
+import { timelineEditor } from './timeline/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
 import { videoEditor } from './video/editor.js';
 import { wordBankEditor } from './word-bank/editor.js';
@@ -35,6 +36,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   wordSearchEditor,
   memoryEditor,
   crosswordEditor,
+  timelineEditor,
   flashCardsEditor,
   longAnswerEditor,
   markWordsEditor,

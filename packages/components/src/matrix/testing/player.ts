@@ -89,8 +89,8 @@ export async function settle(mounted: Mounted): Promise<void> {
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
   // A table's box learns whether it scrolls (a stop of the keyboard then) from a ResizeObserver after a layout, and
-  // updates a frame later.
-  if (mounted.root.querySelector('.astl-table') !== null) {
+  // updates a frame later; so does a timeline's axis, which fits its labels, fields and names to its width.
+  if (mounted.root.querySelector('.astl-table, astl-timeline') !== null) {
     for (let frame = 0; frame < 3; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
   }
 }

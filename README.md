@@ -122,6 +122,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-word-search` | Hidden words in a grid of letters. | yes | none |
 | `astl-memory` | The student turns two cards at a time and finds the pairs. | yes | none |
 | `astl-crossword` | Words that cross in a grid of squares, or stand in rows whose marked letters spell a keyword, with numbered clues. | yes | none |
+| `astl-timeline` | An axis of years or numbers with fields above it, in which the student picks the letters of events or numbers. | yes | none |
 | `astl-flash-cards` | Cards to learn from, turned over one by one. | no | none |
 | `astl-long-answer` | An answer in the student's own words, marked by the teacher. | no: answers for the teacher | none |
 | `astl-mark-words` | The student highlights or crosses out words in a text. | yes | `highlight` (default), `strike` |

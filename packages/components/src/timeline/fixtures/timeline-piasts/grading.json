@@ -1,0 +1,55 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "piastowie": "empty" } }
+  },
+  {
+    "name": "every event at its year",
+    "answers": {
+      "piastowie/rok-966": "@piastowie/chrzest",
+      "piastowie/rok-972": "@piastowie/cedynia",
+      "piastowie/rok-1000": "@piastowie/zjazd",
+      "piastowie/rok-1025": "@piastowie/koronacja"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "piastowie": "correct" } }
+  },
+  {
+    "name": "every event at another year",
+    "answers": {
+      "piastowie/rok-966": "@piastowie/cedynia",
+      "piastowie/rok-972": "@piastowie/chrzest",
+      "piastowie/rok-1000": "@piastowie/koronacja",
+      "piastowie/rok-1025": "@piastowie/zjazd"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "piastowie": "incorrect" } }
+  },
+  {
+    "name": "the baptism and Cedynia swapped, the rest right",
+    "answers": {
+      "piastowie/rok-966": "@piastowie/cedynia",
+      "piastowie/rok-972": "@piastowie/chrzest",
+      "piastowie/rok-1000": "@piastowie/zjazd",
+      "piastowie/rok-1025": "@piastowie/koronacja"
+    },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "piastowie": "partial" } }
+  },
+  {
+    "name": "one event twice: right at 966, wrong at 1000",
+    "answers": {
+      "piastowie/rok-966": "@piastowie/chrzest",
+      "piastowie/rok-1000": "@piastowie/chrzest"
+    },
+    "expect": { "score": 0.25, "max": 1, "correct": false, "verdicts": { "piastowie": "partial" } }
+  },
+  {
+    "name": "an event id the view does not have counts as wrong",
+    "answers": { "piastowie/rok-966": "kaaaaaaaaaaaaaaaa" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "piastowie": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "piastowie/rok-966": 7, "piastowie/rok-972": null },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "piastowie": "empty" } }
+  }
+]

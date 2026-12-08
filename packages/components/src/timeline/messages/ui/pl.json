@@ -1,0 +1,11 @@
+{
+  "ui.hint": "Wybierz literę w każdym polu nad osią.",
+  "ui.events": "Wydarzenia",
+  "ui.numbers": "Liczby",
+  "ui.axis": "Oś od {from} do {to}",
+  "ui.span": "od {from} do {to}",
+  "ui.field": "Pole przy {place}",
+  "ui.before": "{year} p.n.e.",
+  "ui.after": "{year} n.e.",
+  "ui.solution": "Poprawna odpowiedź:"
+}

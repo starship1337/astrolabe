@@ -1,0 +1,11 @@
+{
+  "ui.hint": "Choose a letter in each field above the axis.",
+  "ui.events": "Events",
+  "ui.numbers": "Numbers",
+  "ui.axis": "An axis from {from} to {to}",
+  "ui.span": "from {from} to {to}",
+  "ui.field": "Field at {place}",
+  "ui.before": "{year} BC",
+  "ui.after": "AD {year}",
+  "ui.solution": "Correct answer:"
+}

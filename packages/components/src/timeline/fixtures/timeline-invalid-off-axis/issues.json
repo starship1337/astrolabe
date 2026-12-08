@@ -1,0 +1,7 @@
+[
+  {
+    "code": "TIMELINE_SLOT_OFF_AXIS",
+    "severity": "error",
+    "path": "astl-doc > astl-timeline#wiek > astl-timeline-slot#pole-2"
+  }
+]

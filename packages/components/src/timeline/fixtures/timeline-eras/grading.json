@@ -1,0 +1,41 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ancient": "empty" } }
+  },
+  {
+    "name": "every event at its year",
+    "answers": {
+      "ancient/y-753": "@ancient/rome",
+      "ancient/y-490": "@ancient/marathon",
+      "ancient/y-44": "@ancient/caesar",
+      "ancient/y313": "@ancient/milan"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "ancient": "correct" } }
+  },
+  {
+    "name": "the order turned round",
+    "answers": {
+      "ancient/y-753": "@ancient/milan",
+      "ancient/y-490": "@ancient/caesar",
+      "ancient/y-44": "@ancient/marathon",
+      "ancient/y313": "@ancient/rome"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ancient": "incorrect" } }
+  },
+  {
+    "name": "three right, one left empty",
+    "answers": {
+      "ancient/y-753": "@ancient/rome",
+      "ancient/y-490": "@ancient/marathon",
+      "ancient/y-44": "@ancient/caesar"
+    },
+    "expect": { "score": 0.75, "max": 1, "correct": false, "verdicts": { "ancient": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "ancient/y313": { "event": "milan" } },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ancient": "empty" } }
+  }
+]

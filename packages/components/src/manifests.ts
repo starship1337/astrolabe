@@ -17,6 +17,7 @@ import { matchManifest } from './match/manifest.js';
 import { memoryManifest } from './memory/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
+import { timelineManifest } from './timeline/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
 import { videoManifest } from './video/manifest.js';
 import { wordBankManifest } from './word-bank/manifest.js';
@@ -35,6 +36,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   wordSearchManifest,
   memoryManifest,
   crosswordManifest,
+  timelineManifest,
   flashCardsManifest,
   longAnswerManifest,
   markWordsManifest,

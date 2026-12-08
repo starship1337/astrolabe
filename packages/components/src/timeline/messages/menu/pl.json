@@ -1,0 +1,5 @@
+{
+  "editor.description": "Oś lat albo liczb z polami nad nią, w których uczeń wybiera litery wydarzeń albo liczb.",
+  "template.timeline.description": "Lata 950-1050 z epoką i czterema wydarzeniami, dwa pola między kreskami",
+  "template.numberLine.description": "Oś od 0 do 2 w ćwiartkach z wyróżnioną jednostką i trzema ułamkami"
+}

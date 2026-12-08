@@ -90,9 +90,11 @@ export interface EditorTemplate {
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
  *   another tag (e.g. the category of each card).
- * - `child-table`: the children of a tag as rows, each listed by its text, with a control for each of `columns` (by
- *   the attribute's type: text, number or a select of its enum values) and a button that removes it; a button adds a
- *   row, a child with a fresh local id and a first value for each required attribute (e.g. a crossword's words).
+ * - `child-table`: the children of a tag as rows, each listed by its text (one that says nothing by `item`), with a
+ *   control for each of `columns` (by the attribute's type: text, number or a select of its enum values; with
+ *   `options`, a select of the ids of the element's children with that tag, listed by their text) and a button that
+ *   removes it; a button adds a row, a child with a fresh local id and a first value for each required attribute
+ *   (e.g. a crossword's words, a timeline's fields and the event of each).
  * - `picture-regions`: zones on the element's picture, one child of `tag` each, drawn with a pointer or typed in
  *   number fields. A zone has `id` (local), `shape` (`rect`, `circle` or `polygon`), `x` and `y` (rect: its top-left
  *   corner; circle: its centre), `width` and `height` (rect), `r` (circle, a share of the width), `points`
@@ -169,10 +171,23 @@ export type InspectorField =
       readonly kind: 'child-table';
       /** Child tag, e.g. `astl-crossword-word`. */
       readonly tag: string;
-      /** The child's attributes edited in each row, in order, each with the message key of its label. */
-      readonly columns: readonly { readonly attribute: string; readonly label: string }[];
+      /**
+       * The child's attributes edited in each row, in order, each with the message key of its label; `options`, a
+       * child tag, makes the control a select of the ids of the element's children with that tag (e.g.
+       * `astl-timeline-event` for the event of each field).
+       */
+      readonly columns: readonly {
+        readonly attribute: string;
+        readonly label: string;
+        readonly options?: string;
+      }[];
       readonly label: string;
       readonly help?: string;
+      /**
+       * Message key of the name of a row whose child says nothing (a field with no content), with `n` (its position,
+       * from 1) and the child's attributes as parameters, e.g. "Field at {at}". Absent: the kit's "Item n (empty)".
+       */
+      readonly item?: string;
     }
   | {
       readonly kind: 'picture-regions' | 'picture-points';

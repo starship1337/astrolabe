@@ -21,6 +21,7 @@ import { matchDefinition } from './match/definition.js';
 import { memoryDefinition } from './memory/definition.js';
 import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
+import { timelineDefinition } from './timeline/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
 import { videoDefinition } from './video/definition.js';
 import { wordBankDefinition } from './word-bank/definition.js';
@@ -39,6 +40,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   wordSearchDefinition,
   memoryDefinition,
   crosswordDefinition,
+  timelineDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
   markWordsDefinition,
