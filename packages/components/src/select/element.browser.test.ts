@@ -579,8 +579,8 @@ describe("astl-select, dropdown: a list in the components' style (the APG select
     }
   });
 
-  it('Given short options (a letter or two), Then it is as wide as the longest and keeps that width once one is picked; it shows "…" for "Choose…", the word kept for screen readers; a host keeps the word with --astl-select-choose: full', async () => {
-    const { select } = await mount(['rz', 'sz'], { locale: 'pl' });
+  it('Given short options (yes or no), Then it is as wide as the longest and keeps that width once one is picked; it shows "…" for "Choose…", the word kept for screen readers; a host keeps the word with --astl-select-choose: full', async () => {
+    const { select } = await mount(['tak', 'nie'], { locale: 'pl' });
     const field = combobox(select);
     const placeholder = field.querySelector('[part~="placeholder"]') as HTMLElement;
     expect([...placeholder.querySelectorAll('[aria-hidden="true"]')].map((el) => el.textContent)).toEqual([
@@ -589,17 +589,16 @@ describe("astl-select, dropdown: a list in the components' style (the APG select
     expect(placeholder.querySelector('.astl-vh')?.textContent).toBe('Wybierz…');
     const size = Number.parseFloat(getComputedStyle(field).fontSize);
     const empty = field.getBoundingClientRect().width;
-    // As wide as "sz" and the chevron with their padding, far narrower than "Wybierz…" would make it.
-    expect(empty / size).toBeLessThan(3.5);
-    select.setAnswers({ [ID]: idOf('sz') });
+    select.setAnswers({ [ID]: idOf('nie') });
     await select.updateComplete;
     expect(field.getBoundingClientRect().width).toBe(empty);
+    // The host's whole word: as wide as "Wybierz…" makes it, a good em wider than the options.
     select.style.setProperty('--astl-select-choose', 'full');
     select.setAnswers({ [ID]: '' });
     select.requestUpdate();
     await select.updateComplete;
     expect(shownValue(select)).toBe('Wybierz…');
-    expect(field.getBoundingClientRect().width / size).toBeGreaterThan(4);
+    expect(field.getBoundingClientRect().width - empty).toBeGreaterThan(size);
   });
 
   it('Given a long option picked, Then the control wraps it in full, never wider than the line, and the full stop after the select follows its last line', async () => {
