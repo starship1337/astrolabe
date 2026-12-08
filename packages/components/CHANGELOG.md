@@ -1,5 +1,26 @@
 # @astl/components
 
+## 0.19.1
+
+### Patch Changes
+
+- d03a27b: Letter boxes leave the "?" after them its room on their last line: where they nearly filled a phone's line, the "?" of
+  a hint went alone onto the next line.
+- f11078d: A match's names hyphenate only where one of their words is wider than its side, and in such a name only words as
+  long as that one; other words go to the next line whole.
+  Hyphenated everywhere, a word at a line's end split wherever a part of it fitted, also one that fit whole on the next
+  line ("gospodar-skie" on a desktop).
+- d25bb1b: Turning to a page reports no ResizeObserver loop. A true or false (wide from 36rem), a picture with labels, a match
+  with lines and a picture to drag labels onto changed their layout inside their own observer's delivery when their page
+  was shown; the player's height changed there, and the browser skipped the player's own observers of its width and
+  reported a loop on window, which a host's error monitoring catches: once on every page with a true or false at a
+  desktop's width, and on every page with a picture to drag onto. The new layout now applies a frame later, while the
+  page fades in.
+- @astl/core@0.19.1
+  - @astl/engine@0.19.1
+  - @astl/player@0.19.1
+  - @astl/tokens@0.19.1
+
 ## 0.19.0
 
 ### Minor Changes
