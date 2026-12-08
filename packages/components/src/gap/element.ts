@@ -1,5 +1,5 @@
 import type { ComponentManifest, MessageCatalog } from '@astl/core';
-import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astl/player';
+import { type ElementRegistration, verdictIcon } from '@astl/player';
 import {
   type CSSResultGroup,
   css,
@@ -12,6 +12,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
 import {
   answerOf,
@@ -95,7 +96,7 @@ function blockOf(element: Element): Element | null {
  * (review, handed in) it is a `<textarea readonly>` so a long answer wraps and shows in full. Variants: `inline` grows
  * with the answer up to 40 characters, `resizable` up to the whole line; neither gets narrower than `size`.
  */
-export class GapElement extends SingleSlotElement {
+export class GapElement extends InlineFieldElement {
   static override manifest: ComponentManifest = gapManifest;
   static override messages: readonly MessageCatalog[] = gapUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
@@ -635,6 +636,7 @@ export class GapElement extends SingleSlotElement {
     const hereStart = starts[here] ?? 0;
     const hereEnd = hereStart + (runs[here] ?? 0);
     const current = caret < count ? box(edit.cells[caret] ?? '', caret) : nothing;
+    const [inField, afterField] = this.#after(solution);
     return html`<span class="gap" part="gap"
         ><span class=${verdict === undefined ? 'field has-boxes' : 'field has-boxes verdict'}
           ><span class="boxes" part="boxes" @pointerdown=${this.#onPointerDown} @click=${this.#onClick}
@@ -667,17 +669,26 @@ export class GapElement extends SingleSlotElement {
             >${after}</span
           ><span class="astl-vh" id="boxes" lang=${ui.lang} dir=${ui.dir}
             >${this.t('ui.boxes', { runs: runs.join(' + ') })}</span
-          >${this.renderVerdict(this.verdict, { hiddenWord: true, id: 'verdict' })}</span
-        >${
-          solution === null
-            ? nothing
-            : html`<span class="solution" part="solution" id="solution"
-                >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
-                  >${this.t('ui.solution', { answer: solution })}</span
-                ><span aria-hidden="true">${solution}</span></span
-              >`
-        }</span
+          >${inField}</span
+        >${afterField}</span
       >${WORD_JOINER}`;
+  }
+
+  /** Its verdict and solution after its control: here, or at the end of its word (`afterControl`). */
+  #after(
+    solution: string | null,
+  ): readonly [TemplateResult | typeof nothing, TemplateResult | typeof nothing] {
+    const ui = this.uiLanguage;
+    return this.afterControl(
+      this.renderVerdict(this.verdict, { hiddenWord: true, id: 'verdict' }),
+      solution === null
+        ? nothing
+        : html`<span class="solution" part="solution" id="solution"
+            >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+              >${this.t('ui.solution', { answer: solution })}</span
+            ><span aria-hidden="true">${solution}</span></span
+          >`,
+    );
   }
 
   protected override render(): TemplateResult {
@@ -685,7 +696,6 @@ export class GapElement extends SingleSlotElement {
     // A correct answer needs no correction: the solution shows for wrong and empty slots only.
     const solution = verdict === 'correct' ? null : this.solutionValue;
     const { number } = this.context;
-    const ui = this.uiLanguage;
     const label = number > 0 ? this.t('ui.label', { n: number }) : this.t('ui.labelPlain');
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
@@ -730,18 +740,10 @@ export class GapElement extends SingleSlotElement {
           .value=${live(this.value)}
           @input=${(event: Event) => this.updateValue((event.target as HTMLInputElement).value)}
         />`;
+    const [inField, afterField] = this.#after(solution);
     return html`<span class="gap" part="gap"
-        ><span class=${verdict === null ? 'field' : 'field verdict'}
-          >${control}${this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' })}</span
-        >${
-          solution === null
-            ? nothing
-            : html`<span class="solution" part="solution" id="solution"
-                >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
-                  >${this.t('ui.solution', { answer: solution })}</span
-                ><span aria-hidden="true">${solution}</span></span
-              >`
-        }</span
+        ><span class=${verdict === null ? 'field' : 'field verdict'}>${control}${inField}</span
+        >${afterField}</span
       >${WORD_JOINER}`;
   }
 }

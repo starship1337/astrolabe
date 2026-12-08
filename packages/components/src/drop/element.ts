@@ -1,7 +1,8 @@
 import type { Answers, ComponentManifest, MessageCatalog } from '@astl/core';
-import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictIcon } from '@astl/player';
+import { type ElementRegistration, renderVerdict, verdictIcon } from '@astl/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
 import { dropManifest } from './manifest.js';
 import { dropUiMessages } from './ui-messages.js';
@@ -35,7 +36,7 @@ const textOf = (el: Element | undefined): string => (el?.textContent ?? '').repl
  * word's id. The drop is a button; what a press does is its bank's business (put the picked word here, take this one
  * out, or wait for a word), so one pick and place serves the bank and all its drops. A held word can be dragged on.
  */
-export class DropElement extends SingleSlotElement {
+export class DropElement extends InlineFieldElement {
   static override manifest: ComponentManifest = dropManifest;
   static override messages: readonly MessageCatalog[] = dropUiMessages;
 
@@ -45,15 +46,16 @@ export class DropElement extends SingleSlotElement {
     // inline exception), so the sentence keeps its lines, and the corners of the bank's chips, so a placed word looks
     // as it did there. Empty drops are all one width, so the width tells nothing about the answer; an empty one holds
     // a zero-width space (generated; the button holds nothing else, or :empty misses it), so it sits on the baseline
-    // as a full one does. Its widest leaves room for the field's hair after it (inline-styles.ts). A word hyphenates inside the slot rather than
-    // leave the line, and the icon keeps its room.
+    // as a full one does. Its widest leaves room for the punctuation after it (the field's hair in inline-styles.ts
+    // included), which stays with it, as a gap's does. A word hyphenates inside the slot rather than leave the line, and
+    // the icon keeps its room.
     css`
       .field.verdict {
         --astl-drop-icon: calc(1.1em + var(--astl-space-1));
       }
       .field > .control {
         min-inline-size: max(var(--astl-target-min), 5em);
-        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-drop-icon, 0px) - 0.2em);
+        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-drop-icon, 0px) - 1ch);
         padding-inline: var(--astl-space-2);
         border-radius: var(--astl-radius-m);
         white-space: normal;
@@ -174,6 +176,23 @@ export class DropElement extends SingleSlotElement {
     const target =
       pick !== undefined && (pick.over ?? (pick.picked === null ? null : pick.target)) === this.id;
     const content = this.contentLang;
+    const [inField, afterField] = this.afterControl(
+      verdict === null
+        ? nothing
+        : renderVerdict(verdict, (key, params) => this.t(key, params), {
+            hiddenWord: true,
+            id: 'verdict',
+            part: 'verdict',
+            ...ui,
+          }),
+      solution === undefined
+        ? nothing
+        : html`<span class="solution" part="solution" id="solution" data-word=${solution.id}
+            >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+              >${this.t('ui.solution', { answer: textOf(solution) })}</span
+            ><span aria-hidden="true">${textOf(solution)}</span></span
+          >`,
+    );
     return html`<span class=${verdict === null ? 'field' : 'field verdict'}
         ><button
           type="button"
@@ -199,25 +218,8 @@ export class DropElement extends SingleSlotElement {
                   >${[...word.childNodes].map((node) => node.cloneNode(true))}</span
                 >`
         }</button
-        >${
-          verdict === null
-            ? nothing
-            : renderVerdict(verdict, (key, params) => this.t(key, params), {
-                hiddenWord: true,
-                id: 'verdict',
-                part: 'verdict',
-                ...ui,
-              })
-        }</span
-      >${
-        solution === undefined
-          ? nothing
-          : html`<span class="solution" part="solution" id="solution" data-word=${solution.id}
-              >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
-                >${this.t('ui.solution', { answer: textOf(solution) })}</span
-              ><span aria-hidden="true">${textOf(solution)}</span></span
-            >`
-      }${WORD_JOINER}`;
+        >${inField}</span
+      >${afterField}${WORD_JOINER}`;
   }
 }
 

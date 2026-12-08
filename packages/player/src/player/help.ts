@@ -696,7 +696,9 @@ export function mountHelp(host: HelpHost): Help {
   /**
    * Makes the boxes of a question's hint with it, the first time they are needed: a block's box right before it, its
    * "?" at the end of its first line where that line is a part of its own (`prompt`, as every built-in's is); a field's
-   * "?" right after it and its box under its line, after the boxes of the fields before it there.
+   * "?" right after it, or where letters follow it in its word after the word's end that the field draws its verdict
+   * in (`wordEnd`), so in the word that never breaks around it (`words.ts`); its box under its line, after the boxes of
+   * the fields before it there.
    */
   const build = (entry: Row, top: Top): void => {
     const box = document.createElement('div');
@@ -718,7 +720,7 @@ export function mountHelp(host: HelpHost): Help {
     mark.setAttribute('part', 'hint-offer');
     mark.lang = locale;
     top.mark = mark;
-    top.element.after(mark);
+    ((top.element as { wordEnd?: HTMLElement | null }).wordEnd ?? top.element).after(mark);
     const last = under.get(top.line);
     if (last !== undefined) last.after(box);
     else if (top.into) top.line.append(box);
@@ -810,11 +812,14 @@ export function mountHelp(host: HelpHost): Help {
         mark.hidden = top === null || next === null;
         render(mark.hidden ? nothing : html`${button(true)}${costView}`, mark);
         // A field never takes the "?"'s room in its line (`--astl-inline-line`, which inline components read), but in
-        // a table's cell, whose fields keep their size and make the table scroll instead.
+        // a table's cell, whose fields keep their size and make the table scroll instead: there it keeps its whole
+        // width (`--astl-inline-min`, which a select's buttons read), so its column takes it with its "?".
         const field = entry.top.element as HTMLElement;
-        if (mark.hidden || CELLS.has(entry.top.line.localName))
-          field.style.removeProperty('--astl-inline-line');
+        const inCell = CELLS.has(entry.top.line.localName);
+        if (mark.hidden || inCell) field.style.removeProperty('--astl-inline-line');
         else field.style.setProperty('--astl-inline-line', 'calc(100% - var(--astl-help-room))');
+        if (mark.hidden || !inCell) field.style.removeProperty('--astl-inline-min');
+        else field.style.setProperty('--astl-inline-min', 'max-content');
       }
     }
     // In the row, the button with its cost after it.
@@ -1009,9 +1014,12 @@ export function mountHelp(host: HelpHost): Help {
 // under a block, which says its verdict in words right above, it keeps the icon beside the text, the word hidden.
 // "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it.
 // With the question the hint is a round "?" in a line of text: `--astl-hint-size` (default 1.75rem, at least 24 px, the
-// WCAG 2.5.8 size a target in a line of text may have), its icon a third of it smaller. After a field it sits in the
-// field's line, its middle on the text's, and the hints given go in a box under that line. The field keeps the "?"'s
-// room at its end (a margin the "?" stands in, so it takes no room of its own and never goes to the next line alone). A block's box takes no
+// WCAG 2.5.8 size a target in a line of text may have), its icon a third of it smaller. After a field (after the end of
+// its word, where letters follow it) it sits in the field's word, which never breaks before it (`words.ts`). Right
+// after a field it stands in the room the field keeps at its end (a margin, which letter boxes leave free); after a
+// word's end it takes that room itself, as nothing then could part a margin from its "?". Its middle is on the text's,
+// its cost after it, free to go on to the next line; the hints given go in a box under that line. The field is never
+// wider than its line less that room (`--astl-inline-line`). A block's box takes no
 // room until it holds something (the hints given, a problem, what the next one costs, above the block); its "?" stands
 // out of the flow at the end of the block's first line, as tall as a line of the content (the box keeps the content's
 // type; only its texts take the UI's), and the block's `prompt` part keeps that much room at its end while it shows. A
@@ -1106,13 +1114,23 @@ const helpSheet = css`
   .canvas .astl-help-top[data-corner][data-offer] + *::part(prompt) {
     padding-inline-end: calc(var(--astl-help-hint) + var(--astl-space-2));
   }
-  .canvas :has(+ .astl-help-mark:not([hidden])) {
+  .canvas :not(.astl-word-end):has(+ .astl-help-mark:not([hidden])) {
     margin-inline-end: var(--astl-help-room);
   }
   .canvas .astl-help-mark {
+    display: inline;
     margin-inline-start: calc(-1 * var(--astl-help-hint));
-    vertical-align: middle;
     line-height: 1;
+    text-wrap-mode: wrap;
+  }
+  .canvas .astl-word-end + .astl-help-mark {
+    margin-inline-start: var(--astl-space-1);
+  }
+  .astl-help-mark > * {
+    vertical-align: middle;
+  }
+  .astl-help-mark > .help-cost {
+    margin-inline-start: var(--astl-space-2);
   }
   .help-hint-compact {
     display: inline-grid;

@@ -89,7 +89,9 @@ export const inlineStyles: CSSResultGroup = [
   // The verdict icon's spacing is padding, so its box is exactly the room the field leaves for it. The solution is the
   // "correct answer" line of block-styles.ts in running text: the tick in the success colour, then the answer in ink
   // (its label is read, not shown), so it never reads as the answer the verdict before it marks. No end spacing: the
-  // full stop after the field follows it directly.
+  // full stop after the field follows it directly. A long solution and a worked example still wrap in a player's
+  // word, which never breaks around the field (`astl-word`, its nowrap reaching into the field), and the solution may
+  // start a line of its own (the zero-width space it opens with): a long one never makes the word wider than its line.
   css`
     .field > .astl-verdict {
       padding-inline-start: var(--astl-space-1);
@@ -101,6 +103,13 @@ export const inlineStyles: CSSResultGroup = [
       font-weight: 600;
       overflow-wrap: var(--astl-inline-wrap, anywhere);
       hyphens: var(--astl-inline-hyphens, auto);
+    }
+    .solution,
+    .example {
+      text-wrap-mode: wrap;
+    }
+    .solution::before {
+      content: '\\200b';
     }
     .solution > .astl-verdict-icon {
       margin-inline-end: 0.15em;

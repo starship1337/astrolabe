@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, GroupVerdict, MessageCatalog } from '@astl/core';
-import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astl/player';
+import { type ElementRegistration, verdictIcon } from '@astl/player';
 import {
   type CSSResultGroup,
   css,
@@ -13,6 +13,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
 import { selectManifest } from './manifest.js';
 import { selectUiMessages } from './ui-messages.js';
@@ -108,7 +109,7 @@ const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="tru
  * their options: parts `option` plus `option-active` (visual focus) and `option-picked`. The light-DOM
  * `<astl-option>` children are read, never moved or changed.
  */
-export class SelectElement extends SingleSlotElement {
+export class SelectElement extends InlineFieldElement {
   static override manifest: ComponentManifest = selectManifest;
   static override messages: readonly MessageCatalog[] = selectUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
@@ -307,13 +308,15 @@ export class SelectElement extends SingleSlotElement {
     `,
     // Buttons: a tinted tray (the control, so it shows the verdict) of buttons that wrap, at most as wide as the line.
     // Its edge shows only a verdict: a frame around framed buttons would read as a double border. The buttons are
-    // labels around visually hidden radios; their text wraps (the field's nowrap stops at the tray).
+    // labels around visually hidden radios; their text wraps (the field's nowrap stops at the tray). In a table's cell
+    // with a "?" after it, the player asks for its whole width (`--astl-inline-min`): the column takes it with the "?".
     css`
       .control.tray {
         display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--astl-space-1);
+        min-inline-size: var(--astl-inline-min, auto);
         max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-select-icon) - var(--astl-select-tail));
         padding: var(--astl-space-1);
         border-color: transparent;
@@ -480,20 +483,21 @@ export class SelectElement extends SingleSlotElement {
     const variant = this.variant;
     const control =
       variant === 'buttons' ? this.#buttons(options, common) : this.#box(options, common, variant);
+    const [inField, afterField] = this.afterControl(
+      this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' }),
+      solution === null
+        ? nothing
+        : html`<span class="solution" part="solution" id="solution"
+            >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+              >${this.t('ui.solution', { answer: solution.label })}</span
+            ><span aria-hidden="true" lang=${ifDefined(solution.lang)} dir=${ifDefined(solution.dir)}
+              >${solution.label}</span
+            ></span
+          >`,
+    );
     return html`<span class="select" part="select"
-        ><span class=${verdict === null ? 'field' : 'field verdict'}
-          >${control}${this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' })}</span
-        >${
-          solution === null
-            ? nothing
-            : html`<span class="solution" part="solution" id="solution"
-                >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
-                  >${this.t('ui.solution', { answer: solution.label })}</span
-                ><span aria-hidden="true" lang=${ifDefined(solution.lang)} dir=${ifDefined(solution.dir)}
-                  >${solution.label}</span
-                ></span
-              >`
-        }</span
+        ><span class=${verdict === null ? 'field' : 'field verdict'}>${control}${inField}</span
+        >${afterField}</span
       >${WORD_JOINER}`;
   }
 

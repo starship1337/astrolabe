@@ -192,12 +192,13 @@ moves a question's hint to the question itself.
 
 With `hint-position="top"` a question's hint goes with the question, and nothing takes room for it before a hint is
 given:
-- **A field in a line of text** (a gap, a select): a small round "?" right after the field, in its line; the next
-  hint's cost, when it has one, after the "?". The field keeps the "?"'s room at its end and is never wider than its
-  line less that room (`--astl-inline-line`, which inline components read: a field of your own should too), so the "?"
-  never goes on to the next line alone; in a table's cell the field keeps its size and the table scrolls. A hint given
-  shows in a box under the field's line: after its paragraph or heading, at the end of its list item or table cell,
-  after the boxes of the fields before it there.
+- **A field in a line of text** (a gap, a select): a small round "?" after the field, in its line, at the end of its
+  word when letters follow it (["Fields in a word"](#fields-in-a-word)); the next hint's cost, when it has one, after
+  the "?". The "?" never goes on to the next line without its field, and the field is never wider than its line less
+  the "?"'s room (`--astl-inline-line`, which inline components read: a field of your own should too); in a table's
+  cell the field keeps its size, its column takes it with its "?" and the table scrolls. A hint given shows in a box
+  under the field's line: after its paragraph or heading, at the end of its list item or table cell, after the boxes of
+  the fields before it there.
 - **A block question** (a choice, true or false, matching, ...): the "?" at the end of the question's first line (its
   prompt, or the line that says what to do), which keeps room for it while it shows (the question's `prompt` part,
   which every built-in has); a question of your own without that part gets its "?" at the end of a line above it. The
@@ -219,6 +220,21 @@ are not restored from a snapshot: a reload asks the checker again, which continu
 With `navigation: 'linear'` there is no "Back" button and the page progress is not clickable. With a `deadline`, the
 header shows a countdown, the live region announces 5 and 1 minutes left, and the player hands in when it reaches
 zero (the server stays authoritative).
+
+## Fields in a word
+
+A field in running text is kept with what is glued to it: the letters and punctuation up to the spaces around it
+("bia[ł]e.", "o[ł]ówek"), letters in formatting too (a bold or coloured letter), other fields among them, and
+its "?". A line never breaks between a field and its letters, before its "?" or before a full stop after it; a word
+wider than its whole line still breaks between its letters, as a long word does, never right next to a field, so the
+player never scrolls sideways. Where letters follow a field, its verdict and correct answer show at the end of the
+word ("bia[ł]e ✓"), never inside it, its "?" after them; screen readers still get them on the field. Only the
+mounted copy changes (spans the player adds around each such word): the view, the answers and an editor's source stay
+as they are, so an author writes "bia<astl-gap …></astl-gap>e" with no spaces and nothing around the word.
+
+A field of your own takes part when its manifest says `display: 'inline'`; to show its verdict at the end of its word
+too, give it a `wordEnd` property: the player sets it, where letters follow the field, to an empty span after the
+word's last letter, to draw in (the built-in fields draw in a shadow root of it, in their own styles).
 
 ## Untitled pages
 

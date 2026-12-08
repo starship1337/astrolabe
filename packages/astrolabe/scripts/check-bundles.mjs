@@ -29,11 +29,13 @@
 // - The player's hand-drawn marks (their look and their drawing: player/ink.ts) are in its first load only behind a
 //   dynamic import: they come with the views that have marks. astrolabe-player.js must reach them, or the marker is
 //   stale.
+// - The player's words around fields in running text (player/words.ts) are in its first load only behind a dynamic
+//   import: they come with the views of components. astrolabe-player.js must reach them, or the marker is stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help, books, the table of contents and hand-drawn marks add to it, and
-//   astrolabe.standalone.js.
+//   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks and the words around
+//   fields add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -106,7 +108,9 @@ const BUDGETS = {
   // and a host's own switch (`book-switch`, the state `spread-fits`) came to 114.6 / 39.0. 115 / 39.25 until
   // 2026-12-08: the canvas measuring its room (`data-tight`, no longer a size container) came to 115.4 / 39.2.
   // 115.5 / 39.25 until 2026-12-08: the canvas as one column that its content never widens came to 115.4 / 39.3.
-  firstLoad: { raw: 115.5 * KIB, gzip: 39.5 * KIB },
+  // 115.5 / 39.5 until 2026-12-08: the import of the words around fields in running text, which a view of components
+  // starts with its elements, came to 115.6 / 39.3. The rest of them comes with the views (`words` below).
+  firstLoad: { raw: 116 * KIB, gzip: 39.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -259,8 +263,10 @@ const BUDGETS = {
   // until 2026-12-08: a question's hint with it (`hint-position="top"`: a field's "?" in its line and its box under the
   // line, a block's "?" at the end of its first line with the room it keeps, the icon and the size a host picks, the
   // parts of a hint given, the room a field keeps for its "?") came to 20.7 / 7.2. 21 / 7.25 until 2026-12-08: a block's
-  // "?" taking presses on a 44 px square around it came to 20.9 / 7.3, a few bytes over.
-  help: { raw: 21 * KIB, gzip: 7.5 * KIB },
+  // "?" taking presses on a 44 px square around it came to 20.9 / 7.3, a few bytes over. 21 / 7.5 until 2026-12-08: a
+  // field's "?" after the end of its word, and a field in a table's cell keeping its whole width with its "?", came to
+  // 21.2 / 7.4.
+  help: { raw: 21.5 * KIB, gzip: 7.5 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -272,6 +278,9 @@ const BUDGETS = {
   // Everything a view with hand-drawn marks downloads after the first load: their module, which draws them, with their
   // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07.
   ink: { raw: 6 * KIB, gzip: 2.75 * KIB },
+  // Everything a view of components downloads after the first load to keep its fields in running text with the text
+  // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
+  words: { raw: 4 * KIB, gzip: 2 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -310,8 +319,10 @@ const BUDGETS = {
   // 1665 / 478.5 until 2026-12-08: the timeline's markers, letters to read and cards to place (the engine's fractions,
   // the definition, the element's three new ways of answering, the kit's tables and starters, their messages) came to
   // 1692.9 / 485.7. 1693.5 / 486 until 2026-12-08: a match's names measuring their words (hyphenation only where a word
-  // does not fit) and the boxes keeping a "?"'s room came to 1694.6 / 486.3.
-  standalone: { raw: 1695 * KIB, gzip: 486.5 * KIB },
+  // does not fit) and the boxes keeping a "?"'s room came to 1694.6 / 486.3. 1695 / 486.5 until 2026-12-08: fields in
+  // running text kept with the text glued to them (the words module, the fields drawing their verdict at the end of
+  // their word, the "?" after it) came to 1699.1 / 488.1.
+  standalone: { raw: 1699.5 * KIB, gzip: 488.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -324,6 +335,7 @@ const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
 const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]];
+const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
 const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
@@ -449,6 +461,12 @@ if (markers(closure(player, false), INK_SOURCES).length > 0) {
 if (markers(closure(player, true), INK_SOURCES).length !== INK_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the hand-drawn marks: update the check');
 }
+if (markers(closure(player, false), WORDS_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the words around fields up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), WORDS_SOURCES).length !== WORDS_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the words around fields: update the check');
+}
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
     if (manifest[imported]?.isEntry)
@@ -554,6 +572,13 @@ for (const key of inks) {
   const adding = adds(key, player);
   line('  + hand-drawn marks', adding.text);
   over('hand-drawn marks', adding, BUDGETS.ink);
+}
+const words = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/words.ts'));
+if (words.length === 0) problems.push('astrolabe-player.js has no chunk of words around fields');
+for (const key of words) {
+  const adding = adds(key, player);
+  line('  + words around fields', adding.text);
+  over('words around fields', adding, BUDGETS.words);
 }
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(

@@ -9,11 +9,15 @@ import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
+import { dropElement } from '../../../components/src/drop/element.js';
+import { gapElement } from '../../../components/src/gap/element.js';
+import { selectElement } from '../../../components/src/select/element.js';
 import { CONFORMANCE_SALT, conformanceEngine } from '../../../components/src/testing/fixtures.js';
+import { wordBankElement } from '../../../components/src/word-bank/element.js';
 import { localChecker } from '../../../engine/src/checker.js';
 
 beforeAll(() => {
-  definePlayer({ elements: [choiceElement] });
+  definePlayer({ elements: [choiceElement, gapElement, dropElement, selectElement, wordBankElement] });
 });
 
 afterEach(() => {
@@ -60,6 +64,17 @@ async function mount(width: string): Promise<AstlPlayer> {
   await player.updateComplete;
   return player;
 }
+
+/**
+ * Fields glued to the letters of their words, with hints with the question: each word never breaks around its field or
+ * its "?" (`words.ts`), a long one only between its letters.
+ */
+const WORDS = `<astl-doc lang="pl"><astl-page id="p1">
+<p>Kot ma bia<astl-gap id="g1" answer="ł"><astl-hint>Jak mówimy: biały?</astl-hint></astl-gap>e łapki, a na tablicy było słowo przyporządkowa<astl-gap id="g2" answer="n"><astl-hint>Jak pan.</astl-hint></astl-gap>ie.</p>
+<p>W piórniku mam o<astl-select id="s1"><astl-option id="ly" correct>ł</astl-option><astl-option id="el">l</astl-option><astl-hint>Ołówek.</astl-hint></astl-select>ówek i kredki.</p>
+<astl-word-bank id="bank" reuse><astl-word id="ka">ka</astl-word><astl-word id="ki">ki</astl-word></astl-word-bank>
+<p>Na deser zjadłem <astl-drop id="d1" answer="ka" bank="bank"></astl-drop>wałek ciasta.</p>
+</astl-page></astl-doc>`;
 
 /** The layouts hosts embed a player in, each inside a block of the width under test. */
 const LAYOUTS: Readonly<Record<string, (player: HTMLElement) => HTMLElement>> = {
@@ -110,7 +125,10 @@ const padding = (player: AstlPlayer, selector: string) => {
 };
 
 /** In each layout hosts embed a player in, at 800 and 300 px: never none, never past its box, no observer loop. */
-async function expectWidthInLayouts(source: string): Promise<void> {
+async function expectWidthInLayouts(
+  source: string,
+  attributes: Readonly<Record<string, string>> = {},
+): Promise<void> {
   const compiled = await engine.compile(source, { salt: CONFORMANCE_SALT });
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
   const loops: string[] = [];
@@ -124,6 +142,7 @@ async function expectWidthInLayouts(source: string): Promise<void> {
         const frame = document.createElement('div');
         frame.style.inlineSize = `${width}px`;
         const player = document.createElement('astl-player') as AstlPlayer;
+        for (const [name, value] of Object.entries(attributes)) player.setAttribute(name, value);
         frame.append(layout(player));
         document.body.append(frame);
         const checker = localChecker(engine, compiled.key, PRACTICE_POLICY);
@@ -135,6 +154,10 @@ async function expectWidthInLayouts(source: string): Promise<void> {
         expect(box.width, `${width} px, ${name}`).toBeGreaterThanOrEqual(150);
         expect(box.right, `${width} px, ${name}`).toBeLessThanOrEqual(
           frame.getBoundingClientRect().right + 0.5,
+        );
+        const canvas = player.shadowRoot?.querySelector('.canvas') as HTMLElement;
+        expect(canvas.scrollWidth, `${width} px, ${name}: scrolls sideways`).toBeLessThanOrEqual(
+          canvas.clientWidth,
         );
         frame.remove();
       }
@@ -156,6 +179,10 @@ describe('a narrow player', () => {
 
   it('a view with content wider than its box (a table, an address, a picture): the player never widens past its box', async () => {
     await expectWidthInLayouts(WIDE);
+  });
+
+  it('a view with fields glued to letters and their "?": the player never widens past its box, nor scrolls sideways', async () => {
+    await expectWidthInLayouts(WORDS, { 'hint-position': 'top' });
   });
 
   it('marks its canvas tight at 30rem of room or less, as its tasks, floats and margins follow', async () => {

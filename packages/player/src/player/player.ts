@@ -1114,8 +1114,18 @@ export class AstlPlayer extends LitElement {
           })
         : null;
     const start = isBook(fragment) ? 'spread' : 'single';
+    const tags = viewTags(fragment);
+    // And for fields in running text, each kept with the text glued to it: without its module a line may break
+    // between a field and its letters. Started with the elements, as only their manifests say which are fields.
+    const wording =
+      tags.size > 0
+        ? import('./words.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     try {
-      await loadElements(viewTags(fragment));
+      await loadElements(tags);
     } catch (error) {
       // A missing chunk (offline, a new deployment) fails the whole view: without it, its questions would show as
       // notices and grade as unanswered. The cause is for the developer.
@@ -1124,6 +1134,7 @@ export class AstlPlayer extends LitElement {
     }
     const styled = await styling;
     const ink = await inking;
+    const words = await wording;
     if (generation !== this.#generation) return;
     refreshStyleTemplateSheet();
     const styles = styled?.takeStyles(fragment);
@@ -1146,7 +1157,9 @@ export class AstlPlayer extends LitElement {
     styled?.markTables(content, t);
     styled?.markPaper(content);
     ink?.markInk(content);
+    const giveEnds = words?.markWords(content, runtime.elements, this.renderRoot);
     customElements.upgrade(content);
+    giveEnds?.();
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
     const pages = Array.from(doc.children).filter((el): el is HTMLElement => el.localName === 'astl-page');

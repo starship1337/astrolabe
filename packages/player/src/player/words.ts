@@ -1,0 +1,270 @@
+/**
+ * Fields in running text and the text glued to them, in a module of its own: the player loads it with a view that has
+ * components, and it changes only lines that hold a field (`display: 'inline'`).
+ *
+ * Chromium breaks a line before and after any box in it (a field's control, the hint's "?"), and the word joiner the
+ * built-in fields put after themselves does not stop it next to a box: a field inside a word broke the word ("bia /
+ * [ł]e"), and a "?" after a field could go on alone to the next line (in a table's cell, out of the cell). So each
+ * field in a line of text goes into a word (`astl-word`) that never breaks around its boxes: the field, the letters and
+ * punctuation glued to it up to the spaces around, the other fields among them, and the "?" the help module puts at the
+ * end of the word. Formatting the word crosses is split there (a copy of it holds the part inside the word). A run of
+ * letters inside the word (`astl-word-run`) still breaks, as a long word does, when the word is wider than its whole
+ * line, but never right before a box: Chromium takes a break before a box from the letter before it, so the letters
+ * next to a box stay out of the runs.
+ *
+ * Where letters follow a field in its word ("bia[ł]e"), the word gets a span at its end for each of its fields, in
+ * their order (`astl-word-end`, the field's `wordEnd`): a field draws its verdict and its solution there, not inside the
+ * word, and the help module puts its "?" after it.
+ *
+ * Only the mounted copy changes: the view, the answers and what an editor saves stay as they are.
+ */
+import { type ComponentManifest, INLINE_TAGS } from '@astl/core';
+import { css } from 'lit';
+
+/** Formatting a word may cross: the format's inline elements but a line break and a picture. */
+const FORMATS: ReadonlySet<string> = new Set([...INLINE_TAGS].filter((tag) => tag !== 'br' && tag !== 'img'));
+
+/** White space a line may break at; the no-break spaces glue as letters do. */
+const BREAK = /(?![   ])[\s​]/u;
+
+/** What words are made of, with their fields: letters, their marks and digits. */
+const LETTER = /[\p{L}\p{M}\p{N}]/u;
+
+/** Inside a word between two of its letters (or fields): an apostrophe or a hyphen ("rock'n'roll", "biało-[gap]y"). */
+const JOINER = /['’‐-]/u;
+
+const WORD = 'astl-word';
+const RUN = 'astl-word-run';
+const END = 'astl-word-end';
+
+type Point = readonly [node: Node, offset: number];
+
+/** One letter of the text in a word, or a box in it: a field, or the end of a word. */
+type Atom =
+  | { readonly text: Text; readonly from: number; readonly to: number; readonly char: string }
+  | { readonly box: Element };
+
+/** Formatting, whose content flows on in the line; the word's own spans are boxes. */
+function isFormat(node: Node | null): node is Element {
+  return (
+    node !== null &&
+    node.nodeType === Node.ELEMENT_NODE &&
+    FORMATS.has((node as Element).localName) &&
+    !(node as Element).className.startsWith(WORD)
+  );
+}
+
+const pointBefore = (node: Node): Point => [
+  node.parentNode as Node,
+  Array.prototype.indexOf.call(node.parentNode?.childNodes ?? [], node),
+];
+const pointAfter = (node: Node): Point => {
+  const [parent, index] = pointBefore(node);
+  return [parent, index + 1];
+};
+
+/** The node before `node` in reading order, inside `line`: formatting is entered and left, nothing else is. */
+function previous(node: Node, line: Node): Node | null {
+  for (let at: Node | null = node; at !== null && at !== line; at = at.parentNode) {
+    let before = at.previousSibling;
+    if (before === null) continue;
+    while (isFormat(before) && before.lastChild !== null) before = before.lastChild;
+    return before;
+  }
+  return null;
+}
+
+/** The node after `node` in reading order, inside `line`. */
+function next(node: Node, line: Node): Node | null {
+  for (let at: Node | null = node; at !== null && at !== line; at = at.parentNode) {
+    let after = at.nextSibling;
+    if (after === null) continue;
+    while (isFormat(after) && after.firstChild !== null) after = after.firstChild;
+    return after;
+  }
+  return null;
+}
+
+/**
+ * Where the word of `field` starts (`back`) or ends: at the white space nearest to it in its line, or at a box that is
+ * no field (a picture, a line break, another element). Fields and empty formatting on the way join it.
+ */
+function edge(field: Element, line: Node, isField: (el: Element) => boolean, back: boolean): Point {
+  let point = back ? pointBefore(field) : pointAfter(field);
+  for (let node = back ? previous(field, line) : next(field, line); node !== null; ) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = (node as Text).data;
+      let i = back ? text.length : 0;
+      while (back ? i > 0 && !BREAK.test(text.charAt(i - 1)) : i < text.length && !BREAK.test(text.charAt(i)))
+        i += back ? -1 : 1;
+      if (back ? i > 0 : i < text.length) return i === (back ? text.length : 0) ? point : [node, i];
+      point = [node, back ? 0 : text.length];
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      if (!isField(node as Element) && !isFormat(node)) return point;
+      point = back ? pointBefore(node) : pointAfter(node);
+    }
+    node = back ? previous(node, line) : next(node, line);
+  }
+  return point;
+}
+
+/**
+ * A word's start at the very beginning of formatting (or its end at the very end) moves out of it, so the word takes
+ * the element itself and no empty copy of it stays behind.
+ */
+function outward(point: Point, line: Node, back: boolean): Point {
+  let [node, offset] = point;
+  for (;;) {
+    const length = node.nodeType === Node.TEXT_NODE ? (node as Text).length : node.childNodes.length;
+    const atEdge = back ? offset === 0 : offset === length;
+    if (!atEdge || node === line || (node.nodeType !== Node.TEXT_NODE && !isFormat(node)))
+      return [node, offset];
+    [node, offset] = back ? pointBefore(node) : pointAfter(node);
+  }
+}
+
+/** The word's letters and boxes in reading order, formatting entered. */
+function atoms(parent: Node, out: Atom[] = []): Atom[] {
+  for (const child of parent.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const text = child as Text;
+      let from = 0;
+      for (const char of text.data) {
+        out.push({ text, from, to: from + char.length, char });
+        from += char.length;
+      }
+    } else if (isFormat(child)) atoms(child, out);
+    else if (child.nodeType === Node.ELEMENT_NODE) out.push({ box: child as Element });
+  }
+  return out;
+}
+
+/** Puts `spans` right after `atom`, out of formatting that ends there: the drawing takes no author's bold or colour. */
+function placeAfter(atom: Atom, spans: readonly HTMLElement[], word: Element): void {
+  let parent: Node;
+  let before: Node | null;
+  if ('box' in atom) {
+    parent = atom.box.parentNode as Node;
+    before = atom.box.nextSibling;
+  } else {
+    parent = atom.text.parentNode as Node;
+    before = atom.to < atom.text.length ? atom.text.splitText(atom.to) : atom.text.nextSibling;
+  }
+  while (before === null && parent !== word && isFormat(parent)) {
+    before = parent.nextSibling;
+    parent = parent.parentNode as Node;
+  }
+  for (const span of spans) parent.insertBefore(span, before);
+}
+
+/**
+ * Inside one word: an end for each field of a part of it where letters follow a field (`ends`), then the runs of
+ * letters that may break, every letter but one right before a box (a break right after a box takes the word's own
+ * nowrap, whatever the letter after it says).
+ */
+function arrange(
+  word: HTMLElement,
+  isField: (el: Element) => boolean,
+  ends: Map<Element, HTMLElement>,
+): void {
+  const doc = word.ownerDocument;
+  const list = atoms(word);
+  const letter = (atom: Atom | undefined) =>
+    atom !== undefined && ('box' in atom ? isField(atom.box) : LETTER.test(atom.char));
+  // The parts of the word made of letters and fields, as index ranges; from the last, so a split keeps the others'.
+  const parts: [number, number][] = [];
+  for (let i = 0; i < list.length; i++) {
+    const atom = list[i] as Atom;
+    const joins = !('box' in atom) && JOINER.test(atom.char) && letter(list[i - 1]) && letter(list[i + 1]);
+    if (!letter(atom) && !joins) continue;
+    const last = parts.at(-1);
+    if (last !== undefined && last[1] === i - 1) last[1] = i;
+    else parts.push([i, i]);
+  }
+  for (const [from, to] of parts.reverse()) {
+    const inPart = list.slice(from, to + 1);
+    const fields = inPart.flatMap((atom) => ('box' in atom && isField(atom.box) ? [atom.box] : []));
+    const first = inPart.findIndex((atom) => 'box' in atom);
+    if (first < 0 || !inPart.slice(first).some((atom) => !('box' in atom) && LETTER.test(atom.char)))
+      continue;
+    const spans = fields.map((field) => {
+      const span = doc.createElement('span');
+      span.className = END;
+      ends.set(field, span);
+      return span;
+    });
+    placeAfter(inPart.at(-1) as Atom, spans, word);
+  }
+  // The runs: per text, its letters but a last one before a box (only a text's last letter can be).
+  const fresh = atoms(word);
+  const runs = new Map<Text, [number, number]>();
+  for (let i = 0; i < fresh.length; i++) {
+    const atom = fresh[i] as Atom;
+    const after = fresh[i + 1];
+    if ('box' in atom || (after !== undefined && 'box' in after)) continue;
+    const run = runs.get(atom.text);
+    if (run === undefined) runs.set(atom.text, [atom.from, atom.to]);
+    else run[1] = atom.to;
+  }
+  for (const [text, [from, to]] of runs) {
+    const middle = from > 0 ? text.splitText(from) : text;
+    if (to - from < middle.length) middle.splitText(to - from);
+    const run = doc.createElement('span');
+    run.className = RUN;
+    middle.replaceWith(run);
+    run.append(middle);
+  }
+}
+
+// A word never breaks around its boxes; its runs of letters break as a long word does (`overflow-wrap`), only when
+// the word is wider than its whole line.
+const wordsSheet = css`
+  .canvas .astl-word {
+    text-wrap-mode: nowrap;
+  }
+  .canvas .astl-word-run {
+    text-wrap-mode: wrap;
+  }
+`.styleSheet;
+
+/**
+ * Puts each field of `content` in a line of text into its word (see above), with an end where letters follow it, and
+ * the words' stylesheet into the player's `root`. Runs on the mounted copy before its elements upgrade (moving them
+ * then calls nothing of theirs); returns what gives the fields their ends once they have upgraded (an element that
+ * takes none loses it, and its "?" follows it).
+ */
+export function markWords(
+  content: ParentNode,
+  elements: ReadonlyMap<string, { readonly manifest: ComponentManifest }>,
+  root: Node,
+): () => void {
+  // First, before the players' own: the style templates' sheet stays the last but help's.
+  if (wordsSheet !== undefined && root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(wordsSheet))
+    root.adoptedStyleSheets = [wordsSheet, ...root.adoptedStyleSheets];
+  const isField = (el: Element) => elements.get(el.localName)?.manifest.display === 'inline';
+  const ends = new Map<Element, HTMLElement>();
+  const done = new Set<Element>();
+  for (const field of content.querySelectorAll('*')) {
+    if (done.has(field) || !isField(field)) continue;
+    let line: Node = field.parentNode as Node;
+    while (isFormat(line) && line.parentNode !== null) line = line.parentNode;
+    const start = outward(edge(field, line, isField, true), line, true);
+    const end = outward(edge(field, line, isField, false), line, false);
+    const doc = field.ownerDocument;
+    const range = doc.createRange();
+    range.setStart(...start);
+    range.setEnd(...end);
+    const word = doc.createElement('span');
+    word.className = WORD;
+    word.append(range.extractContents());
+    range.insertNode(word);
+    for (const inner of word.querySelectorAll('*')) if (isField(inner)) done.add(inner);
+    arrange(word, isField, ends);
+  }
+  return () => {
+    for (const [field, end] of ends) {
+      if ('wordEnd' in field) (field as { wordEnd: HTMLElement | null }).wordEnd = end;
+      else end.remove();
+    }
+  };
+}
