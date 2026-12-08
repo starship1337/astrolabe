@@ -371,11 +371,20 @@ export class GapElement extends InlineFieldElement {
       Number.parseFloat(block.paddingInlineStart) -
       Number.parseFloat(block.paddingInlineEnd);
     const margin = Number.parseFloat(own.marginInlineEnd) || 0;
-    const end = margin > 0 ? margin + 1 : 0;
+    // Or, where the field draws its verdict at the end of its word (`wordEnd`: letters or a full stop after it), what
+    // the host puts right after that end (a player's "?"), whose room the boxes leave too.
+    const next = this.wordEnd?.nextElementSibling;
+    const after =
+      next instanceof HTMLElement && !next.hidden
+        ? next.getBoundingClientRect().width +
+          (Number.parseFloat(getComputedStyle(next).marginInlineStart) || 0)
+        : 0;
+    const end = margin > 0 ? margin + 1 : after > 0 ? after + 1 : 0;
     const em = Number.parseFloat(own.fontSize);
     const runs = this.#runs;
     const count = boxCount(runs);
-    const icon = this.renderRoot.querySelector('.field > .astl-verdict')?.getBoundingClientRect().width ?? 0;
+    const drawn = this.wordEnd?.shadowRoot ?? this.renderRoot;
+    const icon = drawn.querySelector('.field > .astl-verdict')?.getBoundingClientRect().width ?? 0;
     const room =
       line -
       icon -

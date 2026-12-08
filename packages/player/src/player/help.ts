@@ -1006,6 +1006,13 @@ export function mountHelp(host: HelpHost): Help {
           );
         if (mark.hidden || !inCell) field.style.removeProperty('--astl-inline-min');
         else field.style.setProperty('--astl-inline-min', 'max-content');
+        // After the end of its word (letters or a full stop after it), a field that sizes itself to its line keeps
+        // its buttons' room there (letter boxes measure them): told when they show, hide or change.
+        const key = mark.hidden || inCell ? '' : String(shown);
+        if ((field as { wordEnd?: HTMLElement | null }).wordEnd && mark.dataset.room !== key) {
+          mark.dataset.room = key;
+          (field as { requestUpdate?: () => void }).requestUpdate?.();
+        }
       }
     }
     // In the row, the button with its cost after it.
@@ -1234,7 +1241,7 @@ const helpSheet = css`
     font-size: var(--astl-size-ui);
     line-height: 1.4;
   }
-  .canvas .astl-help[hidden] {
+  .canvas :is(.astl-help, .astl-help-top, .astl-help-mark, .astl-help-mark > *, .help-note)[hidden] {
     display: none;
   }
   .canvas astl-check[data-shown] {
@@ -1280,9 +1287,6 @@ const helpSheet = css`
   .canvas .astl-help-top[data-corner]:has(.help-hints, .help-problem, .help-cost) {
     padding-block-end: var(--astl-space-3);
   }
-  .canvas :is(.astl-help-top, .astl-help-mark)[hidden] {
-    display: none;
-  }
   .astl-help-top > :is(.help-hints, .help-problem, .help-note) {
     font-size: var(--astl-size-ui);
     line-height: 1.4;
@@ -1314,9 +1318,6 @@ const helpSheet = css`
     display: inline;
     margin-inline-start: calc(var(--astl-space-1) - var(--astl-help-marks, 1) * var(--astl-help-room));
     line-height: 1;
-  }
-  .canvas .astl-help-mark > [hidden] {
-    display: none;
   }
   .canvas .astl-help-mark > :not([hidden]) ~ .astl-help-offer {
     margin-inline-start: var(--astl-space-1);
@@ -1386,9 +1387,6 @@ const helpSheet = css`
     border-radius: var(--astl-radius-m);
     background: var(--astl-surface-raised);
     color: var(--astl-ink);
-  }
-  .help-note[hidden] {
-    display: none;
   }
   .help-label {
     display: block;
