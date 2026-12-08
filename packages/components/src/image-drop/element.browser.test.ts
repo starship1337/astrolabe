@@ -29,7 +29,10 @@ afterEach(() => {
 });
 
 /** The fixture's view element in a `width` px canvas, attached like a player does; `announced` records the live region. */
-async function mount(name: string, options: { locale?: string; width?: number; disabled?: boolean } = {}) {
+async function mount(
+  name: string,
+  options: { locale?: string; width?: number; disabled?: boolean; hidden?: boolean } = {},
+) {
   installTokens();
   const model = byName(name);
   const template = document.createElement('template');
@@ -54,6 +57,8 @@ async function mount(name: string, options: { locale?: string; width?: number; d
   container.dataset.theme = 'light';
   container.lang = model.metadata.lang;
   container.style.inlineSize = `${options.width ?? 640}px`;
+  // A page not turned to yet: the element renders with no width.
+  if (options.hidden === true) container.style.display = 'none';
   container.append(element);
   const start = document.createElement('button');
   document.body.append(start, container);
@@ -321,6 +326,39 @@ describe('placement', () => {
     window.removeEventListener('error', onError);
     expect(errors).toEqual([]);
     expect(player.querySelector('astl-image-drop')?.shadowRoot).toBeNull();
+  });
+
+  it('lays its fields out on a page shown from hidden, under an observer of its frame, with no ResizeObserver loop', async () => {
+    // A new layout rendered inside its own observer's delivery changed its height and so its frame's, which another
+    // observer follows (a player its host's width): skipped there and reported as a loop on every page turned to.
+    const loops: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      if (event.message.includes('ResizeObserver')) loops.push(event.message);
+    };
+    window.addEventListener('error', onError);
+    const followed = new ResizeObserver(() => {});
+    try {
+      for (const [name, width] of [
+        ['image-drop-planets', 282],
+        ['image-drop-crowded', 708],
+      ] as const) {
+        const m = await mount(name, { width, hidden: true, locale: 'en' });
+        const frame = m.element.parentElement as HTMLElement;
+        followed.observe(frame);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        frame.style.removeProperty('display');
+        // The fields stand in the list under the picture, where they cannot fit on it.
+        await expect.poll(() => m.root.querySelectorAll('.zones .zone').length, { message: name }).toBe(8);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        expect(m.root.querySelectorAll('.picture .chip'), name).toHaveLength(0);
+        followed.unobserve(frame);
+        document.body.replaceChildren();
+      }
+    } finally {
+      followed.disconnect();
+      window.removeEventListener('error', onError);
+    }
+    expect(loops).toEqual([]);
   });
 
   it('keeps the labels put and the focus when a wider element moves the fields onto the picture', async () => {

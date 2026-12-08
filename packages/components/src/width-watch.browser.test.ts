@@ -163,7 +163,46 @@ describe('built-ins laid out by their own width', () => {
       } finally {
         window.removeEventListener('error', onError);
       }
-      // A box sized by its content may report one loop when a hidden element is shown; none of these hides it.
+      expect(loops).toEqual([]);
+    });
+
+    it(`<${registration.manifest.tag}> shown from a hidden page, under an observer of its frame's size, lays itself out with no ResizeObserver loop`, async () => {
+      installTokens();
+      const loops: string[] = [];
+      const onError = (event: ErrorEvent) => {
+        if (event.message.includes('ResizeObserver')) loops.push(event.message);
+      };
+      window.addEventListener('error', onError);
+      // The frame's whole box followed, as a player follows its host's width: a new layout applied inside the mark's
+      // delivery changed the frame's height there, an observation no deeper than the mark's, which the browser skipped
+      // and reported as a loop (once on every page turned to at a desktop's width).
+      const followed = new ResizeObserver(() => {});
+      try {
+        for (const width of [1000, 320]) {
+          const frame = document.createElement('div');
+          frame.className = 'astl-theme';
+          frame.style.inlineSize = `${width}px`;
+          const hidden = wrap('display: none');
+          const el = element(registration, fixture);
+          hidden.append(el);
+          frame.append(hidden);
+          document.body.append(frame);
+          followed.observe(frame);
+          await frames();
+          hidden.style.removeProperty('display');
+          await frames();
+          await frames();
+          const rem =
+            el.getBoundingClientRect().width /
+            Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+          expect(el.shadowRoot?.querySelector(holder)?.hasAttribute(attribute), `${width} px`).toBe(on(rem));
+          followed.unobserve(frame);
+          frame.remove();
+        }
+      } finally {
+        followed.disconnect();
+        window.removeEventListener('error', onError);
+      }
       expect(loops).toEqual([]);
     });
   }

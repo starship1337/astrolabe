@@ -391,6 +391,8 @@ export class ImageDropElement extends AstlElement {
   /** The box each field keeps on the picture, from the labels as last laid out; null before they are. */
   #room: Room | null = null;
   #observer: ResizeObserver | null = null;
+  /** The frame a new fit renders in. */
+  #fitFrame = 0;
   /** The loaded picture's width over its height; null until it loads. */
   declare protected loaded: number | null;
   /** What to focus after the next render: a label that took a moved one's place in the tray, or a zone. */
@@ -423,10 +425,16 @@ export class ImageDropElement extends AstlElement {
     super.connectedCallback();
     // A new width (or a first one: an element rendered on a hidden page has none), or a label of a new size (a new
     // font size, a picture in it loaded), may let the fields fit on the picture or no longer. Measured here, once the
-    // layout is done and before it is painted.
+    // layout is done; the other layout renders a frame later. Rendered inside the delivery (Lit renders in its
+    // microtask, still in it), it changed the element's height and so the size of what holds it, which other
+    // observers follow (a player its host's width): theirs were skipped and reported as a ResizeObserver loop on every
+    // page turned to. A page turned to fades in from transparent, so its first frame's layout does not show.
     this.#observer ??= new ResizeObserver(() => {
       this.#room = this.#measureRoom() ?? this.#room;
-      if (this.#small() !== this.compact) this.requestUpdate();
+      cancelAnimationFrame(this.#fitFrame);
+      this.#fitFrame = requestAnimationFrame(() => {
+        if (this.#small() !== this.compact) this.requestUpdate();
+      });
     });
     this.#observer.observe(this);
     for (const label of this.childElements('astl-image-drop-label')) this.#observer.observe(label);
@@ -434,6 +442,7 @@ export class ImageDropElement extends AstlElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    cancelAnimationFrame(this.#fitFrame);
     this.#observer?.disconnect();
   }
 
