@@ -30,6 +30,47 @@ const NARROW = 30;
 
 const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+/** The boxes of the names: a row's label, a column's head, a tile's text. */
+const NAMES = '.label, .column, .text';
+
+/**
+ * The box a name's words have for a line: the nearest box around it that is no inline (a tile's button, a row's
+ * header), as a name is inline text. A ResizeObserver follows no inline box either.
+ */
+function holderOf(box: HTMLElement): HTMLElement {
+  for (let at: HTMLElement | null = box; at !== null; at = at.parentElement) {
+    const display = getComputedStyle(at).display;
+    if (display !== 'inline' && display !== 'contents') return at;
+  }
+  return box;
+}
+
+/** The widest word a name's box shows, in px as laid out: a word broken over two lines counts whole. */
+function widestWord(box: Element): number {
+  let widest = 0;
+  const range = document.createRange();
+  for (const slot of box.querySelectorAll('slot')) {
+    for (const node of slot.assignedNodes({ flatten: true })) {
+      const texts: Text[] = [];
+      if (node instanceof Text) texts.push(node);
+      else {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) texts.push(walker.currentNode as Text);
+      }
+      for (const text of texts) {
+        for (const word of text.data.matchAll(/\S+/g)) {
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          let width = 0;
+          for (const rect of range.getClientRects()) width += rect.width;
+          widest = Math.max(widest, width);
+        }
+      }
+    }
+  }
+  return widest;
+}
+
 /** Palette slot 1 to 8 of the row at `index`, starting again after the eighth. */
 const slotOf = (index: number): number => (index % 8) + 1;
 
@@ -99,16 +140,21 @@ export class MatchElement extends AstlElement {
         gap: var(--astl-space-2);
       }
     `,
-    // Names wrap between words; a word wraps only where it has no room of its own: hyphenated in the content's language,
-    // else broken where it must be (an address). Breaking anywhere split ordinary words without a hyphen wherever a
-    // side was short of room. The browser's own limits for hyphenation: stricter ones (no part under three letters)
-    // left short words with no allowed break, broken without a hyphen on a narrow phone.
+    // Names wrap between words, and a word goes to the next line whole: only a name with a word wider than its room
+    // hyphenates, in the content's language (`data-hyphens`, measured: `#hyphenate`), with the browser's own limits;
+    // else a word is broken where it must be (an address). Hyphenated everywhere, the browser split any word at a
+    // line's end that a part of fitted, words that fit whole on the next line too ("gospodar-skie" on a desktop);
+    // breaking anywhere split ordinary words without a hyphen wherever a side was short of room; limits by a word's
+    // length (no part under three letters) left a long word too wide for its side with no break, broken without one.
     css`
       .label,
       .column,
       .text {
         min-inline-size: 0;
         overflow-wrap: break-word;
+        hyphens: manual;
+      }
+      :is(.label, .column, .text)[data-hyphens] {
         hyphens: auto;
       }
     `,
@@ -401,6 +447,9 @@ export class MatchElement extends AstlElement {
   /** The lines follow the board's size. */
   #observer: ResizeObserver | null = null;
   #board: Element | null = null;
+  /** The names follow their own sizes (`#hyphenate`), a frame later; and that frame. */
+  #names: ResizeObserver | null = null;
+  #namesFrame = 0;
   /** The board's layout follows the host's width (`WidthWatch`): narrow at 30rem or less. */
   readonly #width = new WidthWatch((width) => {
     this.narrow = rems(width) <= NARROW;
@@ -478,11 +527,14 @@ export class MatchElement extends AstlElement {
     // Measured again where it is now.
     this.#board = null;
     if (this.hasUpdated && this.#lines) this.#watch();
+    if (this.hasUpdated) this.#watchNames();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
+    this.#names?.disconnect();
+    cancelAnimationFrame(this.#namesFrame);
     this.#width.stop();
   }
 
@@ -695,7 +747,44 @@ export class MatchElement extends AstlElement {
       .querySelector<HTMLElement>('.fit')
       ?.style.setProperty('--astl-match-columns', `${this.columns.length}`);
     if (this.#lines) this.#watch();
+    this.#watchNames();
     this.#draw();
+  }
+
+  /**
+   * Follows the box around each name (a tile's button, a row's header, a column's head): a new size, a new font or a
+   * hidden page shown, measures the words again, a frame later, outside the observer's delivery: hyphenation changes
+   * a name's height, which the board's own observer would report again.
+   */
+  #watchNames(): void {
+    if (typeof ResizeObserver !== 'function') return;
+    this.#names ??= new ResizeObserver(() => this.#hyphenateSoon());
+    this.#names.disconnect();
+    for (const box of (this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>(NAMES))
+      this.#names.observe(holderOf(box));
+    this.#hyphenateSoon();
+  }
+
+  #hyphenateSoon(): void {
+    cancelAnimationFrame(this.#namesFrame);
+    this.#namesFrame = requestAnimationFrame(() => this.#hyphenate());
+  }
+
+  /**
+   * Lets a name hyphenate (`data-hyphens`) only while one of its words is wider than its room: the others go to the
+   * next line whole. The words' widths do not follow the breaks, so the choice never flips back and forth; a name
+   * not laid out (a hidden page) keeps the one it had.
+   */
+  #hyphenate(): void {
+    for (const box of (this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>(NAMES)) {
+      const holder = holderOf(box);
+      const style = getComputedStyle(holder);
+      const room =
+        holder.clientWidth -
+        (Number.parseFloat(style.paddingInlineStart) || 0) -
+        (Number.parseFloat(style.paddingInlineEnd) || 0);
+      if (room > 0) box.toggleAttribute('data-hyphens', widestWord(box) > room + 0.5);
+    }
   }
 
   /** The board's layout follows the host's width (on its mark), and the lines its size and the fonts once loaded. */

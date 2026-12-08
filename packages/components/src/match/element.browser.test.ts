@@ -300,24 +300,82 @@ describe('lines: a narrow board', () => {
     range.selectNodeContents([...m.element.children].find((c) => c.textContent?.trim() === label) as Node);
     return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
   };
+  /** The boxes of the names, rows' labels and columns' texts. */
+  const names = (m: Mounted) => [...m.root.querySelectorAll<HTMLElement>('.label, .text')];
+  /** The words of a name's box that take two lines (hyphenated or broken). */
+  const splitWords = (box: HTMLElement) => {
+    const split: string[] = [];
+    const range = document.createRange();
+    for (const slot of box.querySelectorAll('slot')) {
+      for (const node of slot.assignedNodes({ flatten: true })) {
+        const texts: Text[] = [];
+        if (node instanceof Text) texts.push(node);
+        else {
+          const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) texts.push(walker.currentNode as Text);
+        }
+        for (const text of texts) {
+          for (const word of text.data.matchAll(/\S+/g)) {
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top));
+            if (new Set(tops).size > 1) split.push(word[0]);
+          }
+        }
+      }
+    }
+    return split;
+  };
 
   it('[student, phone] on a narrow board: short names keep their line, long ones take the rest, 2rem for the lines', async () => {
     // A question 376 px wide (the test canvas pads it by 12 px), under 30rem: room for each name on one line in any
     // face (CI's are wider than macOS's), while the even split gave the descriptions no more than the names.
     const m = await mount(byName('match-lines-long-words'), { width: 400 });
+    await resized(m);
     const [rows, columns] = sides(m) as [DOMRect, DOMRect];
     for (const name of NAMES) expect(linesOf(m, name), name).toBe(1);
     expect(columns.width).toBeGreaterThan(rows.width + 20);
     expect(Math.round(columns.left - rows.right)).toBeGreaterThanOrEqual(32);
     expectNoOverflow(m.container);
-    // Words go to the next line whole or hyphenated in the content's language, never broken anywhere.
+    // Words go to the next line whole, never broken anywhere: a name hyphenates only where a word is wider than it.
     const text = getComputedStyle(tile(m, WORKS[2] as string).querySelector('.text') as Element);
-    expect([text.hyphens, text.overflowWrap]).toEqual(['auto', 'break-word']);
+    expect(text.overflowWrap).toBe('break-word');
+    for (const box of names(m))
+      if (getComputedStyle(box).hyphens === 'manual')
+        expect(splitWords(box), box.textContent ?? '').toEqual([]);
     // Wide, the sides share the board evenly, as before.
     m.container.style.inlineSize = '768px';
     await resized(m);
     const [wideRows, wideColumns] = sides(m) as [DOMRect, DOMRect];
     expect(Math.abs(wideRows.width - wideColumns.width)).toBeLessThanOrEqual(1);
+  });
+
+  it('[student] hyphenates a name only where one of its words is wider than its side; other words go to the next line whole', async () => {
+    // Hyphenated everywhere, a word at a line's end split wherever a part of it fitted, though it fit whole on the
+    // next line ("gospodar-skie" in a side 270 px wide on a desktop).
+    const m = await mount(byName('match-lines-long-words'), { width: 768 });
+    await resized(m);
+    expect(names(m)).toHaveLength(8);
+    for (const box of names(m)) {
+      expect(getComputedStyle(box).hyphens, box.textContent ?? '').toBe('manual');
+      expect(splitWords(box), box.textContent ?? '').toEqual([]);
+    }
+    // A word wider than any side on a phone: its name hyphenates, in the content's language; in the others no word
+    // takes two lines.
+    const long = [...m.element.children].find((c) => c.textContent?.trim() === 'Kominiarz') as HTMLElement;
+    long.textContent = 'Konstantynopolitańczykowianeczka';
+    m.container.style.inlineSize = '330px';
+    await resized(m);
+    await resized(m);
+    const boxOf = (item: Element) =>
+      names(m).find((box) =>
+        [...box.querySelectorAll('slot')].some((slot) => slot.assignedElements().includes(item)),
+      ) as HTMLElement;
+    expect(getComputedStyle(boxOf(long)).hyphens).toBe('auto');
+    for (const box of names(m))
+      if (getComputedStyle(box).hyphens === 'manual')
+        expect(splitWords(box), box.textContent ?? '').toEqual([]);
+    expectNoOverflow(m.container);
   });
 
   it('joins the right dots in the narrow layout and after a resize to the wide one and back', async () => {
