@@ -450,6 +450,51 @@ describe('punctuation glued to a field', () => {
     }
   });
 
+  it('a solution after the punctuation going on to the next line leaves nothing sticking out of the line after its verdict; on one line, a space between them', async () => {
+    // A select as wide as its line (a long option), a full stop after it: its verdict ends the line, its solution goes
+    // on to the next one. A short field's solution stays on the verdict's line.
+    const SOLVED = `<astl-doc lang="pl"><astl-page id="p1">
+<p>Fotosynteza to <astl-select id="s1"><astl-option id="a" correct>proces, w którym zielone rośliny ze światła słonecznego, wody i dwutlenku węgla wytwarzają cukier i tlen</astl-option><astl-option id="b">proces, w którym zwierzęta trawią pokarm</astl-option></astl-select>.</p>
+<p>W zoo mieszka duży wielbłą<astl-gap id="g1" answer="d"></astl-gap>.</p>
+</astl-page></astl-doc>`;
+    for (const width of [1280, 390, 320]) {
+      const player = await play(SOLVED, width);
+      await player.submit();
+      await frames();
+      const [select, gap] = fields(player) as [HTMLElement, HTMLElement];
+      const at = `${width} px`;
+      const line = select.closest('p') as HTMLElement;
+      const right =
+        line.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(line).paddingInlineEnd);
+      // What the field draws at the end of its word, after the full stop.
+      const end = ((select as { wordEnd?: HTMLElement | null }).wordEnd as HTMLElement)
+        .shadowRoot as ShadowRoot;
+      const verdict = end.querySelector('[part~="verdict"]') as HTMLElement;
+      const solution = end.querySelector('[part~="solution"]') as HTMLElement;
+      expect(solution.getBoundingClientRect().bottom, `${at}: the solution on the next line`).toBeGreaterThan(
+        verdict.getBoundingClientRect().bottom,
+      );
+      const rects = [...end.querySelectorAll('*')].flatMap((el) => [...el.getClientRects()]);
+      expect(
+        Math.max(...rects.map((rect) => rect.right)),
+        `${at}: nothing past the line`,
+      ).toBeLessThanOrEqual(right + 0.5);
+      expect(line.scrollWidth, `${at}: the paragraph`).toBeLessThanOrEqual(line.clientWidth);
+      // The short one: its tick a space after its verdict, on its line.
+      const short = ((gap as { wordEnd?: HTMLElement | null }).wordEnd as HTMLElement)
+        .shadowRoot as ShadowRoot;
+      const icon = (short.querySelector('[part~="verdict"]') as HTMLElement).getBoundingClientRect();
+      const tick = (
+        short.querySelector('[part~="solution"] .astl-verdict-icon') as Element
+      ).getBoundingClientRect();
+      expect(Math.abs(middle(tick) - middle(icon)), `${at}: the tick on the verdict's line`).toBeLessThan(
+        icon.height,
+      );
+      expect(tick.left - icon.right, `${at}: a space between them`).toBeGreaterThanOrEqual(2);
+      document.body.replaceChildren();
+    }
+  });
+
   it("puts a worked example's full stop right after its last letter, no space between", async () => {
     const player = await play(PUNCT, 390);
     const example = fields(player).find((one) => one.hasAttribute('example')) as HTMLElement;

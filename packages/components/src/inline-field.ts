@@ -74,10 +74,19 @@ export abstract class InlineFieldElement extends SingleSlotElement {
 
 /**
  * At the end of a word nothing follows the drawing that its hair after a field keeps room for (a full stop stays
- * before it): without it, a word as wide as its line with its verdict never sticks out of it by that hair.
+ * before it): without it, a word as wide as its line with its verdict never sticks out of it by that hair. Its
+ * solution opens with a space, not a margin and a zero-width space: where the solution goes on to the next line, the
+ * line's end drops that space, where the margin stuck out of the line after the verdict (a field keeps room for its
+ * verdict and a full stop, not for that margin too).
  */
 const endStyles = css`
   .field {
     margin-inline-end: 0;
+  }
+  .solution {
+    margin-inline-start: 0;
+  }
+  .solution::before {
+    content: ' ';
   }
 `;
