@@ -103,8 +103,9 @@ const BUDGETS = {
   // 113.5 / 38.5 until 2026-12-07: two pages or one in every view of several pages (the book module's import for any
   // of them, its start by kind, the contents' fold) and the player's custom state `spread` came to 113.2 / 38.5, a few
   // bytes over. 113.5 / 38.75 until 2026-12-07: the arrow keys turning the pages (`page-keys`, the roles that keep them)
-  // and a host's own switch (`book-switch`, the state `spread-fits`) came to 114.6 / 39.0.
-  firstLoad: { raw: 115 * KIB, gzip: 39.25 * KIB },
+  // and a host's own switch (`book-switch`, the state `spread-fits`) came to 114.6 / 39.0. 115 / 39.25 until
+  // 2026-12-08: the canvas measuring its room (`data-tight`, no longer a size container) came to 115.4 / 39.2.
+  firstLoad: { raw: 115.5 * KIB, gzip: 39.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -217,8 +218,9 @@ const BUDGETS = {
   // 745.4 KiB raw and 231.1 KiB gzip, over 736.5 / 228.5. 515 / 158 until 2026-12-08: the timeline (its definition
   // and exact axis, thirteen issues, its fields and two starters, the kit's table column of other children's ids and
   // the name of a row that says nothing, their lines in en and pl) came to 760.8 KiB raw and 236.2 KiB gzip, over
-  // 757 / 235.
-  editorFirstLoad: (types) => ({ raw: (519 + 11 * types) * KIB, gzip: (159.5 + 3.5 * types) * KIB }),
+  // 757 / 235. 519 / 159.5 until 2026-12-08: the preview player's canvas measuring its room came to 761.3 KiB raw,
+  // over 761.
+  editorFirstLoad: (types) => ({ raw: (519.5 + 11 * types) * KIB, gzip: (159.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -295,8 +297,9 @@ const BUDGETS = {
   // messages) came to 1658.8 / 476.8. 1660 / 478 until 2026-12-08: a question's hint with it (see `help`) came to
   // 1661.6 / 477.6. 1662.5 / 478.25 until 2026-12-08: a match's lines measuring their narrow board, with the hint's
   // target square, came to 1662.7 / 477.8. 1663 / 478.25 until 2026-12-08: that measure on a mark, a resize applied a
-  // frame later (no ResizeObserver loop), came to 1663.2 / 478.0.
-  standalone: { raw: 1663.5 * KIB, gzip: 478.25 * KIB },
+  // frame later (no ResizeObserver loop), came to 1663.2 / 478.0. 1663.5 / 478.25 until 2026-12-08: true or false, a
+  // picture with labels and the player's canvas measuring their width (no size containers) came to 1664.6 / 478.4.
+  standalone: { raw: 1665 * KIB, gzip: 478.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

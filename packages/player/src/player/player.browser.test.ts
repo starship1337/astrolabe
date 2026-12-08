@@ -382,6 +382,9 @@ describe('<astl-player> practice', () => {
       expect(check.getAttribute('aria-disabled'), theme).toBe('true');
       const { line, 'ink-muted': muted } = tokens.themes[theme];
       for (const unavailable of [back, check]) {
+        // The look it settles on: a button's fill fades (its transition), which any style read before the change
+        // starts.
+        for (const animation of unavailable.getAnimations()) animation.finish();
         const style = getComputedStyle(unavailable);
         expect([style.borderBlockStartStyle, style.borderInlineStartStyle], theme).toEqual([
           'dashed',

@@ -591,7 +591,12 @@ export class AstlPlayer extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    this.#fitCanvas();
+    // The canvas's room changes with the narrow step (its padding) and once it shows; a resize measures it itself.
+    const fit = `${this.#narrow}:${this.#controller === null}`;
+    if (fit !== this.#fitted) {
+      this.#fitted = fit;
+      this.#fitCanvas();
+    }
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
@@ -1513,6 +1518,9 @@ export class AstlPlayer extends LitElement {
    * by its content was 12 px wide once its view had styles or layouts. Measured after each render and with the
    * player's width (`#watchWidth`).
    */
+  /** The narrow step and visibility the canvas was last measured at (`updated`). */
+  #fitted = '';
+
   #fitCanvas(): void {
     const canvas = this.#query('.canvas');
     if (canvas === null || canvas.hidden) return;
