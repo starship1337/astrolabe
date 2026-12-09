@@ -515,7 +515,6 @@ export class FormulaField implements ReactiveController {
               part="key"
               class="key"
               tabindex="-1"
-
               @mousedown=${(event: Event) => event.preventDefault()}
               @click=${() => this.#press(key)}
               @keydown=${this.#onPaletteKey}
