@@ -33,8 +33,10 @@ import {
   type Issue,
   isCheckable,
   isElement,
+  isGradedQuestion,
   isSafeUrl,
   isSourceId,
+  isUngradedElement,
   MAX_BADGE_LENGTH,
   MAX_BADGE_PALETTE,
   MAX_TASK_LABELS,
@@ -344,7 +346,7 @@ export interface OutlineComponent {
   readonly tag: string;
   /** Translated type label (the tag when there is no descriptor). */
   readonly label: string;
-  /** Its `points` (default 1) when the type is graded, else null. */
+  /** Its `points` (default 1) when it is graded (of a graded type, and not an opinion), else null. */
   readonly points: number | null;
   /**
    * The source id of the Check element that checks it (`OutlinePage.checks`), or null. Where practice checks one
@@ -698,7 +700,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   };
 
   const pointsOf = (node: ElementNode): number | null => {
-    if (registered.get(node.tag)?.graded !== true) return null;
+    const manifest = registered.get(node.tag);
+    if (manifest?.graded !== true || isUngradedElement(manifest, node.attrs)) return null;
     const n = Object.hasOwn(node.attrs, 'points') ? Number(node.attrs.points) : Number.NaN;
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_POINTS;
   };
@@ -722,7 +725,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         const manifest = registered.get(node.tag);
         const id = ownId(node);
         if (manifest === undefined) collect(node.children);
-        else if (isCheckable(manifest) && id !== null) questions.add(id);
+        else if (isGradedQuestion(manifest, node.attrs) && id !== null) questions.add(id);
       }
     };
     collect(content);
@@ -732,7 +735,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       component: (node) => {
         const manifest = node.type === 'element' ? registered.get(node.tag) : undefined;
         if (manifest === undefined || node.type !== 'element') return null;
-        return { id: ownId(node), graded: isCheckable(manifest), block: manifest.display === 'block' };
+        const graded = isGradedQuestion(manifest, node.attrs);
+        return { id: ownId(node), graded, block: manifest.display === 'block' };
       },
       checkFor: (node) =>
         node.type === 'element' && Object.hasOwn(node.attrs, CHECK_FOR_ATTRIBUTE)
@@ -1074,7 +1078,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         ? own.map((target): CheckTargetModel => ({ id: target, label: target, checked: true, other: null }))
         : page.components.flatMap((component): CheckTargetModel[] => {
             const manifest = manifestOf(component.tag);
-            if (manifest === null || !isCheckable(manifest)) return [];
+            // An element with no points is not graded (an opinion): no check takes it.
+            if (manifest === null || !isCheckable(manifest) || component.points === null) return [];
             const n = (seen.get(component.tag) ?? 0) + 1;
             seen.set(component.tag, n);
             if (component.id === null) return [];
@@ -1360,7 +1365,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         find,
       );
       const id = ownId(el);
-      const by = source === undefined || id === null || !isCheckable(manifest) ? null : checkedBy(source, id);
+      const by =
+        source === undefined || id === null || !isGradedQuestion(manifest, el.attrs)
+          ? null
+          : checkedBy(source, id);
       return by === null ? model : { ...model, checkedBy: by };
     },
     inspectDocument(source) {

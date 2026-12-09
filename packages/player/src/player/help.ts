@@ -66,6 +66,7 @@ import {
   type GroupVerdict,
   helpPolicy,
   inertStyles,
+  isUngradedElement,
   type MessageCatalog,
   PAGE_CHECK_ATTRIBUTE,
   type PlayerElementApi,
@@ -458,8 +459,9 @@ export function mountHelp(host: HelpHost): Help {
 
   // Practice checking one question at a time: every graded question gets a row with its Check, help or not.
   const each = practice && help.checkScope === 'interaction';
+  // An opinion (an element an `ungraded` attribute leaves ungraded) has no Check and no help, as an ungraded type.
   const isGraded = ({ element, manifest }: HelpHost['mounted'][number]) =>
-    manifest.graded && element.slotIds.length > 0;
+    manifest.graded && element.slotIds.length > 0 && !isUngradedElement(manifest, element);
   // There a Check element checks its questions at once, as one check, and they have no Check of their own; its row
   // sits in it. Elsewhere it does not show.
   const questionIds = new Set(host.mounted.filter(isGraded).map(({ element }) => element.id));

@@ -56,9 +56,10 @@ import {
   INSTRUCTION_TAG,
   type Issue,
   type IssueParams,
-  isCheckable,
   isElement,
+  isGradedQuestion,
   isSourceId,
+  isUngradedElement,
   LANGUAGE_TAG_PATTERN,
   MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_BADGE_LENGTH,
@@ -251,6 +252,8 @@ export function analyse(source: string, options: AnalyseOptions): Analysis {
 interface Host {
   readonly manifest: ComponentManifest;
   readonly id: string | null;
+  /** A graded element: of a graded type, not left ungraded by an attribute (an opinion takes no help). */
+  readonly graded: boolean;
   /** The declared children read so far (in a rich block, its inline children), where they are, their local ids. */
   readonly children: ElementNode[];
   readonly places: Map<ElementNode, Where>;
@@ -737,7 +740,7 @@ class Analyser {
           // An id something else has (a page, a child of a component), or none.
           if (this.ids.has(target)) this.add(EngineIssue.CHECK_TARGET_NOT_GRADED, params, where, 'warning');
           else this.add(EngineIssue.CHECK_TARGET_UNKNOWN, params, where, 'warning');
-        } else if (!isCheckable(record.definition.manifest)) {
+        } else if (!isGradedQuestion(record.definition.manifest, record.element.attrs)) {
           this.add(EngineIssue.CHECK_TARGET_NOT_GRADED, params, where, 'warning');
         } else if (record.page !== page) {
           this.add(EngineIssue.CHECK_TARGET_OTHER_PAGE, params, where, 'warning');
@@ -756,8 +759,8 @@ class Analyser {
         const record = this.components.get(node);
         return {
           id: record?.sourceId ?? null,
-          // An example is answered already: nothing for a Check.
-          graded: isCheckable(definition.manifest) && definition.example?.(node) !== true,
+          // An example is answered already, an opinion never graded: nothing for a Check.
+          graded: isGradedQuestion(definition.manifest, node.attrs) && definition.example?.(node) !== true,
           block: definition.manifest.display === 'block',
         };
       },
@@ -1724,7 +1727,8 @@ class Analyser {
     const id = own(raw.attrs, 'id');
     const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
     this.componentCount++;
-    if (manifest.graded && definition.example?.(raw) !== true) this.gradedPages.add(scope.pageIndex);
+    const graded = manifest.graded && !isUngradedElement(manifest, raw.attrs);
+    if (graded && definition.example?.(raw) !== true) this.gradedPages.add(scope.pageIndex);
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
     else if (manifest.display === 'block' && scope.parent === TABLE_CELL_TAG && scope.cell !== undefined) {
       // A second block component in one cell.
@@ -1779,6 +1783,7 @@ class Analyser {
     const host: Host = {
       manifest,
       id: id ?? null,
+      graded,
       children: [],
       places: childPlaces,
       localIds,
@@ -2041,7 +2046,7 @@ class Analyser {
     } finally {
       this.inHelp = false;
     }
-    if (host !== null && !host.manifest.graded) {
+    if (host !== null && !host.graded) {
       this.add(EngineIssue.HELP_UNGRADED, { tag }, where, 'warning');
       return;
     }

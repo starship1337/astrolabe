@@ -33,7 +33,12 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   const options = kit.children(el, 'astl-option');
   const correct = options.filter(isCorrect).length;
   const multiple = kit.boolAttr(el, 'multiple');
-  if (correct === 0) ctx.report('CHOICE_CORRECT_MISSING', { id });
+  if (kit.boolAttr(el, 'opinion')) {
+    // A question with no right answer: an option marked correct would promise a verdict it never gets.
+    for (const option of options.filter(isCorrect)) {
+      ctx.report('CHOICE_OPINION_CORRECT', { id, option: optionId(option) }, { child: option });
+    }
+  } else if (correct === 0) ctx.report('CHOICE_CORRECT_MISSING', { id });
   else if (!multiple && correct > 1) ctx.report('CHOICE_SINGLE_MANY_CORRECT', { id, count: correct });
   else if (multiple && correct === options.length)
     ctx.report('CHOICE_ALL_CORRECT', { id }, { severity: 'warning' });
@@ -65,7 +70,14 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
 function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
   const options = viewOrder(el, ctx);
-  if (kit.boolAttr(el, 'multiple')) {
+  const multiple = kit.boolAttr(el, 'multiple');
+  // An opinion keeps the same slots as a question, open ones: what the student picked, never graded.
+  if (kit.boolAttr(el, 'opinion')) {
+    return multiple
+      ? options.map((o) => ({ id: ctx.opaque(optionId(o)), kind: 'open', key: {} }))
+      : [{ id: ctx.opaque(), kind: 'open', key: {} }];
+  }
+  if (multiple) {
     return options.map((o) => ({
       id: ctx.opaque(optionId(o)),
       kind: 'flag',

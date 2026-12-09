@@ -19,6 +19,7 @@ import {
   FORMAT_VERSION,
   groupMax,
   isElement,
+  isUngradedElement,
   KEY_FORMAT_VERSION,
   type KeyHelp,
   type KeySlot,
@@ -226,7 +227,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
 
   const slots: Record<string, KeySlot> = {};
   const groups: ScoringGroup[] = [];
-  /** Slots of ungraded types (open answers): in the key for the server, in no group. */
+  /** Slots of ungraded types and elements (open answers, opinions): in the key for the server, in no group. */
   const open: string[] = [];
   for (const rec of doc.components.values()) {
     const manifest = rec.definition.manifest;
@@ -237,7 +238,9 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const groupId = ctx.opaque();
     const ownIds = new Set([groupId, ...localsOf(rec).map((l) => ctx.opaque(l))]);
     const specs = rec.definition.slots(rec.element, ctx);
-    if (specs.length === 0 && manifest.graded) {
+    const ungraded =
+      !manifest.graded || manifest.scoring === null || isUngradedElement(manifest, rec.element.attrs);
+    if (specs.length === 0 && !ungraded) {
       throw definitionError(manifest, 'slots() returned no slots for a graded element');
     }
     const slotIds: string[] = [];
@@ -245,6 +248,13 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
       const kind = setup.slotKinds.get(spec.kind);
       if (kind === undefined || !manifest.slotKinds.includes(spec.kind)) {
         throw definitionError(manifest, `slot kind "${spec.kind}" is not registered or not in its manifest`);
+      }
+      // A type that lists both (a choice that may ask for an opinion) gives each element the kinds of its grading.
+      if ((kind.graded === false) !== ungraded) {
+        throw definitionError(
+          manifest,
+          `slot ${spec.id} is of the ${ungraded ? 'graded' : 'ungraded'} kind "${spec.kind}" in a${ungraded ? 'n un' : ' '}graded element`,
+        );
       }
       if (!kind.isKey(spec.key))
         throw definitionError(manifest, `slot ${spec.id} has an invalid ${spec.kind} key`);
@@ -254,8 +264,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
       slots[spec.id] = { kind: spec.kind, group: groupId, page, key: spec.key };
       slotIds.push(spec.id);
     }
-    // The manifest check makes ungraded types produce ungraded kinds only.
-    if (!manifest.graded || manifest.scoring === null) {
+    if (ungraded) {
       open.push(...slotIds);
       continue;
     }

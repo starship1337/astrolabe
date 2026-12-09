@@ -1,5 +1,7 @@
 {
   "ui.single": "Choose one answer.",
   "ui.multiple": "Choose all correct answers.",
+  "ui.opinion": "Choose the answer that fits you. There are no wrong answers.",
+  "ui.opinionMultiple": "Choose all the answers that fit you. There are no wrong answers.",
   "ui.solutionMark": "Correct answer"
 }

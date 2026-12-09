@@ -13,6 +13,7 @@ import {
   FEEDBACK_TAG,
   HINT_TAG,
   type Issue,
+  isUngradedElement,
   type MessageParams,
   type Severity,
 } from '@astl/core';
@@ -634,11 +635,15 @@ export function blocksExtension(
         if (current) classes.push('astl-frame-current');
         if (severity !== null) classes.push(`astl-frame-${severity}`);
         const items = itemsOf(component, manifest);
+        // An opinion (an element an `ungraded` attribute leaves ungraded) has no points and takes no help.
+        const graded =
+          manifest.graded &&
+          !isUngradedElement(manifest, component.attrs.attributes as Record<string, string>);
         const meta = [
           ...(items === null ? [] : [t('surface.items', { n: items })]),
-          ...(manifest.graded ? [t('surface.points', { points: pointsOf(component) })] : []),
+          ...(graded ? [t('surface.points', { points: pointsOf(component) })] : []),
         ];
-        const help = manifest.graded ? helpIn(component, name) : null;
+        const help = graded ? helpIn(component, name) : null;
         const tags =
           help === null
             ? []

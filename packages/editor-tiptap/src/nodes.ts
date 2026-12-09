@@ -53,8 +53,9 @@ import {
   INK_TAG,
   INSTRUCTION_TAG,
   inertStyles,
-  isCheckable,
+  isGradedQuestion,
   isSourceId,
+  isUngradedElement,
   MAX_COLUMNS,
   MAX_TASK_LABELS,
   MAX_TASK_LEVEL,
@@ -1188,7 +1189,8 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
         const manifest = types.get(node.type.name);
         if (manifest === undefined) return true;
         const id = idOf(node);
-        if (isCheckable(manifest) && id !== null) questions.set(id, { pos: container.start + offset, node });
+        if (isGradedQuestion(manifest, node.attrs.attributes as Attributes) && id !== null)
+          questions.set(id, { pos: container.start + offset, node });
         return false;
       });
       const tree: CheckTree<PMNode> = {
@@ -1213,7 +1215,8 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
         component: (node) => {
           const manifest = types.get(node.type.name);
           if (manifest === undefined) return null;
-          return { id: idOf(node), graded: isCheckable(manifest), block: manifest.display === 'block' };
+          const graded = isGradedQuestion(manifest, node.attrs.attributes as Attributes);
+          return { id: idOf(node), graded, block: manifest.display === 'block' };
         },
         checkFor: (node) => {
           const attributes = node.attrs.attributes as Attributes;
@@ -1322,9 +1325,6 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
       ({ node, getPos, editor }) => {
         const dom = document.createElement('div');
         dom.className = 'astl-block';
-        // A graded one's help for students is not drawn (its frame's tags say it, the card edits it); an ungraded one
-        // shows help it should not hold, which the engine warns of, so it can be taken away.
-        dom.toggleAttribute('data-astl-graded', manifest.graded);
         const picture = pictures?.layers(manifest.tag).length ? pictures.create(manifest.tag) : null;
         const contentDOM = document.createElement('div');
         // Inside the frame, not on it: an author's border must not hide what the frame says.
@@ -1394,9 +1394,16 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
         const showPlace = authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos);
         // The picture draws the block's children too: every change of the block reaches it.
         const render = (next: PMNode) => {
-          paint(next.attrs.attributes as Attributes);
-          showPlace?.((next.attrs.attributes as Attributes).style);
-          picture?.render(next.attrs.attributes as Attributes, placed(next));
+          const attributes = next.attrs.attributes as Attributes;
+          // A graded one's help for students is not drawn (its frame's tags say it, the card edits it); an ungraded
+          // one, an opinion too, shows help it should not hold, which the engine warns of, so it can be taken away.
+          dom.toggleAttribute(
+            'data-astl-graded',
+            manifest.graded && !isUngradedElement(manifest, attributes),
+          );
+          paint(attributes);
+          showPlace?.(attributes.style);
+          picture?.render(attributes, placed(next));
           if (add !== null && repeated !== undefined) {
             let count = 0;
             next.forEach((child) => {

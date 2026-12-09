@@ -140,16 +140,27 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
     childTags.add(child.tag);
     checkAttributes(child.attributes, child.tag);
   }
-  for (const name of manifest.slotKinds) {
-    const kind = slotKinds.get(name);
+  // An attribute that leaves an element ungraded (a choice's `opinion`): a boolean of a graded type, whose type then
+  // lists an ungraded kind for such elements, beside its graded ones.
+  const ungradedBy = manifest.attributes.filter((a) => a.ungraded === true);
+  for (const { name, type } of ungradedBy) {
+    if (type !== 'boolean' || !manifest.graded)
+      bad(`attribute "${name}": ungraded needs a boolean of a graded type`);
+  }
+  const kinds = manifest.slotKinds.map((name) => slotKinds.get(name));
+  manifest.slotKinds.forEach((name, i) => {
+    const kind = kinds[i];
     if (kind === undefined) bad(`slot kind "${name}" is not registered`);
-    else if ((kind.graded !== false) !== manifest.graded) {
+    else if (kind.graded !== false && !manifest.graded) {
+      bad(`slot kind "${name}" is graded: ungraded types produce only ungraded kinds such as open`);
+    } else if (kind.graded === false && manifest.graded && ungradedBy.length === 0) {
       bad(
-        manifest.graded
-          ? `slot kind "${name}" is never graded: only ungraded types (graded: false) produce it`
-          : `slot kind "${name}" is graded: ungraded types produce only ungraded kinds such as open`,
+        `slot kind "${name}" is never graded: only ungraded types (graded: false) and the elements an ungraded attribute leaves ungraded produce it`,
       );
     }
+  });
+  if (ungradedBy.length > 0 && !kinds.some((kind) => kind?.graded === false)) {
+    bad('a type with an ungraded attribute lists an ungraded slot kind such as open');
   }
 }
 

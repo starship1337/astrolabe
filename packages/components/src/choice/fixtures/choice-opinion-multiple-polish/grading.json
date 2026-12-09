@@ -1,0 +1,36 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "every option picked: kept, never graded",
+    "answers": {
+      "lubie/krzyzowka": "true",
+      "lubie/mapa": "true",
+      "lubie/doswiadczenie": "true",
+      "lubie/quiz": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "lubie/krzyzowka": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

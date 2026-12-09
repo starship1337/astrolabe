@@ -1068,6 +1068,122 @@ describe('open slots', () => {
   });
 });
 
+describe('an element an ungraded attribute leaves ungraded (an opinion)', () => {
+  /** A graded inline type whose `opinion` keeps its answer in an open slot. */
+  const askManifest: ComponentManifest = {
+    ...blankManifest,
+    tag: 'x-ask',
+    attributes: [
+      { name: 'answer', type: 'string', visibility: 'private' },
+      { name: 'opinion', type: 'boolean', visibility: 'public', ungraded: true },
+    ],
+    children: [],
+    slotKinds: ['text', 'open'],
+    messages: 'x.ask',
+  };
+  const ask: ComponentDefinition = {
+    manifest: askManifest,
+    validate() {},
+    slots: (el, ctx) =>
+      kit.boolAttr(el, 'opinion')
+        ? [{ id: ctx.opaque(), kind: 'open', key: {} }]
+        : [
+            {
+              id: ctx.opaque(),
+              kind: 'text',
+              key: {
+                accept: [kit.stringAttr(el, 'answer') ?? ''],
+                profile: { ...ctx.profile },
+                lang: ctx.lang,
+              },
+            },
+          ],
+    toView: (el, ctx) => kit.publicView(el, askManifest, ctx),
+  };
+  const engine = createEngine({ components: [blank, ask], secret: SECRET });
+  const QUESTION = '<x-ask id="q1" answer="cat"></x-ask>';
+  const OPINION = '<x-ask id="o1" opinion></x-ask>';
+
+  it('keeps its slot open: in the key and the metadata, in no group, never graded', async () => {
+    const result = await engine.compile(doc(`<p>${QUESTION} ${OPINION}</p>`));
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const { key, metadata, view } = result;
+    const [openId] = metadata.open;
+    if (openId === undefined) throw new Error('no open slot');
+    expect(key.slots[openId]?.kind).toBe('open');
+    expect(key.groups.flatMap((g) => g.slots)).not.toContain(openId);
+    expect([metadata.slots, metadata.groups, metadata.maxScore]).toEqual([2, 1, 1]);
+    expect(view).toContain(' opinion');
+    const graded = engine.grade(key, { [openId]: 'whatever', [key.groups[0]?.id as string]: 'cat' });
+    expect([graded.score, graded.max, graded.correct]).toEqual([1, 1, true]);
+    expect(Object.keys(graded.slots)).not.toContain(openId);
+  });
+
+  it('has no Check of its own, warns when a Check names it, and takes no help', () => {
+    const named = doc(
+      `<astl-page id="p1"><p>${QUESTION.replace('></x-ask>', '><astl-hint>Hm.</astl-hint></x-ask>')} ${OPINION.replace('></x-ask>', '><astl-hint>Think.</astl-hint></x-ask>')}</p><astl-check id="c1" for="q1 o1"></astl-check></astl-page>`,
+    );
+    expect(engine.validate(named).issues.map((i) => [i.code, i.severity])).toEqual([
+      ['HELP_UNGRADED', 'warning'],
+      ['CHECK_TARGET_NOT_GRADED', 'warning'],
+    ]);
+  });
+
+  it('gives each element the kinds of its grading', async () => {
+    const wrongOpen = { ...ask, slots: ask.slots, manifest: askManifest };
+    const swapped = createEngine({
+      components: [
+        {
+          ...wrongOpen,
+          slots: (el: ElementNode, ctx: CompileContext) =>
+            kit.boolAttr(el, 'opinion')
+              ? [
+                  {
+                    id: ctx.opaque(),
+                    kind: 'text',
+                    key: { accept: ['x'], profile: { ...ctx.profile }, lang: ctx.lang },
+                  },
+                ]
+              : [{ id: ctx.opaque(), kind: 'open', key: {} }],
+        },
+      ],
+      secret: SECRET,
+    });
+    await expect(swapped.compile(doc(`<p>${QUESTION}</p>`))).rejects.toThrow(
+      /ungraded kind "open" in a graded/,
+    );
+    await expect(swapped.compile(doc(`<p>${OPINION}</p>`))).rejects.toThrow(
+      /graded kind "text" in an ungraded/,
+    );
+  });
+
+  it('asks for a boolean of a graded type, whose type lists an ungraded kind', () => {
+    const notBoolean = {
+      ...ask,
+      manifest: {
+        ...askManifest,
+        attributes: [
+          { name: 'opinion', type: 'string' as const, visibility: 'public' as const, ungraded: true },
+        ],
+      },
+    };
+    expect(() => createEngine({ components: [notBoolean], secret: SECRET })).toThrow(
+      /ungraded needs a boolean/,
+    );
+    const noOpenKind = { ...ask, manifest: { ...askManifest, slotKinds: ['text'] } };
+    expect(() => createEngine({ components: [noOpenKind], secret: SECRET })).toThrow(
+      /lists an ungraded slot kind/,
+    );
+    const ungradedType = {
+      ...ask,
+      manifest: { ...askManifest, graded: false, scoring: null, slotKinds: ['open'] },
+    };
+    expect(() => createEngine({ components: [ungradedType], secret: SECRET })).toThrow(
+      /ungraded needs a boolean/,
+    );
+  });
+});
+
 describe('graded in parts', () => {
   /**
    * A block graded in parts: `letters="abc"` is one letter slot per letter (derived local ids `0`, `1`, ...), and

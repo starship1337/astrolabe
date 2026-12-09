@@ -1,0 +1,22 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "an opinion picked: kept, never graded, its help left out",
+    "answers": {
+      "favourite": "@favourite/autumn"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

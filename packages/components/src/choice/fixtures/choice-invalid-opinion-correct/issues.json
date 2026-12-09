@@ -1,0 +1,12 @@
+[
+  {
+    "code": "CHOICE_OPINION_CORRECT",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#mood > astl-option#sea"
+  },
+  {
+    "code": "CHOICE_OPINION_CORRECT",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#mood > astl-option#city"
+  }
+]

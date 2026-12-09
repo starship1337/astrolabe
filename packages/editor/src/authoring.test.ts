@@ -1399,8 +1399,8 @@ describe('variant and style templates', () => {
     ]);
     expect(field(en.inspect(CHOICE), 'variant')).toMatchObject({ label: 'Layout', value: 'list' });
     // An unknown value stays visible; the kit labels the field of a type without its own label.
-    const unknown = pl.inspect('<astl-choice id="q" variant="grid"></astl-choice>');
-    expect(options(field(unknown, 'variant'))).toContainEqual(['grid', 'grid']);
+    const unknown = pl.inspect('<astl-choice id="q" variant="tiles"></astl-choice>');
+    expect(options(field(unknown, 'variant'))).toContainEqual(['tiles', 'tiles']);
     const bare = authoring('pl', { descriptors: [{ ...gapEditor, messages: [] }, choiceEditor] });
     expect(field(bare.inspect(GAP), 'variant').label).toBe('Wariant');
   });

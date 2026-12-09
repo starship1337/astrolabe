@@ -1038,13 +1038,15 @@ export class AstlInspector extends AuthoringElement {
     } else {
       // The heading says the type; the id is beside it in a chip, outside the heading.
       // A graded element's help for students heads the card, before its fields: a form of its own, loaded on first use.
+      // An opinion (`model.ungraded`) takes none.
       const manifest = authoring.descriptor(model.tag)?.manifest;
-      if (manifest?.graded === true) void loadHelpForm().catch(() => {});
+      const help = manifest?.graded === true && model.ungraded !== true;
+      if (help) void loadHelpForm().catch(() => {});
       body = html`${this.#head(model)}${this.#issues(model)}${this.#checkedBy(model)}
         ${
-          manifest?.graded === true
+          help
             ? html`<astl-help-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}
-                ?inline=${manifest.display === 'inline'} exportparts=${HELP_PARTS}></astl-help-form>`
+                ?inline=${manifest?.display === 'inline'} exportparts=${HELP_PARTS}></astl-help-form>`
             : nothing
         }
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;

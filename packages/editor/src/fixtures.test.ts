@@ -186,8 +186,10 @@ describe.each(fixtures)('$id', (fixture) => {
         f.kind === 'attribute' ? f.name : f.tag;
       const written = el.attrs.variant ?? '';
       const variant = manifest.variants?.values.includes(written) ? written : manifest.variants?.default;
-      // A table for one of a type's ways of answering (`present`) shows only while the element has such children.
+      // A table for one of a type's ways of answering (`present`) shows only while the element has such children; a
+      // field with `unless` hides while the element has that attribute (an opinion's correct options and points).
       const shown = (f: InspectorField): boolean => {
+        if ('unless' in f && f.unless !== undefined && Object.hasOwn(el.attrs, f.unless)) return false;
         if (f.kind !== 'child-table' || f.present === undefined) return true;
         const present = f.present;
         return childrenWith(el, f.tag).some((c) => present === true || Object.hasOwn(c.attrs, present));

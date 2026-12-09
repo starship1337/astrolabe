@@ -1,4 +1,6 @@
 {
   "editor.description": "Uczeń wybiera jedną odpowiedź albo kilka.",
-  "template.choice.description": "Pytanie z trzema odpowiedziami, z których jedna jest poprawna"
+  "template.choice.description": "Pytanie z trzema odpowiedziami, z których jedna jest poprawna",
+  "template.test.description": "Pytanie z czterema odpowiedziami A–D w rzędzie, z których jedna jest poprawna",
+  "template.opinion.description": "Pytanie bez złych odpowiedzi: wybór zostaje, bez oceny"
 }

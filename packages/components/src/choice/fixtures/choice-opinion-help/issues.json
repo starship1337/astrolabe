@@ -1,0 +1,12 @@
+[
+  {
+    "code": "HELP_UNGRADED",
+    "severity": "warning",
+    "path": "astl-doc > astl-choice#favourite > astl-hint[1]"
+  },
+  {
+    "code": "HELP_UNGRADED",
+    "severity": "warning",
+    "path": "astl-doc > astl-choice#favourite > astl-explanation[1]"
+  }
+]

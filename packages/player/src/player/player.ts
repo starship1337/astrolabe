@@ -31,6 +31,7 @@ import {
   INK_TAG,
   INSTRUCTION_TAG,
   isSnapshot,
+  isUngradedElement,
   type JsonValue,
   negotiateLocale,
   OPEN_SLOT_KIND,
@@ -1791,11 +1792,11 @@ export class AstlPlayer extends LitElement {
     return checker;
   }
 
-  /** Units left empty before a hand-in; answers of ungraded components (open answers) are optional. */
+  /** Units left empty before a hand-in; answers of ungraded components (open answers) and opinions are optional. */
   #emptyCount(): number {
     let empty = 0;
     for (const { element, manifest } of this.#mounted) {
-      if (!manifest.graded) continue;
+      if (!manifest.graded || isUngradedElement(manifest, element)) continue;
       const units = element.units();
       empty += Math.max(0, units.total - units.answered);
     }

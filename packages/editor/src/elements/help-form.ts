@@ -7,7 +7,13 @@
  * module of its own, outside the editor's first load (`loadHelpForm`), with its messages; `addHelp` is the insert
  * menu's way in, `openHelp` the inspector's.
  */
-import { type EditorAdapter, FEEDBACK_VARIANTS, type FeedbackVariant, type MessageCatalog } from '@astl/core';
+import {
+  type EditorAdapter,
+  FEEDBACK_VARIANTS,
+  type FeedbackVariant,
+  isUngradedElement,
+  type MessageCatalog,
+} from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -57,7 +63,13 @@ export function openHelp(adapter: EditorAdapter, element: string, place: HelpPla
   for (const form of forms) if (form.adapter === adapter && form.element === element) form.requestUpdate();
 }
 
-const graded = (authoring: Authoring, tag: string) => authoring.descriptor(tag)?.manifest.graded === true;
+/** Whether the element (its tag and source) takes help: of a graded type, and not an opinion. */
+const graded = (authoring: Authoring, tag: string, source: string): boolean => {
+  const manifest = authoring.descriptor(tag)?.manifest;
+  if (manifest?.graded !== true) return false;
+  const names = elementTree(source)[0]?.startTag.attributes ?? [];
+  return !isUngradedElement(manifest, Object.fromEntries(names.map((a) => [a.name, a.raw ?? ''])));
+};
 
 /**
  * Adds help to the graded element at the cursor: its form opens at a new hint (a draft until it has text), at its
@@ -67,7 +79,7 @@ const graded = (authoring: Authoring, tag: string) => authoring.descriptor(tag)?
 export function addHelp(authoring: Authoring, adapter: EditorAdapter, kind: HelpKind): string | null {
   const selection = adapter.getSelection();
   const current = selection === null ? null : adapter.getElement(selection.id);
-  if (selection === null || current === null || !graded(authoring, selection.tag)) {
+  if (selection === null || current === null || !graded(authoring, selection.tag, current)) {
     const block =
       kind === 'feedback'
         ? '<astl-feedback when="correct"><p></p></astl-feedback>'

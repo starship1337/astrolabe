@@ -134,6 +134,8 @@ export type InspectorField =
        * for an attribute that only one presentation reads (a dropdown's `native`). Absent: shown in every variant.
        */
       readonly variants?: readonly string[];
+      /** Hidden while the element has this attribute (a choice's `opinion` has no points or scoring). */
+      readonly unless?: string;
     }
   | {
       readonly kind: 'text-list';
@@ -152,6 +154,8 @@ export type InspectorField =
       readonly attribute: string;
       readonly label: string;
       readonly help?: string;
+      /** Hidden while the element has this attribute (a choice's `opinion` has no correct options). */
+      readonly unless?: string;
     }
   | {
       readonly kind: 'child-choice';

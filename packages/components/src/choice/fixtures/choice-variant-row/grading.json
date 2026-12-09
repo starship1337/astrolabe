@@ -1,0 +1,66 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "largest": "empty",
+        "gases": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "largest": "@largest/jupiter",
+      "gases/oxygen": "true",
+      "gases/helium": "true",
+      "gases/neon": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "largest": "correct",
+        "gases": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "largest": "@largest/mercury",
+      "gases/iron": "true",
+      "gases/water": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "largest": "incorrect",
+        "gases": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "largest": 3,
+      "gases/oxygen": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "largest": "empty",
+        "gases": "empty"
+      }
+    }
+  }
+]

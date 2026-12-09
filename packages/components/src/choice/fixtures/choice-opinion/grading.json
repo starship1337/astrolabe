@@ -1,0 +1,59 @@
+[
+  {
+    "name": "empty: the opinion adds nothing to the maximum",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "boiling": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct, with an opinion that gets no verdict",
+    "answers": {
+      "boiling": "@boiling/hundred",
+      "feeling": "@feeling/most"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "boiling": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: any opinion stays ungraded",
+    "answers": {
+      "boiling": "@boiling/thousand",
+      "feeling": "@feeling/lost"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "boiling": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "boiling": 3,
+      "feeling": 7
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "boiling": "empty"
+      }
+    }
+  }
+]

@@ -11,6 +11,7 @@ import {
   type EditorDescriptor,
   type ElementNode,
   type InspectorField,
+  isUngradedElement,
   type MessageParams,
   type Node,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -307,6 +308,11 @@ export interface InspectorModel {
    * 1"); absent or null when none does, or without the document (`Authoring.inspect` without `source`).
    */
   readonly checkedBy?: { readonly id: string; readonly name: string } | null;
+  /**
+   * True for an element of a graded type that one of its `ungraded` attributes leaves ungraded (a choice asking for an
+   * opinion): it has no points, no Check and no help for students. Absent otherwise.
+   */
+  readonly ungraded?: boolean;
 }
 
 /** Texts the model needs: messages of the manifest namespace (with a fallback) and kit strings. */
@@ -794,8 +800,12 @@ function variantOf(el: ElementNode, manifest: ComponentManifest): string | null 
   return written !== null && manifest.variants.values.includes(written) ? written : manifest.variants.default;
 }
 
-/** Whether a field applies to the variant the element shows (an attribute field with `variants` lists it). */
-function forVariant(field: InspectorField, variant: string | null): boolean {
+/**
+ * Whether a field applies to the element as written: to the variant it shows (an attribute field with `variants` lists
+ * it), and not while it has the attribute the field's `unless` names (an opinion's options have no right one).
+ */
+function applies(field: InspectorField, el: ElementNode, variant: string | null): boolean {
+  if ('unless' in field && field.unless !== undefined && own(el, field.unless) !== null) return false;
   return field.kind !== 'attribute' || field.variants === undefined || field.variants.includes(variant ?? '');
 }
 
@@ -838,7 +848,7 @@ export function inspectorModel(
   const declared = descriptor?.fields ?? deriveFields(manifest);
   const variant = variantOf(el, manifest);
   const fields = declared
-    .filter((f) => forVariant(f, variant))
+    .filter((f) => applies(f, el, variant))
     .flatMap((f) => fieldModel(el, manifest, f, texts, declared, find) ?? []);
   return {
     tag: el.tag,
@@ -846,5 +856,6 @@ export function inspectorModel(
     label: descriptor === null ? el.tag : texts.message(descriptor.label, el.tag),
     icon: descriptor?.icon ?? null,
     fields: [...fields, ...commonFields(el, manifest, fields, texts, templates)],
+    ...(isUngradedElement(manifest, el.attrs) ? { ungraded: true } : {}),
   };
 }

@@ -32,6 +32,12 @@ export interface AttributeSpec {
   readonly max?: number;
   /** Value used when the attribute is absent. Documented and shown by the editor. */
   readonly default?: string | number | boolean;
+  /**
+   * Only on a boolean attribute of a graded type: an element that sets it is answered but not graded (a choice that
+   * asks for an opinion). Its slots are open ones, stored with no verdict and no points; it has no Check of its own and
+   * takes no help. The type lists an ungraded slot kind too (`open`), which only such elements produce.
+   */
+  readonly ungraded?: boolean;
 }
 
 /**

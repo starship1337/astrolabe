@@ -33,6 +33,31 @@ export function isCheckable(manifest: ComponentManifest): boolean {
   return manifest.graded && manifest.slotKinds.length > 0;
 }
 
+/** An element's attributes: a parsed element's (or an editor node's) record, or a DOM element. */
+export type ElementAttributes =
+  | Readonly<Record<string, string | undefined>>
+  | { readonly hasAttribute: (name: string) => boolean };
+
+const hasAttribute = (attrs: ElementAttributes, name: string): boolean =>
+  typeof attrs.hasAttribute === 'function'
+    ? (attrs as { readonly hasAttribute: (name: string) => boolean }).hasAttribute(name)
+    : Object.hasOwn(attrs, name);
+
+/**
+ * Whether an element of a graded type sets one of the type's `ungraded` attributes (a choice with `opinion`): it is
+ * answered, but its slots are open ones, with no verdict, no points, no Check and no help.
+ */
+export function isUngradedElement(manifest: ComponentManifest, attrs: ElementAttributes): boolean {
+  return (
+    manifest.graded && manifest.attributes.some((a) => a.ungraded === true && hasAttribute(attrs, a.name))
+  );
+}
+
+/** Whether an element is a graded question as written: of a checkable type, and not ungraded by an attribute. */
+export function isGradedQuestion(manifest: ComponentManifest, attrs: ElementAttributes): boolean {
+  return isCheckable(manifest) && !isUngradedElement(manifest, attrs);
+}
+
 /** The ids a `for` names, in order, each once. */
 export function checkFor(value: string | null | undefined): string[] {
   return [...new Set((value ?? '').split(/\s+/u).filter((id) => id !== ''))];
