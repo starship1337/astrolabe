@@ -241,6 +241,57 @@ export function parseFraction(text: string): number | null {
   return sign === '-' ? -value : value;
 }
 
+/**
+ * A fraction as a fraction gap writes it: `n/d`, a mixed number `w n/d`, or a whole number `w`, a minus first for a
+ * negative one (U+2212 too), digits only. Its parts as integers (exact at any size), or null for anything else (a zero
+ * denominator included).
+ */
+export interface FractionParts {
+  readonly negative: boolean;
+  readonly whole: bigint;
+  readonly numerator: bigint;
+  readonly denominator: bigint;
+}
+
+export function readFraction(text: string): FractionParts | null {
+  const s = text.trim().replace(MINUS_SIGN, '-');
+  const match = /^(-?)(?:(\d+)(?:\s+(\d+)\s*\/\s*(\d+))?|(\d+)\s*\/\s*(\d+))$/u.exec(s);
+  if (match === null) return null;
+  const [, sign = '', whole, top, bottom, alone, under] = match;
+  const parts =
+    alone !== undefined
+      ? { whole: 0n, numerator: BigInt(alone), denominator: BigInt(under ?? '1') }
+      : { whole: BigInt(whole ?? '0'), numerator: BigInt(top ?? '0'), denominator: BigInt(bottom ?? '1') };
+  if (parts.denominator === 0n) return null;
+  return { negative: sign === '-', ...parts };
+}
+
+/** A fraction's parts as a fraction gap writes them: `3/8`, `1 1/2`, `-3/8`, `2`. */
+export function formatFraction(parts: FractionParts): string {
+  const sign = parts.negative ? '-' : '';
+  if (parts.numerator === 0n && parts.denominator === 1n) return `${sign}${parts.whole}`;
+  return parts.whole === 0n
+    ? `${sign}${parts.numerator}/${parts.denominator}`
+    : `${sign}${parts.whole} ${parts.numerator}/${parts.denominator}`;
+}
+
+/** Whether two fractions are equal in value (6/16 = 3/8, 1 1/2 = 3/2). */
+export function sameFractionValue(a: FractionParts, b: FractionParts): boolean {
+  const top = (f: FractionParts) => (f.negative ? -1n : 1n) * (f.whole * f.denominator + f.numerator);
+  return top(a) * b.denominator === top(b) * a.denominator;
+}
+
+/** Whether two fractions are written with the same numbers (a whole part of 0 is no whole part; -0 is 0). */
+export function sameFractionForm(a: FractionParts, b: FractionParts): boolean {
+  const zero = (f: FractionParts) => f.whole === 0n && f.numerator === 0n;
+  return (
+    (a.negative === b.negative || (zero(a) && zero(b))) &&
+    a.whole === b.whole &&
+    a.numerator === b.numerator &&
+    a.denominator === b.denominator
+  );
+}
+
 /** Formats a number for display in the content language: no grouping, decimal comma where the language uses one. */
 export function formatNumber(value: number, lang: string): string {
   let s = String(value);

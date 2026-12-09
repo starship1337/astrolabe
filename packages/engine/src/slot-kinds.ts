@@ -8,7 +8,17 @@ import {
   OPEN_SLOT_KIND,
   type SlotKind,
 } from '@astl/core';
-import { formatNumber, normalise, parseFraction, parseNumber } from './text.js';
+import { type FormulaNotation, readFormula } from '@astl/core/formula';
+import {
+  formatNumber,
+  normalise,
+  parseFraction,
+  parseNumber,
+  readFraction,
+  sameFractionForm,
+  sameFractionValue,
+  usesDecimalComma,
+} from './text.js';
 
 /** A NormalisationProfile as JSON data (an object type, so it fits JsonObject). */
 export type ProfileData = { readonly [K in keyof NormalisationProfile]: NormalisationProfile[K] };
@@ -31,6 +41,24 @@ export type NumberKey = {
    * Absent in keys written before it: decimals only.
    */
   readonly fractions?: true;
+};
+
+export type FractionKey = {
+  /** Accepted fractions as a fraction gap writes them (`3/8`, `1 1/2`); the first one is the solution. */
+  readonly accept: readonly string[];
+  /** `true`: only the same numbers count (6/16 is not 3/8); `false`: any equal fraction does. */
+  readonly exact: boolean;
+};
+
+export type MathKey = {
+  /**
+   * Accepted formulas as the author wrote them, in the notation students type or the LaTeX of its subset
+   * (`@astl/core/formula`); the first one is the solution.
+   */
+  readonly accept: readonly string[];
+  readonly notation: FormulaNotation;
+  /** The content language: whether a comma between digits is a decimal comma. */
+  readonly lang: string;
 };
 
 export type ChoiceKey = {
@@ -133,6 +161,66 @@ export const numberSlot: SlotKind<NumberKey> = {
   },
 };
 
+/**
+ * A fraction from a fraction gap (`3/8`, a mixed number `1 1/2`): equal in value to an accepted one, or with `exact`
+ * written with the same numbers. Compared as integers, so 1/3 is 2/6 exactly.
+ */
+export const fractionSlot: SlotKind<FractionKey> = {
+  kind: 'fraction',
+  selection: false,
+  isKey(key: JsonObject): key is FractionKey {
+    return (
+      hasExactly(key, ['accept', 'exact']) &&
+      isNonEmptyArray(key.accept) &&
+      key.accept.every((a) => typeof a === 'string' && readFraction(a) !== null) &&
+      typeof key.exact === 'boolean'
+    );
+  },
+  isCorrect(key: FractionKey, answer: string): boolean {
+    const typed = readFraction(answer);
+    if (typed === null) return false;
+    return key.accept.some((a) => {
+      const accepted = readFraction(a);
+      if (accepted === null) return false;
+      return key.exact ? sameFractionForm(typed, accepted) : sameFractionValue(typed, accepted);
+    });
+  },
+  solution(key: FractionKey): string {
+    return key.accept[0] ?? '';
+  },
+};
+
+/**
+ * A formula from a formula gap: its normal form (`@astl/core/formula`) equals an accepted one's. Spaces, braces and the
+ * spelling of a sign do not count; the order of terms and the form (2x or 2·x) do. A formula with a problem (a part
+ * still to type, an unknown command) is wrong. The answer is the value the field stores, LaTeX.
+ */
+export const mathSlot: SlotKind<MathKey> = {
+  kind: 'math',
+  selection: false,
+  isKey(key: JsonObject): key is MathKey {
+    return (
+      hasExactly(key, ['accept', 'notation', 'lang']) &&
+      isNonEmptyArray(key.accept) &&
+      key.accept.every((a) => typeof a === 'string' && a !== '') &&
+      (key.notation === 'maths' || key.notation === 'chemistry') &&
+      typeof key.lang === 'string'
+    );
+  },
+  isCorrect(key: MathKey, answer: string): boolean {
+    const options = { notation: key.notation, decimalComma: usesDecimalComma(key.lang) };
+    const typed = readFormula(answer, options);
+    if (typed.problems.length > 0) return false;
+    return key.accept.some((a) => readFormula(a, options).key === typed.key);
+  },
+  solution(key: MathKey): string {
+    const first = key.accept[0];
+    return first === undefined
+      ? ''
+      : readFormula(first, { notation: key.notation, decimalComma: usesDecimalComma(key.lang) }).latex;
+  },
+};
+
 /** One picked value: an option's opaque id, or one of a fixed set of public values. */
 export const choiceSlot: SlotKind<ChoiceKey> = {
   kind: 'choice',
@@ -215,6 +303,8 @@ export const openSlot: SlotKind<OpenKey> = {
 export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   textSlot,
   numberSlot,
+  fractionSlot,
+  mathSlot,
   choiceSlot,
   flagSlot,
   letterSlot,

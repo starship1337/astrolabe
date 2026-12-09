@@ -1,6 +1,15 @@
 import { DEFAULT_PROFILE, type JsonObject } from '@astl/core';
 import { describe, expect, it } from 'vitest';
-import { choiceSlot, flagSlot, letterSlot, numberSlot, openSlot, textSlot } from './slot-kinds.js';
+import {
+  choiceSlot,
+  flagSlot,
+  fractionSlot,
+  letterSlot,
+  mathSlot,
+  numberSlot,
+  openSlot,
+  textSlot,
+} from './slot-kinds.js';
 
 const ctx = { lang: 'pl' };
 const profile = { ...DEFAULT_PROFILE };
@@ -142,5 +151,91 @@ describe('open slot', () => {
       true,
       true,
     ]);
+  });
+});
+
+describe('fraction slot', () => {
+  const key = { accept: ['3/8'], exact: false };
+
+  it('validates keys strictly', () => {
+    expect(fractionSlot.isKey(key)).toBe(true);
+    expect(fractionSlot.isKey({ accept: ['1 1/2', '2'], exact: true })).toBe(true);
+    for (const k of [
+      { accept: [], exact: false },
+      { accept: ['3/0'], exact: false },
+      { accept: ['0,375'], exact: false },
+      { accept: ['3/8'] },
+      { accept: ['3/8'], exact: 'yes' },
+      { accept: ['3/8'], exact: false, lang: 'pl' },
+    ] as JsonObject[])
+      expect(fractionSlot.isKey(k), JSON.stringify(k)).toBe(false);
+  });
+
+  it('takes any equal fraction, or with exact only the same numbers', () => {
+    expect(fractionSlot.isCorrect(key, '6/16', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect(key, '3/8', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect(key, '3/9', ctx)).toBe(false);
+    expect(fractionSlot.isCorrect({ ...key, exact: true }, '6/16', ctx)).toBe(false);
+    expect(fractionSlot.isCorrect({ ...key, exact: true }, '3/8', ctx)).toBe(true);
+    expect(fractionSlot.solution(key)).toBe('3/8');
+  });
+
+  it('compares mixed numbers, whole numbers and negatives by value, exactly', () => {
+    const half = { accept: ['1 1/2'], exact: false };
+    expect(fractionSlot.isCorrect(half, '3/2', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect(half, '1 2/4', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect({ ...half, exact: true }, '3/2', ctx)).toBe(false);
+    expect(fractionSlot.isCorrect({ accept: ['2'], exact: false }, '8/4', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect({ accept: ['-3/8'], exact: false }, '−6/16', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect({ accept: ['-3/8'], exact: false }, '3/8', ctx)).toBe(false);
+    expect(fractionSlot.isCorrect({ accept: ['1/3'], exact: false }, '333333333/999999999', ctx)).toBe(true);
+    expect(fractionSlot.isCorrect({ accept: ['1/3'], exact: false }, '333333333/1000000000', ctx)).toBe(
+      false,
+    );
+  });
+
+  it('takes nothing but a fraction', () => {
+    for (const answer of ['3/', '/8', '3/0', '0,375', 'trzy ósme', '3 / 8 / 2'])
+      expect(fractionSlot.isCorrect(key, answer, ctx), answer).toBe(false);
+  });
+});
+
+describe('math slot', () => {
+  const key = { accept: ['x^2+1'], notation: 'maths', lang: 'pl' } as const;
+
+  it('validates keys strictly', () => {
+    expect(mathSlot.isKey(key)).toBe(true);
+    for (const k of [
+      { accept: [], notation: 'maths', lang: 'pl' },
+      { accept: [''], notation: 'maths', lang: 'pl' },
+      { accept: ['x'], notation: 'physics', lang: 'pl' },
+      { accept: ['x'], notation: 'maths' },
+      { accept: ['x'], notation: 'maths', lang: 'pl', exact: true },
+    ] as JsonObject[])
+      expect(mathSlot.isKey(k), JSON.stringify(k)).toBe(false);
+  });
+
+  it('compares the normal form of the stored LaTeX', () => {
+    expect(mathSlot.isCorrect(key, 'x^{2}+1', ctx)).toBe(true);
+    expect(mathSlot.isCorrect(key, 'x^{2} + 1', ctx)).toBe(true);
+    expect(mathSlot.isCorrect(key, '1+x^{2}', ctx)).toBe(false);
+    expect(mathSlot.isCorrect(key, 'x^{2}+', ctx)).toBe(false);
+    expect(mathSlot.solution(key)).toBe('x^{2}+1');
+  });
+
+  it('reads decimal commas by the key language', () => {
+    expect(mathSlot.isCorrect({ ...key, accept: ['3,5x'] }, '3.5x', ctx)).toBe(true);
+    expect(mathSlot.isCorrect({ ...key, accept: ['3,5x'], lang: 'en' }, '3.5x', ctx)).toBe(false);
+  });
+
+  it('never takes an answer with a problem, even one that reads like an accepted one', () => {
+    expect(mathSlot.isCorrect({ ...key, accept: ['\\int x'] }, '\\int x', ctx)).toBe(false);
+  });
+
+  it('grades chemistry in mhchem notation', () => {
+    const water = { accept: ['2H2 + O2 -> 2H2O'], notation: 'chemistry', lang: 'pl' } as const;
+    expect(mathSlot.isCorrect(water, '\\ce{2H2 + O2 -> 2H2O}', ctx)).toBe(true);
+    expect(mathSlot.isCorrect(water, '\\ce{2H2 + O2 -> H2O}', ctx)).toBe(false);
+    expect(mathSlot.solution(water)).toBe('\\ce{2H2 + O2 -> 2H2O}');
   });
 });

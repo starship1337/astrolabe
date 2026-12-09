@@ -8,6 +8,32 @@ export { parseHtml, serializeHtml } from './html.js';
 export * as kit from './kit/index.js';
 export { lazyLatexConverter } from './latex-lazy.js';
 export { engineMessages } from './messages.js';
-export type { ChoiceKey, FlagKey, LetterKey, NumberKey, ProfileData, TextKey } from './slot-kinds.js';
-export { choiceSlot, flagSlot, letterSlot, numberSlot, textSlot } from './slot-kinds.js';
-export { normalise, parseNumber } from './text.js';
+export type {
+  ChoiceKey,
+  FlagKey,
+  FractionKey,
+  LetterKey,
+  MathKey,
+  NumberKey,
+  ProfileData,
+  TextKey,
+} from './slot-kinds.js';
+export {
+  choiceSlot,
+  flagSlot,
+  fractionSlot,
+  letterSlot,
+  mathSlot,
+  numberSlot,
+  textSlot,
+} from './slot-kinds.js';
+export type { FractionParts } from './text.js';
+export {
+  formatFraction,
+  normalise,
+  parseNumber,
+  readFraction,
+  sameFractionForm,
+  sameFractionValue,
+  usesDecimalComma,
+} from './text.js';
