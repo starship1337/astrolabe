@@ -1,5 +1,15 @@
 # @astl/devkit
 
+## 0.23.0
+
+### Patch Changes
+
+- Updated dependencies [bc6a70e]
+  - @astl/core@0.23.0
+  - @astl/engine@0.23.0
+  - @astl/components@0.23.0
+  - @astl/tokens@0.23.0
+
 ## 0.22.0
 
 ### Minor Changes

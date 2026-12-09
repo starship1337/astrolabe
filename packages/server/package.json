@@ -1,6 +1,6 @@
 {
   "name": "@astl/server",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Fetch-API grading endpoint for Astrolabe (check and submit) that runs on Node, Deno, Bun and Workers.",
   "keywords": [
     "astrolabe",
