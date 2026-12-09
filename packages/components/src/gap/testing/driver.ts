@@ -9,7 +9,7 @@
 import { MAX_ANSWER_LENGTH } from '@astl/core';
 import { formulaText, type MathNode, mathNodes, readFormula } from '@astl/core/formula';
 import { usesDecimalComma } from '@astl/engine';
-import { shortcut } from '../../formula-field.js';
+import { shortcut } from '@astl/player/formula-field';
 import {
   type ComponentDriver,
   type ExampleShown,

@@ -37,6 +37,11 @@
       "types": "./dist/interaction/index.d.ts",
       "default": "./dist/interaction/index.js"
     },
+    "./formula-field": {
+      "@astl/source": "./src/player/formula-field.ts",
+      "types": "./dist/player/formula-field.d.ts",
+      "default": "./dist/player/formula-field.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

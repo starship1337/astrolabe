@@ -11,7 +11,6 @@ import { type Direction, type GroupVerdict, icuFormatter, type MessageParams } f
 import type { MathNode } from '@astl/core/formula';
 import { type Formula, type FormulaNotation, formulaText, mathNodes, readFormula } from '@astl/core/formula';
 import { MATHML_NAMESPACE } from '@astl/core/mathml';
-import { verdictIcon } from '@astl/player';
 import { mathCss } from '@astl/tokens';
 import {
   type CSSResult,
@@ -24,8 +23,9 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import en from './formula-field-messages/en.json' with { type: 'json' };
-import pl from './formula-field-messages/pl.json' with { type: 'json' };
+import { verdictIcon } from '../a11y.js';
+import en from '../messages/formula-field/en.json' with { type: 'json' };
+import pl from '../messages/formula-field/pl.json' with { type: 'json' };
 
 export type { Formula, FormulaNotation };
 export { formulaText, readFormula };

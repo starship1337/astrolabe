@@ -1,5 +1,6 @@
 import type { ComponentManifest, MessageCatalog } from '@astl/core';
 import { type ElementRegistration, verdictIcon } from '@astl/player';
+import type * as FormulaField from '@astl/player/formula-field';
 import {
   type CSSResultGroup,
   css,
@@ -12,7 +13,6 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import type * as FormulaField from '../formula-field.js';
 import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
 import {
@@ -849,7 +849,7 @@ export class GapElement extends InlineFieldElement {
   /** Loads the formula field's module once and makes the field; the gap renders as a text gap until then. */
   #loadField(notation: 'maths' | 'chemistry'): void {
     if (this.#formulaLoading !== null) return;
-    this.#formulaLoading = import('../formula-field.js').then(
+    this.#formulaLoading = import('@astl/player/formula-field').then(
       (field) => {
         const root = this.renderRoot;
         if (root instanceof ShadowRoot) {

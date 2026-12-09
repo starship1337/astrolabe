@@ -1,8 +1,8 @@
 import { readFormula } from '@astl/core/formula';
 import { describe, expect, it } from 'vitest';
+import en from '../messages/formula-field/en.json' with { type: 'json' };
+import pl from '../messages/formula-field/pl.json' with { type: 'json' };
 import { keysOf, paletteOf, press, shortcut } from './formula-field.js';
-import en from './formula-field-messages/en.json' with { type: 'json' };
-import pl from './formula-field-messages/pl.json' with { type: 'json' };
 
 const key = (notation: 'maths' | 'chemistry', id: string, lang = 'pl') => {
   const found = paletteOf(notation, lang)

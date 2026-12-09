@@ -671,7 +671,7 @@ for (const key of formulas) {
   over('formulas', adding, BUDGETS.math);
 }
 const fields = [...closure(player, true)].filter((key) =>
-  manifest[key].src?.endsWith('/components/src/formula-field.ts'),
+  manifest[key].src?.endsWith('/player/src/player/formula-field.ts'),
 );
 if (fields.length === 0) problems.push('astrolabe-player.js has no chunk of the formula field');
 for (const key of fields) {
@@ -680,7 +680,8 @@ for (const key of fields) {
   over('the formula field', adding, BUDGETS.formulaField);
 }
 if (
-  markers(closure(player, false), [['the formula field', /\/components\/src\/formula-field\.ts$/]]).length > 0
+  markers(closure(player, false), [['the formula field', /\/player\/src\/player\/formula-field\.ts$/]])
+    .length > 0
 ) {
   problems.push('astrolabe-player.js loads the formula field up front, not behind a dynamic import');
 }

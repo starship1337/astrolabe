@@ -53,10 +53,11 @@ export function trimCss(): Plugin {
  * nor the module that keeps fields in running text with the text glued to them (`player/words.ts`), with views of
  * components; nor formulas: the MathML subset (core's `mathml.ts`), their look (tokens' `math.ts`) and the player's
  * module that cleans and draws them (`player/math.ts`), with the views that hold formulas and with help; nor the
- * notation students type formulas in (core's `formula.ts`), with the formula gaps' field.
+ * notation students type formulas in (core's `formula.ts`), with the formula field (`player/formula-field.ts`) that
+ * formula gaps and the editor share.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula)\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink|words|math)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula)\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink|words|math|formula-field)\.ts$|messages[\\/](?:help|contents|formula-field)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
