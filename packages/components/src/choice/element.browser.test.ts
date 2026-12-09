@@ -272,6 +272,39 @@ describe('astl-choice, lettered (row and grid)', () => {
     expect(new Set(boxes(row).map((box) => box.top)).size).toBeGreaterThan(1);
   });
 
+  it('shows the solution as a tick at the end of its option, on its line: no option grows', async () => {
+    installTokens();
+    for (const attributes of [' variant="row"', ' variant="grid" multiple']) {
+      const choice = await mount(four(attributes));
+      choice.style.inlineSize = '40rem';
+      await frames(choice);
+      const before = boxes(choice).map((box) => Math.round(box.height));
+      const multiple = attributes.includes('multiple');
+      choice.setAnswers(multiple ? { [B]: 'true' } : { [ID]: B });
+      choice.feedback = { slots: multiple ? {} : { [ID]: 'incorrect' }, group: 'incorrect' };
+      choice.solution = multiple ? { [A]: 'true', [C]: 'true' } : { [ID]: A };
+      await choice.updateComplete;
+      expect(
+        boxes(choice).map((box) => Math.round(box.height)),
+        attributes,
+      ).toEqual(before);
+      const option = root(choice).querySelector<HTMLElement>('.option');
+      const mark = option?.querySelector<HTMLElement>('[part="solution"]');
+      // After the option's text, within the option's own box; its words said, not shown.
+      const text = option?.querySelector('.text')?.getBoundingClientRect();
+      const tick = mark?.getBoundingClientRect();
+      const box = option?.getBoundingClientRect();
+      expect((tick?.left ?? 0) >= (text?.right ?? 0), attributes).toBe(true);
+      expect(
+        (tick?.top ?? 0) >= (box?.top ?? 0) && (tick?.bottom ?? 0) <= (box?.bottom ?? 0),
+        attributes,
+      ).toBe(true);
+      expect(mark?.querySelector('.astl-vh')?.textContent, attributes).toBe('Poprawna odpowiedź');
+      expect(inputs(choice)[0]?.getAttribute('aria-describedby'), attributes).toBe('solution-0');
+      document.body.replaceChildren();
+    }
+  });
+
   it('lays a grid out in two columns read down (A and B left, C and D right), in one column in a narrow block', async () => {
     const grid = await mount(four(' variant="grid"'));
     grid.style.inlineSize = '40rem';

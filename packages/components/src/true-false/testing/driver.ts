@@ -170,14 +170,27 @@ export const driver: ComponentDriver<TrueFalseModel, Readonly<Record<string, str
       ['statements', shadow.querySelector('.statements')],
       ['group verdict', shadow.querySelector('.group-verdict')],
     ],
-    ...[...shadow.querySelectorAll('[part~="statement"]')].map((row, index) => {
+    ...[...shadow.querySelectorAll('[part~="statement"]')].flatMap((row, index) => {
       const [yes, no] = [...row.querySelectorAll('[part~="option"]')];
+      const text = [`statement ${index + 1} text`, row.querySelector('.text')] as const;
+      const solution = [`statement ${index + 1} solution`, row.querySelector('[part~="solution"]')] as const;
+      const verdict = [`statement ${index + 1} verdict`, row.querySelector('.astl-verdict')] as const;
+      // In a table the verdict and the solution sit on the corners of their answers' radio boxes, over the cells:
+      // apart from the text only ("no answer" follows the statement).
+      const table = row.getAttribute('role') === 'radiogroup';
       return [
-        [`statement ${index + 1} text`, row.querySelector('.text')] as const,
-        [`statement ${index + 1} first option`, yes ?? null] as const,
-        [`statement ${index + 1} second option`, no ?? null] as const,
-        [`statement ${index + 1} verdict`, row.querySelector('.astl-verdict')] as const,
-        [`statement ${index + 1} solution`, row.querySelector('[part~="solution"]')] as const,
+        [
+          text,
+          [`statement ${index + 1} first option`, yes ?? null] as const,
+          [`statement ${index + 1} second option`, no ?? null] as const,
+          ...(table ? [] : [verdict, solution]),
+        ],
+        ...(table
+          ? [
+              [text, verdict],
+              [text, solution],
+            ]
+          : []),
       ];
     }),
   ],

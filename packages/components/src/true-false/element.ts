@@ -183,13 +183,14 @@ export class TrueFalseElement extends AstlElement {
     `,
     // The table: a frame like a content table's (a thin outline, rounded), its head row tinted, bold and at UI size,
     // naming the columns: the statement, then one column per answer, as wide as its name or a target, whichever is
-    // wider. Head and rows share the columns (subgrid), so the answers stand in columns on a phone too. The head is
-    // decoration: each row is a radio group named by its statement, and each radio carries its column's name.
+    // wider. Head and rows share the columns (subgrid), so the answers stand in columns on a phone too; the rows stand
+    // 2px apart, so two rows' verdict frames never meet. The head is decoration: each row is a radio group named by its
+    // statement, and each radio carries its column's name.
     css`
       .statements[data-table] {
         display: grid;
         grid-template-columns: minmax(0, 1fr) repeat(2, minmax(var(--astl-target-min), auto));
-        gap: 0;
+        gap: 2px 0;
         border: 1px solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         overflow: clip;
@@ -216,9 +217,11 @@ export class TrueFalseElement extends AstlElement {
       }
     `,
     // A row keeps a border of its own for its verdict (the boxes' rule colours and draws it, the fill too), clear until
-    // then; rows after the first show a hairline above them, drawn outside the layout. The answers span the row, the
-    // verdict and the solution line sit under the statement. An answer's cell is the radio alone, boxed only when
-    // picked (the options' selected look).
+    // then; rows after the first show a hairline above them, drawn outside the layout. The verdict's icon sits on the
+    // corner of the pick's radio box and the solution's tick on the right answer's (in a tall row too), so an answered
+    // row keeps its height when checked; "no answer" follows the statement. A
+    // statement hyphenates, as an option's text does: on a phone its column is narrow beside the answers. An answer's
+    // cell is the radio alone, boxed only when picked (the options' selected look).
     css`
       .statements[data-table] > .statement {
         grid-template-rows: auto;
@@ -226,22 +229,24 @@ export class TrueFalseElement extends AstlElement {
         padding: 0;
         border-radius: 0;
       }
-      .statements[data-table] > .statement:has(> .note) {
-        grid-template-rows: auto auto;
-      }
+
       .statements[data-table] > .statement:not([data-verdict]) {
         border-color: transparent;
       }
       .statements[data-table] > .statement + .statement {
         box-shadow: 0 -1px 0 0 var(--astl-line);
       }
-      .statements[data-table] .text {
+      .lead {
         grid-area: 1 / 1;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--astl-space-2);
         padding: var(--astl-space-2) var(--astl-space-3);
+        hyphens: auto;
       }
-      .statements[data-table] .note {
-        grid-column: 1;
-        padding: 0 var(--astl-space-3) var(--astl-space-2);
+      .lead > .astl-verdict {
+        flex: none;
       }
       .col {
         grid-row: 1 / -1;
@@ -250,10 +255,29 @@ export class TrueFalseElement extends AstlElement {
         place-items: center;
         border-inline-start: 1px solid var(--astl-line);
       }
+      .cell {
+        position: relative;
+        display: grid;
+        margin: var(--astl-space-1);
+      }
+      .answer-mark {
+        position: absolute;
+        inset-block-start: calc(-1 * var(--astl-space-1));
+        inset-inline-end: calc(-1 * var(--astl-space-1));
+        display: grid;
+        place-items: center;
+        padding: 1px;
+        border-radius: 50%;
+        background: var(--astl-surface);
+        line-height: 1;
+      }
+      .answer-mark .astl-verdict-icon {
+        margin: 0;
+        vertical-align: 0;
+      }
       .statements[data-table] .option {
         justify-content: center;
         min-inline-size: var(--astl-target-min);
-        margin: var(--astl-space-1);
         padding: 0;
       }
       .statements[data-table] .option:not([data-selected]) {
@@ -429,8 +453,29 @@ export class TrueFalseElement extends AstlElement {
             >`
         }
       </label>`;
-      return table ? html`<span class="col">${option}</span>` : option;
+      if (!table) return option;
+      // A table marks in its answer cells, as a pen marks a test: the verdict on the pick's radio box, the solution's
+      // tick on the right answer's, each with its words for screen readers. The row keeps its height.
+      const judged =
+        picked === value && (verdict === 'correct' || verdict === 'incorrect')
+          ? html`<span class="answer-mark">${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${index}` })}</span>`
+          : nothing;
+      const mark =
+        answer === value
+          ? html`<span class="answer-mark astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
+              >${verdictIcon('correct')}<span class="astl-vh astl-solution-label"
+                >${this.t('ui.solution')} <bdi lang=${ifDefined(names === null ? undefined : this.contentLang || undefined)}
+                  >${label}</bdi
+                ></span
+              ></span
+            >`
+          : nothing;
+      return html`<span class="col"><span class="cell">${option}${judged}${mark}</span></span>`;
     });
+    const text = html`<span class="text" id="text-${index}"
+      >${numbered ? html`<span class="number">${index + 1}</span>` : nothing}<span
+        ><slot data-statement=${id}></slot></span
+    ></span>`;
     // The number is part of the text that names the pair: "2 The Moon is a planet". A table's row is the group itself.
     return html`<div
       class="statement astl-box"
@@ -439,13 +484,17 @@ export class TrueFalseElement extends AstlElement {
       aria-labelledby=${table ? `text-${index}` : nothing}
       data-verdict=${ifDefined(verdict ?? undefined)}
     >
-      <span class="text" id="text-${index}"
-        >${numbered ? html`<span class="number">${index + 1}</span>` : nothing}<span
-          ><slot data-statement=${id}></slot></span
-      ></span>
+      ${
+        table
+          ? // "No answer" has no pick to mark: its icon follows the statement, outside the text that names the row.
+            html`<span class="lead"
+              >${text}${verdict === 'empty' ? this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${index}` }) : nothing}</span
+            >`
+          : text
+      }
       ${table ? options : html`<div class="pair" role="radiogroup" aria-labelledby="text-${index}">${options}</div>`}
       ${
-        verdict === null && answer === null
+        table || (verdict === null && answer === null)
           ? nothing
           : html`<div class="note">
               ${this.renderVerdict(verdict, { id: `verdict-${index}` })}

@@ -73,7 +73,8 @@ export class ChoiceElement extends AstlElement {
       }
     `,
     // Row 1: the label (control + text) and the option's verdict icon, on the first line of the text. Row 2: the
-    // solution line (block-styles.ts), under the text. Nothing wraps against the border.
+    // solution line (block-styles.ts), under the text; a lettered option shows its solution as a tick in the verdict's
+    // place instead (`mark-end`), so the option keeps its height. Nothing wraps against the border.
     css`
       .option {
         position: relative;
@@ -247,6 +248,14 @@ export class ChoiceElement extends AstlElement {
         padding-block-end: var(--astl-space-2);
         padding-inline-start: var(--astl-choice-indent);
       }
+      .mark-end {
+        grid-area: verdict;
+        align-self: center;
+        display: inline-flex;
+      }
+      .mark-end > .astl-verdict-icon {
+        margin-inline-end: 0;
+      }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
       }
@@ -417,11 +426,16 @@ export class ChoiceElement extends AstlElement {
       </label>
       ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${index}` })}
       ${
-        mark
-          ? html`<p class="mark-row astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}>
-              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solutionMark')}</span>
-            </p>`
-          : nothing
+        !mark
+          ? nothing
+          : lettered
+            ? // Lettered: the tick where a verdict would stand, its words for screen readers, no line of its own.
+              html`<span class="mark-end astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
+                >${verdictIcon('correct')}<span class="astl-vh astl-solution-label">${this.t('ui.solutionMark')}</span></span
+              >`
+            : html`<p class="mark-row astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}>
+                ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solutionMark')}</span>
+              </p>`
       }
     </div>`;
   }

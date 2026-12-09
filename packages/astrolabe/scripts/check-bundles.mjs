@@ -345,8 +345,8 @@ const BUDGETS = {
   // (see `help`), came to 1707.4 / 490.5. 1707.5 / 490.75 until 2026-12-09: every help control with the question round
   // and the round buttons' tooltip (see `help`) came to 1710.8 / 491.5. 1711.5 / 491.75 until 2026-12-09: the test
   // formats (see `editorFirstLoad`: an opinion, a choice in a row or a grid, a true or false table, options in
-  // brackets, their elements' looks) came to 1726.4 / 495.0.
-  standalone: { raw: 1727 * KIB, gzip: 495.25 * KIB },
+  // brackets, their elements' looks, the solution kept on its option's or statement's own line) came to 1727.6 / 495.2.
+  standalone: { raw: 1728.5 * KIB, gzip: 495.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

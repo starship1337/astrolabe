@@ -1252,17 +1252,30 @@ describe('astl-select, slashes (options in brackets, a radio group)', () => {
     expect(circled.borderTopLeftRadius).not.toBe('0px');
   });
 
-  it('wraps between options, never inside one, keeping the brackets with their options', async () => {
+  it('wraps between options, never inside one that fits its line, keeping the brackets and slashes with their options', async () => {
     const { select } = await slashes(['liquid water', 'steam over the pot', 'salt', 'sand']);
     const canvas = select.closest('.astl-test-canvas') as HTMLElement;
-    for (const width of ['600px', '160px']) {
+    /** Whether `mark` stands right beside `box`, within its height (on its last line when it wraps). */
+    const beside = (mark: Element | undefined, box: Element) => {
+      const m = mark?.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      return m !== undefined && m.top >= b.top - 1 && m.bottom <= b.bottom + 1;
+    };
+    for (const width of ['600px', '320px', '160px']) {
       canvas.style.inlineSize = width;
       await select.updateComplete;
-      for (let i = 0; i < 4; i++) expect(pick(select, i).getClientRects(), `${width} ${i}`).toHaveLength(1);
+      // Each option with its bracket or slash is one piece of the line: never split.
+      for (const end of control(select).querySelectorAll('.end'))
+        expect(end.getClientRects(), `${width} ${end.textContent}`).toHaveLength(1);
       const [open, close] = [...control(select).querySelectorAll<HTMLElement>('.bracket')];
-      expect(open?.getBoundingClientRect().top).toBeCloseTo(pick(select, 0).getBoundingClientRect().top, -1);
-      expect(close?.getBoundingClientRect().top).toBeCloseTo(pick(select, 3).getBoundingClientRect().top, -1);
+      expect(beside(open, pick(select, 0)), `${width} (`).toBe(true);
+      expect(beside(close, pick(select, 3)), `${width} )`).toBe(true);
     }
+    // At 320 px every option fits its line: none wraps inside, and the text wraps between them.
+    canvas.style.inlineSize = '320px';
+    await select.updateComplete;
+    const lineHeight = (i: number) => pick(select, i).getBoundingClientRect().height;
+    for (let i = 0; i < 4; i++) expect(lineHeight(i), `option ${i}`).toBeLessThan(2 * lineHeight(2));
     const tops = new Set([0, 1, 2, 3].map((i) => Math.round(pick(select, i).getBoundingClientRect().top)));
     expect(tops.size).toBeGreaterThan(1);
   });

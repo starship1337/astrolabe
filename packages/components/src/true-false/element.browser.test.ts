@@ -565,6 +565,48 @@ describe('astl-true-false', () => {
     ]);
   });
 
+  it('in a table: an answered row keeps its height when checked, its verdict on the pick and the solution a tick on the right answer', async () => {
+    const table = await mount(view().replace(`id="${ID}" v="1"`, `id="${ID}" v="1" variant="table"`));
+    const heights = () => rows(table).map((row) => Math.round(row.getBoundingClientRect().height));
+    /** Whether `mark` sits on the top inline-end corner of the radio box in `row`'s column `column`. */
+    const onCorner = (mark: Element | null | undefined, row: HTMLElement | undefined, column: number) => {
+      const box = row
+        ?.querySelectorAll('.col')
+        [column]?.querySelector('[part~="option"]')
+        ?.getBoundingClientRect();
+      const tick = mark?.getBoundingClientRect();
+      if (box === undefined || tick === undefined) return false;
+      return tick.top < box.top + tick.height / 2 && tick.bottom > box.top && tick.right >= box.right - 1;
+    };
+    for (const width of ['48rem', '20rem']) {
+      table.style.inlineSize = width;
+      table.setAnswers({ [S1]: 'true', [S2]: 'true' });
+      table.feedback = null;
+      table.solution = null;
+      await table.updateComplete;
+      const before = heights();
+      table.feedback = { slots: { [S1]: 'correct', [S2]: 'incorrect' }, group: 'incorrect' };
+      table.solution = { [S1]: 'true', [S2]: 'false', [S3]: 'true' };
+      await table.updateComplete;
+      const [first, second, third] = rows(table);
+      expect(heights().slice(0, 2), width).toEqual(before.slice(0, 2));
+      // Right: its verdict on the pick, no solution beside it. Wrong: the verdict on the pick ("true", the first
+      // column), the tick on the right answer ("false", the second), with its words.
+      expect(onCorner(first?.querySelector('.astl-verdict'), first, 0), width).toBe(true);
+      expect(first?.querySelector('[part="solution"]'), width).toBeNull();
+      expect(onCorner(second?.querySelector('.astl-verdict'), second, 0), width).toBe(true);
+      const mark = second?.querySelector('[part="solution"]');
+      expect(onCorner(mark, second, 1), width).toBe(true);
+      expect(mark?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Poprawna odpowiedź: Fałsz');
+      // No answer: nothing to mark in the cells, so its icon follows the statement; the tick still shows the answer.
+      expect(third?.querySelector('.lead > .astl-verdict')?.getAttribute('data-verdict'), width).toBe(
+        'empty',
+      );
+      expect(onCorner(third?.querySelector('[part="solution"]'), third, 0), width).toBe(true);
+      expect(root(table).querySelector('.note'), width).toBeNull();
+    }
+  });
+
   it('has no serious accessibility violations with verdicts and solutions', async () => {
     const element = await mount(view(''));
     element.setAnswers({ [S1]: 'true', [S2]: 'true' });

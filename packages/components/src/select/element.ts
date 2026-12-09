@@ -393,16 +393,18 @@ export class SelectElement extends InlineFieldElement {
       }
     `,
     // Slashes: the options printed in brackets in the text, as on paper, "(Mars / Saturn / Venus)". The group is text
-    // (inline, no frame of its own until it shows a verdict, which encloses the circles) and wraps between options,
+    // (inline, no frame of its own until it shows a verdict, as tall as its text, so that two lines' frames never
+    // meet) and wraps between options,
     // never inside one that fits its line: each option keeps what is glued to it, the brackets and the slash after it
     // (`end`, a break before or after a box follows the text around it), so an option leaves room for them beside it.
     // An option is a word to circle, at least 24 px wide and as tall as a field; the picked one is circled in the
-    // selected colour (a circle only it has, so the pick does not show by colour alone); the focus ring inside its
-    // edge, never over the words beside it; brackets and slashes in the muted ink, a hair away from a circle.
+    // selected colour (a circle only it has, so the pick does not show by colour alone; in hc an inset ring too, as
+    // every pick there); the focus ring inside its edge, never over the words beside it; brackets and slashes in the
+    // muted ink, a hair away from a circle. An option wider than its line wraps inside its circle, and what is glued to
+    // it stands on its last line (an inline block's baseline).
     css`
       .control.slashes {
         display: inline;
-        padding-block: 0.25em;
         padding-inline: 0.15em;
         border-color: transparent;
         background: transparent;
@@ -420,7 +422,6 @@ export class SelectElement extends InlineFieldElement {
         padding-inline: 0.3em;
         border: var(--astl-outline-width) solid transparent;
         border-radius: var(--astl-radius-pill);
-        text-align: center;
         white-space: normal;
         overflow-wrap: var(--astl-inline-wrap, anywhere);
         cursor: pointer;
@@ -438,6 +439,7 @@ export class SelectElement extends InlineFieldElement {
       .pick:has(:checked) {
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
+        box-shadow: inset 0 0 0 calc(var(--astl-selected-bar) / 2) var(--astl-selected);
       }
       .bracket,
       .slash {
