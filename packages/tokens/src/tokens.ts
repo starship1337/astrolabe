@@ -165,8 +165,9 @@ export const tokens: Tokens = {
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
     // A worked example's answer, as if written by hand: the systems' own handwriting faces, else the cursive family.
     'font-hand': '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive',
-    // Formulas: the browser's math face (the generic family where it is known), else the math faces systems carry.
-    'font-math': 'math, "STIX Two Math", "Cambria Math", "Latin Modern Math", serif',
+    // Formulas: the faces with a MATH table that systems carry (macOS, Windows, TeX), then the generic family, which
+    // Chromium maps to a face it does not stretch brackets or place scripts with (seen on macOS beside STIX Two Math).
+    'font-math': '"STIX Two Math", "Cambria Math", "Latin Modern Math", math, serif',
     // The spacing of a page's or a frame's paper: the line its text runs on, as a long answer's, so it grows with text.
     'paper-step': 'calc(1.75 * var(--astl-size-content))',
     'size-content': '1.1875rem',
