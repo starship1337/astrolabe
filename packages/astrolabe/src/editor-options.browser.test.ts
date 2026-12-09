@@ -293,9 +293,9 @@ it('`mathNotation` reaches the formula dialog: `both` by default, then the notat
   document.body.append(dialog);
   const asked = dialog.ask({ text: '<math><mn>2</mn></math>' });
   await waitFor(() => dialog.shadowRoot?.querySelector('dialog')?.open === true);
-  (dialog.shadowRoot?.querySelector('button[type="submit"]') as HTMLButtonElement).click();
-  await waitFor(() => dialog.shadowRoot?.querySelector('.error') ?? null);
-  expect(text(dialog.shadowRoot?.querySelector('.error'))).toContain('LaTeX');
-  (dialog.shadowRoot?.querySelector('button[type="button"]') as HTMLButtonElement).click();
+  (root(dialog).querySelector('button[type="submit"]') as HTMLButtonElement).click();
+  await waitFor(() => root(dialog).querySelector('.error'));
+  expect(text(root(dialog).querySelector('.error'))).toContain('LaTeX');
+  (root(dialog).querySelector('button[type="button"]') as HTMLButtonElement).click();
   expect(await asked).toBeNull();
 });

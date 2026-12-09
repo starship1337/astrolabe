@@ -274,7 +274,10 @@ export function nearestAcross(
  * still lands there. A preview of the formula, larger than the text, on a soft ground; under it the palette's tabs,
  * the one shown marked in the accent, and its signs, whose buttons are at least the WCAG target and write in the math
  * face. The periodic table keeps its 18 groups: the panel widens for it, centred on the field and moved into the
- * window where it would stand out of it, and where the window is narrower than the table, the table scrolls across. A part still to type shows as a box in the muted
+ * window where it would stand out of it, and where the window is narrower than the table, the table scrolls across. In a
+ * dialog (`inline`) the field is one column of the preview, the field, the tabs and the signs, the panel always open
+ * with no frame of its own, and the periodic table keeps its 18 groups in the dialog's width with an editor's denser
+ * keys. A part still to type shows as a box in the muted
  * ink; what the notation does not know, underlined in the danger colour (and named in the field's description: never
  * by colour alone).
  */
@@ -307,10 +310,6 @@ export const panelStyles: CSSResult = css`
     display: grid;
     gap: var(--astl-space-2);
   }
-  /*
-   * A dialog's field: one column of the preview, the field, the tabs and the signs, the panel always open and with no
-   * frame of its own (its parts take places in the column).
-   */
   .gap.inline {
     display: grid;
     gap: var(--astl-space-2);
@@ -326,7 +325,6 @@ export const panelStyles: CSSResult = css`
     justify-content: center;
     min-block-size: 5rem;
   }
-  /* In a dialog the periodic table keeps its 18 groups in the dialog's width: the denser keys of an editor. */
   .panel.inline .palette.table {
     grid-template-columns: repeat(18, minmax(2rem, 1fr));
   }
