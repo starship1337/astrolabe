@@ -64,7 +64,9 @@ Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`, `letter`) or reg
 `createEngine({ slotKinds })`. Here a `choice` slot holds the correct answer, `yes` or `no`, and the element answers
 with the same strings. A type whose answers the teacher reads instead (a long answer) is `graded: false` with
 `scoring: null` and `slotKinds: ['open']`, and its `slots()` returns `{ id, kind: 'open', key: {} }`: the answer is
-stored, never graded, and adds nothing to the maximum.
+stored, never graded, and adds nothing to the maximum. A graded type can leave single elements ungraded the same way:
+mark a boolean attribute `ungraded: true` in the manifest, list `open` beside its graded kinds, and return open slots
+from `slots()` for the elements that set it (a choice's `opinion` does this).
 
 The engine checks every `toView` result before it reaches a view: only the manifest's public and derived attributes
 and declared public children, rich text inside `inline` children limited to the content allow-list, no event handler

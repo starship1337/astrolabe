@@ -393,15 +393,16 @@ export class SelectElement extends InlineFieldElement {
       }
     `,
     // Slashes: the options printed in brackets in the text, as on paper, "(Mars / Saturn / Venus)". The group is text
-    // (inline, no frame of its own until it shows a verdict) and wraps between options, never inside one that fits its
-    // line: the opening bracket stays with the first option and the closing one with the last (`end`, a break before
-    // or after a box follows the text around it), so an option leaves room for a bracket beside it. An option is a word
-    // to circle, at least 24 px wide and as tall as a field; the picked one is circled in the selected colour, its edge
-    // doubled, so the pick never shows by colour alone; the focus ring inside its edge, never over the words beside it;
-    // brackets and slashes in the muted ink.
+    // (inline, no frame of its own until it shows a verdict, which encloses the circles) and wraps between options,
+    // never inside one that fits its line: each option keeps what is glued to it, the brackets and the slash after it
+    // (`end`, a break before or after a box follows the text around it), so an option leaves room for them beside it.
+    // An option is a word to circle, at least 24 px wide and as tall as a field; the picked one is circled in the
+    // selected colour (a circle only it has, so the pick does not show by colour alone); the focus ring inside its
+    // edge, never over the words beside it; brackets and slashes in the muted ink, a hair away from a circle.
     css`
       .control.slashes {
         display: inline;
+        padding-block: 0.25em;
         padding-inline: 0.15em;
         border-color: transparent;
         background: transparent;
@@ -437,11 +438,16 @@ export class SelectElement extends InlineFieldElement {
       .pick:has(:checked) {
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
-        box-shadow: inset 0 0 0 var(--astl-outline-width) var(--astl-selected);
       }
       .bracket,
       .slash {
         color: var(--astl-ink-muted);
+      }
+      .bracket:first-child {
+        margin-inline-end: 0.1em;
+      }
+      .bracket:last-child {
+        margin-inline-start: 0.1em;
       }
       @media (forced-colors: active) {
         .pick:has(:checked) {
@@ -762,17 +768,14 @@ export class SelectElement extends InlineFieldElement {
           @change=${() => this.updateValue(option.id)}
         /><span lang=${ifDefined(option.lang)} dir=${ifDefined(option.dir)}>${option.label}</span></label
       >`;
-    // Slashes: "(" with the first option, ")" with the last, " / " between, where the text may wrap.
+    // Slashes: each option with what is glued to it, "(" before the first, " /" after every one but the last, ")" after
+    // the last; the text wraps only at the space after a slash.
     const item = (option: Item, i: number) =>
       !slashes
         ? html`${i > 0 ? SEPARATOR : nothing}${label(option, i)}`
-        : html`${i > 0 ? html` ${SLASH} ` : nothing}${
-            i === 0 || i === last
-              ? html`<span class="end"
-                  >${i === 0 ? OPEN : nothing}${label(option, i)}${i === last ? CLOSE : nothing}</span
-                >`
-              : label(option, i)
-          }`;
+        : html`${i > 0 ? ' ' : nothing}<span class="end"
+              >${i === 0 ? OPEN : nothing}${label(option, i)}${i === last ? CLOSE : html` ${SLASH}`}</span
+            >`;
     return html`<span
       part="control"
       class=${slashes ? 'control slashes' : 'control tray'}

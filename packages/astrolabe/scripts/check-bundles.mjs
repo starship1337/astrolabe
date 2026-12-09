@@ -110,7 +110,9 @@ const BUDGETS = {
   // 115.5 / 39.25 until 2026-12-08: the canvas as one column that its content never widens came to 115.4 / 39.3.
   // 115.5 / 39.5 until 2026-12-08: the import of the words around fields in running text, which a view of components
   // starts with its elements, came to 115.6 / 39.3. The rest of them comes with the views (`words` below).
-  firstLoad: { raw: 116 * KIB, gzip: 39.5 * KIB },
+  // 116 / 39.5 until 2026-12-09: elements an attribute leaves ungraded (core's rule, read by the hand-in's count of
+  // empty answers, which skips an opinion) came to 116.2 / 39.6.
+  firstLoad: { raw: 116.5 * KIB, gzip: 39.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -233,8 +235,11 @@ const BUDGETS = {
   // tables of the children present and three starters, their lines in en and pl) came to 775.9 KiB raw and 240.6 KiB
   // gzip, over 761.5 / 236.5. 534.5 / 163.75 until 2026-12-08: the fields' look (`field-look` passed on by the editor
   // and the preview, the `--astl-field-*` properties in the fields' shared styles) came to 776.8 KiB raw and 240.8 KiB
-  // gzip, over 776.5 / 240.75.
-  editorFirstLoad: (types) => ({ raw: (535 + 11 * types) * KIB, gzip: (164 + 3.5 * types) * KIB }),
+  // gzip, over 776.5 / 240.75. 535 / 164 until 2026-12-09: the test formats (a choice's opinion with core's rule for
+  // elements an attribute leaves ungraded, in the outline, the surface and the card, which hides the fields an opinion
+  // has no use for; a choice in a row or a grid, a true or false table, options in brackets; their four starters and
+  // lines in en and pl) came to 785.4 KiB raw and 243.0 KiB gzip, over 777 / 241.
+  editorFirstLoad: (types) => ({ raw: (543.5 + 11 * types) * KIB, gzip: (166.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -338,8 +343,10 @@ const BUDGETS = {
   // measuring the "?" after it) and the fields' look (`field-look`, the `--astl-field-*` properties) came to
   // 1704.7 / 489.8. 1705 / 490 until 2026-12-08: the "?" and the "i" opening and closing their notes, with a "×"
   // (see `help`), came to 1707.4 / 490.5. 1707.5 / 490.75 until 2026-12-09: every help control with the question round
-  // and the round buttons' tooltip (see `help`) came to 1710.8 / 491.5.
-  standalone: { raw: 1711.5 * KIB, gzip: 491.75 * KIB },
+  // and the round buttons' tooltip (see `help`) came to 1710.8 / 491.5. 1711.5 / 491.75 until 2026-12-09: the test
+  // formats (see `editorFirstLoad`: an opinion, a choice in a row or a grid, a true or false table, options in
+  // brackets, their elements' looks) came to 1726.4 / 495.0.
+  standalone: { raw: 1727 * KIB, gzip: 495.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

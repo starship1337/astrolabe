@@ -47,6 +47,8 @@ one); a longer one counts as unanswered.
 the maximum. Ungraded types (`graded: false`) add nothing to it: they have no slots (flash cards, media), or only
 `open` slots (a long answer). Open slots are in the key (in no scoring group) and listed in `Metadata.open`; they get
 no verdict, the hand-in confirmation never counts them as empty, and the result says the answers went to the teacher.
+A graded type may leave one element ungraded by an attribute its manifest marks `ungraded` (a choice's `opinion`, a
+question with no correct answer): that element keeps its answers in open slots, with no verdict, points or Check.
 
 Each graded component forms one **scoring group** with a rule, or one group per part when its definition grades it in
 parts (a crossword's words; a square where two words cross counts in both). Authors pick a mode with the `scoring`

@@ -106,13 +106,13 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 116 KiB raw / 39.5
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 116.5 KiB raw / 39.75
   KiB gzip; a type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 43 / 14.5 KiB;
   the module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for students
   at most 30.5 / 10 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the hand-drawn
-  marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB; the editor's first load 535 + 11 KiB raw
-  and 164 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most
-  1711.5 / 491.75 KiB.
+  marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB; the editor's first load 543.5 + 11 KiB raw
+  and 166.25 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most
+  1727 / 495.25 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
@@ -132,7 +132,9 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
 - Slot kinds: `text`, `number`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
-  for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
+  for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it,
+  and the elements of a graded type that a boolean attribute marked `ungraded` in its manifest leaves ungraded (a
+  choice's `opinion`: no verdict, no points, no Check, no help; core's `isUngradedElement`).
 - Comments explain why, not what. No em dash characters; use "-".
 
 ## Definition of done
