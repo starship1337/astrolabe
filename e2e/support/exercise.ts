@@ -19,6 +19,7 @@ import {
   roundScore,
 } from '../../packages/core/dist/index.js';
 import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
+import { latexConverter } from '../../packages/engine/dist/latex.js';
 import { playerMessages } from '../../packages/player/dist/messages.js';
 import helpEn from '../../packages/player/src/messages/help/en.json' with { type: 'json' };
 import helpPl from '../../packages/player/src/messages/help/pl.json' with { type: 'json' };
@@ -35,7 +36,11 @@ const engines = new Map<string, Engine>();
 export function engineFor(secret: string): Engine {
   let engine = engines.get(secret);
   if (engine === undefined) {
-    engine = createEngine({ components: [...builtInDefinitions, ...testDefinitions], secret });
+    engine = createEngine({
+      components: [...builtInDefinitions, ...testDefinitions],
+      secret,
+      latex: latexConverter,
+    });
     engines.set(secret, engine);
   }
   return engine;

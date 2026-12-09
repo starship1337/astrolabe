@@ -9,6 +9,7 @@ import { createApp } from '../../examples/node-server/server.mjs';
 import { builtInDefinitions } from '../../packages/components/dist/definitions.js';
 import { PRACTICE_POLICY, TEST_POLICY } from '../../packages/core/dist/index.js';
 import { createEngine } from '../../packages/engine/dist/index.js';
+import { latexConverter } from '../../packages/engine/dist/latex.js';
 import { createGradingHandler, createMemoryAttemptStore } from '../../packages/server/dist/index.js';
 import { allFixtures } from '../support/fixtures.mjs';
 import { registerScript, testComponentSource, testDefinitions } from './test-components.mjs';
@@ -31,7 +32,11 @@ createServer((req, res) => {
 
 /** The example's flow for the test-only components' fixtures; CDN files stay with the example's app. */
 async function createTestApp(fixtures, secret) {
-  const engine = createEngine({ components: [...builtInDefinitions, ...testDefinitions], secret });
+  const engine = createEngine({
+    components: [...builtInDefinitions, ...testDefinitions],
+    secret,
+    latex: latexConverter,
+  });
   const compiled = new Map();
   const views = new Map();
   for (const fixture of fixtures) {
