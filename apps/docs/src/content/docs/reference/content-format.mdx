@@ -231,9 +231,9 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   `LATEX_UNAVAILABLE`. Each is an error, and the formula goes.
 - The converter is the engine option `latex`. It is large (Temml, MIT, about 200 KiB), so it has an entry of its own:
   `latexConverter` of `@astl/engine/latex` converts at once, for servers and the CLI; `lazyLatexConverter()` of
-  `@astl/engine` loads it with the first formula, as `createEngine` and `defineEditor` of `@astl/astrolabe` do. Until
-  it has loaded, `validate` leaves formulas unchecked and `compile` waits for it; a server that validates at once
-  passes `latexConverter`.
+  `@astl/engine` loads it with the first formula, as `createEngine` of `@astl/astrolabe/engine` and `defineEditor` do.
+  Until it has loaded, `validate` leaves formulas unchecked and `compile` waits for it. `createEngine` of
+  `@astl/astrolabe/server` passes `latexConverter`, so a server's `validate` checks formulas at once.
 - `style` and `class` work on a formula and on each of its parts as on any element (a colour on one term), and so does
   a tag's rule: `<astl-style for="math">` reaches LaTeX formulas too.
 - The player draws formulas in the face of the token `font-math` ([Looks](/guides/looks/#the-math-face)), fractions

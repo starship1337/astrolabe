@@ -62,4 +62,12 @@ describe('@astl/astrolabe/server', () => {
     expect(server.createEngine().manifests).toEqual(builtInManifests);
     expect(server.builtInDefinitions).toBe(builtInDefinitions);
   });
+
+  it("checks LaTeX formulas at once, where the default engine's converter loads with the first one", () => {
+    const wrong = '<astl-doc lang="en"><p><astl-latex>\\frac{1}{</astl-latex></p></astl-doc>';
+    const codes = (engine: { validate(s: string): { issues: readonly { code: string }[] } }) =>
+      engine.validate(wrong).issues.map((issue) => issue.code);
+    expect(codes(server.createEngine())).toContain('LATEX_INVALID');
+    expect(codes(createEngine())).not.toContain('LATEX_INVALID');
+  });
 });

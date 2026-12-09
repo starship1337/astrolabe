@@ -28,8 +28,8 @@ const latex = lazyLatexConverter();
  * An engine with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates`, the light theme's
  * `groundColors` (what an author sees while writing, and the theme whose colours are the author's own in the player)
  * and a LaTeX converter that loads with the first formula (`latex`: `validate` checks formulas once it has loaded,
- * `compile` waits for it; a server that validates at once passes `latexConverter` of `@astl/engine/latex`). An option
- * replaces its default (extend with `[...builtInDefinitions, mine]`). There is no default secret: `compile` needs one.
+ * `compile` waits for it; `createEngine` of `@astl/astrolabe/server` converts at once). An option replaces its default
+ * (extend with `[...builtInDefinitions, mine]`). There is no default secret: `compile` needs one.
  */
 export function createEngine(options: Partial<EngineOptions> = {}): Engine {
   const { surface, ink } = tokens.themes.light;

@@ -10,6 +10,7 @@ import {
 import { type Theme, tokensCss } from '@astl/tokens';
 import { userEvent } from 'vitest/browser';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
+import { cleanMath } from '../player/math.js';
 import type { ElementRegistration } from '../runtime.js';
 import type { Dataset } from './datasets.js';
 
@@ -166,6 +167,8 @@ export async function mountDataset(
   const template = document.createElement('template');
   template.innerHTML = dataset.markup;
   const content = document.importNode(template.content, true);
+  // Formulas as the player gives them to its elements: cleaned with the subset and named by a line of text.
+  for (const formula of [...content.querySelectorAll('math')]) cleanMath(formula);
   customElements.upgrade(content);
   const tags = new Set(options.registrations.map((r) => r.manifest.tag));
   const elements = [...content.querySelectorAll<PlayerElement>('*')].filter((el) => tags.has(el.localName));
