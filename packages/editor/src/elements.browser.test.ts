@@ -192,8 +192,10 @@ describe('<astl-insert-menu>', () => {
       'Pytanie zamknięte',
     ]);
     // Named by both, as the shared message `label.text` joins them.
-    expect(buttons[0]?.ariaLabel).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
-    expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
+    expect(buttons[0]?.ariaLabel).toBe('Luka: Uczeń wpisuje słowo, liczbę, ułamek albo wzór.');
+    expect(text(buttons[0]?.querySelector('.description'))).toBe(
+      'Uczeń wpisuje słowo, liczbę, ułamek albo wzór.',
+    );
     expect(buttons[1]?.querySelector('[part~="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
     const english = await mountKit(START, { authoring: en });
     expect([...root(english.menu).querySelectorAll('.label')].map(text).slice(0, 2)).toEqual([

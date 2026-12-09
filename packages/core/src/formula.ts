@@ -347,7 +347,9 @@ class MathParser {
       const token = this.#tokens[this.#i++];
       const bracket = token?.t === 'rbrace' ? '}' : token?.t === 'close' ? token.ch : '';
       this.#problems.push({ code: 'unopened', bracket });
-      items.push({ type: 'error', text: bracket }, ...this.#sequence(false));
+      // A closing brace that is a token of its own was written `\}`.
+      const text = token?.t === 'close' && bracket === '}' ? '\\}' : bracket;
+      items.push({ type: 'error', text }, ...this.#sequence(false));
     }
     return slashes(items);
   }
@@ -371,7 +373,13 @@ class MathParser {
       if (token.t === 'op') {
         this.#i++;
         const last = items[items.length - 1];
-        if (POSTFIX.has(token.text) && last !== undefined && last !== 'space' && last !== '/') {
+        if (
+          POSTFIX.has(token.text) &&
+          last !== undefined &&
+          last !== 'space' &&
+          last !== '/' &&
+          last.type !== 'op'
+        ) {
           items[items.length - 1] = postfix(last, token.text);
         } else items.push(op(token.text));
         continue;
@@ -564,9 +572,9 @@ function readMath(text: string, problems: FormulaProblem[], decimalComma: boolea
   return new MathParser(tokenize(text, decimalComma, problems), problems, decimalComma).parse();
 }
 
-/** A group's contents (`{x+1}` is drawn as x+1), as a plain row. */
+/** A group's contents (`{x+1}` is drawn as x+1), as a plain row; a group still open stays one, with its problem. */
 function ungroup(node: FormulaNode): FormulaNode {
-  if (node.type === 'row' && node.group === true) return row(node.items);
+  if (node.type === 'row' && node.group === true && node.unclosed !== true) return row(node.items);
   return node;
 }
 
@@ -589,15 +597,15 @@ function isTight(node: FormulaNode): boolean {
 
 /**
  * The fraction slash over a sequence: it takes the run of parts right before it and right after it, up to a space,
- * an operator or the end (`2x/3`, `1/2x`; `1/2 x` is a half times x); brackets around a whole part are dropped. Then
- * the spaces go.
+ * an operator, something not understood or the end (`2x/3`, `1/2x`; `1/2 x` is a half times x); brackets around a
+ * whole part are dropped. Then the spaces go.
  */
 function slashes(items: readonly Item[]): FormulaNode {
   const out: Item[] = [];
   let k = 0;
   /** Whether an item belongs to a run the slash takes. */
   const part = (item: Item | undefined): item is FormulaNode =>
-    item !== undefined && item !== 'space' && item !== '/' && item.type !== 'op';
+    item !== undefined && item !== 'space' && item !== '/' && item.type !== 'op' && item.type !== 'error';
   while (k < items.length) {
     const item = items[k];
     if (item !== '/') {
@@ -797,6 +805,8 @@ function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
         i++;
         continue;
       }
+      // A round bracket closed by a square one (or the other way round) is closed, but not as written.
+      if ((frame.open === '(') !== (c === ')')) problems.push({ code: 'unclosed', bracket: frame.open });
       const body = row(current);
       const key = currentKey.join('');
       current = frame.nodes;
@@ -860,23 +870,30 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
       continue;
     }
     if (word === '+' || word === '=') {
+      // Between two substances: one before it, as with a gas given off.
+      if (parts[parts.length - 1]?.kind !== 'species') problems.push({ code: 'character', character: word });
       parts.push({ kind: 'op', mhchem: word, shown: word, key: word, node: op(word) });
       continue;
     }
-    if (word === '^' || word === '↑') {
-      parts.push({ kind: 'op', mhchem: '^', shown: '↑', key: '^', node: op('↑') });
-      continue;
-    }
-    if ((word === 'v' && w > 0) || word === '↓') {
-      parts.push({ kind: 'op', mhchem: 'v', shown: '↓', key: 'v', node: op('↓') });
+    if (word === '^' || word === '↑' || (word === 'v' && w > 0) || word === '↓') {
+      parts.push(after(parts, word === '^' || word === '↑', problems));
       continue;
     }
     if (word === '*' || word === '·' || word === '⋅') {
       parts.push({ kind: 'op', mhchem: '*', shown: '·', key: '*', node: op('·') });
       continue;
     }
-    if (/^->\[/.test(word) || word.includes('->[')) {
+    if (/(?:->|<-|<=>)\[/.test(word)) {
+      // An arrow with a condition over it: not read, kept whole as written (its problem stays with it).
       problems.push({ code: 'unsupported', command: '->[' });
+      parts.push({
+        kind: 'species',
+        mhchem: word,
+        shown: word,
+        key: `⟦${word}⟧`,
+        node: { type: 'error', text: word },
+      });
+      continue;
     }
     // Arrows inside a word (`A->B`) split it, as mhchem reads them anywhere.
     const split = splitArrows(word);
@@ -884,23 +901,30 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
       const glued = ARROWS.find(([typed]) => typed === piece);
       if (glued !== undefined) {
         parts.push({ kind: 'op', mhchem: glued[1], shown: glued[2], key: glued[1], node: op(glued[2]) });
+      } else if (piece === '^' || piece === 'v') {
+        parts.push(after(parts, piece === '^', problems));
       } else if (piece.endsWith('↑') || piece.endsWith('↓')) {
-        parts.push(readSpecies(piece.slice(0, -1), problems));
-        const gas = piece.endsWith('↑');
-        parts.push({
-          kind: 'op',
-          mhchem: gas ? '^' : 'v',
-          shown: gas ? '↑' : '↓',
-          key: gas ? '^' : 'v',
-          node: op(gas ? '↑' : '↓'),
-        });
-      } else if (/^\d+(?:[.,]\d+)?$|^\d+\/\d+$/.test(piece) && w + 1 < words.length) {
+        if (piece.length > 1) parts.push(readSpecies(piece.slice(0, -1), problems));
+        parts.push(after(parts, piece.endsWith('↑'), problems));
+      } else if (/^\d+(?:[.,]\d+)?$|^\d+\/\d+$/.test(piece) && /^[A-Z([]/.test(words[w + 1] ?? '')) {
         // A coefficient written apart (`2 H2O`) belongs to the next substance.
         words[w + 1] = `${piece}${words[w + 1] ?? ''}`;
       } else parts.push(readSpecies(piece, problems));
     }
   }
   return parts;
+}
+
+/**
+ * A gas given off or a precipitate, which follows a substance. With none before it, it is a problem, and mhchem's text
+ * keeps the sign itself: its `^` or `v` alone would read as a substance or a charge.
+ */
+function after(parts: readonly ChemPart[], gas: boolean, problems: FormulaProblem[]): ChemPart {
+  const sign = gas ? '↑' : '↓';
+  const placed = parts[parts.length - 1]?.kind === 'species';
+  if (!placed) problems.push({ code: 'character', character: sign });
+  const mhchem = placed ? (gas ? '^' : 'v') : sign;
+  return { kind: 'op', mhchem, shown: sign, key: gas ? '^' : 'v', node: op(sign) };
 }
 
 /** A word's pieces around the arrows inside it. */
@@ -947,7 +971,7 @@ export function readFormula(source: string, options: FormulaOptions): Formula {
   collectEmpty(tree, problems);
   return {
     tree,
-    latex: latexOf(tree),
+    latex: latexOf(tree).replace(/\s+/g, ' ').trim(),
     key: latexOf(same(tree)),
     shown: shownOf(tree),
     problems: unique(problems),
@@ -999,11 +1023,23 @@ const LATEX = new Map<string, string>();
 for (const [name, ch] of [...LETTERS, ...OPERATORS]) if (!LATEX.has(ch)) LATEX.set(ch, `\\${name}`);
 for (const [ch, latex] of pairs("− - < < > > ′ ' ° ^{\\circ} % \\%")) LATEX.set(ch, latex);
 
-/** Joins LaTeX pieces, with a space after a command's name where a letter, a digit or a command follows (`\cdot x`). */
+/** Whether two texts side by side would read as a typing shortcut (`!` and `=` as `!=`, which is ≠). */
+const shortcutAt = (before: string, after: string): boolean =>
+  [...TYPED.keys()].some(
+    (typed) => typed.length > 1 && before.slice(-1) + after.slice(0, 1) === typed.slice(0, 2),
+  );
+
+/**
+ * Joins LaTeX pieces, with a space after a command's name where a letter, a digit or a command follows (`\cdot x`),
+ * between two signs that would read as a shortcut, and between two numbers (which would read as one).
+ */
 function joinLatex(parts: readonly string[]): string {
   let out = '';
   for (const part of parts) {
-    if (/\\[A-Za-z]+$/.test(out) && /^[A-Za-z0-9\\]/.test(part)) out += ' ';
+    // Two numbers, or a comma and a number, would read as one number (a decimal comma).
+    const digits = /[\d,]$/.test(out) && /^[\d.]/.test(part);
+    if ((/\\[A-Za-z]+$/.test(out) && /^[A-Za-z0-9\\]/.test(part)) || shortcutAt(out, part) || digits)
+      out += ' ';
     out += part;
   }
   return out;
@@ -1013,7 +1049,9 @@ function latexOf(node: FormulaNode): string {
   switch (node.type) {
     case 'row': {
       const inner = joinLatex(node.items.map(latexOf));
-      return node.group === true ? `{${inner}${node.unclosed === true ? '' : '}'}` : inner;
+      // A group still open is written as an open brace that shows: a bare `{` would take the next closing brace.
+      if (node.unclosed === true) return `\\{${inner}`;
+      return node.group === true ? `{${inner}}` : inner;
     }
     case 'number':
       return node.comma ? node.digits.replace('.', '{,}') : node.digits;
@@ -1045,7 +1083,9 @@ function latexOf(node: FormulaNode): string {
     case 'empty':
       return '';
     case 'error':
-      return node.text;
+      // What could join a neighbour into something that reads (a lone backslash, a closing brace that an open one
+      // written before it would close) is written as an unknown command, which stays a problem.
+      return node.text === '\\' ? ' \\backslash ' : node.text === '\\}' ? ' \\rbrace ' : ` ${node.text} `;
   }
 }
 
@@ -1056,11 +1096,9 @@ function latexOf(node: FormulaNode): string {
 function same(node: FormulaNode): FormulaNode {
   switch (node.type) {
     case 'row':
-      return {
-        type: 'row',
-        items: node.items.map(same),
-        ...(node.unclosed === true ? { unclosed: true } : {}),
-      };
+      return node.unclosed === true
+        ? { type: 'row', items: node.items.map(same), unclosed: true }
+        : row(node.items.map(same));
     case 'number':
       return { ...node, comma: false };
     case 'op':
@@ -1102,8 +1140,10 @@ function shownPart(node: FormulaNode, denominator: boolean): string {
   if (isSimple(node)) return shownOf(node);
   if (node.type === 'frac' && !denominator) return shownOf(node);
   if (node.type === 'row' && node.items.every((item) => item.type !== 'op' || POSTFIX.has(item.text))) {
-    // A run the slash takes whole (2x), unless a fraction in it would take part of it.
-    if (!node.items.some((item) => item.type === 'frac')) return shownOf(node);
+    // A run the slash takes whole (2x), unless a fraction in it would take part of it, or a space keeps two of its
+    // parts apart (the slash would stop there).
+    const text = shownOf(node);
+    if (!node.items.some((item) => item.type === 'frac') && !text.includes(' ')) return text;
   }
   return `(${shownOf(node)})`;
 }
@@ -1130,17 +1170,28 @@ function shownOf(node: FormulaNode): string {
     case 'row': {
       let out = '';
       node.items.forEach((item, k) => {
-        const text = shownOf(item);
+        const next = node.items[k + 1];
+        // A fraction before a sign that follows a part (`(0/0)!`): braced, or the slash would take the sign with it.
+        const text =
+          item.type === 'frac' && next?.type === 'op' && POSTFIX.has(next.text)
+            ? `{${shownOf(item)}}`
+            : shownOf(item);
         const before = node.items[k - 1];
         const binary = item.type === 'op' && SPACED.has(item.text) && k > 0 && before?.type !== 'op';
         // Two parts side by side stay apart where their text would run together: a fraction's slash would take the
         // other part, and digits would join into one number (√2 and 1, x² and 3).
         const apart =
           before !== undefined &&
-          before.type !== 'op' &&
-          item.type !== 'op' &&
-          (before.type === 'frac' || item.type === 'frac' || (/\d$/.test(out) && /^\d/.test(text)));
-        out += binary ? ` ${text} ` : apart ? ` ${text}` : text;
+          ((before.type !== 'op' &&
+            item.type !== 'op' &&
+            (before.type === 'frac' || item.type === 'frac' || (/\d$/.test(out) && /^\d/.test(text)))) ||
+            // A comma or a point after a script's digits would join them into a decimal (x_1,5).
+            ((before.type === 'scripts' || before.type === 'root') && (text === ',' || text === '.')) ||
+            // A fraction after a sign that follows a part (5! 1/2): the slash would take the sign's part.
+            (before.type === 'op' && POSTFIX.has(before.text) && item.type === 'frac') ||
+            // A comma and a number would read as a decimal comma.
+            (before.type === 'op' && before.text === ',' && /^\d/.test(text)));
+        out += binary ? ` ${text} ` : apart || shortcutAt(out, text) ? ` ${text}` : text;
       });
       const shown = out.replace(/\s+/g, ' ').trim();
       return node.group === true ? `{${shown}${node.unclosed === true ? '' : '}'}` : shown;

@@ -300,8 +300,8 @@ describe('"Elements" and "Templates"', () => {
 
   it('names each entry by its type and what it does, in the UI language: "Gap: The student types…"', async () => {
     for (const [locale, name] of [
-      ['en', 'Gap: The student types a word or a number.'],
-      ['pl', 'Luka: Uczeń wpisuje słowo lub liczbę.'],
+      ['en', 'Gap: The student types a word, a number, a fraction or a formula.'],
+      ['pl', 'Luka: Uczeń wpisuje słowo, liczbę, ułamek albo wzór.'],
     ] as const) {
       const { editor } = await mountEditor({ value: DOC, attributes: { locale } });
       await userEvent.click(item(editor, 'elements'));

@@ -52,9 +52,15 @@ const componentsOf = (fixture: Fixture) =>
   scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null);
 
 /** The parsed tree with sorted attributes: equal for sources that mean the same. */
+/** Whether a parsed object is a node (an element has a tag, a text its value): else it is an element's attributes. */
+const isNode = (value: object): boolean =>
+  'type' in value &&
+  ('tag' in value || (value.type === 'text' && 'value' in value && Object.keys(value).length === 2));
+
+/** Parsed HTML as JSON with every element's attributes in one order: their order means nothing. */
 const parse = (html: string) =>
   JSON.stringify(parseHtml(html), (_, value: unknown) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value) && !('type' in value)
+    value !== null && typeof value === 'object' && !Array.isArray(value) && !isNode(value)
       ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
       : value,
   );
@@ -437,12 +443,16 @@ describe.each(fixtures)('$id', (fixture) => {
             .inspect(changed)
             ?.fields.find((f) => f.kind === 'attribute' && f.name === field.name);
           expect(shown, at).toMatchObject({ value });
-          // Only the start tag changes.
-          const end = (h: string) => h.slice(h.indexOf('>') + 1);
+          // Only the start tag changes (its end found past quoted values, which may hold a `>`: `answer="A -> B"`).
+          const end = (h: string) =>
+            h.slice(/^<[^"'>]*(?:(?:"[^"]*"|'[^']*')[^"'>]*)*>/.exec(h)?.[0].length ?? 0);
           expect(end(changed), at).toBe(end(html));
           const attrs = parseHtml(html).find((n) => isElement(n))?.attrs ?? {};
           const restore = Object.hasOwn(attrs, field.name) ? (attrs[field.name] ?? '') : null;
-          expect(pl.update(changed, { kind: 'attribute', name: field.name, value: restore }), at).toBe(html);
+          // The same element (a serializer may write `>` in a value as `&gt;`).
+          expect(parse(pl.update(changed, { kind: 'attribute', name: field.name, value: restore })), at).toBe(
+            parse(html),
+          );
         }
       }
     }

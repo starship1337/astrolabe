@@ -362,6 +362,8 @@ describe('inspect', () => {
       'Wielkie litery',
       'Znaki diakrytyczne',
       'Tolerancja (±)',
+      'Tylko ten sam zapis',
+      'Pole na całości',
       'Szerokość w znakach',
       'Punkty',
       'Pole',
@@ -384,6 +386,9 @@ describe('inspect', () => {
       options: [
         { value: 'text', label: 'Tekst' },
         { value: 'number', label: 'Liczba' },
+        { value: 'fraction', label: 'Ułamek' },
+        { value: 'math', label: 'Wzór' },
+        { value: 'chemistry', label: 'Wzór chemiczny' },
       ],
     });
     expect(field(model, 'case')).toMatchObject({ control: 'select', value: 'sensitive' });
@@ -458,6 +463,8 @@ describe('inspect', () => {
       'answer',
       'example',
       'type',
+      'exact',
+      'mixed',
       'case',
       'marks',
       'tolerance',

@@ -26,7 +26,8 @@ describe('maths: what students type', () => {
     expect(latex('x^{2} + 1')).toBe('x^{2}+1');
     expect(latex('x^2+1')).toBe('x^{2}+1');
     expect(latex('3,5')).toBe('3{,}5');
-    expect(latex('3,5', en)).toBe('3,5');
+    // In English a comma between digits is punctuation: a space keeps it apart from the number after it.
+    expect(latex('3,5', en)).toBe('3, 5');
   });
 
   it('takes the run before and after a slash, up to a space, an operator or brackets', () => {
@@ -299,4 +300,39 @@ describe('chemistry: mhchem', () => {
       { numRuns: 1000 },
     );
   });
+});
+
+describe('both notations: text made of their own signs', () => {
+  const piece = fc.constantFrom(
+    ...'0123456789xyzab+-*/^_()[]{}|\\,.;:=<>!%°√∛π·×÷ ²³₁₂→⇌↑↓HOCNaSFe'.split(''),
+    '\\frac',
+    '\\sqrt',
+    '\\cdot',
+    '\\text{a}',
+    '\\left(',
+    '\\right)',
+    '->',
+    '<=>',
+    '^3+',
+    '(aq)',
+    '\\ce{',
+  );
+  const text = fc.array(piece, { maxLength: 24 }).map((pieces) => pieces.join(''));
+  for (const options of [pl, en, chem, { notation: 'chemistry', decimalComma: false } as const])
+    it(`reads back its value, and its shown text, the same (${options.notation}, decimal comma ${options.decimalComma})`, () => {
+      fc.assert(
+        fc.property(text, (typed) => {
+          const first = readFormula(typed, options);
+          const again = readFormula(first.latex, options);
+          if (first.problems.length > 0)
+            expect(again.problems.length, `${typed} -> ${first.latex}`).toBeGreaterThan(0);
+          else {
+            expect(again.key, `${typed} -> ${first.latex}`).toBe(first.key);
+            if (options.notation === 'maths')
+              expect(readFormula(first.shown, options).key, `${typed} -> ${first.shown}`).toBe(first.key);
+          }
+        }),
+        { numRuns: 3000 },
+      );
+    });
 });
