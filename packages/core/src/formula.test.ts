@@ -1,0 +1,300 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { type FormulaOptions, type MathNode, mathNodes, readFormula } from './formula.js';
+
+const pl: FormulaOptions = { notation: 'maths', decimalComma: true };
+const en: FormulaOptions = { notation: 'maths', decimalComma: false };
+const chem: FormulaOptions = { notation: 'chemistry', decimalComma: true };
+
+const latex = (source: string, options = pl) => readFormula(source, options).latex;
+const key = (source: string, options = pl) => readFormula(source, options).key;
+const problems = (source: string, options = pl) => readFormula(source, options).problems;
+
+/** A MathML tree as markup, for short assertions. */
+function markup(node: MathNode): string {
+  if (typeof node === 'string') return node;
+  const attrs = Object.entries(node.attrs)
+    .map(([name, value]) => ` ${name}="${value}"`)
+    .join('');
+  return `<${node.tag}${attrs}>${node.children.map(markup).join('')}</${node.tag}>`;
+}
+const drawn = (source: string, options = pl) => markup(mathNodes(readFormula(source, options).tree));
+
+describe('maths: what students type', () => {
+  it('writes the scenarios of the issues as LaTeX', () => {
+    expect(latex('3/4')).toBe('\\frac{3}{4}');
+    expect(latex('x^{2} + 1')).toBe('x^{2}+1');
+    expect(latex('x^2+1')).toBe('x^{2}+1');
+    expect(latex('3,5')).toBe('3{,}5');
+    expect(latex('3,5', en)).toBe('3,5');
+  });
+
+  it('takes the run before and after a slash, up to a space, an operator or brackets', () => {
+    expect(latex('2x/3')).toBe('\\frac{2x}{3}');
+    expect(latex('1/2x')).toBe('\\frac{1}{2x}');
+    expect(latex('1/2 x')).toBe('\\frac{1}{2}x');
+    expect(latex('(x+1)/2')).toBe('\\frac{x+1}{2}');
+    expect(latex('(x+1)/(x-1)')).toBe('\\frac{x+1}{x-1}');
+    expect(latex('a+b/2')).toBe('a+\\frac{b}{2}');
+    expect(latex('2·3/4')).toBe('2\\cdot \\frac{3}{4}');
+    expect(latex('x^2/4')).toBe('\\frac{x^{2}}{4}');
+    expect(latex('1/x^2')).toBe('\\frac{1}{x^{2}}');
+    expect(latex('√2/2')).toBe('\\frac{\\sqrt{2}}{2}');
+    expect(latex('a/b/c')).toBe('\\frac{\\frac{a}{b}}{c}');
+    expect(latex('5!/2')).toBe('\\frac{5!}{2}');
+  });
+
+  it('reads scripts: a number, a signed number, a letter, brackets or a group', () => {
+    expect(latex('x^10')).toBe('x^{10}');
+    expect(latex('x^-1')).toBe('x^{-1}');
+    expect(latex('x^n')).toBe('x^{n}');
+    expect(latex('x^(n+1)')).toBe('x^{n+1}');
+    expect(latex('a_1')).toBe('a_{1}');
+    expect(latex('a_1^2')).toBe(latex('a^2_1'));
+    expect(latex('x²+y³')).toBe('x^{2}+y^{3}');
+    expect(latex('a₁₂')).toBe('a_{12}');
+    expect(latex('(a+b)^2')).toBe('(a+b)^{2}');
+    expect(latex('{2x}^2')).toBe('{2x}^{2}');
+  });
+
+  it('reads roots', () => {
+    expect(latex('√2')).toBe('\\sqrt{2}');
+    expect(latex('√(x+1)')).toBe('\\sqrt{x+1}');
+    expect(latex('√x^2')).toBe('\\sqrt{x^{2}}');
+    expect(latex('√(x+1)^2')).toBe('\\sqrt{(x+1)^{2}}');
+    expect(latex('∛8')).toBe('\\sqrt[3]{8}');
+    expect(latex('\\sqrt[3]{x}')).toBe('\\sqrt[3]{x}');
+    expect(latex('\\sqrt{2}')).toBe('\\sqrt{2}');
+  });
+
+  it('turns typing shortcuts and signs into one operator each', () => {
+    expect(latex('2*3')).toBe('2\\cdot 3');
+    expect(latex('2·3')).toBe('2\\cdot 3');
+    expect(latex('a<=b')).toBe('a\\le b');
+    expect(latex('a>=b')).toBe('a\\ge b');
+    expect(latex('a!=b')).toBe('a\\ne b');
+    expect(latex('x=+-2')).toBe('x=\\pm 2');
+    expect(latex('6:2')).toBe('6:2');
+    expect(latex('2πr')).toBe('2\\pi r');
+    expect(latex('90°')).toBe('90^{\\circ}');
+    expect(latex('50%')).toBe('50\\%');
+  });
+
+  it('takes the LaTeX of the subset', () => {
+    expect(latex('\\frac{3}{4}')).toBe('\\frac{3}{4}');
+    expect(latex('\\dfrac34')).toBe('\\frac{3}{4}');
+    expect(latex('\\frac12')).toBe('\\frac{1}{2}');
+    expect(latex('\\left( x \\right)')).toBe('(x)');
+    expect(latex('2 \\times 3 \\div 4')).toBe('2\\times 3\\div 4');
+    expect(latex('\\pi r^{2}')).toBe('\\pi r^{2}');
+    expect(latex('5\\,\\text{cm}')).toBe('5\\text{cm}');
+    expect(latex('|x|')).toBe('|x|');
+  });
+
+  it('says what is not complete or not known, never throwing', () => {
+    expect(problems('3/')).toEqual([{ code: 'empty' }]);
+    expect(problems('x^')).toEqual([{ code: 'empty' }]);
+    expect(problems('(x+1')).toEqual([{ code: 'unclosed', bracket: '(' }]);
+    expect(problems('x+1)')).toEqual([{ code: 'unopened', bracket: ')' }]);
+    expect(problems('\\int x')).toEqual([{ code: 'unsupported', command: '\\int' }]);
+    expect(problems('x@y')).toEqual([{ code: 'character', character: '@' }]);
+    expect(problems('x^2+1')).toEqual([]);
+    expect(latex('3/')).toBe('\\frac{3}{}');
+    expect(problems('('.repeat(40))).toContainEqual({ code: 'too-deep' });
+  });
+});
+
+describe('maths: the normal form grading compares', () => {
+  it('ignores spaces, braces, the size of brackets and the spelling of signs', () => {
+    expect(key('x^{2} + 1')).toBe(key('x^2+1'));
+    expect(key('\\frac{3}{4}')).toBe(key('3/4'));
+    expect(key('\\dfrac{3}{4}')).toBe(key('\\frac34'));
+    expect(key('\\left(x+1\\right)^{2}')).toBe(key('(x+1)^2'));
+    expect(key('2\\times 3')).toBe(key('2·3'));
+    expect(key('2*3')).toBe(key('2\\cdot3'));
+    expect(key('6÷2')).toBe(key('6:2'));
+    expect(key('a \\leq b')).toBe(key('a<=b'));
+    expect(key('x²')).toBe(key('x^2'));
+    expect(key('90^\\circ')).toBe(key('90°'));
+    expect(key('5−2')).toBe(key('5-2'));
+  });
+
+  it('takes a decimal comma and a decimal point as the same number where the language writes a comma', () => {
+    expect(key('3,5')).toBe(key('3.5'));
+    expect(key('3{,}5')).toBe(key('3,5'));
+    expect(key('3,5', en)).not.toBe(key('3.5', en));
+  });
+
+  it('keeps what changes the formula: order, form, brackets', () => {
+    expect(key('x^2+1')).not.toBe(key('1+x^2'));
+    expect(key('2x')).not.toBe(key('2·x'));
+    expect(key('1/2')).not.toBe(key('0,5'));
+    expect(key('(x+1)')).not.toBe(key('x+1'));
+    expect(key('2x/3')).not.toBe(key('2(x/3)'));
+  });
+});
+
+describe('maths: the text a field shows', () => {
+  it('reads back to the same formula', () => {
+    for (const source of [
+      '3/4',
+      'x^2 + 1',
+      '(a+b)/2',
+      'a + b/2',
+      '2x/3',
+      '1/2 x',
+      '√(x+1)',
+      '√2/2',
+      '\\frac{1}{2}^{2}',
+      'a/(b/c)',
+      '((a+b))/2',
+      '2·3 ≤ 7',
+      'x = -1',
+      '\\sin x',
+      '\\sqrt{2}1',
+      'x^{2}3',
+      '3,5x',
+      '{2x}^2',
+      '|x - 1|',
+    ]) {
+      const first = readFormula(source, pl);
+      const again = readFormula(first.shown, pl);
+      expect(again.key, `${source} -> ${first.shown}`).toBe(first.key);
+    }
+  });
+
+  it('shows the signs a student types', () => {
+    expect(readFormula('\\frac{x+1}{2}', pl).shown).toBe('(x + 1)/2');
+    expect(readFormula('x^{2}+1', pl).shown).toBe('x^2 + 1');
+    expect(readFormula('2\\cdot3', pl).shown).toBe('2·3');
+    expect(readFormula('3{,}5', pl).shown).toBe('3,5');
+    expect(readFormula('a\\le b', pl).shown).toBe('a ≤ b');
+  });
+
+  it('reads any text without throwing; a complete value reads back the same, one with problems never complete', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 40 }), (text) => {
+        const first = readFormula(text, pl);
+        const again = readFormula(first.latex, pl);
+        if (first.problems.length === 0) expect(again.key).toBe(first.key);
+        else expect(again.problems.length).toBeGreaterThan(0);
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  it('reads back typed formulas from the shown text', () => {
+    const part = fc.constantFrom(
+      'x',
+      'y',
+      '2',
+      '3,5',
+      '(x+1)',
+      '√2',
+      'x^2',
+      'a_1',
+      'π',
+      '1/2',
+      '\\frac{1}{3}',
+    );
+    const operator = fc.constantFrom('+', '-', '·', ':', '=', ' ', '/', '≤');
+    const formula = fc
+      .tuple(part, fc.array(fc.tuple(operator, part), { maxLength: 4 }))
+      .map(([first, rest]) => first + rest.map(([o, p]) => o + p).join(''));
+    fc.assert(
+      fc.property(formula, (text) => {
+        const first = readFormula(text, pl);
+        expect(readFormula(first.shown, pl).key, `${text} -> ${first.shown}`).toBe(first.key);
+      }),
+      { numRuns: 400 },
+    );
+  });
+});
+
+describe('maths: MathML', () => {
+  it('draws fractions, scripts, roots and operators', () => {
+    expect(drawn('3/4')).toBe('<math><mfrac><mn>3</mn><mn>4</mn></mfrac></math>');
+    expect(drawn('x^2+1')).toBe(
+      '<math><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></math>',
+    );
+    expect(drawn('3,5')).toBe('<math><mn>3,5</mn></math>');
+    expect(drawn('2*3')).toBe('<math><mrow><mn>2</mn><mo>⋅</mo><mn>3</mn></mrow></math>');
+    expect(drawn('√2')).toBe('<math><msqrt><mn>2</mn></msqrt></math>');
+  });
+
+  it('draws what is still to be typed as an empty box, and what is not known as an error', () => {
+    expect(drawn('3/')).toBe(
+      '<math><mfrac><mn>3</mn><mi mathvariant="normal" data-empty="">□</mi></mfrac></math>',
+    );
+    expect(drawn('x@')).toBe('<math><mrow><mi>x</mi><mtext data-error="">@</mtext></mrow></math>');
+  });
+});
+
+describe('chemistry: mhchem', () => {
+  it('writes the scenario of the issue as \\ce', () => {
+    expect(readFormula('2H2 + O2 -> 2H2O', chem).latex).toBe('\\ce{2H2 + O2 -> 2H2O}');
+    expect(readFormula('\\ce{2H2 + O2 -> 2H2O}', chem).latex).toBe('\\ce{2H2 + O2 -> 2H2O}');
+  });
+
+  it('shows arrows, gases and hydrates as signs, and writes them as mhchem reads them', () => {
+    const typed = readFormula('CuSO4·5H2O → CuSO4 + 5H2O↑', chem);
+    expect(typed.latex).toBe('\\ce{CuSO4*5H2O -> CuSO4 + 5H2O ^}');
+    expect(typed.shown).toBe('CuSO4·5H2O → CuSO4 + 5H2O ↑');
+    expect(readFormula(typed.latex, chem).shown).toBe(typed.shown);
+    expect(readFormula('A <=> B', chem).shown).toBe('A ⇌ B');
+    expect(readFormula('BaSO4 v', chem).shown).toBe('BaSO4 ↓');
+  });
+
+  it('compares spellings of the same equation as equal', () => {
+    const k = (s: string) => readFormula(s, chem).key;
+    expect(k('2H2 + O2 -> 2H2O')).toBe(k('2H2  +  O2→2H2O'));
+    expect(k('2 H2O')).toBe(k('2H2O'));
+    expect(k('Fe^3+')).toBe(k('Fe^{3+}'));
+    expect(k('Na+ + Cl-')).toBe(k('Na^+ + Cl^-'));
+    expect(k('CuSO4*5H2O')).toBe(k('CuSO4·5H2O'));
+    expect(k('CuSO4*5H2O')).toBe(k('CuSO4.5H2O'));
+    expect(k('A <=> B')).toBe(k('A ⇌ B'));
+    expect(k('CO2 ^')).toBe(k('CO2↑'));
+    expect(k('H2O')).not.toBe(k('H2O2'));
+    expect(k('2H2O')).not.toBe(k('H2O'));
+    expect(k('Fe3+')).not.toBe(k('Fe^3+'));
+  });
+
+  it('reads digits after an element as its index and a sign right after a substance as its charge', () => {
+    const d = (s: string) => drawn(s, chem);
+    expect(d('H2O')).toBe(
+      '<math><mrow><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi></mrow></math>',
+    );
+    expect(d('Fe^3+')).toBe('<math><msup><mi>Fe</mi><mrow><mn>3</mn><mo>+</mo></mrow></msup></math>');
+    expect(d('Fe3+')).toBe('<math><msubsup><mi>Fe</mi><mn>3</mn><mo>+</mo></msubsup></math>');
+    expect(d('Cl-')).toBe('<math><msup><mi>Cl</mi><mo>−</mo></msup></math>');
+    expect(d('CH3-CH3')).toContain('</msub><mo>−</mo><msub><mi>CH</mi>');
+    expect(d('H2O(l)')).toContain(
+      '<mo fence="true">(</mo><mi mathvariant="normal">l</mi><mo fence="true">)</mo>',
+    );
+    expect(d('Ca(OH)2')).toContain(
+      '<msub><mrow><mo fence="true">(</mo><mi>OH</mi><mo fence="true">)</mo></mrow><mn>2</mn></msub>',
+    );
+    expect(d('2H2 + O2 -> 2H2O')).toContain('<mo>+</mo>');
+    expect(d('2H2 + O2 -> 2H2O')).toContain('<mo>→</mo>');
+  });
+
+  it('says what mhchem notation it does not read', () => {
+    expect(readFormula('A ->[T] B', chem).problems).toContainEqual({ code: 'unsupported', command: '->[' });
+    expect(readFormula('\\ce{^{14}C}', chem).problems.length).toBeGreaterThan(0);
+    expect(readFormula('H2O & CO2', chem).problems).toContainEqual({ code: 'character', character: '&' });
+    expect(readFormula('2H2 + O2 -> 2H2O', chem).problems).toEqual([]);
+  });
+
+  it('reads any text without throwing; a complete value reads back the same, one with problems never complete', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 40 }), (text) => {
+        const first = readFormula(text, chem);
+        const again = readFormula(first.latex, chem);
+        if (first.problems.length === 0) expect(again.key).toBe(first.key);
+        else expect(again.problems.length).toBeGreaterThan(0);
+      }),
+      { numRuns: 1000 },
+    );
+  });
+});

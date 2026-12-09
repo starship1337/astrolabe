@@ -1,0 +1,1414 @@
+/**
+ * Formulas that students type as answers (a `math` or `chemistry` gap): the notation they type, read into a tree, and
+ * three ways out of it. The player draws the tree as MathML (`mathNodes`); the answer's value is LaTeX (`latex`), which
+ * any LaTeX renderer shows the same; grading compares one normal form (`key`). The same reader checks an author's
+ * answer, so whatever an answer holds, a student can type.
+ *
+ * Maths: a line of text as on a calculator, with LaTeX of a small subset where a student knows it. `3/4` is a stacked
+ * fraction (the slash takes what stands right before and after it, without a space; brackets around a whole part are
+ * dropped: `(x+1)/2`), `x^2` and `a_1` are scripts (a number, a letter or a bracket: `x^(n+1)`), `√2` and `√(x+1)` are
+ * roots, `*` is the multiplication dot, `<=`, `>=`, `!=` and `+-` are ≤, ≥, ≠ and ±. A decimal comma is part of a
+ * number where the content language writes one (`3,5`).
+ *
+ * Chemistry: mhchem's notation, as `\ce{...}` takes it (`2H2 + O2 -> 2H2O`, `Fe^3+`, `SO4^2-`, `CuSO4*5H2O`, `H2O(l)`,
+ * `CO2 ^`), read the way mhchem reads it: digits after an element are its index, a `+` with spaces around it joins two
+ * substances and right after one is its charge. The value is `\ce{...}`.
+ *
+ * `@astl/core/formula`, not in the main entry: only formula answers need it (the engine's grading, and the player's
+ * formula field, which loads on first use).
+ */
+
+/** How a formula is written: maths, or chemistry in mhchem's notation. */
+export type FormulaNotation = 'maths' | 'chemistry';
+
+export interface FormulaOptions {
+  readonly notation: FormulaNotation;
+  /** The content language writes a decimal comma: a comma between digits belongs to the number (`3,5`). */
+  readonly decimalComma: boolean;
+}
+
+/** One part of a formula. Operators and letters are kept as the characters they show (`·`, `−`, `π`). */
+export type FormulaNode =
+  /**
+   * Parts side by side; `group`: written in braces (`{x+1}`), one part for a script or the fraction slash, `unclosed`
+   * while its closing brace is still to come.
+   */
+  | {
+      readonly type: 'row';
+      readonly items: readonly FormulaNode[];
+      readonly group?: boolean;
+      readonly unclosed?: boolean;
+    }
+  /** Digits, with `.` between the whole part and the decimals; `comma`: typed with a decimal comma. */
+  | { readonly type: 'number'; readonly digits: string; readonly comma: boolean }
+  /** A letter (italic), or upright: a function name, an element symbol, a state of matter. */
+  | { readonly type: 'name'; readonly text: string; readonly upright: boolean }
+  | { readonly type: 'op'; readonly text: string }
+  /** Brackets around a part; `close` is empty when the student has not closed them yet. */
+  | { readonly type: 'fence'; readonly open: string; readonly close: string; readonly body: FormulaNode }
+  | { readonly type: 'frac'; readonly num: FormulaNode; readonly den: FormulaNode }
+  | { readonly type: 'root'; readonly index: FormulaNode | null; readonly body: FormulaNode }
+  | {
+      readonly type: 'scripts';
+      readonly base: FormulaNode;
+      readonly sub: FormulaNode | null;
+      readonly sup: FormulaNode | null;
+    }
+  | { readonly type: 'text'; readonly text: string }
+  /** A part still to be typed (`3/`, `x^`). */
+  | { readonly type: 'empty' }
+  /** What the notation does not know, as typed. */
+  | { readonly type: 'error'; readonly text: string };
+
+/** What keeps a formula from being complete, for the field to say and the editor to report. */
+export type FormulaProblem =
+  | { readonly code: 'unsupported'; readonly command: string }
+  | { readonly code: 'character'; readonly character: string }
+  | { readonly code: 'unclosed'; readonly bracket: string }
+  | { readonly code: 'unopened'; readonly bracket: string }
+  | { readonly code: 'empty' }
+  | { readonly code: 'too-deep' };
+
+export interface Formula {
+  readonly tree: FormulaNode;
+  /** The value: LaTeX of the subset (`\frac{3}{4}`, `x^{2}+1`, `\ce{2H2 + O2 -> 2H2O}`). */
+  readonly latex: string;
+  /** The normal form grading compares: equal for spellings of the same formula (spaces, braces, `·` and `×`). */
+  readonly key: string;
+  /** The text a field shows for this formula, in the notation students type (`3/4`, `x^2 + 1`, `2H2 + O2 → 2H2O`). */
+  readonly shown: string;
+  readonly problems: readonly FormulaProblem[];
+}
+
+/** Abstract MathML: an element with attributes and children, or a text. Built into DOM by the player. */
+export type MathNode =
+  | {
+      readonly tag: string;
+      readonly attrs: Readonly<Record<string, string>>;
+      readonly children: readonly MathNode[];
+    }
+  | string;
+
+/** Brackets nested deeper than this are an error: a formula a student types never needs more. */
+const MAX_DEPTH = 32;
+
+const EMPTY: FormulaNode = { type: 'empty' };
+
+const row = (items: readonly FormulaNode[]): FormulaNode =>
+  items.length === 1 ? (items[0] ?? EMPTY) : items.length === 0 ? EMPTY : { type: 'row', items };
+
+const op = (text: string): FormulaNode => ({ type: 'op', text });
+
+// ----------------------------------------------------------------------------------------------- maths: the notation
+
+/** Greek letters by their LaTeX names. */
+const GREEK: Readonly<Record<string, string>> = {
+  alpha: 'α',
+  beta: 'β',
+  gamma: 'γ',
+  delta: 'δ',
+  epsilon: 'ε',
+  varepsilon: 'ε',
+  zeta: 'ζ',
+  eta: 'η',
+  theta: 'θ',
+  vartheta: 'ϑ',
+  iota: 'ι',
+  kappa: 'κ',
+  lambda: 'λ',
+  mu: 'μ',
+  nu: 'ν',
+  xi: 'ξ',
+  pi: 'π',
+  rho: 'ρ',
+  sigma: 'σ',
+  tau: 'τ',
+  upsilon: 'υ',
+  phi: 'φ',
+  varphi: 'φ',
+  chi: 'χ',
+  psi: 'ψ',
+  omega: 'ω',
+  Gamma: 'Γ',
+  Delta: 'Δ',
+  Theta: 'Θ',
+  Lambda: 'Λ',
+  Xi: 'Ξ',
+  Pi: 'Π',
+  Sigma: 'Σ',
+  Phi: 'Φ',
+  Psi: 'Ψ',
+  Omega: 'Ω',
+};
+
+/** Upright names: functions, and the signs LaTeX draws as identifiers. */
+const NAMES: Readonly<Record<string, string>> = {
+  sin: 'sin',
+  cos: 'cos',
+  tan: 'tan',
+  tg: 'tg',
+  ctg: 'ctg',
+  cot: 'cot',
+  log: 'log',
+  ln: 'ln',
+  exp: 'exp',
+  min: 'min',
+  max: 'max',
+  infty: '∞',
+  emptyset: '∅',
+  varnothing: '∅',
+};
+
+/** Operators by their LaTeX names. */
+const OPERATORS: Readonly<Record<string, string>> = {
+  cdot: '·',
+  times: '×',
+  div: '÷',
+  pm: '±',
+  mp: '∓',
+  le: '≤',
+  leq: '≤',
+  leqslant: '≤',
+  ge: '≥',
+  geq: '≥',
+  geqslant: '≥',
+  ne: '≠',
+  neq: '≠',
+  approx: '≈',
+  lt: '<',
+  gt: '>',
+  degree: '°',
+  circ: '∘',
+  prime: '′',
+  ldots: '…',
+  dots: '…',
+  angle: '∠',
+  triangle: '△',
+  perp: '⊥',
+  parallel: '∥',
+  in: '∈',
+  notin: '∉',
+  subset: '⊂',
+  cup: '∪',
+  cap: '∩',
+  to: '→',
+  rightarrow: '→',
+  Rightarrow: '⇒',
+  Leftrightarrow: '⇔',
+};
+
+/** Operators as typed, one character or two (`<=`), and what they are. */
+const TYPED_OPERATORS: readonly (readonly [string, string])[] = [
+  ['<=', '≤'],
+  ['>=', '≥'],
+  ['!=', '≠'],
+  ['+-', '±'],
+  ['...', '…'],
+  ['+', '+'],
+  ['-', '−'],
+  ['−', '−'],
+  ['–', '−'],
+  ['*', '·'],
+  ['·', '·'],
+  ['⋅', '·'],
+  ['×', '×'],
+  [':', ':'],
+  ['÷', '÷'],
+  ['=', '='],
+  ['<', '<'],
+  ['>', '>'],
+  ['≤', '≤'],
+  ['⩽', '≤'],
+  ['≥', '≥'],
+  ['⩾', '≥'],
+  ['≠', '≠'],
+  ['≈', '≈'],
+  ['±', '±'],
+  ['∓', '∓'],
+  ['!', '!'],
+  ['%', '%'],
+  ['°', '°'],
+  [',', ','],
+  [';', ';'],
+  ["'", '′'],
+  ['′', '′'],
+  ['…', '…'],
+  ['∠', '∠'],
+  ['△', '△'],
+  ['⊥', '⊥'],
+  ['∥', '∥'],
+  ['∈', '∈'],
+  ['∉', '∉'],
+  ['⊂', '⊂'],
+  ['∪', '∪'],
+  ['∩', '∩'],
+  ['→', '→'],
+  ['⇒', '⇒'],
+  ['⇔', '⇔'],
+];
+
+/** Operators that stand after what they belong to: the fraction slash takes them with it (`5!/2`, `90°`). */
+const POSTFIX = new Set(['!', '%', '°', '′']);
+
+/** Super- and subscript characters, as what they hold. */
+const SUPERSCRIPT_CHARS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries([...'⁰¹²³⁴⁵⁶⁷⁸⁹'].map((c, i) => [c, String(i)])),
+  '⁺': '+',
+  '⁻': '-',
+  '⁼': '=',
+  '⁽': '(',
+  '⁾': ')',
+  ⁿ: 'n',
+  ⁱ: 'i',
+};
+const SUBSCRIPT_CHARS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries([...'₀₁₂₃₄₅₆₇₈₉'].map((c, i) => [c, String(i)])),
+  '₊': '+',
+  '₋': '-',
+  '₌': '=',
+  '₍': '(',
+  '₎': ')',
+  ₐ: 'a',
+  ₑ: 'e',
+  ₒ: 'o',
+  ₓ: 'x',
+  ₙ: 'n',
+};
+
+/** Brackets that show, by their opening character, and how LaTeX writes them. */
+const CLOSE_OF: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
+
+type Token =
+  | { readonly t: 'num'; readonly digits: string; readonly comma: boolean }
+  | { readonly t: 'name'; readonly text: string; readonly upright: boolean }
+  | { readonly t: 'op'; readonly text: string }
+  | { readonly t: 'open'; readonly ch: string }
+  | { readonly t: 'close'; readonly ch: string }
+  | { readonly t: 'bar' }
+  | { readonly t: 'lbrace' }
+  | { readonly t: 'rbrace' }
+  | { readonly t: '^' }
+  | { readonly t: '_' }
+  | { readonly t: '/' }
+  | { readonly t: 'root'; readonly index: string | null }
+  | { readonly t: 'sup'; readonly text: string }
+  | { readonly t: 'sub'; readonly text: string }
+  | { readonly t: 'frac' }
+  | { readonly t: 'sqrt' }
+  | { readonly t: 'text'; readonly text: string }
+  | { readonly t: 'space' }
+  | { readonly t: 'error'; readonly text: string };
+
+/** Characters that are a token by themselves. */
+const SINGLE: Readonly<Record<string, Token>> = {
+  '^': { t: '^' },
+  _: { t: '_' },
+  '/': { t: '/' },
+  '{': { t: 'lbrace' },
+  '}': { t: 'rbrace' },
+  '(': { t: 'open', ch: '(' },
+  '[': { t: 'open', ch: '[' },
+  ')': { t: 'close', ch: ')' },
+  ']': { t: 'close', ch: ']' },
+  '|': { t: 'bar' },
+  '√': { t: 'root', index: null },
+  '∛': { t: 'root', index: '3' },
+  '∜': { t: 'root', index: '4' },
+  '∞': { t: 'name', text: '∞', upright: true },
+  '∅': { t: 'name', text: '∅', upright: true },
+};
+
+const isDigit = (c: string | undefined): boolean => c !== undefined && c >= '0' && c <= '9';
+const isLatin = (c: string | undefined): boolean => c !== undefined && /^[A-Za-z]$/.test(c);
+const isGreek = (c: string): boolean => /^[Α-Ωα-ωϑϕ]$/u.test(c);
+
+/** Reads a math formula's characters into tokens. Problems go to `problems`. */
+function tokenize(source: string, decimalComma: boolean, problems: FormulaProblem[]): Token[] {
+  const chars = [...source];
+  const tokens: Token[] = [];
+  let i = 0;
+  const at = (k: number) => chars[k];
+  const starts = (text: string) => chars.slice(i, i + [...text].length).join('') === text;
+  while (i < chars.length) {
+    const c = chars[i] ?? '';
+    if (/\s/u.test(c)) {
+      while (i < chars.length && /\s/u.test(chars[i] ?? '')) i++;
+      tokens.push({ t: 'space' });
+      continue;
+    }
+    if (isDigit(c) || (c === '.' && isDigit(at(i + 1)))) {
+      let whole = '';
+      while (isDigit(at(i))) whole += chars[i++];
+      let comma = false;
+      let decimals: string | null = null;
+      if (at(i) === '.' && isDigit(at(i + 1))) {
+        i++;
+        decimals = '';
+      } else if (decimalComma && at(i) === ',' && isDigit(at(i + 1))) {
+        i++;
+        decimals = '';
+        comma = true;
+      } else if (decimalComma && starts('{,}') && isDigit(at(i + 3))) {
+        i += 3;
+        decimals = '';
+        comma = true;
+      }
+      if (decimals !== null) while (isDigit(at(i))) decimals += chars[i++];
+      tokens.push({ t: 'num', digits: decimals === null ? whole : `${whole || '0'}.${decimals}`, comma });
+      continue;
+    }
+    if (isLatin(c) || isGreek(c)) {
+      tokens.push({ t: 'name', text: c, upright: false });
+      i++;
+      continue;
+    }
+    if (c === '\\') {
+      const name = /^[A-Za-z]+/.exec(chars.slice(i + 1).join(''))?.[0];
+      if (name === undefined) {
+        const next = at(i + 1) ?? '';
+        i += 2;
+        if (',;:! '.includes(next) && next !== '') tokens.push({ t: 'space' });
+        else if (next === '{') tokens.push({ t: 'open', ch: '{' });
+        else if (next === '}') tokens.push({ t: 'close', ch: '}' });
+        else if (next === '%') tokens.push({ t: 'op', text: '%' });
+        else if (next === '|') tokens.push({ t: 'bar' });
+        else {
+          tokens.push({ t: 'error', text: `\\${next}` });
+          problems.push({ code: 'unsupported', command: `\\${next}` });
+        }
+        continue;
+      }
+      i += 1 + name.length;
+      if (name === 'frac' || name === 'dfrac' || name === 'tfrac' || name === 'cfrac')
+        tokens.push({ t: 'frac' });
+      else if (name === 'sqrt') tokens.push({ t: 'sqrt' });
+      else if (name === 'left' || name === 'right' || name === 'big' || name === 'Big') {
+        // Sizes of brackets: the bracket after them is what counts, browsers stretch brackets themselves.
+      } else if (name === 'text' || name === 'mathrm' || name === 'textrm' || name === 'mbox') {
+        let k = i;
+        while (/\s/u.test(chars[k] ?? '')) k++;
+        if (chars[k] !== '{') {
+          tokens.push({ t: 'error', text: `\\${name}` });
+          problems.push({ code: 'empty' });
+          continue;
+        }
+        let depth = 0;
+        let text = '';
+        let j = k;
+        for (; j < chars.length; j++) {
+          const ch = chars[j] ?? '';
+          if (ch === '{') depth++;
+          else if (ch === '}') depth--;
+          if (depth === 0) break;
+          if (j > k) text += ch;
+        }
+        if (depth !== 0) problems.push({ code: 'unclosed', bracket: '{' });
+        i = Math.min(j + 1, chars.length);
+        tokens.push({ t: 'text', text: text.replace(/\s+/gu, ' ').trim() });
+      } else if (Object.hasOwn(GREEK, name))
+        tokens.push({ t: 'name', text: GREEK[name] ?? name, upright: false });
+      else if (Object.hasOwn(NAMES, name))
+        tokens.push({ t: 'name', text: NAMES[name] ?? name, upright: true });
+      else if (Object.hasOwn(OPERATORS, name)) tokens.push({ t: 'op', text: OPERATORS[name] ?? name });
+      else {
+        tokens.push({ t: 'error', text: `\\${name}` });
+        problems.push({ code: 'unsupported', command: `\\${name}` });
+      }
+      continue;
+    }
+    if (Object.hasOwn(SUPERSCRIPT_CHARS, c) || Object.hasOwn(SUBSCRIPT_CHARS, c)) {
+      const sup = Object.hasOwn(SUPERSCRIPT_CHARS, c);
+      const table = sup ? SUPERSCRIPT_CHARS : SUBSCRIPT_CHARS;
+      let text = '';
+      while (i < chars.length && Object.hasOwn(table, chars[i] ?? '')) text += table[chars[i++] ?? ''];
+      tokens.push(sup ? { t: 'sup', text } : { t: 'sub', text });
+      continue;
+    }
+    const typed = TYPED_OPERATORS.find(([text]) => starts(text));
+    if (typed !== undefined && !(c === '.' && typed[0] !== '...')) {
+      tokens.push({ t: 'op', text: typed[1] });
+      i += [...typed[0]].length;
+      continue;
+    }
+    const token = SINGLE[c];
+    if (token !== undefined) {
+      tokens.push(token);
+      i++;
+      continue;
+    }
+    tokens.push({ t: 'error', text: c });
+    problems.push({ code: 'character', character: c });
+    i++;
+  }
+  return tokens;
+}
+
+/** An item of a sequence before the fraction slash is read: a part, a space, or the slash. */
+type Item = FormulaNode | 'space' | '/';
+
+/** Reads tokens into a tree: groups and brackets, then scripts, roots and `\frac`, then the fraction slash. */
+class MathParser {
+  #tokens: Token[];
+  #i = 0;
+  readonly #problems: FormulaProblem[];
+  readonly #decimalComma: boolean;
+  #depth = 0;
+
+  constructor(tokens: Token[], problems: FormulaProblem[], decimalComma: boolean) {
+    this.#tokens = tokens;
+    this.#problems = problems;
+    this.#decimalComma = decimalComma;
+  }
+
+  parse(): FormulaNode {
+    const items = this.#sequence(false);
+    while (this.#i < this.#tokens.length) {
+      // A closing that nothing opened: kept as typed, and what follows read on.
+      const token = this.#tokens[this.#i++];
+      const bracket = token?.t === 'rbrace' ? '}' : token?.t === 'close' ? token.ch : '';
+      this.#problems.push({ code: 'unopened', bracket });
+      items.push({ type: 'error', text: bracket }, ...this.#sequence(false));
+    }
+    return slashes(items);
+  }
+
+  get #next(): Token | undefined {
+    return this.#tokens[this.#i];
+  }
+
+  /** Items up to the end or a closing (left for the caller); with `bars`, up to a `|` too. */
+  #sequence(bars: boolean): Item[] {
+    const items: Item[] = [];
+    for (;;) {
+      const token = this.#next;
+      if (token === undefined || token.t === 'rbrace' || token.t === 'close' || (bars && token.t === 'bar'))
+        return items;
+      if (token.t === 'space' || token.t === '/') {
+        this.#i++;
+        items.push(token.t === 'space' ? 'space' : '/');
+        continue;
+      }
+      if (token.t === 'op') {
+        this.#i++;
+        const last = items[items.length - 1];
+        if (POSTFIX.has(token.text) && last !== undefined && last !== 'space' && last !== '/') {
+          items[items.length - 1] = postfix(last, token.text);
+        } else items.push(op(token.text));
+        continue;
+      }
+      items.push(this.#scripts(this.#atom()));
+    }
+  }
+
+  /** One atom: a number, a name, brackets, a group, a root, `\frac`, a text; at a script, an empty base. */
+  #atom(): FormulaNode {
+    const token = this.#next;
+    if (token === undefined || token.t === '^' || token.t === '_' || token.t === 'sup' || token.t === 'sub')
+      return EMPTY;
+    this.#i++;
+    switch (token.t) {
+      case 'num':
+        return { type: 'number', digits: token.digits, comma: token.comma };
+      case 'name':
+        return { type: 'name', text: token.text, upright: token.upright };
+      case 'text':
+        return { type: 'text', text: token.text };
+      case 'error':
+        return { type: 'error', text: token.text };
+      case 'lbrace':
+        return this.#nested(() => {
+          const body = slashes(this.#sequence(false));
+          const items = body.type === 'row' ? body.items : [body];
+          if (this.#next?.t === 'rbrace') {
+            this.#i++;
+            return { type: 'row', items, group: true };
+          }
+          this.#problems.push({ code: 'unclosed', bracket: '{' });
+          return { type: 'row', items, group: true, unclosed: true };
+        });
+      case 'open':
+        return this.#nested(() => {
+          const close = CLOSE_OF[token.ch] ?? ')';
+          const body = slashes(this.#sequence(false));
+          const next = this.#next;
+          if (next?.t === 'close' && next.ch === close) {
+            this.#i++;
+            return { type: 'fence', open: token.ch, close, body };
+          }
+          this.#problems.push({ code: 'unclosed', bracket: token.ch });
+          return { type: 'fence', open: token.ch, close: '', body };
+        });
+      case 'bar':
+        return this.#nested(() => {
+          const body = slashes(this.#sequence(true));
+          if (this.#next?.t === 'bar') {
+            this.#i++;
+            return { type: 'fence', open: '|', close: '|', body };
+          }
+          this.#problems.push({ code: 'unclosed', bracket: '|' });
+          return { type: 'fence', open: '|', close: '', body };
+        });
+      case 'root':
+        return {
+          type: 'root',
+          index: token.index === null ? null : { type: 'number', digits: token.index, comma: false },
+          body: this.#operand(true),
+        };
+      case 'sqrt': {
+        let index: FormulaNode | null = null;
+        const next = this.#next;
+        if (next?.t === 'open' && next.ch === '[') {
+          this.#i++;
+          index = this.#nested(() => slashes(this.#sequence(false)));
+          const close = this.#next;
+          if (close?.t === 'close' && close.ch === ']') this.#i++;
+          else this.#problems.push({ code: 'unclosed', bracket: '[' });
+          if (index.type === 'empty') index = null;
+        }
+        return { type: 'root', index, body: this.#argument() };
+      }
+      case 'frac':
+        return { type: 'frac', num: this.#argument(), den: this.#argument() };
+      default:
+        // A space, an operator or a slash never starts an atom: the sequence takes them first.
+        return EMPTY;
+    }
+  }
+
+  /** A part one level deeper, or an error past MAX_DEPTH (the rest is not read). */
+  #nested(read: () => FormulaNode): FormulaNode {
+    if (this.#depth >= MAX_DEPTH) {
+      this.#problems.push({ code: 'too-deep' });
+      this.#i = this.#tokens.length;
+      return { type: 'error', text: '…' };
+    }
+    this.#depth++;
+    try {
+      return read();
+    } finally {
+      this.#depth--;
+    }
+  }
+
+  /** `\frac`'s and `\sqrt`'s argument: a group, or the one token after them (`\frac12` is a half, as in LaTeX). */
+  #argument(): FormulaNode {
+    while (this.#next?.t === 'space') this.#i++;
+    const token = this.#next;
+    if (token === undefined || token.t === 'rbrace' || token.t === 'close') {
+      this.#problems.push({ code: 'empty' });
+      return EMPTY;
+    }
+    if (token.t === 'num' && !token.digits.includes('.') && token.digits.length > 1) {
+      this.#tokens.splice(this.#i, 1, { t: 'num', digits: token.digits.slice(1), comma: false });
+      return { type: 'number', digits: token.digits.slice(0, 1), comma: false };
+    }
+    return ungroup(this.#atom());
+  }
+
+  /** Scripts after an atom: `^` and `_` with an operand each, or super- and subscript characters. */
+  #scripts(base: FormulaNode): FormulaNode {
+    let sub: FormulaNode | null = null;
+    let sup: FormulaNode | null = null;
+    for (;;) {
+      const token = this.#next;
+      if (token?.t === '^' && sup === null) {
+        this.#i++;
+        sup = this.#operand(false);
+      } else if (token?.t === '_' && sub === null) {
+        this.#i++;
+        sub = this.#operand(false);
+      } else if (token?.t === 'sup' && sup === null) {
+        this.#i++;
+        sup = readMath(token.text, this.#problems, this.#decimalComma);
+      } else if (token?.t === 'sub' && sub === null) {
+        this.#i++;
+        sub = readMath(token.text, this.#problems, this.#decimalComma);
+      } else break;
+    }
+    if (sub === null && sup === null) return base;
+    // `^\circ` is a degree sign, as `°` is.
+    if (sub === null && sup?.type === 'op' && sup.text === '∘') return postfix(base, '°');
+    return { type: 'scripts', base, sub, sup };
+  }
+
+  /** Whether scripts come next. */
+  get #scriptNext(): boolean {
+    const t = this.#next?.t;
+    return t === '^' || t === '_' || t === 'sup' || t === 'sub';
+  }
+
+  /**
+   * What a script or a root takes: a signed number or letter, brackets (dropped: `x^(n+1)`), a group, a root or a
+   * `\frac`. A root takes its operand's scripts too (`√x^2` is the root of x²; `√(x+1)^2` keeps the brackets).
+   */
+  #operand(root: boolean): FormulaNode {
+    const token = this.#next;
+    const sign = token?.t === 'op' && (token.text === '−' || token.text === '+') ? token.text : null;
+    const after = this.#tokens[this.#i + 1];
+    if (sign !== null && (after?.t === 'num' || after?.t === 'name')) {
+      this.#i++;
+      const atom = this.#atom();
+      return { type: 'row', items: [op(sign), root ? this.#scripts(atom) : atom] };
+    }
+    if (token?.t === 'op' && (token.text === '∘' || token.text === '′')) {
+      // `^\circ` (a degree) and `f^\prime`: a sign as a script of its own.
+      this.#i++;
+      return op(token.text);
+    }
+    const blocked =
+      token === undefined ||
+      token.t === 'space' ||
+      token.t === 'rbrace' ||
+      token.t === 'close' ||
+      token.t === 'op' ||
+      token.t === '/' ||
+      token.t === '^' ||
+      token.t === '_' ||
+      token.t === 'sup' ||
+      token.t === 'sub' ||
+      (token.t === 'bar' && !root);
+    if (blocked) {
+      this.#problems.push({ code: 'empty' });
+      return EMPTY;
+    }
+    const atom = this.#atom();
+    if (root && this.#scriptNext) return this.#scripts(atom);
+    const inner =
+      atom.type === 'fence' && atom.open === '(' && atom.close === ')' ? atom.body : ungroup(atom);
+    return root ? this.#scripts(inner) : inner;
+  }
+}
+
+/** A small formula on its own: what super- and subscript characters (`²`, `₁₂`) hold. */
+function readMath(text: string, problems: FormulaProblem[], decimalComma: boolean): FormulaNode {
+  return new MathParser(tokenize(text, decimalComma, problems), problems, decimalComma).parse();
+}
+
+/** A group's contents (`{x+1}` is drawn as x+1), as a plain row. */
+function ungroup(node: FormulaNode): FormulaNode {
+  if (node.type === 'row' && node.group === true) return row(node.items);
+  return node;
+}
+
+/** Whether a part is written in braces. */
+const isGroup = (node: FormulaNode): boolean => node.type === 'row' && node.group === true;
+
+/** An operator that stands after a part, joined to it (the fraction slash takes both). */
+function postfix(node: FormulaNode, text: string): FormulaNode {
+  return { type: 'row', items: [...(node.type === 'row' && isTight(node) ? node.items : [node]), op(text)] };
+}
+
+/** A row the slash takes whole: parts with no operator between them (`2x`, `5!`). */
+function isTight(node: FormulaNode): boolean {
+  return (
+    node.type === 'row' &&
+    node.group !== true &&
+    node.items.every((item, k) => item.type !== 'op' || (k > 0 && POSTFIX.has(item.text)))
+  );
+}
+
+/**
+ * The fraction slash over a sequence: it takes the run of parts right before it and right after it, up to a space,
+ * an operator or the end (`2x/3`, `1/2x`; `1/2 x` is a half times x); brackets around a whole part are dropped. Then
+ * the spaces go.
+ */
+function slashes(items: readonly Item[]): FormulaNode {
+  const out: Item[] = [];
+  let k = 0;
+  /** Whether an item belongs to a run the slash takes. */
+  const part = (item: Item | undefined): item is FormulaNode =>
+    item !== undefined && item !== 'space' && item !== '/' && item.type !== 'op';
+  while (k < items.length) {
+    const item = items[k];
+    if (item !== '/') {
+      out.push(item as Item);
+      k++;
+      continue;
+    }
+    const before: FormulaNode[] = [];
+    while (part(out[out.length - 1])) before.unshift(out.pop() as FormulaNode);
+    k++;
+    const after: FormulaNode[] = [];
+    while (part(items[k])) after.push(items[k++] as FormulaNode);
+    out.push({ type: 'frac', num: fractionPart(before), den: fractionPart(after) });
+  }
+  const parts = out.filter((item): item is FormulaNode => item !== 'space' && item !== '/');
+  return row(parts.flatMap((item) => (item.type === 'row' && isTight(item) ? item.items : [item])));
+}
+
+/** A fraction's numerator or denominator from its run: brackets around all of it are dropped. */
+function fractionPart(run: readonly FormulaNode[]): FormulaNode {
+  if (run.length === 1) {
+    const only = run[0] as FormulaNode;
+    if (only.type === 'fence' && only.open === '(' && only.close === ')') return only.body;
+    return ungroup(only);
+  }
+  return row(run.flatMap((item) => (item.type === 'row' && isTight(item) ? item.items : [item])));
+}
+
+// -------------------------------------------------------------------------------------------- chemistry: mhchem's
+
+/** Arrows as typed, and how mhchem writes them. */
+const ARROWS: readonly (readonly [string, string, string])[] = [
+  // [typed, mhchem, shown]
+  ['<=>', '<=>', '⇌'],
+  ['<->', '<->', '↔'],
+  ['->', '->', '→'],
+  ['<-', '<-', '←'],
+  ['⇌', '<=>', '⇌'],
+  ['↔', '<->', '↔'],
+  ['→', '->', '→'],
+  ['←', '<-', '←'],
+];
+
+const STATES = new Set(['s', 'l', 'g', 'aq']);
+
+/** One part of an equation: a substance (with its coefficient) or what stands between substances. */
+interface ChemPart {
+  readonly kind: 'species' | 'op';
+  /** As mhchem reads it. */
+  readonly mhchem: string;
+  /** As a field shows it. */
+  readonly shown: string;
+  readonly key: string;
+  readonly node: FormulaNode;
+}
+
+/** A substance's characters read the way mhchem reads them; null where it is not one (the caller reports it). */
+function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
+  const chars = [...text];
+  let i = 0;
+  const nodes: FormulaNode[] = [];
+  const keyParts: string[] = [];
+  // A coefficient: digits (or a fraction like 1/2) before the formula.
+  const coefficient = /^(\d+\/\d+|\d+(?:[.,]\d+)?)/.exec(text)?.[1];
+  if (coefficient !== undefined && i === 0) {
+    i = [...coefficient].length;
+    if (coefficient.includes('/')) {
+      const [top = '', bottom = ''] = coefficient.split('/');
+      nodes.push({
+        type: 'frac',
+        num: { type: 'number', digits: top, comma: false },
+        den: { type: 'number', digits: bottom, comma: false },
+      });
+    } else
+      nodes.push({ type: 'number', digits: coefficient.replace(',', '.'), comma: coefficient.includes(',') });
+    keyParts.push(coefficient.replace(',', '.'));
+  }
+  /** The last thing scripts attach to, as an index into nodes. */
+  const attach = (sub: FormulaNode | null, sup: FormulaNode | null) => {
+    const base = nodes.pop() ?? EMPTY;
+    if (base.type === 'scripts') nodes.push({ ...base, sub: base.sub ?? sub, sup: base.sup ?? sup });
+    else nodes.push({ type: 'scripts', base, sub, sup });
+  };
+  const stack: { open: string; nodes: FormulaNode[]; key: string[] }[] = [];
+  let current = nodes;
+  let currentKey = keyParts;
+  /** Whether something stands before, for scripts to go on (an element, a bracket). */
+  const hasBase = () => {
+    const last = current[current.length - 1];
+    return last !== undefined && (last.type === 'name' || last.type === 'fence' || last.type === 'scripts');
+  };
+  const charge = (spec: string): FormulaNode => {
+    const match = /^(\d*)([+-])$/.exec(spec);
+    if (match === null) return { type: 'error', text: spec };
+    const [, n = '', sign = '+'] = match;
+    const items: FormulaNode[] = [];
+    if (n !== '') items.push({ type: 'number', digits: n, comma: false });
+    items.push(op(sign === '+' ? '+' : '−'));
+    return row(items);
+  };
+  while (i < chars.length) {
+    const c = chars[i] ?? '';
+    if (/[A-Za-z]/.test(c)) {
+      let run = '';
+      while (/[A-Za-z]/.test(chars[i] ?? '')) run += chars[i++];
+      current.push({ type: 'name', text: run, upright: true });
+      currentKey.push(run);
+      continue;
+    }
+    if (isDigit(c)) {
+      let digits = '';
+      while (isDigit(chars[i])) digits += chars[i++];
+      const index: FormulaNode = { type: 'number', digits, comma: false };
+      if (hasBase()) {
+        const saved = nodes === current ? null : current;
+        const base = current.pop() ?? EMPTY;
+        current.push(
+          base.type === 'scripts' && base.sub === null
+            ? { ...base, sub: index }
+            : { type: 'scripts', base, sub: index, sup: null },
+        );
+        void saved;
+      } else current.push(index);
+      currentKey.push(`_${digits}`);
+      continue;
+    }
+    if (
+      c === '^' ||
+      ((c === '+' || c === '-') && hasBase() && (i === chars.length - 1 || /[)\]^]/.test(chars[i + 1] ?? '')))
+    ) {
+      // A charge: `^3+`, `^{3+}`, `^+`, or a sign at the end (`Na+`, `Cl-`).
+      let spec: string;
+      if (c === '^') {
+        if (chars[i + 1] === '{') {
+          const end = chars.indexOf('}', i + 2);
+          if (end < 0) {
+            problems.push({ code: 'unclosed', bracket: '{' });
+            spec = chars.slice(i + 2).join('');
+            i = chars.length;
+          } else {
+            spec = chars.slice(i + 2, end).join('');
+            i = end + 1;
+          }
+        } else {
+          let j = i + 1;
+          while (isDigit(chars[j])) j++;
+          if (chars[j] === '+' || chars[j] === '-') j++;
+          spec = chars.slice(i + 1, j).join('');
+          i = j;
+        }
+      } else {
+        spec = c;
+        i++;
+      }
+      if (!hasBase()) {
+        problems.push({ code: 'unsupported', command: '^' });
+        current.push({ type: 'error', text: `^${spec}` });
+        continue;
+      }
+      const sup = charge(spec);
+      if (sup.type === 'error') problems.push({ code: 'character', character: spec || '^' });
+      const base = current.pop() ?? EMPTY;
+      current.push(
+        base.type === 'scripts' && base.sup === null
+          ? { ...base, sup }
+          : { type: 'scripts', base, sub: null, sup },
+      );
+      currentKey.push(`^{${spec}}`);
+      continue;
+    }
+    if (c === '-' || c === '=' || c === '#') {
+      // A bond between atoms of a structural formula.
+      const shown = c === '-' ? '−' : c === '=' ? '=' : '≡';
+      current.push(op(shown));
+      currentKey.push(c);
+      i++;
+      continue;
+    }
+    if (c === '(' || c === '[') {
+      const close = c === '(' ? ')' : ']';
+      const end = chars.indexOf(close, i + 1);
+      const inner = end < 0 ? '' : chars.slice(i + 1, end).join('');
+      if (c === '(' && STATES.has(inner)) {
+        current.push({
+          type: 'fence',
+          open: '(',
+          close: ')',
+          body: { type: 'name', text: inner, upright: true },
+        });
+        currentKey.push(`(${inner})`);
+        i = end + 1;
+        continue;
+      }
+      stack.push({ open: c, nodes: current, key: currentKey });
+      current = [];
+      currentKey = [];
+      i++;
+      continue;
+    }
+    if (c === ')' || c === ']') {
+      const frame = stack.pop();
+      if (frame === undefined) {
+        problems.push({ code: 'unopened', bracket: c });
+        current.push({ type: 'error', text: c });
+        i++;
+        continue;
+      }
+      const body = row(current);
+      const key = currentKey.join('');
+      current = frame.nodes;
+      currentKey = frame.key;
+      current.push({ type: 'fence', open: frame.open, close: c, body });
+      currentKey.push(`${frame.open}${key}${c}`);
+      i++;
+      continue;
+    }
+    if (c === '*' || c === '·' || c === '⋅' || c === '.') {
+      // The dot of a hydrate (CuSO4*5H2O): what follows is a substance with its own coefficient.
+      const rest = readSpecies(chars.slice(i + 1).join(''), problems);
+      current.push(op('·'), ...(rest.node.type === 'row' ? rest.node.items : [rest.node]));
+      currentKey.push(`*${rest.key}`);
+      i = chars.length;
+      continue;
+    }
+    problems.push({ code: 'character', character: c });
+    current.push({ type: 'error', text: c });
+    currentKey.push(c);
+    i++;
+  }
+  while (stack.length > 0) {
+    const frame = stack.pop();
+    if (frame === undefined) break;
+    problems.push({ code: 'unclosed', bracket: frame.open });
+    const body = row(current);
+    const key = currentKey.join('');
+    current = frame.nodes;
+    currentKey = frame.key;
+    current.push({ type: 'fence', open: frame.open, close: '', body });
+    currentKey.push(`${frame.open}${key}`);
+  }
+  void attach;
+  return {
+    kind: 'species',
+    mhchem: text.replace(/[·⋅]/g, '*'),
+    shown: text.replace(/\*/g, '·'),
+    key: keyParts.join(''),
+    node: row(nodes),
+  };
+}
+
+/** Reads mhchem's notation, with or without `\ce{...}` around it. */
+function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
+  let text = source.trim();
+  const wrapped = /^\\ce\s*\{([\s\S]*)\}$/.exec(text);
+  if (wrapped !== null) text = wrapped[1] ?? '';
+  if (/[\\{}$]/.test(text.replace(/\^\{[^{}]*\}/g, ''))) {
+    const bad = /\\[A-Za-z]+|[\\{}$]/.exec(text.replace(/\^\{[^{}]*\}/g, ''))?.[0] ?? '\\';
+    problems.push(
+      bad.startsWith('\\') ? { code: 'unsupported', command: bad } : { code: 'character', character: bad },
+    );
+  }
+  const parts: ChemPart[] = [];
+  const words = text.split(/\s+/u).filter((w) => w !== '');
+  for (let w = 0; w < words.length; w++) {
+    const word = words[w] ?? '';
+    const arrow = ARROWS.find(([typed]) => typed === word);
+    if (arrow !== undefined) {
+      parts.push({ kind: 'op', mhchem: arrow[1], shown: arrow[2], key: arrow[1], node: op(arrow[2]) });
+      continue;
+    }
+    if (word === '+' || word === '=') {
+      parts.push({ kind: 'op', mhchem: word, shown: word, key: word, node: op(word) });
+      continue;
+    }
+    if (word === '^' || word === '↑') {
+      parts.push({ kind: 'op', mhchem: '^', shown: '↑', key: '^', node: op('↑') });
+      continue;
+    }
+    if ((word === 'v' && w > 0) || word === '↓') {
+      parts.push({ kind: 'op', mhchem: 'v', shown: '↓', key: 'v', node: op('↓') });
+      continue;
+    }
+    if (word === '*' || word === '·' || word === '⋅') {
+      parts.push({ kind: 'op', mhchem: '*', shown: '·', key: '*', node: op('·') });
+      continue;
+    }
+    if (/^->\[/.test(word) || word.includes('->[')) {
+      problems.push({ code: 'unsupported', command: '->[' });
+    }
+    // Arrows inside a word (`A->B`) split it, as mhchem reads them anywhere.
+    const split = splitArrows(word);
+    for (const piece of split) {
+      const glued = ARROWS.find(([typed]) => typed === piece);
+      if (glued !== undefined) {
+        parts.push({ kind: 'op', mhchem: glued[1], shown: glued[2], key: glued[1], node: op(glued[2]) });
+      } else if (piece.endsWith('↑') || piece.endsWith('↓')) {
+        parts.push(readSpecies(piece.slice(0, -1), problems));
+        const gas = piece.endsWith('↑');
+        parts.push({
+          kind: 'op',
+          mhchem: gas ? '^' : 'v',
+          shown: gas ? '↑' : '↓',
+          key: gas ? '^' : 'v',
+          node: op(gas ? '↑' : '↓'),
+        });
+      } else if (/^\d+(?:[.,]\d+)?$|^\d+\/\d+$/.test(piece) && w + 1 < words.length) {
+        // A coefficient written apart (`2 H2O`) belongs to the next substance.
+        words[w + 1] = `${piece}${words[w + 1] ?? ''}`;
+      } else parts.push(readSpecies(piece, problems));
+    }
+  }
+  return parts;
+}
+
+/** A word's pieces around the arrows inside it. */
+function splitArrows(word: string): string[] {
+  const out: string[] = [];
+  let rest = word;
+  for (;;) {
+    let best: { at: number; typed: string } | null = null;
+    for (const [typed] of ARROWS) {
+      const at = rest.indexOf(typed);
+      if (at >= 0 && (best === null || at < best.at || (at === best.at && typed.length > best.typed.length)))
+        best = { at, typed };
+    }
+    if (best === null) break;
+    if (best.at > 0) out.push(rest.slice(0, best.at));
+    out.push(best.typed);
+    rest = rest.slice(best.at + best.typed.length);
+  }
+  if (rest !== '') out.push(rest);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------- reading and output
+
+/** Reads what a student typed (or an author's answer, or a stored value) as a formula. Never throws. */
+export function readFormula(source: string, options: FormulaOptions): Formula {
+  const problems: FormulaProblem[] = [];
+  if (options.notation === 'chemistry') {
+    const parts = readChemistry(source, problems);
+    const mhchem = joinChem(parts.map((p) => p.mhchem));
+    return {
+      tree: row(parts.map((p) => p.node)),
+      latex: `\\ce{${mhchem}}`,
+      key: parts.map((p) => p.key).join(' '),
+      shown: joinChem(parts.map((p) => p.shown)),
+      problems: unique(problems),
+    };
+  }
+  const tree = new MathParser(
+    tokenize(source, options.decimalComma, problems),
+    problems,
+    options.decimalComma,
+  ).parse();
+  collectEmpty(tree, problems);
+  return { tree, latex: latexOf(tree), key: keyOf(tree), shown: shownOf(tree), problems: unique(problems) };
+}
+
+/** Parts of an equation joined by single spaces, a gas or a precipitate sign after a space too. */
+function joinChem(parts: readonly string[]): string {
+  return parts.join(' ');
+}
+
+function unique(problems: readonly FormulaProblem[]): FormulaProblem[] {
+  const seen = new Set<string>();
+  return problems.filter((p) => {
+    const id = JSON.stringify(p);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/** A part still to be typed anywhere in the tree is a problem (`empty`), once. */
+function collectEmpty(node: FormulaNode, problems: FormulaProblem[]): void {
+  if (problems.some((p) => p.code === 'empty')) return;
+  const visit = (n: FormulaNode | null, needed: boolean): boolean => {
+    if (n === null) return false;
+    switch (n.type) {
+      case 'empty':
+        return needed;
+      case 'row':
+        return n.items.some((item) => visit(item, false));
+      case 'fence':
+        return visit(n.body, false);
+      case 'frac':
+        return visit(n.num, true) || visit(n.den, true);
+      case 'root':
+        return visit(n.body, true) || visit(n.index, false);
+      case 'scripts':
+        return visit(n.base, false) || visit(n.sub, true) || visit(n.sup, true);
+      default:
+        return false;
+    }
+  };
+  if (visit(node, false)) problems.push({ code: 'empty' });
+}
+
+/** LaTeX names of the letters and signs that need one. */
+const LATEX_NAMES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    Object.entries(GREEK)
+      .filter(([name]) => !name.startsWith('var') || name === 'vartheta')
+      .map(([name, ch]) => [ch, `\\${name}`]),
+  ),
+  '∞': '\\infty',
+  '∅': '\\emptyset',
+  sin: '\\sin',
+  cos: '\\cos',
+  tan: '\\tan',
+  tg: '\\tg',
+  ctg: '\\ctg',
+  cot: '\\cot',
+  log: '\\log',
+  ln: '\\ln',
+  exp: '\\exp',
+  min: '\\min',
+  max: '\\max',
+};
+const LATEX_OPERATORS: Readonly<Record<string, string>> = {
+  '−': '-',
+  '·': '\\cdot',
+  '×': '\\times',
+  '÷': '\\div',
+  '±': '\\pm',
+  '∓': '\\mp',
+  '≤': '\\le',
+  '≥': '\\ge',
+  '≠': '\\ne',
+  '≈': '\\approx',
+  '%': '\\%',
+  '°': '^{\\circ}',
+  '′': "'",
+  '…': '\\ldots',
+  '∠': '\\angle',
+  '△': '\\triangle',
+  '⊥': '\\perp',
+  '∥': '\\parallel',
+  '∈': '\\in',
+  '∉': '\\notin',
+  '⊂': '\\subset',
+  '∪': '\\cup',
+  '∩': '\\cap',
+  '→': '\\to',
+  '⇒': '\\Rightarrow',
+  '⇔': '\\Leftrightarrow',
+  '∘': '\\circ',
+};
+
+/** Joins LaTeX pieces, with a space after a command's name where a letter, a digit or a command follows (`\cdot x`). */
+function joinLatex(parts: readonly string[]): string {
+  let out = '';
+  for (const part of parts) {
+    if (/\\[A-Za-z]+$/.test(out) && /^[A-Za-z0-9\\]/.test(part)) out += ' ';
+    out += part;
+  }
+  return out;
+}
+
+function latexOf(node: FormulaNode): string {
+  switch (node.type) {
+    case 'row': {
+      const inner = joinLatex(node.items.map(latexOf));
+      return node.group === true ? `{${inner}${node.unclosed === true ? '' : '}'}` : inner;
+    }
+    case 'number':
+      return node.comma ? node.digits.replace('.', '{,}') : node.digits;
+    case 'name':
+      return LATEX_NAMES[node.text] ?? node.text;
+    case 'op':
+      return LATEX_OPERATORS[node.text] ?? node.text;
+    case 'fence': {
+      const open = node.open === '{' ? '\\{' : node.open;
+      const close = node.close === '}' ? '\\}' : node.close;
+      return `${open}${latexOf(node.body)}${close}`;
+    }
+    case 'frac':
+      return `\\frac{${latexOf(node.num)}}{${latexOf(node.den)}}`;
+    case 'root':
+      return node.index === null
+        ? `\\sqrt{${latexOf(node.body)}}`
+        : `\\sqrt[${latexOf(node.index)}]{${latexOf(node.body)}}`;
+    case 'scripts': {
+      const base = node.base.type === 'empty' ? '{}' : latexOf(node.base);
+      const grouped =
+        ['scripts', 'frac', 'row'].includes(node.base.type) && !isGroup(node.base) ? `{${base}}` : base;
+      const sub = node.sub === null ? '' : `_{${latexOf(node.sub)}}`;
+      const sup = node.sup === null ? '' : `^{${latexOf(node.sup)}}`;
+      return `${grouped}${sub}${sup}`;
+    }
+    case 'text':
+      return `\\text{${node.text.replace(/[\\{}]/g, '')}}`;
+    case 'empty':
+      return '';
+    case 'error':
+      return node.text;
+  }
+}
+
+/** Operators that are the same for grading: one sign for multiplication, one for division. */
+const SAME_OPERATOR: Readonly<Record<string, string>> = { '×': '·', '÷': ':' };
+
+function keyOf(node: FormulaNode): string {
+  switch (node.type) {
+    case 'row':
+      return `${node.unclosed === true ? '{' : ''}${node.items.map(keyOf).join('')}`;
+    case 'number':
+      return node.digits;
+    case 'name':
+      return node.upright && node.text.length > 1 ? `\\${node.text}` : node.text;
+    case 'op':
+      return SAME_OPERATOR[node.text] ?? node.text;
+    case 'fence':
+      return `${node.open}${keyOf(node.body)}${node.close}`;
+    case 'frac':
+      return `\\frac{${keyOf(node.num)}}{${keyOf(node.den)}}`;
+    case 'root':
+      return node.index === null
+        ? `\\sqrt{${keyOf(node.body)}}`
+        : `\\sqrt[${keyOf(node.index)}]{${keyOf(node.body)}}`;
+    case 'scripts':
+      return `{${keyOf(node.base)}}${node.sub === null ? '' : `_{${keyOf(node.sub)}}`}${node.sup === null ? '' : `^{${keyOf(node.sup)}}`}`;
+    case 'text':
+      return `"${node.text}"`;
+    case 'empty':
+      return '{}';
+    case 'error':
+      return `⟦${node.text}⟧`;
+  }
+}
+
+/** Operators shown with a space on each side when they stand between two parts. */
+const SPACED = new Set(['+', '−', '±', '∓', '=', '<', '>', '≤', '≥', '≠', '≈', '→', '⇒', '⇔', '∈', '∉', '⊂']);
+
+/** A part the slash or a script takes as it is: one number, letter, bracket, root or a run without operators. */
+function isSimple(node: FormulaNode): boolean {
+  if (node.type === 'number' || node.type === 'name' || node.type === 'root' || node.type === 'text')
+    return true;
+  if (node.type === 'scripts') return true;
+  if (node.type === 'fence') return node.open !== '(';
+  return false;
+}
+
+/** The text of a fraction's part: brackets where the slash would not take all of it. */
+function shownPart(node: FormulaNode, denominator: boolean): string {
+  if (node.type === 'empty') return '';
+  if (node.type === 'fence' && node.open === '(') return `(${shownOf(node)})`;
+  if (isSimple(node)) return shownOf(node);
+  if (node.type === 'frac' && !denominator) return shownOf(node);
+  if (node.type === 'row' && node.items.every((item) => item.type !== 'op' || POSTFIX.has(item.text))) {
+    // A run the slash takes whole (2x), unless a fraction in it would take part of it.
+    if (!node.items.some((item) => item.type === 'frac')) return shownOf(node);
+  }
+  return `(${shownOf(node)})`;
+}
+
+/** The text of a script or a root's operand. */
+function shownOperand(node: FormulaNode): string {
+  if (node.type === 'empty') return '';
+  if (node.type === 'number' || node.type === 'name') return shownOf(node);
+  if (
+    node.type === 'row' &&
+    node.items.length === 2 &&
+    node.items[0]?.type === 'op' &&
+    (node.items[0].text === '−' || node.items[0].text === '+') &&
+    (node.items[1]?.type === 'number' || node.items[1]?.type === 'name')
+  )
+    return shownOf(node).replace(/\s+/g, '');
+  if (node.type === 'fence' && node.open === '(') return `(${shownOf(node)})`;
+  if (node.type === 'root' || node.type === 'frac') return `{${shownOf(node)}}`;
+  return `(${shownOf(node)})`;
+}
+
+function shownOf(node: FormulaNode): string {
+  switch (node.type) {
+    case 'row': {
+      let out = '';
+      node.items.forEach((item, k) => {
+        const text = shownOf(item);
+        const before = node.items[k - 1];
+        const binary = item.type === 'op' && SPACED.has(item.text) && k > 0 && before?.type !== 'op';
+        // Two parts side by side stay apart where their text would run together: a fraction's slash would take the
+        // other part, and digits would join into one number (√2 and 1, x² and 3).
+        const apart =
+          before !== undefined &&
+          before.type !== 'op' &&
+          item.type !== 'op' &&
+          (before.type === 'frac' || item.type === 'frac' || (/\d$/.test(out) && /^\d/.test(text)));
+        out += binary ? ` ${text} ` : apart ? ` ${text}` : text;
+      });
+      const shown = out.replace(/\s+/g, ' ').trim();
+      return node.group === true ? `{${shown}${node.unclosed === true ? '' : '}'}` : shown;
+    }
+    case 'number':
+      return node.comma ? node.digits.replace('.', ',') : node.digits;
+    case 'name':
+      return node.upright && node.text.length > 1 ? `\\${node.text} ` : node.text;
+    case 'op':
+      return node.text === '−' ? '-' : node.text;
+    case 'fence': {
+      const open = node.open === '{' ? '\\{' : node.open;
+      const close = node.close === '}' ? '\\}' : node.close;
+      return `${open}${shownOf(node.body)}${close}`;
+    }
+    case 'frac':
+      return `${shownPart(node.num, false)}/${shownPart(node.den, true)}`;
+    case 'root': {
+      const body = shownOperand(node.body);
+      if (node.index === null) return `√${body}`;
+      const index = node.index.type === 'number' ? node.index.digits : '';
+      if (index === '3') return `∛${body}`;
+      if (index === '4') return `∜${body}`;
+      return `\\sqrt[${shownOf(node.index)}]{${shownOf(node.body)}}`;
+    }
+    case 'scripts': {
+      const base =
+        ['frac', 'root', 'scripts', 'row'].includes(node.base.type) && !isGroup(node.base)
+          ? `{${shownOf(node.base)}}`
+          : node.base.type === 'empty'
+            ? '{}'
+            : shownOf(node.base);
+      const sub = node.sub === null ? '' : `_${shownOperand(node.sub)}`;
+      const sup = node.sup === null ? '' : `^${shownOperand(node.sup)}`;
+      return `${base}${sub}${sup}`;
+    }
+    case 'text':
+      return `\\text{${node.text}}`;
+    case 'empty':
+      return '';
+    case 'error':
+      return node.text;
+  }
+}
+
+/** How MathML draws an operator where it differs from how it is kept: the dot operator, as LaTeX's `\cdot`. */
+const MATHML_OPERATORS: Readonly<Record<string, string>> = { '·': '⋅', '∘': '∘' };
+
+const el = (
+  tag: string,
+  children: readonly MathNode[],
+  attrs: Readonly<Record<string, string>> = {},
+): MathNode => ({
+  tag,
+  attrs,
+  children,
+});
+
+/** One MathML element for a part: a row of several becomes `mrow`. */
+function mathOf(node: FormulaNode): MathNode {
+  switch (node.type) {
+    case 'row':
+      return el('mrow', node.items.map(mathOf));
+    case 'number':
+      return el('mn', [node.comma ? node.digits.replace('.', ',') : node.digits]);
+    case 'name':
+      return el(
+        'mi',
+        [node.text],
+        node.upright && [...node.text].length === 1 ? { mathvariant: 'normal' } : {},
+      );
+    case 'op':
+      return el('mo', [MATHML_OPERATORS[node.text] ?? node.text]);
+    case 'fence': {
+      const parts: MathNode[] = [el('mo', [node.open], { fence: 'true' }), mathOf(node.body)];
+      if (node.close !== '') parts.push(el('mo', [node.close], { fence: 'true' }));
+      return el('mrow', parts);
+    }
+    case 'frac':
+      return el('mfrac', [mathOf(node.num), mathOf(node.den)]);
+    case 'root':
+      return node.index === null
+        ? el('msqrt', [mathOf(node.body)])
+        : el('mroot', [mathOf(node.body), mathOf(node.index)]);
+    case 'scripts': {
+      const base = mathOf(node.base);
+      if (node.sub !== null && node.sup !== null)
+        return el('msubsup', [base, mathOf(node.sub), mathOf(node.sup)]);
+      if (node.sub !== null) return el('msub', [base, mathOf(node.sub)]);
+      return el('msup', [base, mathOf(node.sup ?? EMPTY)]);
+    }
+    case 'text':
+      return el('mtext', [node.text]);
+    case 'empty':
+      return el('mi', ['□'], { mathvariant: 'normal', 'data-empty': '' });
+    case 'error':
+      return el('mtext', [node.text], { 'data-error': '' });
+  }
+}
+
+/** A formula's tree as one `math` element's content, for the player to build. */
+export function mathNodes(tree: FormulaNode): MathNode {
+  return el('math', [mathOf(tree)]);
+}
