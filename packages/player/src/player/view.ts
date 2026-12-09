@@ -28,6 +28,7 @@ import {
   inertStyles,
   isOpaqueId,
   isSafeUrl,
+  MATH_TAG,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
   PAPER_ATTRIBUTE,
@@ -81,10 +82,14 @@ const UNKNOWN_ATTRIBUTES: readonly string[] = ['id', 'v', 'lang', 'dir'];
 const NONE: ReadonlySet<string> = new Set();
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
-/** What a cleaning pass needs: the manifests of the registered elements and the URL policy. */
+/**
+ * What a cleaning pass needs: the manifests of the registered elements and the URL policy, and the cleaning of
+ * formulas from their module (`math.ts`, loaded with the views that hold them); without it, formulas go.
+ */
 export interface Cleaning {
   readonly manifests: ReadonlyMap<string, ComponentManifest>;
   readonly urlPolicy: UrlPolicy;
+  readonly math?: (formula: Element) => void;
 }
 
 /**
@@ -213,6 +218,9 @@ export function cleanContent(
     const spec = host && publicChild(host, tag);
     if (REMOVED_WITH_CONTENT.has(tag)) {
       el.remove();
+    } else if (tag === MATH_TAG) {
+      if (cleaning.math === undefined) el.remove();
+      else cleaning.math(el);
     } else if (tag === PAGE_TAG && components && !inline) {
       keepAttributes(el, [...PAGE_ATTRIBUTES, ...HELP_ATTRIBUTES]);
       cleanContent(el, cleaning, false);
@@ -250,6 +258,7 @@ export function cleanContent(
       // A hand-drawn mark: its look, its seed and its text with formatting; no link, picture, badge or mark in it.
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...INK_ATTRIBUTES]);
       cleanContent(el, cleaning, true, false);
+      for (const out of el.querySelectorAll(MATH_TAG)) out.remove();
       for (const out of el.querySelectorAll(`a, img, ${BADGE_TAG}, ${INK_TAG}`))
         out.replaceWith(...out.childNodes);
     } else if (tag === FIGURE_TAG && !inline) {
@@ -395,10 +404,11 @@ export function cleanView(
   fragment: DocumentFragment,
   manifests: ReadonlyMap<string, ComponentManifest>,
   urlPolicy: UrlPolicy = isSafeUrl,
+  math?: (formula: Element) => void,
 ): DocumentFragment {
   const doc = fragment.firstElementChild as Element;
   keepAttributes(doc, DOC_ATTRIBUTES);
-  cleanContent(doc, { manifests, urlPolicy }, false);
+  cleanContent(doc, { manifests, urlPolicy, ...(math === undefined ? {} : { math }) }, false);
   return fragment;
 }
 

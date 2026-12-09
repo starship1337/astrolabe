@@ -33,6 +33,7 @@ import {
   isSnapshot,
   isUngradedElement,
   type JsonValue,
+  MATH_TAG,
   negotiateLocale,
   OPEN_SLOT_KIND,
   type PageDetail,
@@ -1119,6 +1120,14 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for formulas, their cleaning and their look: without their module they go, as markup the player cannot check.
+    const mathing =
+      fragment.querySelector(MATH_TAG) !== null
+        ? import('./math.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for two pages side by side, in any view of several pages: without its module it plays one page at a time. A
     // book starts with two, anything else with one, until the reader picks.
     const booking =
@@ -1149,16 +1158,19 @@ export class AstlPlayer extends LitElement {
     }
     const styled = await styling;
     const ink = await inking;
+    const math = await mathing;
     const words = await wording;
     if (generation !== this.#generation) return;
     refreshStyleTemplateSheet();
     const styles = styled?.takeStyles(fragment);
     styled?.adoptStyledSheet(this.renderRoot);
     ink?.adoptInkSheet(this.renderRoot);
+    math?.adoptMathSheet(this.renderRoot);
     cleanView(
       fragment,
       new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
       runtime.urlPolicy,
+      math?.cleanMath,
     );
     const viewHash = await sha256Hex(view).catch(() => null);
     if (generation !== this.#generation) return;

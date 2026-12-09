@@ -31,6 +31,7 @@ import {
   defineEditor as defineBaseEditor,
   PAGE_ACTIONS,
 } from '@astl/editor-tiptap';
+import { lazyLatexConverter } from '@astl/engine';
 import { builtInStyleTemplates, tokens, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
@@ -116,10 +117,14 @@ export const DEFAULT_FEATURED: readonly string[] = [];
 export const loadMenuMessages = async (): Promise<readonly MessageCatalog[]> =>
   (await import('@astl/components/menu-messages')).builtInMenuMessages;
 
+/** One converter for every call: the same object again keeps the editors' surfaces, as any option does. */
+const latex = lazyLatexConverter();
+
 /**
  * Defines `<astl-editor>` with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates`, the light
  * theme's `groundColors` (what an author sees while writing),
- * the built-ins' `menuMessages` and `featured: DEFAULT_FEATURED`, and as `editors` and `elements` the built-in entries of the `components` tags (so a
+ * the built-ins' `menuMessages` and `featured: DEFAULT_FEATURED`, a LaTeX converter that loads with the first formula
+ * (`latex`), and as `editors` and `elements` the built-in entries of the `components` tags (so a
  * subset of components brings its own editors and elements). An option replaces its default (extend with
  * `[...builtInDefinitions, mine]`); a second call adds.
  */
@@ -132,6 +137,7 @@ export function defineEditor(options: Partial<DefineEditorOptions> = {}): void {
     groundColors: { surface, ink },
     featured: DEFAULT_FEATURED,
     menuMessages: loadMenuMessages,
+    latex,
     ...options,
     components,
     editors: options.editors ?? builtInEditors.filter((editor) => tags.has(editor.manifest.tag)),

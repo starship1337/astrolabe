@@ -60,6 +60,10 @@ const PARAMS: Record<string, string[]> = {
   POINTS_INVALID: ['value'],
   VERSION_UNSUPPORTED: ['tag', 'version'],
   STYLE_TEMPLATE_UNKNOWN: ['name', 'tag'],
+  LATEX_INVALID: ['at'],
+  LATEX_UNSUPPORTED: ['command'],
+  LATEX_TOO_COMPLEX: [],
+  LATEX_UNAVAILABLE: [],
 };
 
 const issue = (code: string, params: Issue['params'] = {}, namespace = ENGINE_NAMESPACE): Issue => ({

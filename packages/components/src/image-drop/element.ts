@@ -15,8 +15,10 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
+import { mathStyles } from '../math-styles.js';
 import { centreOf, type Point, readRegion } from '../picture.js';
 import { aspectOf, percent, pictureStyles, renderPicture, renderSlide, styles } from '../picture-view.js';
+import { textOf } from '../text-of.js';
 import { imageDropManifest } from './manifest.js';
 import { imageDropUiMessages } from './ui-messages.js';
 
@@ -61,12 +63,8 @@ function fieldsFit(width: number, height: number, points: readonly Point[], room
 /** Marks the picked label next to its other cues (lift, fill, `aria-pressed`): four arrows, "this label moves". */
 const MOVE_ICON = svg`<path d="M10 2.5v15M2.5 10h15M10 2.5 7.5 5M10 2.5 12.5 5M10 17.5 7.5 15M10 17.5 12.5 15M2.5 10 5 7.5M2.5 10 5 12.5M17.5 10 15 7.5M17.5 10 15 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-/** What a label says: its text, each picture by its alt text, as a screen reader reads it. */
-const textOf = (el: Element | undefined): string => {
-  const copy = el?.cloneNode(true) as Element | undefined;
-  for (const img of copy?.querySelectorAll('img') ?? []) img.replaceWith(` ${img.alt} `);
-  return (copy?.textContent ?? '').replace(/\s+/g, ' ').trim();
-};
+/** What a card, a group or a label says: its text, each formula and picture as a screen reader reads it. */
+const spoken = (el: Element | undefined): string => textOf(el, true);
 
 /**
  * `<astl-image-drop>`: a tray of labels and a picture with numbered zones, each zone a native button at its centre.
@@ -380,6 +378,7 @@ export class ImageDropElement extends AstlElement {
           `[data-palette='${i + 1}']{--astl-group:var(--astl-palette-${i + 1});--astl-group-soft:var(--astl-palette-${i + 1}-soft)}`,
       ).join(''),
     ),
+    mathStyles,
     pictureStyles,
     blockStyles,
   ];
@@ -718,7 +717,7 @@ export class ImageDropElement extends AstlElement {
           : // A UI sentence around a content text: it reads in the UI's direction, the label keeps its language.
             html`<p class="astl-solution" part="solution" id="solution-${i}" data-label=${mark.id} lang=${ui.lang} dir=${ui.dir}>
               ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
-              <bdi lang=${ifDefined(content === '' ? undefined : content)}>${textOf(mark)}</bdi>
+              <bdi lang=${ifDefined(content === '' ? undefined : content)}>${spoken(mark)}</bdi>
             </p>`
       }
     </div>`;
@@ -777,7 +776,7 @@ export class ImageDropElement extends AstlElement {
     const held = this.placed.get(zone?.id ?? '');
     const n = i + 1;
     if (held === undefined) return this.t(name === '' ? 'ui.zoneEmpty' : 'ui.zoneEmptyNamed', { n, name });
-    const label = textOf(this.#label(held));
+    const label = spoken(this.#label(held));
     return this.t(name === '' ? 'ui.zoneHolds' : 'ui.zoneHoldsNamed', { n, label, name });
   }
 
@@ -793,7 +792,7 @@ export class ImageDropElement extends AstlElement {
       next.delete(zone);
       this.placed = next;
       this.emitChange({ [zone]: '' });
-      this.announce(this.t('ui.announce.back', { label: textOf(this.#label(held)) }));
+      this.announce(this.t('ui.announce.back', { label: spoken(this.#label(held)) }));
     } else pick.click(event, zone);
   }
 
@@ -828,7 +827,7 @@ export class ImageDropElement extends AstlElement {
   /** The announcement of a moment: of a label, or of a zone waiting for one. */
   #message(moment: PickMoment, item: string, to: string): string {
     const zoneName = (id: string) => this.#zoneName(this.zones.find((zone) => zone.id === id));
-    const labelText = (id: string) => textOf(this.#label(id));
+    const labelText = (id: string) => spoken(this.#label(id));
     const holds = (zone: string) => this.#holds(this.zones.find((z) => z.id === zone));
     const put = (label: string, zone: string) => {
       const swapped = this.#swapped;

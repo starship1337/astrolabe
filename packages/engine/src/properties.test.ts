@@ -11,10 +11,12 @@ import {
   DOC_TAG,
   type ElementNode,
   INLINE_TAGS,
+  MATH_TAG,
   type Node,
   type NormalisationProfile,
   PAGE_TAG,
 } from '@astl/core';
+import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { analyse } from './analyse.js';
@@ -164,6 +166,18 @@ const TAGS = [
   'x-alt',
   'x-label',
   'x-unknown',
+  // Formulas: the subset, and what breaks out of MathML when a browser parses it again.
+  'math',
+  'mi',
+  'mfrac',
+  'mtext',
+  'mspace',
+  'menclose',
+  'mtd',
+  'mglyph',
+  'annotation-xml',
+  'semantics',
+  'maction',
   'SCRIPT',
   'ScRiPt',
   'P',
@@ -203,6 +217,12 @@ const attrName = fc.constantFrom(
   'scoring',
   'xlink:href',
   'formaction',
+  'display',
+  'mathvariant',
+  'notation',
+  'encoding',
+  'linethickness',
+  'columnalign',
   '__proto__',
   'constructor',
   'toString',
@@ -225,6 +245,12 @@ const attrValue = fc.oneof(
     'en',
     'rtl',
     '3',
+    'block',
+    'normal',
+    'top box',
+    'text/html',
+    '0',
+    'left',
     'x" onclick="alert(1)',
     "x' onerror='alert(1)",
     '',
@@ -300,6 +326,19 @@ function violations(root: ElementNode, view: boolean): string[] {
   };
   // The parts of a table, kept only inside one (and only in its order: the analyser's own tests say which).
   const tableParts = new Set(['caption', 'thead', 'tbody', 'tr', 'th', 'td']);
+  // A formula: elements of the subset only, none in a token or an empty one, attributes as the subset reads them.
+  const formula = (el: ElementNode): void => {
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (name !== 'lang' && name !== 'dir' && mathAttribute(el.tag, name, value) !== value)
+        out.push(`${el.tag}@${name}`);
+    }
+    for (const child of el.children) {
+      if (child.type !== 'element') continue;
+      const leaf = MATH_TOKEN_TAGS.has(el.tag) || MATH_EMPTY_TAGS.has(el.tag);
+      if (leaf || child.tag === MATH_TAG || !isMathTag(child.tag)) out.push(`${child.tag} in ${el.tag}`);
+      else formula(child);
+    }
+  };
   const walk = (
     el: ElementNode,
     parent: ComponentManifest | null,
@@ -332,6 +371,11 @@ function violations(root: ElementNode, view: boolean): string[] {
         ...(el.tag === 'ol' ? ['start'] : []),
         ...(el.tag === 'img' ? ['src', 'alt', 'width', 'height'] : []),
       ]);
+    } else if (el.tag === MATH_TAG) {
+      // A formula holds MathML only, read with the subset's rules below.
+      if (content === 'text') out.push(`${el.tag} in ${content}`);
+      formula(el);
+      return;
     } else if (el.tag === 'figure' || (el.tag === 'figcaption' && inFigure)) {
       if (content !== 'flow') out.push(`${el.tag} in ${content}`);
       allowed(el, ['lang', 'dir']);
@@ -378,7 +422,9 @@ describe('sanitiser', () => {
         const compiled = await engine.compile(source);
         if (!compiled.ok) throw new Error('validate and compile disagree');
         for (const el of elementsOf(parseHtml(compiled.view))) expect(violations(el, true)).toEqual([]);
-        expect(compiled.view).not.toMatch(/<(script|style|iframe|object|embed|svg|math|form|input)\b/i);
+        expect(compiled.view).not.toMatch(
+          /<(script|style|iframe|object|embed|svg|form|input|mglyph|annotation)\b/i,
+        );
       }),
       runs(500),
     );

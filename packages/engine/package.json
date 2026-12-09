@@ -32,6 +32,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./latex": {
+      "@astl/source": "./src/latex.ts",
+      "types": "./dist/latex.d.ts",
+      "default": "./dist/latex.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -49,6 +54,7 @@
   },
   "dependencies": {
     "@astl/core": "workspace:*",
-    "parse5": "catalog:"
+    "parse5": "catalog:",
+    "temml": "catalog:"
   }
 }

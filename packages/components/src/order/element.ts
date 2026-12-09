@@ -13,6 +13,8 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { mathStyles } from '../math-styles.js';
+import { textOf } from '../text-of.js';
 import { orderManifest } from './manifest.js';
 import { orderUiMessages } from './ui-messages.js';
 
@@ -263,6 +265,7 @@ export class OrderElement extends AstlElement {
         }
       }
     `,
+    mathStyles,
     blockStyles,
   ];
 
@@ -484,7 +487,7 @@ export class OrderElement extends AstlElement {
   }
 
   #message(key: string, item: string, position: number): string {
-    const text = (this.items.find((el) => el.id === item)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const text = textOf(this.items.find((el) => el.id === item));
     return this.t(key, { item: text, position: position + 1, count: this.slotIds.length });
   }
 

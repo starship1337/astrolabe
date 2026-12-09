@@ -37,6 +37,11 @@
       "types": "./dist/declarations.d.ts",
       "default": "./dist/declarations.js"
     },
+    "./mathml": {
+      "@astl/source": "./src/mathml.ts",
+      "types": "./dist/mathml.d.ts",
+      "default": "./dist/mathml.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

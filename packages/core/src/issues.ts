@@ -123,6 +123,14 @@ export const EngineIssue = {
   CHECK_TARGET_OTHER_PAGE: 'CHECK_TARGET_OTHER_PAGE',
   /** A check names a question an earlier check has: the earlier one keeps it (warning). */
   CHECK_TARGET_TWICE: 'CHECK_TARGET_TWICE',
+  /** A LaTeX formula that does not parse: `at` is the character (from 1) where it stops making sense. It goes. */
+  LATEX_INVALID: 'LATEX_INVALID',
+  /** A LaTeX formula with a command the converter does not know or allow (`command`, such as `\href`). It goes. */
+  LATEX_UNSUPPORTED: 'LATEX_UNSUPPORTED',
+  /** A LaTeX formula that would nest deeper than a document may. It goes. */
+  LATEX_TOO_COMPLEX: 'LATEX_TOO_COMPLEX',
+  /** A LaTeX formula and no converter to read it (the engine option `latex`). It goes. */
+  LATEX_UNAVAILABLE: 'LATEX_UNAVAILABLE',
 } as const;
 
 export type EngineIssueCode = (typeof EngineIssue)[keyof typeof EngineIssue];

@@ -55,5 +55,9 @@
   "CHECK_TARGET_UNKNOWN": "Przycisk Sprawdź {check} wskazuje {id}, ale nic w ćwiczeniu nie ma takiego identyfikatora: jest pominięty.",
   "CHECK_TARGET_NOT_GRADED": "Przycisk Sprawdź {check} wskazuje {id}, a to nie jest pytanie do sprawdzenia: jest pominięty.",
   "CHECK_TARGET_OTHER_PAGE": "Przycisk Sprawdź {check} wskazuje pytanie {id} z innej strony: przycisk Sprawdź sprawdza pytania ze swojej strony, więc je pomija.",
-  "CHECK_TARGET_TWICE": "Pytanie {id} ma już swój przycisk Sprawdź: przycisk Sprawdź {check} je pomija."
+  "CHECK_TARGET_TWICE": "Pytanie {id} ma już swój przycisk Sprawdź: przycisk Sprawdź {check} je pomija.",
+  "LATEX_INVALID": "Ten wzór w LaTeX-u ma błąd przy znaku {at}, więc nie można go pokazać. Sprawdź nawiasy klamrowe i polecenia w tym miejscu.",
+  "LATEX_UNSUPPORTED": "Ten wzór w LaTeX-u używa polecenia {command}, którego wzory tutaj nie obsługują, więc nie można go pokazać.",
+  "LATEX_TOO_COMPLEX": "Ten wzór w LaTeX-u jest zagnieżdżony zbyt głęboko, żeby go pokazać. Podziel go na prostsze wzory.",
+  "LATEX_UNAVAILABLE": "Tu nie można odczytać wzorów w LaTeX-u (nie ma konwertera LaTeX), więc tego wzoru nie można pokazać. Zapisz go w MathML."
 }

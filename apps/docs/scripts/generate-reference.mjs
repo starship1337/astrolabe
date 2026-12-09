@@ -223,6 +223,7 @@ function severityOf(severities, issue, owner) {
 // Load everything.
 
 const core = await load('@astl/core');
+const mathml = await load('@astl/core/mathml');
 const { engineMessages } = await load('@astl/engine');
 const tokensModule = await load('@astl/tokens');
 
@@ -814,6 +815,11 @@ function contentFormatPartials(slugOf) {
             attributesOf([core.TABLE_HEADER_CELL_TAG, core.TABLE_CELL_TAG]),
           ],
           ['Inline', codes(inline), attributesOf(inline)],
+          [
+            'Formula (inline)',
+            `${code(core.MATH_TAG)} holding ${codes([...mathml.MATH_TAGS].filter((tag) => tag !== core.MATH_TAG))}; ${code(core.LATEX_TAG)} holding LaTeX; see [Formulas](/reference/content-format/#formulas)`,
+            `${code('display')} on both; each MathML element its own (the subset of \`@astl/core/mathml\`)`,
+          ],
         ],
       ),
       '',

@@ -13,6 +13,8 @@ import {
   type Engine,
   type GroundColors,
   type Issue,
+  LATEX_TAG,
+  type LatexConverter,
   type MessageCatalog,
   type MessageParams,
   type NormalisationProfile,
@@ -24,6 +26,7 @@ import {
 } from '@astl/core';
 import {
   type AstlInspector,
+  type AstlIssues,
   type AstlPictureDialog,
   type AstlPreview,
   type AstlToolbar,
@@ -234,6 +237,8 @@ interface Registered {
   readonly profile: Partial<NormalisationProfile>;
   readonly urlPolicy: UrlPolicy | null;
   readonly groundColors: GroundColors | null;
+  /** The LaTeX converter (`DefineEditorOptions.latex`). */
+  readonly latex: LatexConverter | null;
   readonly uploadAsset: UploadAsset | null;
   readonly pickPicture: PickPicture | null;
   /** The style controls' fonts (`DefineEditorOptions.fonts`). */
@@ -285,6 +290,7 @@ function engineOf(lists: Lists, components: readonly ComponentDefinition[]): Eng
     styleTemplates: [...lists.styleTemplates.values()],
     ...(lists.urlPolicy === null ? {} : { urlPolicy: lists.urlPolicy }),
     ...(lists.groundColors === null ? {} : { groundColors: lists.groundColors }),
+    ...(lists.latex === null ? {} : { latex: lists.latex }),
   });
 }
 
@@ -298,6 +304,7 @@ const EMPTY: Lists = {
   profile: {},
   urlPolicy: null,
   groundColors: null,
+  latex: null,
   uploadAsset: null,
   pickPicture: null,
   fonts: DEFAULT_FONTS,
@@ -351,6 +358,7 @@ export function register(options: DefineEditorOptions): void {
     profile: { ...before.profile, ...options.profile },
     urlPolicy: options.urlPolicy ?? before.urlPolicy,
     groundColors: options.groundColors ?? before.groundColors,
+    latex: options.latex ?? before.latex,
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
     pickPicture: options.pickPicture ?? before.pickPicture,
     fonts: options.fonts ?? before.fonts,
@@ -370,6 +378,7 @@ export function register(options: DefineEditorOptions): void {
     lists.catalogs.length === before.catalogs.length &&
     lists.urlPolicy === before.urlPolicy &&
     JSON.stringify(lists.groundColors) === JSON.stringify(before.groundColors) &&
+    lists.latex === before.latex &&
     lists.uploadAsset === before.uploadAsset &&
     lists.pickPicture === before.pickPicture &&
     lists.menuMessages === before.menuMessages &&
@@ -925,6 +934,7 @@ export class AstlEditor extends LitElement {
       this.#count(0);
       this.#resolveReady();
       this.dispatchEvent(new Event(READY, { bubbles: true, composed: true }));
+      this.#checkFormulas(adapter);
     }
     const before = changed.get('view');
     if (changed.has('view') && before !== undefined && before !== this.view) {
@@ -932,6 +942,24 @@ export class AstlEditor extends LitElement {
         new CustomEvent(VIEW, { detail: { view: this.view }, bubbles: true, composed: true }),
       );
     }
+  }
+
+  /**
+   * A lazy LaTeX converter checks no formula until it has loaded: once it has, the issues and the inspector check the
+   * source again. Later formulas are checked with the next change, as everything is.
+   */
+  #checkFormulas(adapter: EditorAdapter): void {
+    const latex = current().latex;
+    if (latex?.ready === undefined || !adapter.getSource().includes(`<${LATEX_TAG}`)) return;
+    latex.ready().then(
+      () => {
+        if (this.adapter !== adapter) return;
+        this.renderRoot.querySelector<AstlIssues>('astl-issues')?.validate();
+        this.renderRoot.querySelector<LitElement>('astl-inspector')?.requestUpdate();
+        this.#count(0);
+      },
+      () => undefined,
+    );
   }
 
   #decide(): void {

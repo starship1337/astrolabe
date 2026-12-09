@@ -15,6 +15,8 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { chipStyles } from '../chip-styles.js';
+import { mathStyles } from '../math-styles.js';
+import { textOf } from '../text-of.js';
 import { categoriseManifest } from './manifest.js';
 import { categoriseUiMessages } from './ui-messages.js';
 
@@ -39,12 +41,8 @@ const MOVE_ICON = html`<svg class="move" viewBox="0 0 20 20" aria-hidden="true" 
   />
 </svg>`;
 
-/** What a card or a group says: its text, each picture by its alt text, as a screen reader reads it. */
-const textOf = (el: Element | undefined): string => {
-  const copy = el?.cloneNode(true) as Element | undefined;
-  for (const img of copy?.querySelectorAll('img') ?? []) img.replaceWith(` ${img.alt} `);
-  return (copy?.textContent ?? '').replace(/\s+/g, ' ').trim();
-};
+/** What a card, a group or a label says: its text, each formula and picture as a screen reader reads it. */
+const spoken = (el: Element | undefined): string => textOf(el, true);
 
 /** A group's own palette slot (`palette`, 1 to 8), or null. */
 function paletteOf(category: Element): number | null {
@@ -235,6 +233,7 @@ export class CategoriseElement extends AstlElement {
           `[data-palette='${i + 1}']{--astl-group:var(--astl-palette-${i + 1});--astl-group-soft:var(--astl-palette-${i + 1}-soft)}`,
       ).join(''),
     ),
+    mathStyles,
     chipStyles,
     blockStyles,
   ];
@@ -487,7 +486,7 @@ export class CategoriseElement extends AstlElement {
 
   #zoneName(zone: string): string {
     if (zone === UNSORTED) return this.t('ui.unsorted');
-    return textOf(this.categories.find((category) => category.id === zone));
+    return spoken(this.categories.find((category) => category.id === zone));
   }
 
   /** Puts card `id` into `zone`: a keyboard put, a "Put here" button, a tap on a zone or a drop. */
@@ -510,7 +509,7 @@ export class CategoriseElement extends AstlElement {
     const placed = this.placed;
     const key = moment !== 'put' ? moment : zone === UNSORTED ? 'unsort' : 'drop';
     return this.t(`ui.announce.${key}`, {
-      card: textOf(cards.find((card) => card.id === id)),
+      card: spoken(cards.find((card) => card.id === id)),
       group: this.#zoneName(zone),
       // Cards in the zone (a target); cards placed so far (a put).
       count:

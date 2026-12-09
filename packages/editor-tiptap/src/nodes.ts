@@ -138,6 +138,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import { formulaNodes } from './formulas.js';
 import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
@@ -4238,6 +4239,7 @@ export function astrolabeExtensions(
     ...tableNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     tablesExtension((node) => types.has(node.type.name)),
     badgeNode,
+    ...formulaNodes,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
     checkNode(authoring),

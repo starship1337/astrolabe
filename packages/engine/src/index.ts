@@ -6,6 +6,7 @@ export { createEngine } from './engine.js';
 export { areGradedElements, helpShown, hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
 export { parseHtml, serializeHtml } from './html.js';
 export * as kit from './kit/index.js';
+export { lazyLatexConverter } from './latex-lazy.js';
 export { engineMessages } from './messages.js';
 export type { ChoiceKey, FlagKey, LetterKey, NumberKey, ProfileData, TextKey } from './slot-kinds.js';
 export { choiceSlot, flagSlot, letterSlot, numberSlot, textSlot } from './slot-kinds.js';

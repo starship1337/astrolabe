@@ -74,8 +74,8 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   item's first paragraph starts on its marker's line, also with the marker inside (`list-style-position: inside`),
   and paragraphs add no space between items.
 - Removed together with their content (warning `ELEMENT_REMOVED`): `script`, `style`, `template`, `iframe`,
-  `object`, `embed`, `noscript`, `svg`, `math`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
-  `button`. Video and audio come as components.
+  `object`, `embed`, `noscript`, `svg`, `video`, `audio`, `form`, `input`, `select`, `textarea`, `button`. Video and
+  audio come as components; formulas are MathML or LaTeX ([Formulas](#formulas)).
 - Other HTML elements are unwrapped: the element goes, its content stays (warning `ELEMENT_REMOVED`).
 - Unknown custom elements (a tag with a hyphen that no registered component declares) are errors
   (`ELEMENT_UNKNOWN`): a typo or a missing component must not be silently dropped.
@@ -189,6 +189,62 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - Screen readers read the words as they are; a highlight is marked text (`role="mark"`) and a strike a deletion
   (`role="deletion"`). In `hc` the strokes take the text colour and a highlight is a thick underline.
 - `style` and `class` work on it as on any element, and so does a tag's rule (`<astl-style for="astl-ink">`).
+
+### Formulas
+
+```html
+<p>Colour <math><mfrac><mn>3</mn><mn>8</mn></mfrac></math> of the circle.</p>
+<p>A half and a quarter: <astl-latex>\frac{1}{2} + \frac{1}{4} = \frac{3}{4}</astl-latex></p>
+<p><astl-latex display="block">x^2 + y^2 = r^2</astl-latex></p>
+<p>Hydrogen burns in oxygen: <astl-latex>\ce{2H2 + O2 -> 2H2O}</astl-latex>.</p>
+<astl-choice id="water">
+  <astl-prompt>Which formula is water?</astl-prompt>
+  <astl-option id="h2o" correct><astl-latex>\ce{H2O}</astl-latex></astl-option>
+  <astl-option id="co2"><astl-latex>\ce{CO2}</astl-latex></astl-option>
+</astl-choice>
+```
+
+- `<math>` is a formula in MathML, which browsers draw themselves (MathML Core, in every browser since January 2023):
+  no script, nothing to load, nothing a strict Content Security Policy refuses. It sits wherever inline formatting
+  may: text, headings, list items, quotes, captions, table cells, a frame's title and tag, a task's instruction, help
+  for students, links, and the inline children of components (prompts, options, items, clues, the fronts of cards).
+  Text-only children (a select's options, labels on a picture, the back of a card, accepted alternatives, a
+  transcript), a badge and a hand-drawn mark hold plain text: a formula there is `PLACEMENT_INVALID` and goes whole,
+  as its text alone would read wrong (`38` for three eighths).
+- It holds the MathML Core subset of `@astl/core/mathml`: rows (`mrow`), identifiers, numbers, operators, text and
+  string literals (`mi`, `mn`, `mo`, `mtext`, `ms`, which hold text only), spaces (`mspace`), fractions (`mfrac`),
+  roots (`msqrt`, `mroot`), scripts and limits (`msub`, `msup`, `msubsup`, `munder`, `mover`, `munderover`,
+  `mmultiscripts` with `mprescripts`), `mpadded`, `mphantom`, `mstyle`, tables (`mtable`, `mtr`, `mtd`) and
+  `menclose` with the lines `top`, `bottom` and `box`. Anything else goes with its content (`ELEMENT_REMOVED`):
+  `semantics`, `annotation` and `maction` among them, a formula in a formula, an element in a token element. An
+  attribute the subset does not read on its element, or with a value it does not read, goes (`ATTRIBUTE_REMOVED`):
+  links, event handlers, and `mathvariant` other than `normal` on `mi` (MathML Core takes bold and other letters from
+  their own characters, 𝐯).
+- `display="block"` sets a formula on a line of its own, centred; without it the formula sits in the line.
+- `<astl-latex>` holds a formula in LaTeX, mhchem's `\ce{}` and `\pu{}` for chemistry included (formulas, ions,
+  reactions and equilibria, states such as `(aq)`; an isotope as `{}^{14}_{6}\mathrm{C}`). The engine turns it into a
+  `math` element, with its `display`, so a view holds MathML only and no player loads a converter. It holds text: an
+  element in it goes, its text staying (`ELEMENT_REMOVED`). LaTeX that does not parse is `LATEX_INVALID`, with the
+  character where it stops making sense (`at`, counted from 1); a command the converter does not know or allow
+  (`\href`, `\url`, `\includegraphics`, `\class`, `\style`, an unknown environment) is `LATEX_UNSUPPORTED` with its
+  name; a formula nested deeper than a document may be is `LATEX_TOO_COMPLEX`; an engine without a converter gives
+  `LATEX_UNAVAILABLE`. Each is an error, and the formula goes.
+- The converter is the engine option `latex`. It is large (Temml, MIT, about 200 KiB), so it has an entry of its own:
+  `latexConverter` of `@astl/engine/latex` converts at once, for servers and the CLI; `lazyLatexConverter()` of
+  `@astl/engine` loads it with the first formula, as `createEngine` and `defineEditor` of `@astl/astrolabe` do. Until
+  it has loaded, `validate` leaves formulas unchecked and `compile` waits for it; a server that validates at once
+  passes `latexConverter`.
+- `style` and `class` work on a formula and on each of its parts as on any element (a colour on one term), and so does
+  a tag's rule: `<astl-style for="math">` reaches LaTeX formulas too.
+- The player draws formulas in the face of the token `font-math` ([Looks](/guides/looks/#the-math-face)), fractions
+  in running text at full size, as exercise books print them (`displaystyle="false"` keeps a formula's small),
+  indices and exponents never under the small text size, the lines of `menclose`, and a table cell's `columnalign`
+  (`left`, `center`, `right`), with which LaTeX's `cases` lines up its rows.
+- Screen readers: the player names each formula by a line of text (`aria-label`: `1/2 + 1/4`, `x² + 1`,
+  `2H₂ + O₂ → 2H₂O`), as browsers name a button or a label from text and never from MathML; elements say a formula
+  that way in what they announce.
+- The editor keeps formulas as they are written and draws them as the player does (a LaTeX formula once its converter
+  has loaded; its LaTeX until then, and where it does not convert). It does not insert or edit them yet.
 
 ### Authors' styles
 

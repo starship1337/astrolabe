@@ -4,6 +4,8 @@ import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'li
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
+import { mathStyles } from '../math-styles.js';
+import { textOf } from '../text-of.js';
 import { dropManifest } from './manifest.js';
 import { dropUiMessages } from './ui-messages.js';
 
@@ -28,8 +30,6 @@ interface Bank extends HTMLElement {
   activate(drop: DropElement, event: MouseEvent): void;
   requestUpdate(): void;
 }
-
-const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /**
  * `<astl-drop>`: a gap in running text that holds a word of its bank. One slot, the element id, answered with the
@@ -116,6 +116,7 @@ export class DropElement extends InlineFieldElement {
         }
       }
     `,
+    mathStyles,
     inlineStyles,
   ];
 

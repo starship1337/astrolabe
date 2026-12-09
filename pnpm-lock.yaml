@@ -224,6 +224,9 @@ catalogs:
     starlight-typedoc:
       specifier: 0.23.1
       version: 0.23.1
+    temml:
+      specifier: 0.14.0
+      version: 0.14.0
     typedoc:
       specifier: 0.28.20
       version: 0.28.20
@@ -532,6 +535,9 @@ importers:
       parse5:
         specifier: 'catalog:'
         version: 8.0.1
+      temml:
+        specifier: 'catalog:'
+        version: 0.14.0
 
   packages/player:
     dependencies:
@@ -3225,6 +3231,10 @@ packages:
 
   symbol-tree@3.2.4:
     resolution: {integrity: sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==}
+
+  temml@0.14.0:
+    resolution: {integrity: sha512-tz1LW/5IZpThK8c7ZpdTSH/n56eAj+ThirLieErtKxYC3EKCIiB4sKdRUehAgH+fQmvIKqMfP3gqTLBdLpy9zw==}
+    engines: {node: '>=18.13.0'}
 
   terminal-link@5.0.0:
     resolution: {integrity: sha512-qFAy10MTMwjzjU8U16YS4YoZD+NQLHzLssFMNqgravjbvIPNiqkGFR4yjhJfmY9R5OFU7+yHxc6y+uGHkKwLRA==}
@@ -6725,6 +6735,8 @@ snapshots:
       sax: 1.6.1
 
   symbol-tree@3.2.4: {}
+
+  temml@0.14.0: {}
 
   terminal-link@5.0.0:
     dependencies:

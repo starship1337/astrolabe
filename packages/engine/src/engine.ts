@@ -270,12 +270,14 @@ export function createEngine(options: EngineOptions): Engine {
   ) {
     throw new TypeError('groundColors must be colours written in hex or rgb()');
   }
+  const { latex } = options;
   const analyseOptions = {
     definitions,
     urlPolicy,
     profile,
     styleTemplates,
     ...(groundColors === undefined ? {} : { groundColors }),
+    ...(latex === undefined ? {} : { latex }),
   };
 
   return {
@@ -290,7 +292,13 @@ export function createEngine(options: EngineOptions): Engine {
           'Engine secret is missing: compile needs createEngine({ secret }), at least 16 bytes',
         );
       }
-      const analysis = analyse(source, analyseOptions);
+      let analysis = analyse(source, analyseOptions);
+      if (analysis.latexPending) {
+        // A lazy converter met its first formula: wait for it, then read again. One that cannot load makes every
+        // formula LATEX_UNAVAILABLE, never a view without them.
+        await latex?.ready?.().catch(() => undefined);
+        analysis = analyse(source, { ...analyseOptions, latexLoading: 'unavailable' });
+      }
       if (!analysis.ok || analysis.doc === null) return { ok: false, issues: analysis.issues };
       const salt = compileOptions.salt ?? '';
       const compilation = await compileDocument(analysis.doc, { hmac, salt, profile, slotKinds, urlPolicy });

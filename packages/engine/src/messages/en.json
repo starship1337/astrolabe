@@ -55,5 +55,9 @@
   "CHECK_TARGET_UNKNOWN": "The Check button {check} names {id}, but nothing in the exercise has that id: it is left out.",
   "CHECK_TARGET_NOT_GRADED": "The Check button {check} names {id}, which is not a question to check: it is left out.",
   "CHECK_TARGET_OTHER_PAGE": "The Check button {check} names question {id} on another page: a Check button checks questions of its own page, so it is left out.",
-  "CHECK_TARGET_TWICE": "Question {id} has a Check button already: the Check button {check} leaves it out."
+  "CHECK_TARGET_TWICE": "Question {id} has a Check button already: the Check button {check} leaves it out.",
+  "LATEX_INVALID": "This LaTeX formula has an error at character {at}, so it cannot be shown. Check the braces and the commands there.",
+  "LATEX_UNSUPPORTED": "This LaTeX formula uses {command}, which formulas here do not support, so it cannot be shown.",
+  "LATEX_TOO_COMPLEX": "This LaTeX formula is nested too deeply to be shown. Split it into simpler formulas.",
+  "LATEX_UNAVAILABLE": "LaTeX formulas cannot be read here (no LaTeX converter is set up), so this one cannot be shown. Write it in MathML instead."
 }

@@ -22,6 +22,7 @@ import {
   type Severity,
 } from '@astl/core';
 import { createEngine, type RefResolver, refResolver } from '@astl/engine';
+import { latexConverter } from '@astl/engine/latex';
 import { testDefinitions } from '../../../player/src/testing/components/index.js';
 import { builtInStyleTemplates } from '../../../tokens/src/index.js';
 import { builtInDefinitions } from '../definitions.js';
@@ -167,6 +168,7 @@ export function conformanceEngine(): Engine {
     components: [...builtInDefinitions, ...testDefinitions],
     secret: CONFORMANCE_SECRET,
     styleTemplates: builtInStyleTemplates,
+    latex: latexConverter,
   });
   return engine;
 }

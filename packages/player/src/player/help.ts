@@ -83,6 +83,7 @@ import en from '../messages/help/en.json' with { type: 'json' };
 import pl from '../messages/help/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
+import { adoptMathSheet, cleanMath } from './math.js';
 import { cleanContent } from './view.js';
 import { SLOW_MS } from './waiting.js';
 
@@ -171,7 +172,7 @@ export function readContent(content: string, urlPolicy: UrlPolicy): HTMLElement 
   template.innerHTML = inertStyles(content);
   const holder = template.content.ownerDocument.createElement('div');
   holder.append(template.content);
-  cleanContent(holder, { manifests: new Map(), urlPolicy }, false, false);
+  cleanContent(holder, { manifests: new Map(), urlPolicy, math: cleanMath }, false, false);
   for (const el of Array.from(holder.querySelectorAll('*'))) if (el.localName.includes('-')) el.remove();
   const live = document.importNode(holder, true);
   live.className = 'help-content';
@@ -611,6 +612,8 @@ export function mountHelp(host: HelpHost): Help {
     const shown = readContent(value, host.urlPolicy);
     if (entry.lang) shown.lang = entry.lang;
     if (entry.dir) shown.dir = entry.dir;
+    // A view may have no formula while its help has some.
+    if (shown.querySelector('math') !== null) adoptMathSheet(host.root);
     return shown;
   };
 

@@ -15,7 +15,7 @@ WYSIWYG editor.
 | Package | Owns | May depend on |
 |---|---|---|
 | `core` | contracts (types), id grammar, i18n runtime | nothing |
-| `engine` | parse, sanitise, validate, compile, grade, slot kinds, profiles, `kit` for definitions, `localChecker` | core, parse5 |
+| `engine` | parse, sanitise, validate, compile, grade, slot kinds, profiles, `kit` for definitions, `localChecker`; `/latex`: LaTeX to MathML | core, parse5, temml (in `/latex` only, which browsers load on first use) |
 | `server` | Fetch-API grading endpoint (protocol 1) | core, engine |
 | `tokens` | `--astl-*` CSS tokens and themes, the built-in looks `playful` and `notebook` | nothing |
 | `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers; `/interaction`: `PickAndPlace`, `RovingFocus`, `arrowDelta` for elements | core, tokens, lit |
@@ -106,13 +106,13 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 116.5 KiB raw / 39.75
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 117 KiB raw / 40
   KiB gzip; a type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 43 / 14.5 KiB;
   the module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for students
-  at most 30.5 / 10 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the hand-drawn
-  marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB; the editor's first load 543.5 + 11 KiB raw
-  and 166.25 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most
-  1728.5 / 495.5 KiB.
+  at most 34 / 12 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the hand-drawn
+  marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB, formulas at most 4 / 2.25 KiB (the LaTeX converter
+  only behind a dynamic import, never in a player); the editor's first load 551 + 11 KiB raw and 168.75 + 3.5 KiB gzip
+  per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 1945 / 560 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.

@@ -1,0 +1,81 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "suma": "empty",
+        "woda": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "suma": "@suma/trzy-czwarte",
+      "woda": "@woda/h2o"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "suma": "correct",
+        "woda": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "suma": "@suma/trzy-osme",
+      "woda": "@woda/siarczan"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "suma": "incorrect",
+        "woda": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the fraction right, the formula wrong",
+    "answers": {
+      "suma": "@suma/trzy-czwarte",
+      "woda": "@woda/co2"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "suma": "correct",
+        "woda": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "suma": ["@suma/trzy-czwarte"],
+      "woda": {
+        "id": "@woda/h2o"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "suma": "empty",
+        "woda": "empty"
+      }
+    }
+  }
+]

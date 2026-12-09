@@ -14,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { textOf } from '../text-of.js';
 import { wordSearchManifest } from './manifest.js';
 import { type Cell, formatSpan, lineCells, parseSpan } from './span.js';
 import { wordSearchUiMessages } from './ui-messages.js';
@@ -33,7 +34,6 @@ interface Press {
   readonly to: Cell;
 }
 
-const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 /** What an entry is called in messages: its text, else the alt text of its pictures. */
 const nameOf = (el: Element): string =>
   textOf(el) ||

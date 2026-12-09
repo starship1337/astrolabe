@@ -3,6 +3,7 @@ export { BOX_ICON_PATHS, boxCss } from './box.js';
 export { builtInStyleTemplates } from './built-in-templates.js';
 export { tokensCss } from './css.js';
 export { inkCss } from './ink.js';
+export { mathCss } from './math.js';
 export { type PaperSelectors, paperCss } from './paper.js';
 export { nativeSelectCss } from './select.js';
 export { tableCss } from './table.js';

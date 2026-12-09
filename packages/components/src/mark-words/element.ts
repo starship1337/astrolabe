@@ -20,6 +20,7 @@ import {
   unsafeCSS,
 } from 'lit';
 import { blockStyles } from '../block-styles.js';
+import { mathStyles } from '../math-styles.js';
 import { markWordsManifest } from './manifest.js';
 import { markWordsUiMessages } from './ui-messages.js';
 
@@ -175,6 +176,7 @@ export class MarkWordsElement extends AstlElement {
         border-radius: var(--astl-radius-m);
       }
     `,
+    mathStyles,
     blockStyles,
   ];
 

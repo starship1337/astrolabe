@@ -17,6 +17,7 @@ import {
   INLINE_TAGS,
   isOpaqueId,
   LANGUAGE_TAG_PATTERN,
+  MATH_TAG,
   type Node,
   TABLE_TAGS,
   TAG_ATTRIBUTES,
@@ -24,6 +25,7 @@ import {
   type UrlPolicy,
 } from '@astl/core';
 import { cleanStyle } from '@astl/core/declarations';
+import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
 import { isHtmlWhitespace } from './html.js';
 
 export interface GuardContext {
@@ -142,6 +144,11 @@ function contentProblem(
       flow.child(node);
       continue;
     }
+    if (node.tag === MATH_TAG) {
+      const problem = mathProblem(node, urlPolicy);
+      if (problem !== null) return problem;
+      continue;
+    }
     const inline = INLINE_TAGS.has(node.tag) || node.tag === BADGE_TAG || node.tag === INK_TAG;
     const block =
       BLOCK_TAGS.has(node.tag) ||
@@ -174,7 +181,36 @@ function contentProblem(
   return null;
 }
 
-/** Whether a mark's content holds what a mark may not: a link, a picture, a badge or another mark, however deep. */
+/**
+ * A formula as the sanitiser keeps it (`@astl/core/mathml`): elements of the subset only, no formula in another, text
+ * only in token elements, nothing in empty ones, attributes as the subset reads them.
+ */
+function mathProblem(el: ElementNode, urlPolicy: UrlPolicy): string | null {
+  for (const [name, value] of Object.entries(el.attrs)) {
+    if (CONTENT_ATTRIBUTES.has(name) || /^on/i.test(name)) {
+      const problem = attributeProblem(el.tag, name, value, undefined, urlPolicy);
+      if (problem !== null) return problem;
+    } else if (mathAttribute(el.tag, name, value) !== value) {
+      return `writes the attribute ${name} on <${el.tag}>`;
+    }
+  }
+  for (const child of el.children) {
+    if (child.type === 'text') {
+      if (MATH_EMPTY_TAGS.has(el.tag) && !isHtmlWhitespace(child.value)) return `writes text in <${el.tag}>`;
+      continue;
+    }
+    if (MATH_TOKEN_TAGS.has(el.tag) || MATH_EMPTY_TAGS.has(el.tag)) return `writes an element in <${el.tag}>`;
+    if (child.tag === MATH_TAG || !isMathTag(child.tag)) return `writes <${child.tag}> in a formula`;
+    const nested = mathProblem(child, urlPolicy);
+    if (nested !== null) return nested;
+  }
+  return null;
+}
+
+/**
+ * Whether a mark's content holds what a mark may not: a link, a picture, a badge, a formula or another mark, however
+ * deep.
+ */
 function outOfMark(nodes: readonly Node[]): boolean {
   return nodes.some(
     (node) =>
@@ -183,6 +219,7 @@ function outOfMark(nodes: readonly Node[]): boolean {
         node.tag === 'img' ||
         node.tag === BADGE_TAG ||
         node.tag === INK_TAG ||
+        node.tag === MATH_TAG ||
         outOfMark(node.children)),
   );
 }

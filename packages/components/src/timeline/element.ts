@@ -14,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { textOf } from '../text-of.js';
 import {
   type Axis,
   answerOf,
@@ -52,9 +53,6 @@ const paletteOf = (span: HTMLElement): string | undefined => {
   const palette = span.getAttribute('palette') ?? '';
   return /^[1-8]$/.test(palette) ? palette : undefined;
 };
-
-/** What an element says: its text, as a screen reader reads it. */
-const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/gu, ' ').trim();
 
 /** A place on the axis as its label says it. */
 interface Said {

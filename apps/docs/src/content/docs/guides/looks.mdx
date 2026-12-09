@@ -246,6 +246,29 @@ What to look for in a face:
   I or 7 and 5 like S, so "15" reads "IS". Patrick Hand and Shantell Sans (both under the SIL Open Font License) keep
   every digit clear.
 
+### The math face
+
+`--astl-font-math` is the face of [formulas](/reference/content-format/#formulas): by default the browser's own math
+face (the generic family `math`), else the math faces systems carry (STIX Two Math, Cambria Math, Latin Modern Math).
+Browsers draw with them unevenly: Chromium draws some formulas worse with system faces than with a full OpenType MATH
+face. For one face everywhere, bundle one with your page and set the token on the elements, as any token:
+
+```css
+@font-face {
+  font-family: "Latin Modern Math";
+  src: url("/fonts/latinmodern-math.woff2") format("woff2");
+  font-display: swap;
+}
+
+astl-player,
+astl-editor {
+  --astl-font-math: "Latin Modern Math", math;
+}
+```
+
+Formulas alone take the face, and a browser downloads a web face only when some text uses it: a page without formulas
+never fetches it. Latin Modern Math and STIX Two Math are free (GUST Font License and SIL Open Font License).
+
 ### Paper
 
 Paper (`paper` on a page, a frame or the document, see [the content format](/reference/content-format/#paper), and on

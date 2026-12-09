@@ -20,6 +20,7 @@ import { refResolver } from './conformance.js';
 import { createEngine } from './engine.js';
 import { parseHtml, serializeHtml } from './html.js';
 import * as kit from './kit/index.js';
+import { latexConverter } from './latex.js';
 
 const SECRET = 'a-test-secret-of-32-characters!!';
 
@@ -139,7 +140,9 @@ const note: ComponentDefinition = {
   toView: (el, ctx) => kit.publicView(el, noteManifest, ctx),
 };
 
-const engine = createEngine({ components: [blank, pick, note], secret: SECRET });
+const engine = createEngine({ components: [blank, pick, note], secret: SECRET, latex: latexConverter });
+/** Without a LaTeX converter. */
+const plain = createEngine({ components: [blank, pick, note], secret: SECRET });
 
 const doc = (body: string, attrs = 'lang="en"') => `<astl-doc ${attrs}>${body}</astl-doc>`;
 const codes = (source: string) => engine.validate(source).issues.map((i) => i.code);
@@ -177,7 +180,7 @@ describe('generic issues', () => {
     'CHECK_TARGET_TWICE',
     'BADGE_TOO_LONG',
   ]);
-  const cases: [string, string, Partial<Issue['at']>][] = [
+  const cases: [string, string, Partial<Issue['at']>, typeof engine?][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
     [
       EngineIssue.SOURCE_TOO_DEEP,
@@ -463,11 +466,32 @@ describe('generic issues', () => {
       doc(`<p>${GAP}</p><astl-check id="c1"></astl-check><astl-check id="c2" for="b1"></astl-check>`),
       { element: 'c2', tag: 'astl-check', path: 'astl-doc > astl-check#c2' },
     ],
+    [
+      EngineIssue.LATEX_INVALID,
+      doc(`<p><astl-latex>\\frac{1}{</astl-latex> ${GAP}</p>`),
+      { tag: 'astl-latex', path: 'astl-doc > p[1] > astl-latex[1]' },
+    ],
+    [
+      EngineIssue.LATEX_UNSUPPORTED,
+      doc(`<p><astl-latex>\\href{https://a.org}{x}</astl-latex> ${GAP}</p>`),
+      {},
+    ],
+    [
+      EngineIssue.LATEX_TOO_COMPLEX,
+      doc(`<p><astl-latex>${'\\sqrt{'.repeat(120)}x${'}'.repeat(120)}</astl-latex> ${GAP}</p>`),
+      { tag: 'astl-latex' },
+    ],
+    [
+      EngineIssue.LATEX_UNAVAILABLE,
+      doc(`<p><astl-latex>x</astl-latex> ${GAP}</p>`),
+      { tag: 'astl-latex' },
+      plain,
+    ],
   ];
 
-  it.each(cases)('%s: %s', (code, source, at) => {
-    const issue = find(source, code);
-    expect(issue, JSON.stringify(engine.validate(source).issues)).toBeDefined();
+  it.each(cases)('%s: %s', (code, source, at, on = engine) => {
+    const issue = on.validate(source).issues.find((i) => i.code === code);
+    expect(issue, JSON.stringify(on.validate(source).issues)).toBeDefined();
     expect(issue?.severity).toBe(warnings.has(code) ? 'warning' : 'error');
     expect(issue?.namespace).toBe('astl.engine');
     expect(issue?.at).toMatchObject(at);

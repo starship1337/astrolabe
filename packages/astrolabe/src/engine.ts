@@ -6,11 +6,12 @@
 import { builtInDefinitions } from '@astl/components/definitions';
 import { builtInManifests } from '@astl/components/manifests';
 import type { Engine, EngineOptions, SourceCompiler } from '@astl/core';
-import { createEngine as createBaseEngine, localChecker } from '@astl/engine';
+import { createEngine as createBaseEngine, lazyLatexConverter, localChecker } from '@astl/engine';
 import { builtInStyleTemplates, tokens } from '@astl/tokens';
 
 export * from '@astl/core';
 export * from '@astl/core/declarations';
+export * from '@astl/core/mathml';
 export * from '@astl/engine';
 export { builtInDefinitions, builtInManifests, builtInStyleTemplates };
 
@@ -20,11 +21,15 @@ export { builtInDefinitions, builtInManifests, builtInStyleTemplates };
  */
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
+/** One converter for every engine made here: it loads once. */
+const latex = lazyLatexConverter();
+
 /**
- * An engine with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates` and the light theme's
- * `groundColors`: what an author sees while writing, and the theme whose colours are the author's own in the player.
- * An option replaces its default (extend with `[...builtInDefinitions, mine]`). There is no default secret: `compile`
- * needs one.
+ * An engine with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates`, the light theme's
+ * `groundColors` (what an author sees while writing, and the theme whose colours are the author's own in the player)
+ * and a LaTeX converter that loads with the first formula (`latex`: `validate` checks formulas once it has loaded,
+ * `compile` waits for it; a server that validates at once passes `latexConverter` of `@astl/engine/latex`). An option
+ * replaces its default (extend with `[...builtInDefinitions, mine]`). There is no default secret: `compile` needs one.
  */
 export function createEngine(options: Partial<EngineOptions> = {}): Engine {
   const { surface, ink } = tokens.themes.light;
@@ -32,6 +37,7 @@ export function createEngine(options: Partial<EngineOptions> = {}): Engine {
     components: builtInDefinitions,
     styleTemplates: builtInStyleTemplates,
     groundColors: { surface, ink },
+    latex,
     ...options,
   });
 }

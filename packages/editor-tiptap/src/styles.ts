@@ -2,7 +2,7 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
-import { badgeCss, boxCss, inkCss, nativeSelectCss, tableCss, taskCss } from '@astl/tokens';
+import { badgeCss, boxCss, inkCss, mathCss, nativeSelectCss, tableCss, taskCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -1296,6 +1296,33 @@ const badgeStyles: CSSResult = css`
 `;
 
 /**
+ * Formulas as the player draws them (`mathCss`), each an atom in a box where the selection ring goes, inside it, as a
+ * badge's. A LaTeX formula shows its LaTeX while the converter loads, and where it does not convert, in the muted ink
+ * with a wavy line under it then (the issues list says why).
+ */
+const formulaStyles: CSSResult = css`
+  .astl-surface .astl-formula-box {
+    display: inline-block;
+    padding: 3px;
+    margin-block: -3px;
+    border-radius: var(--astl-radius-s);
+  }
+  .astl-surface .astl-formula-box.ProseMirror-selectednode {
+    outline-offset: calc(-1 * var(--astl-editor-focus-width, 2px));
+  }
+  .astl-surface .astl-formula-box > code {
+    font-family: var(--astl-font-mono);
+    font-size: 0.875em;
+    color: var(--astl-ink-muted);
+  }
+  .astl-surface .astl-formula-box[data-tex='invalid'] > code {
+    text-decoration: underline wavy var(--astl-danger);
+    text-underline-offset: 0.2em;
+  }
+  ${unsafeCSS(mathCss('.astl-surface'))}
+`;
+
+/**
  * Frames as the player draws them (`boxCss`), but for the tag, which stays a line of its own under the title, where it
  * is written, and a sticky note, which stands straight. The frame with the cursor has a dashed line in the accent colour
  * around it and the title it raises (`--astl-box-rise`), outside it, so nothing on the page moves (a sketch's side
@@ -1383,7 +1410,7 @@ const tableStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${frameStyles}${taskStyles}${tableStyles}`;
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

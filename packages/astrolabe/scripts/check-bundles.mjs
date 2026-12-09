@@ -31,11 +31,15 @@
 //   stale.
 // - The player's words around fields in running text (player/words.ts) are in its first load only behind a dynamic
 //   import: they come with the views of components. astrolabe-player.js must reach them, or the marker is stale.
+// - The player's formulas (their cleaning and look: player/math.ts) are in its first load only behind a dynamic import:
+//   they come with the views that hold formulas, and with help. astrolabe-player.js must reach them, or the marker is
+//   stale. The LaTeX converter (Temml) is in no player: astrolabe.js and astrolabe-editor.js reach it only through a
+//   dynamic import, with their first formula.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks and the words around
-//   fields add to it, and astrolabe.standalone.js.
+//   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks, the words around
+//   fields and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -111,8 +115,10 @@ const BUDGETS = {
   // 115.5 / 39.5 until 2026-12-08: the import of the words around fields in running text, which a view of components
   // starts with its elements, came to 115.6 / 39.3. The rest of them comes with the views (`words` below).
   // 116 / 39.5 until 2026-12-09: elements an attribute leaves ungraded (core's rule, read by the hand-in's count of
-  // empty answers, which skips an opinion) came to 116.2 / 39.6.
-  firstLoad: { raw: 116.5 * KIB, gzip: 39.75 * KIB },
+  // empty answers, which skips an opinion) came to 116.2 / 39.6. 116.5 / 39.75 until 2026-12-09: formulas (the
+  // cleaning's place for them, whose module comes with the views that hold them, and the import of that module) came
+  // to 116.9 / 39.8. The rest of them comes with their views (`math` below).
+  firstLoad: { raw: 117 * KIB, gzip: 40 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -238,8 +244,11 @@ const BUDGETS = {
   // gzip, over 776.5 / 240.75. 535 / 164 until 2026-12-09: the test formats (a choice's opinion with core's rule for
   // elements an attribute leaves ungraded, in the outline, the surface and the card, which hides the fields an opinion
   // has no use for; a choice in a row or a grid, a true or false table, options in brackets; their four starters and
-  // lines in en and pl) came to 785.4 KiB raw and 243.0 KiB gzip, over 777 / 241.
-  editorFirstLoad: (types) => ({ raw: (543.5 + 11 * types) * KIB, gzip: (166.25 + 3.5 * types) * KIB }),
+  // lines in en and pl) came to 785.4 KiB raw and 243.0 KiB gzip, over 777 / 241. 543.5 / 166.25 until 2026-12-09:
+  // formulas (the MathML subset, the engine's reading of MathML and LaTeX with four issues in en and pl, the loader of
+  // the LaTeX converter, which itself loads with the first formula, and the view guard's check of formulas) came to
+  // 792.5 KiB raw and 245.6 KiB gzip, over 785.5 / 243.25. The surface's formula nodes load with TipTap.
+  editorFirstLoad: (types) => ({ raw: (551 + 11 * types) * KIB, gzip: (168.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -281,8 +290,9 @@ const BUDGETS = {
   // question round (a block's "i" in its corner beside its "?" with the room kept for both, the next hint's round
   // button in the last hint's note, the focus going to each hint given) and a tooltip naming each round button (one
   // popover per player anchored to its button, its pointer, focus and Escape handling, its look, the new names in en and
-  // pl), a page's row round too, came to 30.0 / 9.9.
-  help: { raw: 30.5 * KIB, gzip: 10 * KIB },
+  // pl), a page's row round too, came to 30.0 / 9.9. 30.5 / 10 until 2026-12-09: formulas in help texts (their
+  // module: the MathML subset that cleans them and their stylesheet, see `math`) came to 33.5 / 11.8.
+  help: { raw: 34 * KIB, gzip: 12 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -297,6 +307,10 @@ const BUDGETS = {
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
   words: { raw: 4 * KIB, gzip: 2 * KIB },
+  // Everything a view with formulas downloads after the first load: their module, which cleans them with the MathML
+  // subset (core's mathml.ts), and their stylesheet (tokens' math.ts). Measured 3.5 / 1.8 on 2026-12-09. The LaTeX
+  // converter never comes with a view: views hold MathML only.
+  math: { raw: 4 * KIB, gzip: 2.25 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -346,7 +360,10 @@ const BUDGETS = {
   // and the round buttons' tooltip (see `help`) came to 1710.8 / 491.5. 1711.5 / 491.75 until 2026-12-09: the test
   // formats (see `editorFirstLoad`: an opinion, a choice in a row or a grid, a true or false table, options in
   // brackets, their elements' looks, the solution kept on its option's or statement's own line) came to 1727.6 / 495.2.
-  standalone: { raw: 1728.5 * KIB, gzip: 495.5 * KIB },
+  // 1728.5 / 495.5 until 2026-12-09: formulas (the engine's reading of them, the LaTeX converter, Temml with mhchem,
+  // which a script that loads everything at once carries, the player's module, the surface's nodes, their look) came
+  // to 1943.2 / 559.4.
+  standalone: { raw: 1945 * KIB, gzip: 560 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -360,6 +377,9 @@ const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
 const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]];
 const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
+const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
+/** The LaTeX converter: only where an engine is, and only behind a dynamic import (its first formula loads it). */
+const LATEX_SOURCES = [['the LaTeX converter', /\/temml\//]];
 const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
@@ -491,6 +511,23 @@ if (markers(closure(player, false), WORDS_SOURCES).length > 0) {
 if (markers(closure(player, true), WORDS_SOURCES).length !== WORDS_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the words around fields: update the check');
 }
+if (markers(closure(player, false), MATH_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads formulas up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), MATH_SOURCES).length !== MATH_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach formulas: update the check');
+}
+if (markers(closure(player, true), LATEX_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js reaches the LaTeX converter: views hold MathML only');
+}
+for (const key of [full, editor]) {
+  if (markers(closure(key, false), LATEX_SOURCES).length > 0) {
+    problems.push(`${manifest[key].file} loads the LaTeX converter up front, not behind a dynamic import`);
+  }
+  if (markers(closure(key, true), LATEX_SOURCES).length !== LATEX_SOURCES.length) {
+    problems.push(`${manifest[key].file} does not reach the LaTeX converter: update the check`);
+  }
+}
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
     if (manifest[imported]?.isEntry)
@@ -604,6 +641,16 @@ for (const key of words) {
   line('  + words around fields', adding.text);
   over('words around fields', adding, BUDGETS.words);
 }
+const formulas = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/math.ts'));
+if (formulas.length === 0) problems.push('astrolabe-player.js has no chunk of formulas');
+for (const key of formulas) {
+  const adding = adds(key, player);
+  line('  + formulas', adding.text);
+  over('formulas', adding, BUDGETS.math);
+}
+// The LaTeX converter, for the editor and HTML with answers: loaded with their first formula.
+for (const key of [...closure(editor, true)].filter((k) => manifest[k].src?.endsWith('/engine/src/latex.ts')))
+  line('  + LaTeX converter', adds(key, editor).text);
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(
   (key) => manifest[key].isDynamicEntry && markers(closure(key, false), WYSIWYG_SOURCES).length > 0,

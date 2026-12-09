@@ -87,7 +87,6 @@ export const REMOVED_WITH_CONTENT: ReadonlySet<string> = new Set([
   'embed',
   'noscript',
   'svg',
-  'math',
   'video',
   'audio',
   'form',
@@ -227,6 +226,25 @@ export const INK_SHAPES = ['circle', 'underline', 'double', 'wavy', 'box', 'stri
 export type InkShape = (typeof INK_SHAPES)[number];
 /** The look of a mark in a view, and the number that seeds its wobble; a source writes `shape` and `palette`. */
 export const INK_ATTRIBUTES: readonly string[] = ['shape', 'palette', 'seed'];
+
+/**
+ * A formula in MathML: inline, wherever inline formatting may stand (text, captions, cells, a frame's or a task's head,
+ * help, the inline children of components such as prompts and options), never in a text-only child, a badge or a
+ * hand-drawn mark (`PLACEMENT_INVALID`: it goes with its content, as its text alone would read wrong). It holds the
+ * MathML Core subset of `@astl/core/mathml`; `display="block"` sets it on a line of its own.
+ */
+export const MATH_TAG = 'math';
+export const MATH_DISPLAYS = ['inline', 'block'] as const;
+export type MathDisplay = (typeof MATH_DISPLAYS)[number];
+
+/**
+ * A formula in LaTeX, `\ce{}` and `\pu{}` for chemistry included: where a `math` element may stand, holding the LaTeX
+ * as text. The engine turns it into a `math` element (with the engine option `latex`), so a view holds MathML only.
+ * `display="block"` sets it on a line of its own.
+ */
+export const LATEX_TAG = 'astl-latex';
+/** What a LaTeX formula may carry besides `lang`, `dir`, `style` and `class`, as any element of rich text. */
+export const LATEX_ATTRIBUTES: readonly string[] = ['display'];
 
 /**
  * Extra attributes allowed on specific rich-text elements. A picture: `src` and `alt` (required; `alt=""` marks

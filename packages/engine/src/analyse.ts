@@ -61,6 +61,10 @@ import {
   isSourceId,
   isUngradedElement,
   LANGUAGE_TAG_PATTERN,
+  LATEX_TAG,
+  type LatexConverter,
+  MATH_DISPLAYS,
+  MATH_TAG,
   MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_BADGE_LENGTH,
   MAX_BADGE_PALETTE,
@@ -123,6 +127,7 @@ import {
   styleContrast,
   styleText,
 } from '@astl/core/declarations';
+import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
 import { mostAttributes } from './limits.js';
@@ -162,6 +167,8 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   INSTRUCTION_TAG,
   TASK_LABEL_TAG,
   SUBTASK_TAG,
+  // A formula's, MathML's and LaTeX's alike: both are `math` in the view.
+  MATH_TAG,
   ...TABLE_TAGS,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
@@ -233,6 +240,8 @@ export interface Analysis {
   readonly issues: readonly Issue[];
   /** null when the analysis stopped before reading the document (size, root, format). */
   readonly doc: DocRecord | null;
+  /** A LaTeX formula met while the converter was still loading: it went unchecked, and the tree lacks it. */
+  readonly latexPending: boolean;
 }
 
 export interface AnalyseOptions {
@@ -243,6 +252,13 @@ export interface AnalyseOptions {
   readonly styleTemplates?: ReadonlyMap<string, StyleTemplate>;
   /** The colours of the page, for STYLE_LOW_CONTRAST. Default: only colours declared together are compared. */
   readonly groundColors?: GroundColors;
+  /** Turns `<astl-latex>` into MathML. Default: none, and a LaTeX formula is LATEX_UNAVAILABLE. */
+  readonly latex?: LatexConverter;
+  /**
+   * What a formula is while the converter is still loading: unchecked (`latexPending` says so), or, once it was waited
+   * for and did not load, LATEX_UNAVAILABLE.
+   */
+  readonly latexLoading?: 'unchecked' | 'unavailable';
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -445,6 +461,13 @@ function inlineInText(scope: Scope): boolean {
   );
 }
 
+/** How many levels of elements `nodes` hold, themselves included. */
+function depthOf(nodes: readonly Node[]): number {
+  let most = 0;
+  for (const node of nodes) if (node.type === 'element') most = Math.max(most, 1 + depthOf(node.children));
+  return most;
+}
+
 function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
   if (display === 'inline') return !scope.inLink && !scope.inMark && TEXT_PARENTS.has(scope.parent);
   return (
@@ -544,6 +567,8 @@ class Analyser {
   private inlined = 0;
   /** The colour pairs already warned about: one rule on every paragraph is one thing to fix. */
   private readonly lowContrast = new Set<string>();
+  /** A LaTeX formula met while the converter was still loading. */
+  private latexPending = false;
   /** The colours of the page, or none; everything below is compared with them only if there are any. */
   private readonly page: Colours;
   private readonly tracksColours: boolean;
@@ -790,7 +815,7 @@ class Analyser {
   private result(doc: DocRecord | null): Analysis {
     // Array sort is stable, so issues of one node keep the order they were found in.
     const issues = [...this.found].sort((a, b) => a.order - b.order).map((f) => f.issue);
-    return { ok: this.errors === 0, issues, doc };
+    return { ok: this.errors === 0, issues, doc, latexPending: this.latexPending };
   }
 
   private add(
@@ -1028,6 +1053,8 @@ class Analyser {
       this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
       return [];
     }
+    if (tag === MATH_TAG) return this.visitMath(el, scope, where);
+    if (tag === LATEX_TAG) return this.visitLatex(el, scope, where);
     if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
     if (tag === INK_TAG) return this.visitInk(el, scope, place, where);
     // A mark holds text and formatting: a link or a picture in it goes, the link's text staying.
@@ -1182,7 +1209,10 @@ class Analyser {
     const read = (nodes: readonly Node[]): void => {
       for (const node of nodes) {
         if (node.type === 'text') text += node.value;
-        else {
+        else if (node.tag === MATH_TAG || node.tag === LATEX_TAG) {
+          // A formula's text alone would read wrong (38 for three eighths): it goes whole.
+          this.add(EngineIssue.PLACEMENT_INVALID, { tag: node.tag }, at);
+        } else {
           this.add(EngineIssue.ELEMENT_REMOVED, { tag: node.tag }, at, 'warning');
           read(node.children);
         }
@@ -1228,6 +1258,126 @@ class Analyser {
     const mark = element(INK_TAG, attrs, this.visitNodes(el, inner, place.path));
     if (id !== undefined) this.inks.set(mark, id);
     return [mark];
+  }
+
+  /**
+   * Where a formula may stand: wherever inline formatting may, a link included, never in text-only content (a select's
+   * options, labels on a picture) or a hand-drawn mark. A badge reads its own text.
+   */
+  private formulaPlace(scope: Scope): boolean {
+    return scope.mode !== 'text' && !scope.inMark;
+  }
+
+  /**
+   * A formula in MathML, as `@astl/core/mathml` keeps it: what it holds outside the subset goes, with a warning. Out
+   * of place it is PLACEMENT_INVALID and goes whole: its text alone would read wrong (38 for three eighths).
+   */
+  private visitMath(el: ElementNode, scope: Scope, where: Where): Node[] {
+    if (!this.formulaPlace(scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: MATH_TAG }, where);
+      return [];
+    }
+    return [this.cleanMath(el, where, scope, true)];
+  }
+
+  /**
+   * One element of a formula and what it holds, in the subset: its attributes as the subset reads them (`lang`, `dir`,
+   * `style` and `class` as on any element), text only in token elements, nothing in empty ones. `report`: an author's
+   * MathML, whose removals are warnings; a converter's is taken as it is cleaned.
+   */
+  private cleanMath(el: ElementNode, where: Where, around: Colours, report: boolean): ElementNode {
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
+      if (name === 'lang' || name === 'dir') {
+        if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
+        continue;
+      }
+      const kept = mathAttribute(el.tag, name, value);
+      if (kept !== null) attrs[name] = kept;
+      else if (report)
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute: name }, where, 'warning');
+    }
+    this.inline(attrs, el.attrs, el.tag, where, around);
+    const inside = this.coloursBelow(attrs, around);
+    const token = MATH_TOKEN_TAGS.has(el.tag);
+    const empty = MATH_EMPTY_TAGS.has(el.tag);
+    const children: Node[] = [];
+    for (const child of el.children) {
+      if (child.type === 'text') {
+        if (!empty) appendText(children, child.value);
+      } else if (token || empty || child.tag === MATH_TAG || !isMathTag(child.tag)) {
+        if (report) this.add(EngineIssue.ELEMENT_REMOVED, { tag: child.tag }, where, 'warning');
+      } else children.push(this.cleanMath(child, where, inside, report));
+    }
+    return element(el.tag, attrs, children);
+  }
+
+  /**
+   * A formula in LaTeX: where a `math` element may stand, holding text (an element in it goes, its text staying),
+   * turned into a `math` element by the converter, so the view holds MathML only. What the converter refuses is its
+   * issue, and the formula goes; while a lazy converter is loading it goes unchecked, unless it was waited for.
+   */
+  private visitLatex(el: ElementNode, scope: Scope, where: Where): Node[] {
+    if (!this.formulaPlace(scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: LATEX_TAG }, where);
+      return [];
+    }
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
+      if (name === 'lang' || name === 'dir') {
+        if (this.globalAttribute(name, value, LATEX_TAG, where)) attrs[name] = value;
+      } else if (name !== 'display') {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: LATEX_TAG, attribute: name }, where, 'warning');
+      } else if ((MATH_DISPLAYS as readonly string[]).includes(value)) {
+        attrs.display = value;
+      } else this.invalid(LATEX_TAG, name, value, 'enum', MATH_DISPLAYS, where);
+    }
+    // A tag's rule for formulas (`for="math"`) reaches both kinds.
+    this.inline(attrs, el.attrs, MATH_TAG, where, scope);
+    let tex = '';
+    const read = (nodes: readonly Node[]): void => {
+      for (const node of nodes) {
+        if (node.type === 'text') tex += node.value;
+        else {
+          this.add(EngineIssue.ELEMENT_REMOVED, { tag: node.tag }, where, 'warning');
+          read(node.children);
+        }
+      }
+    };
+    read(el.children);
+    const converter = this.options.latex;
+    const result = converter === undefined ? undefined : converter.convert(tex, attrs.display === 'block');
+    if (result === undefined || (result === null && this.options.latexLoading === 'unavailable')) {
+      this.add(EngineIssue.LATEX_UNAVAILABLE, {}, where);
+      return [];
+    }
+    if (result === null) {
+      this.latexPending = true;
+      return [];
+    }
+    if (!result.ok) {
+      if (result.code === EngineIssue.LATEX_UNSUPPORTED)
+        this.add(EngineIssue.LATEX_UNSUPPORTED, result.params, where);
+      else if (result.code === EngineIssue.LATEX_TOO_COMPLEX)
+        this.add(EngineIssue.LATEX_TOO_COMPLEX, {}, where);
+      else this.add(EngineIssue.LATEX_INVALID, result.params, where);
+      return [];
+    }
+    // The view is read again with the source's limits: the formula must fit under the depth where it stands.
+    if (where.path.split(' > ').length + depthOf(result.nodes) > MAX_NESTING_DEPTH) {
+      this.add(EngineIssue.LATEX_TOO_COMPLEX, {}, where);
+      return [];
+    }
+    const inside = this.coloursBelow(attrs, scope);
+    const children: Node[] = [];
+    for (const node of result.nodes) {
+      if (node.type === 'text') appendText(children, node.value);
+      else if (node.tag !== MATH_TAG && isMathTag(node.tag))
+        children.push(this.cleanMath(node, where, inside, false));
+    }
+    return [element(MATH_TAG, attrs, children)];
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {

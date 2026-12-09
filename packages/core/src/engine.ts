@@ -3,10 +3,11 @@
  * (a remote validator, a port in another language) must pass the same conformance fixtures.
  */
 import type { Answers } from './answers.js';
+import type { Node } from './ast.js';
 import type { AnswerKey, Compilation } from './compiled.js';
 import type { ComponentDefinition } from './definition.js';
 import type { MessageCatalog } from './i18n/types.js';
-import type { Issue } from './issues.js';
+import type { Issue, IssueParams } from './issues.js';
 import type { ComponentManifest } from './manifest.js';
 import type { GradeResult, Solution } from './result.js';
 import type { NormalisationProfile, SlotKind } from './slots.js';
@@ -50,7 +51,39 @@ export interface EngineOptions {
    * compared.
    */
   readonly groundColors?: GroundColors;
+  /**
+   * Turns the LaTeX of `<astl-latex>` into MathML (`@astl/engine/latex` has `latexConverter`, and `@astl/engine` has
+   * `lazyLatexConverter()`, which loads it on first use). Without one, a LaTeX formula is the error LATEX_UNAVAILABLE.
+   */
+  readonly latex?: LatexConverter;
 }
+
+/**
+ * LaTeX to MathML, for `<astl-latex>`. `validate` takes what `convert` gives at once: while a converter that loads
+ * lazily is not there yet (null), its formulas go unchecked; `compile` waits for `ready` and checks them.
+ */
+export interface LatexConverter {
+  /**
+   * A formula as the children of a `math` element (`display`: a formula on a line of its own), or why it cannot be one;
+   * null while the converter is still loading.
+   */
+  convert(tex: string, display: boolean): LatexResult | null;
+  /** Loads a converter that loads lazily: resolves once `convert` gives results, rejects when it cannot load. */
+  ready?(): Promise<void>;
+}
+
+/**
+ * A converted formula (MathML nodes, which the engine cleans like any other), or the issue that says why not:
+ * `LATEX_INVALID` with `at`, the character (from 1) where the LaTeX stops making sense, `LATEX_UNSUPPORTED` with the
+ * `command`, or `LATEX_TOO_COMPLEX`.
+ */
+export type LatexResult =
+  | { readonly ok: true; readonly nodes: readonly Node[] }
+  | {
+      readonly ok: false;
+      readonly code: 'LATEX_INVALID' | 'LATEX_UNSUPPORTED' | 'LATEX_TOO_COMPLEX';
+      readonly params: IssueParams;
+    };
 
 /** The colours a page shows text on (hex or `rgb()`). */
 export interface GroundColors {

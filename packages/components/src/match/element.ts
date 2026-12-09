@@ -16,6 +16,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { optionStyles } from '../option-styles.js';
+import { textOf } from '../text-of.js';
 import { rems, WidthWatch } from '../width-watch.js';
 import { matchManifest } from './manifest.js';
 import { matchUiMessages } from './ui-messages.js';
@@ -27,8 +28,6 @@ const NONE = '';
 const LONG_PRESS = 250;
 /** At most this many rem wide, the lines' board gives each side the room its names need. */
 const NARROW = 30;
-
-const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** The boxes of the names: a row's label, a column's head, a tile's text. */
 const NAMES = '.label, .column, .text';
@@ -574,7 +573,7 @@ export class MatchElement extends AstlElement {
 
   #renderGrid(): TemplateResult {
     const columns = this.columns;
-    const names = columns.map(textOf);
+    const names = columns.map((el) => textOf(el));
     const content = this.contentLang || undefined;
     return html`<div class="fit"><div class="table" role="table">
       <div class="head" role="row">
@@ -676,7 +675,7 @@ export class MatchElement extends AstlElement {
       ? this.#feedback(id, i)
       : { verdict: undefined, refs: '', notes: nothing };
     const ui = this.uiLanguage;
-    const names = new Intl.ListFormat(ui.lang).format(partners.map(textOf));
+    const names = new Intl.ListFormat(ui.lang).format(partners.map((el) => textOf(el)));
     return html`<div
       class="tile astl-box astl-ring"
       part=${row ? 'row' : 'column'}

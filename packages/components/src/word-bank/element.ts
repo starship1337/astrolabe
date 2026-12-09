@@ -5,6 +5,7 @@ import { type CSSResultGroup, css, html, LitElement, nothing, svg, type Template
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { chipStyles } from '../chip-styles.js';
+import { textOf } from '../text-of.js';
 import { wordBankManifest } from './manifest.js';
 import { wordBankUiMessages } from './ui-messages.js';
 
@@ -28,8 +29,6 @@ interface Drop extends HTMLElement {
   place(word: string): void;
   requestUpdate(): void;
 }
-
-const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /**
  * `<astl-word-bank>`: the words its gaps (`<astl-drop bank>`) take. No slots: the gaps hold the answers, the bank holds

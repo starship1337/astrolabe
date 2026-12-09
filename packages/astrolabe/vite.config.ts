@@ -51,10 +51,11 @@ export function trimCss(): Plugin {
  * the long answer draw; nor hand-drawn marks: their look (tokens' `ink.ts`), which only their module and the
  * editor's surface take, and the player's module that draws them (`player/ink.ts`), with the views that have marks;
  * nor the module that keeps fields in running text with the text glued to them (`player/words.ts`), with views of
- * components.
+ * components; nor formulas: the MathML subset (core's `mathml.ts`), their look (tokens' `math.ts`) and the player's
+ * module that cleans and draws them (`player/math.ts`), with the views that hold formulas and with help.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink)\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink|words)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml)\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink|words|math)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
