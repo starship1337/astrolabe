@@ -5,6 +5,8 @@
   "insert.content": "Treść",
   "insert.picture": "Obrazek",
   "insert.picture.description": "Obrazek z tekstem alternatywnym i podpisem do wyboru",
+  "insert.formula": "Wzór",
+  "insert.formula.description": "Matematyka albo chemia, pisane jak przez ucznia, z podglądem",
   "insert.badge": "Znaczek",
   "insert.badge.description": "Liczba albo krótkie słowo w kształcie.",
   "insert.pageBreak": "Podział strony",
@@ -376,5 +378,6 @@
   "surface.frameTitle": "Tytuł ramki",
   "surface.frameTag": "Etykieta",
   "surface.taskInstruction": "Polecenie zadania",
-  "surface.taskTag": "Etykieta"
+  "surface.taskTag": "Etykieta",
+  "surface.formula.edit": "Zmień wzór: kliknij go dwa razy albo zaznacz i naciśnij Enter"
 }

@@ -17,6 +17,7 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
 } from '@astl/core';
+import type { FormulaNotation } from '@astl/core/formula';
 
 export interface InspectorOption {
   readonly value: string;
@@ -39,6 +40,11 @@ export interface TextFieldModel extends FieldTexts {
   readonly required: boolean;
   /** A `url` attribute's files to upload (the field's `accept`), or null: the address is typed. */
   readonly accept: string | null;
+  /**
+   * The notation of a formula the attribute holds now (the field's `formula`, by the element's attribute it names):
+   * typed in the formula field students type in. Absent or null: a text box.
+   */
+  readonly formula?: FormulaNotation | null;
 }
 
 export interface NumberFieldModel extends FieldTexts {
@@ -452,7 +458,9 @@ function attributeModel(
   }
   if (spec.type === 'boolean') return { ...base, control: 'checkbox', checked: written !== null };
   const accept = spec.type === 'url' ? (field.accept ?? null) : null;
-  return { ...base, control: 'text', value: written ?? '', required, accept };
+  const kind = field.formula?.values[own(el, field.formula.by) ?? ''];
+  const formula = kind === 'maths' || kind === 'chemistry' ? kind : null;
+  return { ...base, control: 'text', value: written ?? '', required, accept, formula };
 }
 
 /** The kinds of picture field among `fields`, by the child tag of their zones or pins. */

@@ -12,6 +12,7 @@ import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../editor-tiptap/src/element.js';
 import { kit, ready, settled, surface } from '../../editor-tiptap/src/testing/editor.js';
 import {
+  type AstlFormulaDialog,
   builtInDefinitions,
   builtInEditors,
   builtInElements,
@@ -19,6 +20,7 @@ import {
   DEFAULT_FONTS,
   DEFAULT_STYLES,
   defineEditor,
+  loadFormulaDialog,
   loadStyleElements,
 } from './editor.js';
 
@@ -273,4 +275,27 @@ it('a textarea adapter has no styling: no style controls, no layouts, no style s
       editor.authoring.t('astl.editor', 'style.form.none'),
     );
   }
+});
+
+it('`mathNotation` reaches the formula dialog: `both` by default, then the notation given, which a later call keeps', async () => {
+  defineEditor();
+  const editor = await mount(PLAIN);
+  expect(editor.authoring.mathNotation).toBe('both');
+  defineEditor({ mathNotation: 'latex' });
+  await waitFor(() => editor.authoring.mathNotation === 'latex');
+  // A later call without it keeps the notation, as every option does.
+  defineEditor({ fonts: DEFAULT_FONTS });
+  expect(editor.authoring.mathNotation).toBe('latex');
+  // The dialog writes it: MathML pasted into the field is refused under `latex`.
+  await loadFormulaDialog();
+  const dialog = document.createElement('astl-formula-dialog') as AstlFormulaDialog;
+  dialog.authoring = editor.authoring;
+  document.body.append(dialog);
+  const asked = dialog.ask({ text: '<math><mn>2</mn></math>' });
+  await waitFor(() => dialog.shadowRoot?.querySelector('dialog')?.open === true);
+  (dialog.shadowRoot?.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+  await waitFor(() => dialog.shadowRoot?.querySelector('.error') ?? null);
+  expect(text(dialog.shadowRoot?.querySelector('.error'))).toContain('LaTeX');
+  (dialog.shadowRoot?.querySelector('button[type="button"]') as HTMLButtonElement).click();
+  expect(await asked).toBeNull();
 });

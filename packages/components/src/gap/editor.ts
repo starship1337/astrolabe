@@ -2,6 +2,12 @@ import type { EditorDescriptor } from '@astl/core';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 
+/** A fraction or formula gap's answer and example are formulas: typed in the formula field, drawn on the surface. */
+const FORMULA = {
+  by: 'type',
+  values: { fraction: 'fraction', math: 'maths', chemistry: 'chemistry' },
+} as const;
+
 export const gapEditor: EditorDescriptor = {
   manifest: gapManifest,
   messages: gapMessages,
@@ -34,9 +40,15 @@ export const gapEditor: EditorDescriptor = {
     },
   ],
   fields: [
-    { kind: 'attribute', name: 'answer', label: 'editor.answer' },
+    { kind: 'attribute', name: 'answer', label: 'editor.answer', formula: FORMULA },
     { kind: 'text-list', tag: 'astl-alt', label: 'editor.alternatives', help: 'editor.alternativesHelp' },
-    { kind: 'attribute', name: 'example', label: 'editor.example', help: 'editor.exampleHelp' },
+    {
+      kind: 'attribute',
+      name: 'example',
+      label: 'editor.example',
+      help: 'editor.exampleHelp',
+      formula: FORMULA,
+    },
     { kind: 'attribute', name: 'type', label: 'editor.type' },
     { kind: 'attribute', name: 'case', label: 'editor.case' },
     { kind: 'attribute', name: 'marks', label: 'editor.marks', help: 'editor.marksHelp' },

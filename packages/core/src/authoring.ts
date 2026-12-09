@@ -5,6 +5,7 @@
  * menus, issue lists and previews on top of this contract.
  */
 import type { InkShape, Paper } from './content.js';
+import type { FormulaNotation } from './formula.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { ComponentManifest } from './manifest.js';
 
@@ -136,6 +137,16 @@ export type InspectorField =
       readonly variants?: readonly string[];
       /** Hidden while the element has this attribute (a choice's `opinion` has no points or scoring). */
       readonly unless?: string;
+      /**
+       * The attribute holds a formula while the element's attribute `by` has one of these values (a gap's `answer`
+       * by its `type`): `maths` and `chemistry` take the formula field students type in (its palette and preview) in
+       * the inspector, and editors draw the formula where they show the value; `fraction` keeps a text box, drawn as a
+       * fraction. Absent, or another value: plain text.
+       */
+      readonly formula?: {
+        readonly by: string;
+        readonly values: Readonly<Record<string, 'fraction' | FormulaNotation>>;
+      };
     }
   | {
       readonly kind: 'text-list';

@@ -3,6 +3,7 @@ import {
   defineAuthoringElements,
   type EditorFont,
   type EditorStylePreset,
+  type MathNotation,
   type PickPicture,
   type ToolbarLayout,
   type UploadAsset,
@@ -29,6 +30,13 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    * open, keeping what the author typed, so a modal of the host's own takes the pointer and the keys.
    */
   readonly pickPicture?: PickPicture;
+  /**
+   * The notation of formulas the formula dialog writes ("Formula" in the insert menu, a formula on the surface changed):
+   * `latex` writes `<astl-latex>` and takes no MathML, `mathml` writes `<math>` (what is typed, converted) and keeps
+   * MathML pasted into the field, `both` writes what is typed as LaTeX and keeps pasted MathML. A later call's value
+   * replaces it. Default: `both`.
+   */
+  readonly mathNotation?: MathNotation;
   /**
    * Catalogs only the insert menus show (their one-line descriptions), loaded when a menu first opens;
    * `@astl/astrolabe` passes the built-in ones. Default: none (the menus show the names alone).

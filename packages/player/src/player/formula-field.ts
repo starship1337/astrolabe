@@ -307,6 +307,43 @@ export const panelStyles: CSSResult = css`
     display: grid;
     gap: var(--astl-space-2);
   }
+  /*
+   * A dialog's field: one column of the preview, the field, the tabs and the signs, the panel always open and with no
+   * frame of its own (its parts take places in the column).
+   */
+  .gap.inline {
+    display: grid;
+    gap: var(--astl-space-2);
+  }
+  .panel.inline {
+    display: contents;
+  }
+  .panel.inline[hidden] {
+    display: none;
+  }
+  .panel.inline .preview {
+    order: -1;
+    justify-content: center;
+    min-block-size: 5rem;
+  }
+  /* In a dialog the periodic table keeps its 18 groups in the dialog's width: the denser keys of an editor. */
+  .panel.inline .palette.table {
+    grid-template-columns: repeat(18, minmax(2rem, 1fr));
+  }
+  .panel.inline .palette.table .key {
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+  }
+  .panel.inline .preview math {
+    font-size: 2.25em;
+  }
+  .panel.inline .preview-label {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
   .preview {
     display: flex;
     flex-wrap: wrap;
@@ -438,8 +475,8 @@ export interface FormulaHost {
   readonly renderRoot: HTMLElement | DocumentFragment;
   addController(controller: ReactiveController): void;
   requestUpdate(): void;
-  /** Reports the field's value: LaTeX, `''` for no answer. */
-  report(value: string): void;
+  /** Reports the field's value: LaTeX, `''` for no answer; and the text as typed. */
+  report(value: string, text: string): void;
   /** A message of the element's namespace in the UI language. */
   t(key: string, params?: MessageParams): string;
   readonly ui: { readonly lang: string; readonly dir: Direction };
@@ -460,6 +497,16 @@ export interface FieldView {
   readonly afterField: TemplateResult | typeof nothing;
 }
 
+/** How a field is laid out and what its palette holds beyond the notation's own. */
+export interface FieldOptions {
+  /** The panel in the flow under the field and always open (a dialog's), not over it while it has the focus. */
+  readonly inline?: boolean;
+  /** Tabs after the notation's own: an author's signs that write LaTeX (sums, integrals, limits). */
+  readonly extraTabs?: (notation: FormulaNotation) => readonly PaletteTab[];
+  /** Draws a text the notation's reader cannot read (LaTeX a converter draws); null: as the reader draws it. */
+  readonly preview?: (text: string, formula: Formula) => Element | null;
+}
+
 const MAX_LENGTH = 500;
 
 /**
@@ -472,8 +519,9 @@ const MAX_LENGTH = 500;
  */
 export class FormulaField implements ReactiveController {
   readonly #host: FormulaHost;
-  readonly #notation: FormulaNotation;
+  #notation: FormulaNotation;
   readonly #decimalComma: boolean;
+  readonly #options: FieldOptions;
   #text = '';
   /** The value the text made or was given: a new value from outside (a restored answer) refills the text. */
   #value = '';
@@ -490,11 +538,37 @@ export class FormulaField implements ReactiveController {
   /** A tab chosen from the keyboard takes the focus once it is drawn. */
   #focusTab = false;
 
-  constructor(host: FormulaHost, notation: FormulaNotation, decimalComma: boolean) {
+  constructor(
+    host: FormulaHost,
+    notation: FormulaNotation,
+    decimalComma: boolean,
+    options: FieldOptions = {},
+  ) {
     this.#host = host;
     this.#notation = notation;
     this.#decimalComma = decimalComma;
+    this.#options = options;
     host.addController(this);
+  }
+
+  /** The notation now read: another one shows its own palette from its first tab and reads the text anew. */
+  get notation(): FormulaNotation {
+    return this.#notation;
+  }
+
+  set notation(notation: FormulaNotation) {
+    if (notation === this.#notation) return;
+    this.#notation = notation;
+    this.#tab = 0;
+    this.#drawings.clear();
+    this.#value = this.#text.trim() === '' ? '' : this.read(this.#text).latex;
+    this.#host.report(this.#value, this.#text);
+    this.#host.requestUpdate();
+  }
+
+  /** The text as typed. */
+  get text(): string {
+    return this.#text;
   }
 
   /** A word of the field in the UI language: the host's catalog for the gap first, then the field's own. */
@@ -519,12 +593,18 @@ export class FormulaField implements ReactiveController {
     this.#text = value === '' ? '' : this.read(value).shown;
   }
 
+  /** Shows `text` as it is written: a host's own text (an author's), not an answer to restore. */
+  setText(text: string): void {
+    this.#text = text;
+    this.#value = text.trim() === '' ? '' : this.read(text).latex;
+  }
+
   hostUpdated(): void {
     if (this.#focusTab) {
       this.#focusTab = false;
       this.#host.renderRoot.querySelector<HTMLButtonElement>('.tab[aria-selected="true"]')?.focus();
     }
-    const panel = this.#host.renderRoot.querySelector<HTMLElement>('.panel');
+    const panel = this.#host.renderRoot.querySelector<HTMLElement>('.panel[popover]');
     if (panel === null || typeof panel.showPopover !== 'function' || !panel.isConnected) return;
     const open = panel.matches(':popover-open');
     if (!panel.hidden && !open) panel.showPopover();
@@ -553,7 +633,7 @@ export class FormulaField implements ReactiveController {
     this.#value = text.trim() === '' ? '' : this.read(text).latex;
     this.#dismissed = false;
     this.#open = !this.#disabled;
-    this.#host.report(this.#value);
+    this.#host.report(this.#value, text);
     this.#host.requestUpdate();
   }
 
@@ -584,6 +664,7 @@ export class FormulaField implements ReactiveController {
   };
 
   #onFocusOut = (event: FocusEvent): void => {
+    if (this.#options.inline === true) return;
     const next = event.relatedTarget as Node | null;
     if (next !== null && this.#host.renderRoot.contains(next)) return;
     this.#open = false;
@@ -592,12 +673,13 @@ export class FormulaField implements ReactiveController {
   };
 
   #onFieldKey = (event: KeyboardEvent): void => {
-    if (event.ctrlKey || event.metaKey || event.isComposing || !this.#open) return;
+    const open = this.#open || this.#options.inline === true;
+    if (event.ctrlKey || event.metaKey || event.isComposing || !open) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       this.#keep(event);
       this.#host.renderRoot.querySelector<HTMLButtonElement>('.key')?.focus();
-    } else if (event.key === 'Escape') {
+    } else if (event.key === 'Escape' && this.#options.inline !== true) {
       event.preventDefault();
       this.#open = false;
       this.#dismissed = true;
@@ -737,25 +819,35 @@ export class FormulaField implements ReactiveController {
     const { lang, dir } = host.ui;
     const typed = this.#text;
     const formula = typed.trim() === '' ? null : this.read(typed);
-    const panel = this.#open && !view.disabled;
-    const tabs = paletteOf(this.#notation, view.lang);
+    const inline = this.#options.inline === true;
+    const panel = (this.#open || inline) && !view.disabled;
+    const tabs = [
+      ...paletteOf(this.#notation, view.lang),
+      ...(this.#options.extraTabs?.(this.#notation) ?? []),
+    ];
     this.#tabs = tabs;
     const current = Math.min(this.#tab, tabs.length - 1);
     const tab = tabs[current] as PaletteTab;
     const root = host.renderRoot;
     const focused = panel || (root instanceof ShadowRoot && root.activeElement !== null);
-    const drawn = formula !== null && (view.disabled || !focused);
+    const drawn = !inline && formula !== null && (view.disabled || !focused);
+    const preview =
+      formula === null
+        ? nothing
+        : formula.problems.length > 0
+          ? (this.#options.preview?.(typed, formula) ?? this.#drawing(formula, 'preview'))
+          : this.#drawing(formula, 'preview');
     const describedBy = [formula === null ? '' : 'said', ...view.describedBy]
       .filter((id) => id !== '')
       .join(' ');
     const said = [
       formula === null ? '' : this.#t('ui.previewIs', { formula: formulaText(formula) }),
       formula !== null && formula.problems.length > 0 ? this.#t('ui.incomplete') : '',
-      panel ? this.#t('ui.paletteHint') : '',
+      panel && !inline ? this.#t('ui.paletteHint') : '',
     ]
       .filter((text) => text !== '')
       .join(' ');
-    return html`<span class="gap" part="gap" @focusin=${this.#onFocusIn} @focusout=${this.#onFocusOut}
+    return html`<span class=${inline ? 'gap inline' : 'gap'} part="gap" @focusin=${this.#onFocusIn} @focusout=${this.#onFocusOut}
       ><span class=${view.verdict === null ? 'field' : 'field verdict'}
         ><span
           class="control formula-box"
@@ -788,11 +880,14 @@ export class FormulaField implements ReactiveController {
           ></span
         >${view.inField}</span
       >${view.afterField}<span class="astl-vh" id="said" lang=${lang} dir=${dir}>${said}</span
-      ><div class=${tab.rows === undefined ? 'panel' : 'panel wide'} part="panel" popover="manual" ?hidden=${!panel}>
+      ><div
+        class=${['panel', tab.rows === undefined ? '' : 'wide', inline ? 'inline' : ''].filter(Boolean).join(' ')}
+        part="panel"
+        popover=${ifDefined(inline ? undefined : 'manual')}
+        ?hidden=${!panel}
+      >
         <div class="preview" part="preview" aria-hidden="true">
-          <span class="preview-label" lang=${lang} dir=${dir}>${this.#t('ui.preview')}</span>${
-            formula === null ? nothing : this.#drawing(formula, 'preview')
-          }
+          <span class="preview-label" lang=${lang} dir=${dir}>${this.#t('ui.preview')}</span>${preview}
         </div>
         <div class="tabs" part="tabs" role="tablist" aria-label=${this.#t('ui.palette')} lang=${lang} dir=${dir}>
           ${tabs.map(

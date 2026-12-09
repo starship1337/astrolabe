@@ -31,7 +31,14 @@ import { AuthoringElement } from './base.js';
 import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
-import { type HelpPart, loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
+import {
+  type HelpPart,
+  loadFormulaInput,
+  loadHelpForm,
+  loadStyleElements,
+  STYLE_OPEN,
+  type StyleOpen,
+} from './style-load.js';
 import {
   addIcon,
   compactButtons,
@@ -393,7 +400,59 @@ export class AstlInspector extends AuthoringElement {
     return field.help === null ? undefined : `help-${i}`;
   }
 
+  /** Whether `<astl-formula-input>` is defined: until then a formula field shows its text box. */
+  #formulaInput = false;
+
+  /** The content's language, as `<astl-doc lang>` says: a formula's decimal comma, tg or tan. */
+  #contentLang(): string {
+    return /<astl-doc\b[^>]*\slang="([^"]*)"/.exec(this.adapter?.getSource() ?? '')?.[1] ?? '';
+  }
+
+  /**
+   * A formula an attribute holds (a formula gap's answer): typed in the formula field students type in, with its
+   * palette and preview, each change written at once. The field's module loads on first use; until then the text box.
+   */
+  #formulaText(field: TextFieldModel, i: number, notation: 'maths' | 'chemistry'): TemplateResult | null {
+    if (!this.#formulaInput) {
+      void loadFormulaInput().then(
+        () => {
+          this.#formulaInput = true;
+          this.requestUpdate();
+        },
+        () => undefined,
+      );
+      return null;
+    }
+    const commit = (event: Event) => {
+      const value = (event.target as HTMLElement & { readonly value: string }).value;
+      this.#apply({
+        kind: 'attribute',
+        name: field.name,
+        value: value.trim() === '' && !field.required ? null : value,
+      });
+    };
+    return html`<div class=${this.#fieldClass(field)} part="field">
+      <label part="label" @click=${() => this.renderRoot.querySelector<HTMLElement>(`#field-${i}`)?.focus()}
+        >${field.label}</label
+      >
+      <astl-formula-input
+        id="field-${i}"
+        data-name=${field.name}
+        notation=${notation}
+        lang=${ifDefined(this.#contentLang() || undefined)}
+        .label=${field.label}
+        .value=${field.value}
+        @input=${commit}
+      ></astl-formula-input>
+      ${this.#help(field, i)}
+    </div>`;
+  }
+
   #text(field: TextFieldModel, i: number): TemplateResult {
+    if (field.formula !== undefined && field.formula !== null) {
+      const formula = this.#formulaText(field, i, field.formula);
+      if (formula !== null) return formula;
+    }
     const commit = (event: Event) => {
       const value = inputValue(event);
       this.#apply({

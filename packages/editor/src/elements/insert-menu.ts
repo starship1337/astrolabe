@@ -28,9 +28,10 @@ import {
   tableHtml,
 } from '../style-model.js';
 import { AuthoringElement } from './base.js';
+import type { AstlFormulaDialog } from './formula-dialog.js';
 import type { HelpKind } from './help-form.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
-import { loadHelpForm } from './style-load.js';
+import { loadFormulaDialog, loadHelpForm } from './style-load.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /**
@@ -54,6 +55,7 @@ export type Glyph = keyof typeof GLYPHS;
  * groups), by their descriptor's `icon` name, so featured buttons side by side differ; other types get their display's.
  */
 export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
+  ['formula', svg`<path d="M2.5 11h2.5l2.5 5L11 4h6.5M12 9.5l4 5m0-5l-4 5"/>`],
   [
     'list-checks',
     svg`<path d="M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 8a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 6h7m-7 8h7"/><circle cx="5" cy="6" r="1"/>`,
@@ -162,6 +164,7 @@ export class AstlInsertMenu extends AuthoringElement {
     filter: {},
     groups: { attribute: false },
     dialog: { attribute: false },
+    formulaDialog: { attribute: false },
     picking: { type: Boolean, reflect: true },
   };
 
@@ -177,6 +180,8 @@ export class AstlInsertMenu extends AuthoringElement {
   declare groups: readonly InsertGroup[];
   /** The picture dialog to ask with; null (default): this element's own. */
   declare dialog: AstlPictureDialog | null;
+  /** The formula dialog to ask with ("Formula"); null (default): this element's own, drawn on first use. */
+  declare formulaDialog: AstlFormulaDialog | null;
   /**
    * Whether the table picker shows, after "Table" was pressed: beside the list, or in its place in a toolbar narrower
    * than 30rem (a phone). Reflected as the `picking` attribute; a search or the popover the menu is in closing ends it.
@@ -188,6 +193,7 @@ export class AstlInsertMenu extends AuthoringElement {
     this.filter = '';
     this.groups = GROUPS;
     this.dialog = null;
+    this.formulaDialog = null;
     this.picking = false;
   }
 
@@ -225,8 +231,8 @@ export class AstlInsertMenu extends AuthoringElement {
 
   static override styles: CSSResultGroup = [
     kitStyles,
-    // The dialog redeclares the tokens on its :host: it takes this element's (theme, host overrides).
-    inheritTokens('astl-picture-dialog'),
+    // The dialogs redeclare the tokens on their :host: they take this element's (theme, host overrides).
+    inheritTokens('astl-picture-dialog, astl-formula-dialog'),
     // The table picker goes beside the list; narrower than 30rem (the toolbar's phone layout, its container) it takes
     // the list's place, with counters for the grid and a button to insert.
     css`
@@ -457,6 +463,34 @@ export class AstlInsertMenu extends AuthoringElement {
       target: { tag, attribute },
     });
     return picture !== undefined && picture !== null ? this.insert(tag, template, picture) : null;
+  }
+
+  /** The formula dialog is defined and drawn here: once a formula was first asked for. */
+  #formulas = false;
+
+  /**
+   * Asks for a formula in the formula dialog (its module loaded first, `loadFormulaDialog`) and inserts it at the
+   * cursor, in the place of the selected words, which it starts from. Resolves with its source, or null when cancelled.
+   */
+  async insertFormula(): Promise<string | null> {
+    const adapter = this.adapter;
+    if (adapter === null) return null;
+    const selected = adapter.selectedText?.() ?? '';
+    await loadFormulaDialog();
+    if (this.formulaDialog === null && !this.#formulas) {
+      this.#formulas = true;
+      this.requestUpdate();
+      await this.updateComplete;
+    }
+    const dialog =
+      this.formulaDialog ?? this.renderRoot.querySelector<AstlFormulaDialog>('astl-formula-dialog');
+    if (dialog === null) return null;
+    const lang = /<astl-doc\b[^>]*\slang="([^"]*)"/.exec(adapter.getSource())?.[1] ?? '';
+    const source = await dialog.ask({ text: selected, lang });
+    if (source === null || this.adapter === null) return null;
+    this.adapter.insert(source, { replaceSelection: true });
+    this.#inserted(source);
+    return source;
   }
 
   /** Asks for a picture in the dialog and inserts it at the cursor. Resolves with its HTML, or null when cancelled. */
@@ -813,6 +847,18 @@ export class AstlInsertMenu extends AuthoringElement {
           },
         ),
       );
+      content.push(
+        this.#button(
+          'inline',
+          'formula',
+          this.t('insert.formula'),
+          this.t('insert.formula.description'),
+          { content: 'formula' },
+          () => {
+            void this.insertFormula();
+          },
+        ),
+      );
     }
     if (shows('content')) {
       content.push(
@@ -943,6 +989,11 @@ export class AstlInsertMenu extends AuthoringElement {
         </section>
         ${picker ? this.#picker() : nothing}
       </div>
-      ${this.dialog === null ? html`<astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>` : nothing}`;
+      ${this.dialog === null ? html`<astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>` : nothing}
+      ${
+        this.formulaDialog === null && this.#formulas
+          ? html`<astl-formula-dialog .authoring=${authoring}></astl-formula-dialog>`
+          : nothing
+      }`;
   }
 }

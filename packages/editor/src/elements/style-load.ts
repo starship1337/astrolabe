@@ -79,3 +79,43 @@ export function loadHelpForm(): Promise<typeof import('./help-form.js')> {
   );
   return helping.then(() => module);
 }
+
+let formulaInput: Promise<void> | null = null;
+
+/**
+ * Defines `<astl-formula-input>` (the formula field formula gaps share, alone: `@astl/player/formula-input`) where the kit is
+ * defined, and resolves once it is: the inspector calls this when a formula gap's answer shows.
+ */
+export function loadFormulaInput(): Promise<void> {
+  formulaInput ??= import('@astl/player/formula-input').then(
+    async ({ defineFormulaInput }) => defineFormulaInput(registry ?? customElements),
+    (error: unknown) => {
+      formulaInput = null;
+      throw error;
+    },
+  );
+  return formulaInput;
+}
+
+let formulas: Promise<void> | null = null;
+
+/**
+ * Defines `<astl-formula-dialog>` and the formula field it holds (`<astl-formula-input>`) where the kit is defined,
+ * and resolves once they are: a module of its own, outside the editor's first load, with the formula field formula
+ * gaps load too. The insert menu calls this before it asks for a formula, `<astl-editor>` before a formula on its
+ * surface is changed; a host that places the dialog itself calls it first.
+ */
+export function loadFormulaDialog(): Promise<void> {
+  formulas ??= Promise.all([import('./formula-dialog.js'), loadFormulaInput()]).then(
+    ([{ AstlFormulaDialog }]) => {
+      const target = registry ?? customElements;
+      if (target.get('astl-formula-dialog') === undefined)
+        target.define('astl-formula-dialog', AstlFormulaDialog);
+    },
+    (error: unknown) => {
+      formulas = null;
+      throw error;
+    },
+  );
+  return formulas;
+}

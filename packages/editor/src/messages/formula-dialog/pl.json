@@ -1,0 +1,22 @@
+{
+  "formula.title": "Wstaw wzór",
+  "formula.editTitle": "Zmień wzór",
+  "formula.kind": "Rodzaj wzoru",
+  "formula.maths": "Matematyka",
+  "formula.chemistry": "Chemia",
+  "formula.field": "Wzór",
+  "formula.fieldChemistry": "Wzór chemiczny",
+  "formula.hint": "Pisz jak uczeń, jak na kalkulatorze: 3/4 to ułamek, x^2 potęga, gwiazdka kropka mnożenia. Znasz LaTeX? Możesz go wpisać tutaj, także całki i sumy.",
+  "formula.hintChemistry": "Liczby po symbolu same schodzą na dół (H2 to H₂), ładunek po daszku: SO4^2-. Strzałka z przycisku albo „->”.",
+  "formula.block": "W osobnym wierszu, na środku",
+  "formula.source": "W źródle ćwiczenia:",
+  "formula.cancel": "Anuluj",
+  "formula.insert": "Wstaw",
+  "formula.save": "Zapisz",
+  "formula.empty": "Najpierw wpisz wzór.",
+  "formula.incomplete": "Wzór jest jeszcze niepełny: dokończ go, by go wstawić.",
+  "formula.unknown": "Tego nie da się narysować: {command}.",
+  "formula.loading": "Rysowanie wzorów jeszcze się wczytuje. Spróbuj za chwilę.",
+  "formula.mathmlRefused": "Ten edytor zapisuje wzory w LaTeX-u: wpisz wzór zamiast wklejać MathML.",
+  "formula.mathmlInvalid": "Tu nie ma wzoru w MathML do zachowania."
+}

@@ -316,7 +316,7 @@ describe('"Elements" and "Templates"', () => {
     }
   });
 
-  it('split the inserts: "Elements" has every component, the picture, help, the Check button and the page break; "Layout" the layouts; "Templates" the starters', async () => {
+  it('split the inserts: "Elements" has every component, the picture, the formula, help, the Check button and the page break; "Layout" the layouts; "Templates" the starters', async () => {
     const { editor } = await mountEditor({ value: DOC });
     const entries = () =>
       [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button.insert')].map(
@@ -326,9 +326,10 @@ describe('"Elements" and "Templates"', () => {
     await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
     const elements = entries();
     // No layouts here: they have a button of their own.
-    expect(elements).toHaveLength(editor.authoring.descriptors.length + 7);
-    expect(elements.slice(-7)).toEqual([
+    expect(elements).toHaveLength(editor.authoring.descriptors.length + 8);
+    expect(elements.slice(-8)).toEqual([
       'picture',
+      'formula',
       'badge',
       'hint',
       'explanation',

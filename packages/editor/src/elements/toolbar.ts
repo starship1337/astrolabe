@@ -29,7 +29,7 @@ import type { StylePopup } from './style-popups.js';
 import { fitViewport, inheritTokens, kitStyles, VIEWPORT_MARGIN } from './styles.js';
 
 /** Kit items a host can feature besides component tags (`tag`) and starters (`tag:template`). */
-export const FEATURED_ITEMS: readonly string[] = ['text', 'picture', 'page-break'];
+export const FEATURED_ITEMS: readonly string[] = ['text', 'picture', 'formula', 'page-break'];
 
 /**
  * A name of the toolbar's items, for its layout (`ToolbarLayout`). `featured` stands for the featured inserts in their
@@ -573,7 +573,9 @@ export class AstlToolbar extends AuthoringElement {
 
   static override styles: CSSResultGroup = [
     kitStyles,
-    inheritTokens('astl-insert-menu, astl-picture-dialog, astl-style-form, astl-style-rules'),
+    inheritTokens(
+      'astl-insert-menu, astl-picture-dialog, astl-formula-dialog, astl-style-form, astl-style-rules',
+    ),
     barStyles,
     buttonStyles,
     popupStyles,
@@ -760,8 +762,9 @@ export class AstlToolbar extends AuthoringElement {
     const popup = this.renderRoot.querySelector(`#${popoverOf(this.#popup)}`);
     const opener = this.renderRoot.querySelector(`[data-popup="${openerOf(this.#popup)}"]`);
     if ((popup !== null && path.includes(popup)) || (opener !== null && path.includes(opener))) return;
-    // The picture dialog of an insert menu sits outside the popover in the top layer, above it.
-    if (path.some((node) => node instanceof Element && node.localName === 'astl-picture-dialog')) return;
+    // The picture and formula dialogs of an insert menu sit outside the popover in the top layer, above it.
+    const dialogs = ['astl-picture-dialog', 'astl-formula-dialog'];
+    if (path.some((node) => node instanceof Element && dialogs.includes(node.localName))) return;
     this.#close(false);
   };
 
@@ -1027,6 +1030,7 @@ export class AstlToolbar extends AuthoringElement {
       return;
     }
     if (name === 'picture') await menu.insertPicture();
+    else if (name === 'formula') await menu.insertFormula();
     else if (name === 'page-break') menu.insertPageBreak();
     else {
       const [tag = '', template] = name.split(':');
@@ -1050,6 +1054,20 @@ export class AstlToolbar extends AuthoringElement {
           text: label,
           icon: name === 'text' ? ICONS.text : GLYPHS.picture,
           iconName: name === 'text' ? 'text' : 'image',
+          disabled,
+          data: { content: name },
+          press: () => void this.#insert(name),
+        });
+        continue;
+      }
+      if (name === 'formula') {
+        const label = this.t('insert.formula');
+        items.push({
+          id: 'insert-formula',
+          label,
+          text: label,
+          icon: TYPE_GLYPHS.get('formula') ?? GLYPHS.inline,
+          iconName: 'formula',
           disabled,
           data: { content: name },
           press: () => void this.#insert(name),
@@ -1674,13 +1692,17 @@ export class AstlToolbar extends AuthoringElement {
       <div lang=${lang} dir=${dir}>
         ${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()} ${this.#stylePopup()}
       </div>
-      <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>`;
+      <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>
+      <astl-formula-dialog .authoring=${this.authoring}></astl-formula-dialog>`;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     const menu = this.menu;
-    if (menu !== null) menu.dialog = this.renderRoot.querySelector('astl-picture-dialog');
+    if (menu !== null) {
+      menu.dialog = this.renderRoot.querySelector('astl-picture-dialog');
+      menu.formulaDialog = this.renderRoot.querySelector('astl-formula-dialog');
+    }
     // Through the CSSOM: a strict Content Security Policy blocks a style attribute, which Lit's styleMap writes on its
     // first render.
     for (const mark of this.renderRoot.querySelectorAll<HTMLElement>('.color-mark')) {

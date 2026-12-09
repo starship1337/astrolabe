@@ -1,0 +1,18 @@
+{
+  "ui.tab.more": "Więcej",
+  "ui.key.sum": "Suma",
+  "ui.key.product": "Iloczyn",
+  "ui.key.integral": "Całka",
+  "ui.key.limit": "Granica",
+  "ui.key.to": "Dąży do",
+  "ui.key.vector": "Wektor",
+  "ui.key.overline": "Kreska nad",
+  "ui.key.binomial": "Symbol Newtona",
+  "ui.key.matrix": "Macierz",
+  "ui.key.implies": "Wynika",
+  "ui.key.iff": "Wtedy i tylko wtedy",
+  "ui.key.forall": "Dla każdego",
+  "ui.key.exists": "Istnieje",
+  "ui.key.partial": "Pochodna cząstkowa",
+  "ui.key.infinity": "Nieskończoność"
+}

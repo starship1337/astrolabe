@@ -2,6 +2,7 @@ export type {
   Authoring,
   AuthoringOptions,
   DescribeOptions,
+  MathNotation,
   Outline,
   OutlineBlock,
   OutlineCheck,
@@ -26,6 +27,7 @@ export {
 } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
+export type { AstlFormulaDialog, FormulaRequest } from './elements/formula-dialog.js';
 export type { AstlHelpForm, HelpKind } from './elements/help-form.js';
 export type { InsertGroup } from './elements/insert-menu.js';
 export { AstlInsertMenu, GLYPHS, INSERTED, TYPE_GLYPHS } from './elements/insert-menu.js';
@@ -39,7 +41,13 @@ export { AstlPictureField, FIELD_CHANGE } from './elements/picture-field.js';
 export { AstlPreview } from './elements/preview.js';
 export type { AstlStyleForm } from './elements/style-form.js';
 export type { HelpOpen, HelpPart, StyleOpen } from './elements/style-load.js';
-export { HELP_OPEN, loadHelpForm, loadStyleElements, STYLE_OPEN } from './elements/style-load.js';
+export {
+  HELP_OPEN,
+  loadFormulaDialog,
+  loadHelpForm,
+  loadStyleElements,
+  STYLE_OPEN,
+} from './elements/style-load.js';
 export type { AstlStyleRules } from './elements/style-rules.js';
 export type { InsertMenu, ToolbarItem, ToolbarLayout, ToolbarView } from './elements/toolbar.js';
 export {

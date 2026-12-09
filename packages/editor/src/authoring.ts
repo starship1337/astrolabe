@@ -146,7 +146,17 @@ export interface AuthoringOptions {
    * settles. Reject with `UploadRefused` to tell the author why.
    */
   readonly pickPicture?: PickPicture;
+  /**
+   * The notation of formulas authors insert or change in the formula dialog: `latex` writes `<astl-latex>` and takes
+   * no MathML; `mathml` writes `<math>` (what is typed, converted) and keeps MathML pasted into the field; `both`
+   * writes what is typed as LaTeX and keeps pasted MathML as it is. Formulas already in the source stay as they are.
+   * Default: `both`.
+   */
+  readonly mathNotation?: MathNotation;
 }
+
+/** The notation the formula dialog writes formulas in (`AuthoringOptions.mathNotation`). */
+export type MathNotation = 'latex' | 'mathml' | 'both';
 
 /** A host's font with its stack in the allow-list's normal form, what a style then holds, and its name in the menus. */
 function normalFont(font: EditorFont, label: (name: string) => string): EditorFont {
@@ -482,6 +492,8 @@ export interface Authoring {
   readonly uploadAsset: UploadAsset | null;
   /** The host's picture library, or null. */
   readonly pickPicture: PickPicture | null;
+  /** The notation the formula dialog writes formulas in (`AuthoringOptions.mathNotation`). */
+  readonly mathNotation: MathNotation;
   /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;
   /** The named starters of a component tag (`EditorDescriptor.templates`); none without a descriptor. */
@@ -1293,6 +1305,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     styles: readyStyles(options.styles ?? DEFAULT_STYLES, kitLabel('style.preset.')),
     uploadAsset: options.uploadAsset ?? null,
     pickPicture: options.pickPicture ?? null,
+    mathNotation: options.mathNotation ?? 'both',
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,

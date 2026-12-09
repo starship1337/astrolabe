@@ -25,6 +25,7 @@ import {
   type UrlPolicy,
 } from '@astl/core';
 import {
+  type AstlFormulaDialog,
   type AstlInspector,
   type AstlIssues,
   type AstlPictureDialog,
@@ -39,9 +40,12 @@ import {
   type EditorFont,
   type EditorStylePreset,
   editorMessages,
+  type FormulaRequest,
   HELP_OPEN,
   type HelpOpen,
   type HelpPart,
+  loadFormulaDialog,
+  type MathNotation,
   type Outline,
   type PickPicture,
   type ToolbarLayout,
@@ -88,7 +92,9 @@ function inheritTokens(selector: string): CSSResult {
 const editorStyles: CSSResultGroup = [
   // Tokens sit on :host so host pages can override any --astl-* property on <astl-editor> itself.
   unsafeCSS(tokensCss(':host')),
-  inheritTokens('astl-toolbar, astl-inspector, astl-issues, astl-preview, astl-picture-dialog'),
+  inheritTokens(
+    'astl-toolbar, astl-inspector, astl-issues, astl-preview, astl-picture-dialog, astl-formula-dialog',
+  ),
   css`
     :host {
       display: block;
@@ -241,6 +247,8 @@ interface Registered {
   readonly latex: LatexConverter | null;
   readonly uploadAsset: UploadAsset | null;
   readonly pickPicture: PickPicture | null;
+  /** The notation of formulas the formula dialog writes (`DefineEditorOptions.mathNotation`). */
+  readonly mathNotation: MathNotation;
   /** The style controls' fonts (`DefineEditorOptions.fonts`). */
   readonly fonts: readonly EditorFont[];
   /** The ready styles (`DefineEditorOptions.styles`). */
@@ -307,6 +315,7 @@ const EMPTY: Lists = {
   latex: null,
   uploadAsset: null,
   pickPicture: null,
+  mathNotation: 'both',
   fonts: DEFAULT_FONTS,
   styles: DEFAULT_STYLES,
   featured: [],
@@ -361,6 +370,7 @@ export function register(options: DefineEditorOptions): void {
     latex: options.latex ?? before.latex,
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
     pickPicture: options.pickPicture ?? before.pickPicture,
+    mathNotation: options.mathNotation ?? before.mathNotation,
     fonts: options.fonts ?? before.fonts,
     styles: options.styles ?? before.styles,
     featured: options.featured ?? before.featured,
@@ -381,6 +391,7 @@ export function register(options: DefineEditorOptions): void {
     lists.latex === before.latex &&
     lists.uploadAsset === before.uploadAsset &&
     lists.pickPicture === before.pickPicture &&
+    lists.mathNotation === before.mathNotation &&
     lists.menuMessages === before.menuMessages &&
     JSON.stringify(lists.fonts) === JSON.stringify(before.fonts) &&
     JSON.stringify(lists.styles) === JSON.stringify(before.styles) &&
@@ -419,6 +430,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     styleTemplates: [...r.styleTemplates.values()],
     fonts: r.fonts,
     styles: r.styles,
+    mathNotation: r.mathNotation,
     ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
     ...(r.uploadAsset === null ? {} : { uploadAsset: r.uploadAsset }),
     ...(r.pickPicture === null ? {} : { pickPicture: r.pickPicture }),
@@ -663,6 +675,11 @@ export class AstlEditor extends LitElement {
       const event = new CustomEvent(HELP_OPEN, { detail, bubbles: true, composed: true, cancelable: true });
       if (this.dispatchEvent(event))
         void this.renderRoot.querySelector<AstlInspector>('astl-inspector')?.openHelp(part);
+    },
+    // A formula on the surface to change: this element's formula dialog, its module loaded first.
+    formula: async (request: FormulaRequest): Promise<string | null> => {
+      await loadFormulaDialog();
+      return this.renderRoot.querySelector<AstlFormulaDialog>('astl-formula-dialog')?.ask(request) ?? null;
     },
   };
 
@@ -1117,6 +1134,7 @@ export class AstlEditor extends LitElement {
           <p class=${waiting === null ? 'status idle' : 'status'} role="status" lang=${lang} dir=${directionOf(lang)}
           >${keyed(this.#notices, waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params))}</p>
           <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
+          <astl-formula-dialog data-theme=${theme} .authoring=${authoring}></astl-formula-dialog>
         </div>
         ${panels.length === 0 ? nothing : html`<div class="side" part="side" ?hidden=${away}>${panels.map(panel)}</div>`}
         <div class="end" part="end" ?hidden=${away || !this.#slotted.end}>

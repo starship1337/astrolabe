@@ -1,0 +1,18 @@
+{
+  "ui.tab.more": "More",
+  "ui.key.sum": "Sum",
+  "ui.key.product": "Product",
+  "ui.key.integral": "Integral",
+  "ui.key.limit": "Limit",
+  "ui.key.to": "Tends to",
+  "ui.key.vector": "Vector",
+  "ui.key.overline": "Line over",
+  "ui.key.binomial": "Binomial coefficient",
+  "ui.key.matrix": "Matrix",
+  "ui.key.implies": "Implies",
+  "ui.key.iff": "If and only if",
+  "ui.key.forall": "For all",
+  "ui.key.exists": "There exists",
+  "ui.key.partial": "Partial derivative",
+  "ui.key.infinity": "Infinity"
+}

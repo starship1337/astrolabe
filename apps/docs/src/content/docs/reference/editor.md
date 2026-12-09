@@ -51,9 +51,10 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
 | `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height?, alt? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Reject with `UploadRefused` to tell the author why. Default: none, so pictures are added by address only (or from `pickPicture`) |
 | `pickPicture` | `({ signal }) => Promise<{ src, width?, height?, alt? } \| null>`: your own picture library, for pictures (below); `null` when the author closes it without one. Its address must pass `urlPolicy`. Default: none |
+| `mathNotation` | `'latex' \| 'mathml' \| 'both'`: how the [formula dialog](#formulas) writes formulas: `latex` as `<astl-latex>`, taking no MathML; `mathml` as `<math>` (what is typed, converted), keeping MathML pasted into it; `both` what is typed as LaTeX and pasted MathML as it is. Formulas already in the source stay as they are. Default: `both` |
 | `fonts` | `{ name, stack }[]`: the fonts the [toolbar](#the-toolbar) and the [style form](#styles) offer, by name, with a CSS stack the [allow-list](/reference/content-format/) takes. A stack it refuses throws. Default: `DEFAULT_FONTS`, five system stacks (Arial, Verdana, Georgia, Times New Roman, Courier New) and Handwriting, the [handwriting face](/guides/looks/#the-handwriting-face) (`var(--astl-font-hand)`, "Pismo odręczne" in Polish: the kit shows its message `style.font.<name>` in place of a name where it has one) |
 | `styles` | `{ name, style, label?, text? }[]` (`EditorStylePreset`): the [ready styles](#ready-styles) the style menu and the style form offer, in order; `[]`: none. A name the format refuses, a declaration the [allow-list](/reference/content-format/) refuses or a name given twice throws. Default: `DEFAULT_STYLES`, eight styles (below) |
-| `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
+| `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `formula`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
 | `toolbarLayout` | `ToolbarLayout`: the [toolbar](#its-layout)'s items and their order, as groups of item names (`TOOLBAR_ITEMS`), a rule between groups; an item not named is not drawn. Default: `DEFAULT_TOOLBAR_LAYOUT`, the toolbar as it is below |
 | `pageActions` | `PageAction[]`: the controls of each [page's head](#pages), in order: `add-title`, `check`, `paper`, `join`, `delete`; one not listed is not drawn. Default: `PAGE_ACTIONS`, all five in this order |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
@@ -723,6 +724,28 @@ defineEditor({
   which stays one line), or press its "Edit" button. The caption is edited in place.
 - Store the file where students can load it: the player shows only pictures its own URL policy allows, and your
   Content Security Policy needs the asset origin in `img-src` ([URLs](/guides/security/#urls-links-and-pictures)).
+
+## Formulas
+
+"Formula" in the toolbar's "Elements" (or the featured button `formula`) asks for a formula in a dialog, maths or
+chemistry. The author types it as students type formula answers (`3/4` is a fraction, `x^2` a power, `√` from the
+palette, functions by their names; `2H2 + O2 -> 2H2O` in chemistry, without `\ce`), or in LaTeX, with a live preview
+and the palette in tabs: the students' tabs, the periodic table in chemistry, and for maths "More" (sums, products,
+integrals, limits, vectors, a matrix), whose signs write LaTeX the [LaTeX converter](/reference/content-format/#formulas) draws. "On a
+line of its own" sets `display="block"`. The dialog shows what goes into the source, and inserts nothing while the
+formula is not complete (`3/`, an unclosed bracket) or does not convert, saying why. Words the author selected start
+the formula, which takes their place.
+
+- How it writes formulas is `mathNotation` (above): by default what is typed as `<astl-latex>` (`\frac{3}{4}+x^{2}`,
+  `\ce{2H2 + O2 -> 2H2O}`), and MathML pasted into the field as `<math>`, cleaned to the subset the format keeps.
+- To change a formula, double-click it on the surface, or select it and press Enter: the dialog opens with it (a LaTeX
+  formula as students type it where the notation reads all of it, else its LaTeX; a MathML one as its source), and
+  "Save" puts the new one in its place, one step to undo.
+- The dialog and its formula field load on first use, outside the editor's first load. A host that places
+  `<astl-formula-dialog>` itself calls `loadFormulaDialog()` first, sets its `authoring` and calls
+  `ask({ current?, text?, lang? })`, which resolves with the source to insert, or `null` when the author cancels.
+- A fraction or formula gap's chip on the surface shows its answer drawn, and its card takes the answer (and the
+  worked example) in the formula field students type in, with its palette and preview.
 
 ## Styles
 

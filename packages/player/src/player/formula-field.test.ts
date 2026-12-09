@@ -2,7 +2,10 @@ import { readFormula } from '@astl/core/formula';
 import { describe, expect, it } from 'vitest';
 import en from '../messages/formula-field/en.json' with { type: 'json' };
 import pl from '../messages/formula-field/pl.json' with { type: 'json' };
+import authorEn from '../messages/formula-input/en.json' with { type: 'json' };
+import authorPl from '../messages/formula-input/pl.json' with { type: 'json' };
 import { keysOf, paletteOf, press, shortcut } from './formula-field.js';
+import { authorTabsOf } from './formula-input.js';
 
 const key = (notation: 'maths' | 'chemistry', id: string, lang = 'pl') => {
   const found = paletteOf(notation, lang)
@@ -43,6 +46,23 @@ describe('the palette in tabs', () => {
           const ids = keysOf(tab).map((k) => k.id);
           expect(new Set(ids).size, tab.id).toBe(ids.length);
         }
+  });
+
+  it('gives an author\'s maths field a tab "More" of LaTeX signs, named in Polish and in English; none for chemistry', () => {
+    expect(authorTabsOf('chemistry')).toEqual([]);
+    const [more] = authorTabsOf('maths');
+    expect(more?.id).toBe('more');
+    const signs = keysOf(more ?? { id: '' });
+    expect(signs.map((k) => k.glyph)).toEqual(expect.arrayContaining(['∑', '∫', 'lim', '[ ]']));
+    for (const catalog of [authorPl, authorEn]) {
+      expect(catalog).toHaveProperty(['ui.tab.more']);
+      for (const sign of signs) expect(catalog, `ui.key.${sign.id}`).toHaveProperty([`ui.key.${sign.id}`]);
+    }
+    // They write LaTeX, which the students' reader does not know: a gap never offers them.
+    const sum = signs.find((k) => k.id === 'sum');
+    expect(sum === undefined ? '' : press(sum, '', 0, 0)).toEqual({ text: '\\sum_{}^{}', caret: 6 });
+    const read = readFormula('\\sum_{n}^{}', { notation: 'maths', decimalComma: true });
+    expect(read.problems.some((p) => p.code === 'unsupported')).toBe(true);
   });
 
   it('writes only what the reader of its notation knows, at the caret and around a selection', () => {

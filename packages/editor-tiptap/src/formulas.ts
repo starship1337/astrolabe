@@ -2,13 +2,15 @@
  * Formulas on the editing surface: `<math>` and `<astl-latex>` as atoms in text that keep what the source says, so
  * they come back unchanged in `getSource()`, drawn as the player draws them: MathML natively, LaTeX through the
  * converter, which loads on first use (until then, and while the LaTeX does not convert, the LaTeX itself shows; the
- * issues list says what is wrong). Nothing here inserts or edits a formula yet: they come in with the source.
+ * issues list says what is wrong). The formula dialog inserts them ("Formula" in the insert menu) and changes one on a
+ * double-click, or Enter while it is selected (`formulaEditing`).
  *
  * Their DOM is built through the DOM and the CSSOM (a part's colour), never parsed, so a strict CSP allows it; only the
  * MathML subset of `@astl/core/mathml` is kept, as the engine keeps it.
  */
 import { type Node as AstNode, CLASS_ATTRIBUTE, LATEX_TAG, type LatexConverter, MATH_TAG } from '@astl/core';
 import { cleanClass, cleanStyle } from '@astl/core/declarations';
+import { type FormulaNotation, formulaText, type MathNode, mathNodes, readFormula } from '@astl/core/formula';
 import {
   isMathTag,
   MATH_EMPTY_TAGS,
@@ -16,9 +18,11 @@ import {
   MATHML_NAMESPACE,
   mathAttribute,
 } from '@astl/core/mathml';
+import type { FormulaRequest } from '@astl/editor';
 import { lazyLatexConverter } from '@astl/engine';
-import { Node } from '@tiptap/core';
-import type { DOMOutputSpec } from '@tiptap/pm/model';
+import { type Editor, Extension, Node } from '@tiptap/core';
+import { type DOMOutputSpec, DOMSerializer, type Node as PmNode } from '@tiptap/pm/model';
+import { NodeSelection, Plugin } from '@tiptap/pm/state';
 
 /** The node names of `<math>` and `<astl-latex>`. */
 export const MATH = 'astlMath';
@@ -113,11 +117,15 @@ function formula(attributes: Attributes, parts: readonly Part[]): MathMLElement 
   }) as MathMLElement;
 }
 
+/** What a formula's tooltip says where the editor can change it (`formulaEditing`): how to; else nothing. */
+let editHint = '';
+
 /** The box a formula's node view draws in: an atom in text, not editable, where the selection ring goes. */
 function box(kind: 'math' | 'latex'): HTMLSpanElement {
   const dom = document.createElement('span');
   dom.className = `astl-formula-box astl-formula-${kind}`;
   dom.contentEditable = 'false';
+  if (editHint !== '') dom.title = editHint;
   return dom;
 }
 
@@ -263,3 +271,92 @@ const latexNode: Node = Node.create({
 
 /** The formula nodes, for the surface's extensions. */
 export const formulaNodes: readonly Node[] = [mathNode, latexNode];
+
+/** Asks for a formula in the formula dialog: the new source, or null when the author cancels. */
+export type AskFormula = (request: FormulaRequest) => Promise<string | null>;
+
+const isFormula = (node: PmNode): boolean => node.type.name === MATH || node.type.name === LATEX;
+
+/**
+ * Opens the formula dialog on the formula at `pos` and puts what it gives in its place, one step to undo. The dialog
+ * shows a LaTeX formula as students type it where it can, a MathML one as its source. A formula that changed while
+ * the dialog was open (another edit) is left as it is.
+ */
+async function changeFormula(editor: Editor, ask: AskFormula, pos: number, node: PmNode): Promise<void> {
+  const attributes = node.attrs.attributes as Attributes;
+  const block = attributes.display === 'block';
+  let current: FormulaRequest['current'];
+  if (node.type.name === LATEX) current = { latex: node.attrs.tex as string, block };
+  else {
+    const dom = DOMSerializer.fromSchema(editor.schema).serializeNode(node);
+    current = { mathml: dom instanceof Element ? dom.outerHTML : '', block };
+  }
+  const lang = editor.view.dom.getAttribute('lang') ?? '';
+  const source = await ask({ current, ...(lang === '' ? {} : { lang }) });
+  if (source === null || editor.isDestroyed || editor.state.doc.nodeAt(pos) !== node) return;
+  editor
+    .chain()
+    .focus()
+    .insertContentAt({ from: pos, to: pos + node.nodeSize }, source)
+    .setNodeSelection(pos)
+    .run();
+}
+
+/**
+ * Changing a formula on the surface: a double-click on it, or Enter while it is selected, opens the formula dialog
+ * (`ask`, the editor's), which puts the new formula in its place; `hint` is the formulas' tooltip saying so. Without
+ * `ask`, formulas are only kept and drawn.
+ */
+export function formulaEditing(ask: AskFormula | undefined, hint = ''): Extension {
+  editHint = ask === undefined ? '' : hint;
+  return Extension.create({
+    name: 'astlFormulaEditing',
+    addProseMirrorPlugins() {
+      const editor = this.editor;
+      if (ask === undefined) return [];
+      const open = (pos: number): boolean => {
+        const node = editor.state.doc.nodeAt(pos);
+        if (node === null || !isFormula(node) || !editor.isEditable) return false;
+        void changeFormula(editor, ask, pos, node);
+        return true;
+      };
+      return [
+        new Plugin({
+          props: {
+            handleDoubleClickOn: (_view, _pos, node, nodePos, _event, direct) =>
+              direct && isFormula(node) ? open(nodePos) : false,
+            handleKeyDown: (view, event) => {
+              if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
+                return false;
+              const { selection } = view.state;
+              return selection instanceof NodeSelection && isFormula(selection.node)
+                ? open(selection.from)
+                : false;
+            },
+          },
+        }),
+      ];
+    },
+  });
+}
+
+/** A MathML node built through the DOM, attributes through `setAttribute` (a strict CSP draws it). */
+function drawMath(node: MathNode): globalThis.Node {
+  if (typeof node === 'string') return document.createTextNode(node);
+  const el = document.createElementNS(MATHML_NAMESPACE, node.tag);
+  for (const [name, value] of Object.entries(node.attrs)) el.setAttribute(name, value);
+  for (const child of node.children) el.append(drawMath(child));
+  return el;
+}
+
+/**
+ * An answer drawn as a formula (a fraction or formula gap's, on its chip), as students see it: its MathML, named by its
+ * words for screen readers. Null when the notation's reader cannot read all of it: the chip shows the text.
+ */
+export function drawAnswer(text: string, notation: FormulaNotation, decimalComma: boolean): Element | null {
+  const formula = readFormula(text, { notation, decimalComma });
+  if (formula.problems.length > 0) return null;
+  const math = drawMath(mathNodes(formula.tree)) as Element;
+  math.setAttribute('aria-label', formulaText(formula));
+  return math;
+}

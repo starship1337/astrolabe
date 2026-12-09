@@ -5,6 +5,8 @@
   "insert.content": "Content",
   "insert.picture": "Picture",
   "insert.picture.description": "A picture with alt text and an optional caption",
+  "insert.formula": "Formula",
+  "insert.formula.description": "Maths or chemistry, typed as students type it, with a preview",
   "insert.badge": "Badge",
   "insert.badge.description": "A number or a short word in a shape.",
   "insert.pageBreak": "Page break",
@@ -376,5 +378,6 @@
   "surface.frameTitle": "Frame title",
   "surface.frameTag": "Tag",
   "surface.taskInstruction": "Task instruction",
-  "surface.taskTag": "Tag"
+  "surface.taskTag": "Tag",
+  "surface.formula.edit": "Change the formula: double-click it, or select it and press Enter"
 }

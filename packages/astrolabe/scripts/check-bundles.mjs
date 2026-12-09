@@ -255,8 +255,11 @@ const BUDGETS = {
   // answer with; the gap's fraction, formula and chemical formula types with five issues, two fields and a starter;
   // their lines in en and pl) came to 822.3 KiB raw and 255.9 KiB gzip, over 793 / 245.75. The formula field loads
   // with the first formula gap in the preview. 581 / 179 until 2026-12-09: functions typed by their names (sin x,
-  // tg α, log_2 8) in the reader, drawn and written as TeX does them, came to 823.9 / 256.4.
-  editorFirstLoad: (types) => ({ raw: (583 + 11 * types) * KIB, gzip: (179.75 + 3.5 * types) * KIB }),
+  // tg α, log_2 8) in the reader, drawn and written as TeX does them, came to 823.9 / 256.4. 583 / 179.75 until
+  // 2026-12-10: formulas in the editor ("Formula" in the insert menu and as a featured insert, the loaders of the formula
+  // dialog and the formula field, which load on first use with their own words, the inspector's formula fields,
+  // `mathNotation`, the surface's hook to change a formula) came to 826.1 / 257.0.
+  editorFirstLoad: (types) => ({ raw: (587 + 11 * types) * KIB, gzip: (180.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -327,8 +330,10 @@ const BUDGETS = {
   // 2026-12-09: functions typed by their names in the reader came to 36.4 / 14.0. 37 / 14.25 until 2026-12-09: the
   // palette in tabs (relations and sets, geometry, Greek letters, functions; chemistry's reactions and the periodic
   // table) and the field's own words in English and Polish, which moved here from the gap's catalogs (a text gap is
-  // smaller by them), came to 45.0 / 16.9.
-  formulaField: { raw: 46 * KIB, gzip: 17.25 * KIB },
+  // smaller by them), came to 45.0 / 16.9. 46 / 17.25 until 2026-12-10: what the editor's field needs of it (the
+  // panel always open in a dialog, a host's tabs and preview, a text set as written, another notation) came to
+  // 46.8 / 17.5; the field on its own and the author's tab are a module of their own the player never loads.
+  formulaField: { raw: 47 * KIB, gzip: 17.75 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -384,8 +389,10 @@ const BUDGETS = {
   // engine's fraction and math slots, the gap's fraction boxes and the formula field with its panel, palette and
   // messages; see `editorFirstLoad` and `formulaField`) came to 1992.1 / 574.9. 1993 / 575.5 until 2026-12-09:
   // functions typed by their names in the reader came to 1993.8 / 575.5. 1995 / 576 until 2026-12-09: the palette in
-  // tabs with the periodic table (see `formulaField`) came to 2001.2 / 578.0.
-  standalone: { raw: 2002 * KIB, gzip: 578.5 * KIB },
+  // tabs with the periodic table (see `formulaField`) came to 2001.2 / 578.0. 2002 / 578.5 until 2026-12-10: formulas
+  // in the editor (the formula dialog with its words, the field on its own with the author's tab, the inspector's
+  // formula fields, the formula answers drawn on the surface; see `editorFirstLoad`) came to 2025.2 / 585.9.
+  standalone: { raw: 2026 * KIB, gzip: 586.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -670,9 +677,12 @@ for (const key of formulas) {
   line('  + formulas', adding.text);
   over('formulas', adding, BUDGETS.math);
 }
-const fields = [...closure(player, true)].filter((key) =>
-  manifest[key].src?.endsWith('/player/src/player/formula-field.ts'),
-);
+// The field's module is a dynamic entry of the player, or (with the editor's formula input importing it too) a chunk
+// of its own that both load: `_formula-field-<hash>.js`.
+const isFormulaField = (key) =>
+  manifest[key].src?.endsWith('/player/src/player/formula-field.ts') ||
+  /^_formula-field-[\w-]+\.js$/.test(key);
+const fields = [...closure(player, true)].filter(isFormulaField);
 if (fields.length === 0) problems.push('astrolabe-player.js has no chunk of the formula field');
 for (const key of fields) {
   const adding = adds(key, player);

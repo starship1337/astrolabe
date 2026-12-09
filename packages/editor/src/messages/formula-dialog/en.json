@@ -1,0 +1,22 @@
+{
+  "formula.title": "Insert a formula",
+  "formula.editTitle": "Change the formula",
+  "formula.kind": "Kind of formula",
+  "formula.maths": "Maths",
+  "formula.chemistry": "Chemistry",
+  "formula.field": "Formula",
+  "formula.fieldChemistry": "Chemical formula",
+  "formula.hint": "Type as students do, as on a calculator: 3/4 is a fraction, x^2 a power, an asterisk the dot of multiplication. Know LaTeX? Type it here, sums and integrals too.",
+  "formula.hintChemistry": "Numbers after a symbol go down by themselves (H2 is H₂), a charge after a caret: SO4^2-. The arrow from its key or as ->.",
+  "formula.block": "On a line of its own, centred",
+  "formula.source": "In the exercise's source:",
+  "formula.cancel": "Cancel",
+  "formula.insert": "Insert",
+  "formula.save": "Save",
+  "formula.empty": "Type a formula first.",
+  "formula.incomplete": "The formula is not complete yet: finish it to insert it.",
+  "formula.unknown": "This cannot be drawn: {command}.",
+  "formula.loading": "The formulas' drawing is still loading. Try again in a moment.",
+  "formula.mathmlRefused": "This editor writes formulas in LaTeX: type the formula instead of pasting MathML.",
+  "formula.mathmlInvalid": "This holds no MathML formula to keep."
+}

@@ -20,6 +20,7 @@ import {
   insertBadge,
   insertCheck,
   insertTask,
+  loadFormulaDialog,
   loadHelpForm,
   loadStyleElements,
   STYLE_OPEN,
@@ -36,6 +37,7 @@ import { builtInStyleTemplates, tokens, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
 export type {
+  AstlFormulaDialog,
   AstlHelpForm,
   AstlInspector,
   AstlIssues,
@@ -47,8 +49,10 @@ export type {
   DescribeOptions,
   EditorFont,
   EditorStylePreset,
+  FormulaRequest,
   HelpOpen,
   HelpPart,
+  MathNotation,
   Outline,
   OutlineBlock,
   OutlineCheck,
@@ -72,7 +76,8 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `DEFAULT_FONTS` and `DEFAULT_STYLES`: the `fonts` and `styles` defaults, to extend. `loadStyleElements`: for a host
 // that places `<astl-style-form>` or `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
-// that places `<astl-help-form>` itself. `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
+// that places `<astl-help-form>` itself; `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` itself.
+// `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
 // `insertCheck`, `insertBadge` and `insertTask`: the insert menu's "Check button", "Badge" and "Task", for a host's own
 // menu.
 // `TOOLBAR_ITEMS` and `DEFAULT_TOOLBAR_LAYOUT`: the names and the default of `toolbarLayout`, to extend or restrict;
@@ -94,6 +99,7 @@ export {
   insertBadge,
   insertCheck,
   insertTask,
+  loadFormulaDialog,
   loadHelpForm,
   loadStyleElements,
   PAGE_ACTIONS,

@@ -83,6 +83,7 @@ import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
 import {
   type Authoring,
   EDITOR_NAMESPACE,
+  type FormulaRequest,
   type HelpPart,
   type PictureFields,
   type PictureRequest,
@@ -138,7 +139,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
-import { formulaNodes } from './formulas.js';
+import { drawAnswer, formulaEditing, formulaNodes } from './formulas.js';
 import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
@@ -466,6 +467,23 @@ export interface ChipText {
  * bank), else its flagged children (a select's correct options), else its first string attribute (a gap's answer) with
  * its `text-list` children as the others (accepted alternatives).
  */
+/**
+ * What kind of formula the chip's answer is, as its type's field says (`formula`: a gap's answer by its `type`):
+ * `fraction`, `maths` or `chemistry`; null for text.
+ */
+function formulaKind(
+  descriptor: EditorDescriptor | null,
+  attributes: Attributes,
+  answer: string,
+): 'fraction' | 'maths' | 'chemistry' | null {
+  for (const field of descriptor?.fields ?? []) {
+    if (field.kind !== 'attribute' || field.formula === undefined) continue;
+    if ((attributes[field.name] ?? '').trim() !== answer) continue;
+    return field.formula.values[attributes[field.formula.by] ?? ''] ?? null;
+  }
+  return null;
+}
+
 export function chipText(
   manifest: ComponentManifest | null,
   descriptor: EditorDescriptor | null,
@@ -571,6 +589,17 @@ function atomNode(
             const text = dom.appendChild(document.createElement('span'));
             text.className = 'astl-chip-answer';
             text.textContent = answer === '' ? t('surface.chip.empty') : answer;
+            // A fraction or a formula as students see it, where the answer reads as one.
+            const kind =
+              answer === '' ? null : formulaKind(descriptor, attrs.attributes as Attributes, answer);
+            if (kind !== null) {
+              const comma = editor.view.dom.getAttribute('lang')?.split('-')[0]?.toLowerCase() === 'pl';
+              const drawn = drawAnswer(answer, kind === 'chemistry' ? 'chemistry' : 'maths', comma);
+              if (drawn !== null) {
+                text.replaceChildren(drawn);
+                text.dataset.formula = kind;
+              }
+            }
             if (more > 0) {
               const badge = dom.appendChild(document.createElement('span'));
               badge.className = 'astl-chip-more';
@@ -1986,6 +2015,11 @@ export interface PictureHooks {
    * `astl-help-open`, else its inspector).
    */
   help?(part: HelpPart): void;
+  /**
+   * Asks for a formula in the formula dialog, to change the one at the cursor (a double-click on it, Enter while it is
+   * selected): its new source, or null when the author cancels (`<astl-editor>`: its formula dialog).
+   */
+  formula?(request: FormulaRequest): Promise<string | null>;
 }
 
 /** A width from the corner handle on the node at `pos`, one undo step; a figure's picture follows. */
@@ -4240,6 +4274,12 @@ export function astrolabeExtensions(
     tablesExtension((node) => types.has(node.type.name)),
     badgeNode,
     ...formulaNodes,
+    formulaEditing(
+      hooks?.formula === undefined
+        ? undefined
+        : (request) => hooks.formula?.(request) ?? Promise.resolve(null),
+      authoring.t(EDITOR_NAMESPACE, 'surface.formula.edit'),
+    ),
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
     checkNode(authoring),
