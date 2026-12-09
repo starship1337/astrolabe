@@ -127,8 +127,10 @@ const BUDGETS = {
   element: { raw: 35.5 * KIB, gzip: 11.25 * KIB },
   // Everything the first use of a type downloads after the first load, shared chunks included (PickAndPlace, the
   // picture view, Lit directives, block styles), each counted in full, as a page with only this type gets them. 40 / 14
-  // until 2026-12-08: the timeline's (see `element`) came to 42.6 / 14.2.
-  elementFirstUse: { raw: 43 * KIB, gzip: 14.5 * KIB },
+  // until 2026-12-08: the timeline's (see `element`) came to 42.6 / 14.2. 43 / 14.5 until 2026-12-09: the text of an
+  // item that reads its formulas by their line of text (text-of.ts, shared by the elements that say their items) came
+  // to the timeline's 43.0 / 14.5, a few bytes over.
+  elementFirstUse: { raw: 43.5 * KIB, gzip: 14.75 * KIB },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
@@ -291,8 +293,9 @@ const BUDGETS = {
   // button in the last hint's note, the focus going to each hint given) and a tooltip naming each round button (one
   // popover per player anchored to its button, its pointer, focus and Escape handling, its look, the new names in en and
   // pl), a page's row round too, came to 30.0 / 9.9. 30.5 / 10 until 2026-12-09: formulas in help texts (their
-  // module: the MathML subset that cleans them and their stylesheet, see `math`) came to 33.5 / 11.8.
-  help: { raw: 34 * KIB, gzip: 12 * KIB },
+  // module: the MathML subset that cleans them, their line of text and their stylesheet, see `math`) came to
+  // 35.1 / 12.5.
+  help: { raw: 35.5 * KIB, gzip: 12.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -308,9 +311,9 @@ const BUDGETS = {
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
   words: { raw: 4 * KIB, gzip: 2 * KIB },
   // Everything a view with formulas downloads after the first load: their module, which cleans them with the MathML
-  // subset (core's mathml.ts), and their stylesheet (tokens' math.ts). Measured 3.5 / 1.8 on 2026-12-09. The LaTeX
-  // converter never comes with a view: views hold MathML only.
-  math: { raw: 4 * KIB, gzip: 2.25 * KIB },
+  // subset (core's mathml.ts) and names each by a line of text for screen readers, and their stylesheet (tokens'
+  // math.ts). Measured 5.0 / 2.6 on 2026-12-09. The LaTeX converter never comes with a view: views hold MathML only.
+  math: { raw: 5.5 * KIB, gzip: 2.75 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -362,8 +365,8 @@ const BUDGETS = {
   // brackets, their elements' looks, the solution kept on its option's or statement's own line) came to 1727.6 / 495.2.
   // 1728.5 / 495.5 until 2026-12-09: formulas (the engine's reading of them, the LaTeX converter, Temml with mhchem,
   // which a script that loads everything at once carries, the player's module, the surface's nodes, their look) came
-  // to 1943.2 / 559.4.
-  standalone: { raw: 1945 * KIB, gzip: 560 * KIB },
+  // to 1944.8 / 560.1.
+  standalone: { raw: 1945.5 * KIB, gzip: 560.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

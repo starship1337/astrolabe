@@ -98,6 +98,28 @@ test('Given the strict CSP of the security checklist, When a student answers and
       chunk,
     ).toBe(true);
   }
+  // A source without formulas never loads the LaTeX converter.
+  expect(scripts.some((script) => script.startsWith(`${cdn}chunks/latex-`))).toBe(false);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP and a source with LaTeX and chemistry, When the page compiles it in the browser, Then the converter loads with it, the formulas are MathML and nothing is refused', async ({
+  page,
+}) => {
+  const body = PAGE.replace(
+    '<p>An elephant is',
+    '<p>Half and a quarter: <astl-latex>\\frac{1}{2} + \\frac{1}{4}</astl-latex>, water: ' +
+      '<astl-latex>\\ce{2H2 + O2 -> 2H2O}</astl-latex>.</p><p>An elephant is',
+  );
+  const { scripts } = await strict(page, `${STATIC_ORIGIN}/strict-csp-formulas.html`, body);
+  await page.goto(`${STATIC_ORIGIN}/strict-csp-formulas.html`);
+  await waitReady(page);
+  const formulas = player(page).locator('math');
+  await expect(formulas).toHaveCount(2);
+  await expect(formulas.first()).toHaveAttribute('aria-label', '1/2 + 1/4');
+  await expect(formulas.nth(1)).toHaveAttribute('aria-label', '2 H₂ + O₂ → 2 H₂O');
+  expect(await formulas.first().evaluate((el) => el.namespaceURI)).toBe('http://www.w3.org/1998/Math/MathML');
+  expect(scripts.some((script) => script.startsWith(`${CDN}chunks/latex-`))).toBe(true);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -113,9 +135,30 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
-  // A view with no style and no layout never asks for them, nor one without hand-drawn marks for theirs.
+  // A view with no style and no layout never asks for them, nor one without hand-drawn marks for theirs. (The module of
+  // formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP and a backend, When a view holds formulas, Then the player draws them natively, named, with their module only and no converter, and nothing is refused', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'choice/choice-formulas-polish');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const formulas = player(page).locator('math');
+  await expect(formulas).toHaveCount(10);
+  await expect(player(page).locator('math[display="block"]')).toHaveCSS('display', 'block math');
+  await expect(player(page).getByRole('radio', { name: 'H₂O' })).toBeVisible();
+  await expect(player(page).getByRole('radio', { name: 'jon SO₄²⁻' })).toBeVisible();
+  await player(page).getByRole('radio', { name: '3/4' }).check();
+  await player(page).getByRole('radio', { name: 'H₂O' }).check();
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
+  expect(scripts.some((script) => script.includes('/chunks/math'))).toBe(true);
+  expect(scripts.some((script) => script.includes('/chunks/latex-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
 
