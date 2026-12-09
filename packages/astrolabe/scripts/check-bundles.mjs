@@ -324,8 +324,11 @@ const BUDGETS = {
   // palette and stylesheet) and the reader of the notation students type (core's formula.ts, maths and mhchem's
   // chemistry), with the Lit directives and the MathML subset it shares with other chunks, each counted in full. Text
   // gaps never load it, nor does a player's first load. Measured 34.8 / 13.4 on 2026-12-09. 35.5 / 13.75 until
-  // 2026-12-09: functions typed by their names in the reader came to 36.4 / 14.0.
-  formulaField: { raw: 37 * KIB, gzip: 14.25 * KIB },
+  // 2026-12-09: functions typed by their names in the reader came to 36.4 / 14.0. 37 / 14.25 until 2026-12-09: the
+  // palette in tabs (relations and sets, geometry, Greek letters, functions; chemistry's reactions and the periodic
+  // table) and the field's own words in English and Polish, which moved here from the gap's catalogs (a text gap is
+  // smaller by them), came to 45.0 / 16.9.
+  formulaField: { raw: 46 * KIB, gzip: 17.25 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -380,8 +383,9 @@ const BUDGETS = {
   // to 1944.8 / 560.1. 1945.5 / 560.5 until 2026-12-09: formula answers (the reader of the students' notation, the
   // engine's fraction and math slots, the gap's fraction boxes and the formula field with its panel, palette and
   // messages; see `editorFirstLoad` and `formulaField`) came to 1992.1 / 574.9. 1993 / 575.5 until 2026-12-09:
-  // functions typed by their names in the reader came to 1993.8 / 575.5.
-  standalone: { raw: 1995 * KIB, gzip: 576 * KIB },
+  // functions typed by their names in the reader came to 1993.8 / 575.5. 1995 / 576 until 2026-12-09: the palette in
+  // tabs with the periodic table (see `formulaField`) came to 2001.2 / 578.0.
+  standalone: { raw: 2002 * KIB, gzip: 578.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

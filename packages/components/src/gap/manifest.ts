@@ -91,8 +91,8 @@ export const gapManifest: ComponentManifest = {
   a11y: { pattern: 'textbox', keys: ['Tab'] },
   /**
    * `boxes` and each `box`: `variant="boxes"` only. `fraction` (the group), `numerator`, `denominator` and `whole`
-   * (inputs) and `bar`: fraction gaps. `formula` (the drawn formula in the field), `panel`, `preview` and `palette`
-   * (its buttons, each a `key`): formula gaps.
+   * (inputs) and `bar`: fraction gaps. `formula` (the drawn formula in the field), `panel`, `preview`, `tabs` (each a
+   * `tab`) and `palette` (the signs of the tab shown, each a `key`): formula gaps.
    */
   cssParts: [
     'gap',
@@ -110,6 +110,8 @@ export const gapManifest: ComponentManifest = {
     'formula',
     'panel',
     'preview',
+    'tabs',
+    'tab',
     'palette',
     'key',
   ],

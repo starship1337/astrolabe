@@ -27,6 +27,8 @@ const TYPED_PARTS = new Set([
   'formula',
   'panel',
   'preview',
+  'tabs',
+  'tab',
   'palette',
   'key',
 ]);

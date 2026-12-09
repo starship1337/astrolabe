@@ -286,12 +286,19 @@ A gap takes a fraction or a formula as its answer with `type`:
   students (`GAP_FORMULA_UNSUPPORTED`).
 
 The field shows the formula drawn at rest; while it has the focus, its text, and over it a panel with the formula's
-preview and a palette of signs (fraction, power, index, root, ·, :, brackets, π, ≤, ≥; for chemistry →, ⇌, +, ↑, ↓,
-a charge, the hydrate's dot, brackets). The down arrow goes from the field to the palette, the arrows move along it,
-Enter writes a sign at the caret (around a selection: `√(x+1)`), and the focus goes back to the field; Escape closes
-the panel. Screen readers hear the formula as a line of text (`3/4·x²`) and whether it is complete. The value a
-student sends is the LaTeX of what they typed (`\frac{3}{4}\cdot x^{2}`, `\ce{2H2 + O2 -> 2H2O}`), which any
-LaTeX renderer shows the same. The field and the reader of the notation load with the first formula gap.
+preview and a palette of signs in tabs: Basic (fraction, power, index, square and cube root, brackets, absolute value,
+·, :, ±, π, %, °), Relations (= ≠ ≈ < > ≤ ≥ ∈ ∉ ⊂ ∪ ∩ ∅ ∞), Geometry (∠ △ ⊥ ∥ ° ′), Greek letters, and Functions (sin,
+cos, tg and ctg in Polish content, tan and cot in other languages, log, logₐ, ln); for chemistry, Reactions (→, ⇌, +,
+↑, ↓, a charge, the hydrate's dot, brackets, the states (s), (l), (g), (aq)) and Elements, the periodic table in its
+18 groups (the panel widens for it, and on a narrow screen the table scrolls across). The down arrow goes from the
+field to the signs of the tab shown and the arrows move among them, up and down by rows; Enter writes a sign at the
+caret (around a selection: `√(x+1)`, `sin(x+1)`) and the focus goes back to the field. Up from the first row are the
+tabs, where the left and right arrows show another tab and the down arrow goes to its signs; Escape goes back to the
+field and, there, closes the panel. A pointer on a sign or a tab keeps the caret in the field. Screen readers hear the
+formula as a line of text (`3/4·x²`) and whether it is complete, and every sign by its name (a letter or an element by
+its symbol). The value a student sends is the LaTeX of what they typed (`\frac{3}{4}\cdot x^{2}`,
+`\ce{2H2 + O2 -> 2H2O}`), which any LaTeX renderer shows the same. The field, its words and the reader of the notation
+load with the first formula gap.
 
 A formula is graded in one normal form: spaces, braces, the size of brackets, `\dfrac` for `\frac`, `×` for `·`, `÷`
 for `:`, `−` for `-`, `x²` for `x^2`, `tan` for `tg`, `cot` for `ctg` and a decimal point for a decimal comma do not

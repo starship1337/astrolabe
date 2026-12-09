@@ -7,7 +7,7 @@
  * Loaded on first use (a dynamic import in the gap's element): never in a player's first load, never with text gaps.
  */
 
-import type { Direction, GroupVerdict, MessageParams } from '@astl/core';
+import { type Direction, type GroupVerdict, icuFormatter, type MessageParams } from '@astl/core';
 import type { MathNode } from '@astl/core/formula';
 import { type Formula, type FormulaNotation, formulaText, mathNodes, readFormula } from '@astl/core/formula';
 import { MATHML_NAMESPACE } from '@astl/core/mathml';
@@ -24,50 +24,162 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import en from './formula-field-messages/en.json' with { type: 'json' };
+import pl from './formula-field-messages/pl.json' with { type: 'json' };
 
 export type { Formula, FormulaNotation };
 export { formulaText, readFormula };
 
 /**
  * A sign of the palette: its name (the message `ui.key.<id>`), what its button shows, what it writes at the caret and,
- * over a selection, what it writes around it (`$` stands for the selection). `|` marks where the caret goes; without
- * one, after what was written.
+ * over a selection, what it writes around it (`$` stands for the selection). `‸` marks where the caret goes; without
+ * one, after what was written. A plain sign's glyph is its name: a letter or an element's symbol, which screen readers
+ * say as it is.
  */
 export interface PaletteKey {
   readonly id: string;
   readonly glyph: string;
   readonly write: string;
   readonly wrap?: string;
+  readonly plain?: boolean;
 }
 
-const MATHS: readonly PaletteKey[] = [
-  { id: 'fraction', glyph: 'a/b', write: '/', wrap: '($)/' },
-  { id: 'power', glyph: 'xⁿ', write: '^', wrap: '($)^' },
-  { id: 'index', glyph: 'xₙ', write: '_', wrap: '($)_' },
-  { id: 'root', glyph: '√', write: '√(|)', wrap: '√($)' },
-  { id: 'times', glyph: '·', write: '·' },
-  { id: 'divide', glyph: ':', write: ':' },
-  { id: 'brackets', glyph: '( )', write: '(|)', wrap: '($)' },
-  { id: 'pi', glyph: 'π', write: 'π' },
-  { id: 'le', glyph: '≤', write: ' ≤ ' },
-  { id: 'ge', glyph: '≥', write: ' ≥ ' },
-];
-
-const CHEMISTRY: readonly PaletteKey[] = [
-  { id: 'arrow', glyph: '→', write: ' → ' },
-  { id: 'equilibrium', glyph: '⇌', write: ' ⇌ ' },
-  { id: 'plus', glyph: '+', write: ' + ' },
-  { id: 'gas', glyph: '↑', write: ' ↑' },
-  { id: 'precipitate', glyph: '↓', write: ' ↓' },
-  { id: 'charge', glyph: 'ⁿ⁺', write: '^' },
-  { id: 'hydrate', glyph: '·', write: '·' },
-  { id: 'brackets', glyph: '( )', write: '(|)', wrap: '($)' },
-];
-
-/** The palette of a notation, in the order its buttons show. */
-export function paletteOf(notation: FormulaNotation): readonly PaletteKey[] {
-  return notation === 'chemistry' ? CHEMISTRY : MATHS;
+/**
+ * A tab of the palette: its name (the message `ui.tab.<id>`) and its signs, in a row that wraps (`keys`) or in a
+ * table (`rows`: the periodic table), whose cells keep their places: null for an empty cell, an empty row for a break.
+ */
+export interface PaletteTab {
+  readonly id: string;
+  readonly keys?: readonly PaletteKey[];
+  readonly rows?: readonly (readonly (PaletteKey | null)[])[];
 }
+
+/**
+ * The field's own words (the preview's, the palette's and its signs' names) in English and Polish: they come with the
+ * field, never with a text gap. A host's catalog for the gap's namespace wins over them, as for the gap's own words.
+ */
+const OWN_MESSAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = { en, pl };
+
+/** Where the caret goes in what a sign writes. */
+const CARET = '‸';
+
+const sign = (id: string, glyph: string, write = glyph, wrap?: string): PaletteKey =>
+  wrap === undefined ? { id, glyph, write } : { id, glyph, write, wrap };
+/** A sign that stands between two parts, with a space on each side (`x + `). */
+const between = (id: string, glyph: string): PaletteKey => sign(id, glyph, ` ${glyph} `);
+/** A function by its name: before its argument (`sin x`), or around a selection (`sin(x+1)`). */
+const named = (name: string): PaletteKey => sign(name, name, ` ${name} `, ` ${name}($)`);
+const plain = (glyph: string, id = glyph): PaletteKey => ({ id, glyph, write: glyph, plain: true });
+
+const BASIC: readonly PaletteKey[] = [
+  sign('fraction', 'a/b', '/', '($)/'),
+  sign('power', 'xⁿ', '^', '($)^'),
+  sign('index', 'xₙ', '_', '($)_'),
+  sign('root', '√', `√(${CARET})`, '√($)'),
+  sign('cubeRoot', '∛', `∛(${CARET})`, '∛($)'),
+  sign('brackets', '( )', `(${CARET})`, '($)'),
+  sign('abs', '|x|', `|${CARET}|`, '|$|'),
+  sign('times', '·'),
+  sign('divide', ':'),
+  between('pm', '±'),
+  sign('pi', 'π'),
+  sign('percent', '%'),
+  sign('degree', '°'),
+];
+
+const RELATIONS: readonly PaletteKey[] = [
+  between('eq', '='),
+  between('ne', '≠'),
+  between('approx', '≈'),
+  between('lt', '<'),
+  between('gt', '>'),
+  between('le', '≤'),
+  between('ge', '≥'),
+  between('in', '∈'),
+  between('notin', '∉'),
+  between('subset', '⊂'),
+  between('cup', '∪'),
+  between('cap', '∩'),
+  sign('empty', '∅'),
+  sign('infinity', '∞'),
+];
+
+const GEOMETRY: readonly PaletteKey[] = [
+  sign('angle', '∠'),
+  sign('triangle', '△'),
+  between('perp', '⊥'),
+  between('parallel', '∥'),
+  sign('degree', '°'),
+  sign('prime', '′'),
+];
+
+const GREEK: readonly PaletteKey[] = [...'αβγδεθλμρστφωΔΣΩ'].map((letter) => plain(letter));
+
+/** Functions by their names; the tangent and cotangent as the content's language writes them (Polish: tg, ctg). */
+const functionsOf = (polish: boolean): readonly PaletteKey[] => [
+  named('sin'),
+  named('cos'),
+  named(polish ? 'tg' : 'tan'),
+  named(polish ? 'ctg' : 'cot'),
+  named('log'),
+  sign('logBase', 'logₐ', ` log_${CARET}`, ` log_${CARET}($)`),
+  named('ln'),
+];
+
+const REACTIONS: readonly PaletteKey[] = [
+  between('arrow', '→'),
+  between('equilibrium', '⇌'),
+  between('plus', '+'),
+  sign('gas', '↑', ' ↑'),
+  sign('precipitate', '↓', ' ↓'),
+  sign('charge', 'ⁿ⁺', '^'),
+  sign('hydrate', '·'),
+  sign('brackets', '( )', `(${CARET})`, '($)'),
+  sign('solid', '(s)'),
+  sign('liquid', '(l)'),
+  sign('gasState', '(g)'),
+  sign('aqueous', '(aq)'),
+];
+
+/** The periodic table: 18 groups, periods 1 to 7, a break, then the lanthanoids and the actinoids. */
+const PERIODIC_TABLE = [
+  'H . . . . . . . . . . . . . . . . He',
+  'Li Be . . . . . . . . . . B C N O F Ne',
+  'Na Mg . . . . . . . . . . Al Si P S Cl Ar',
+  'K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr',
+  'Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe',
+  'Cs Ba . Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn',
+  'Fr Ra . Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og',
+  '',
+  '. . La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu .',
+  '. . Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr .',
+].map((row) =>
+  row === ''
+    ? []
+    : row.split(' ').map((symbol) => (symbol === '.' ? null : plain(symbol, `element-${symbol}`))),
+);
+
+const MATHS_TABS = (polish: boolean): readonly PaletteTab[] => [
+  { id: 'basic', keys: BASIC },
+  { id: 'relations', keys: RELATIONS },
+  { id: 'geometry', keys: GEOMETRY },
+  { id: 'greek', keys: GREEK },
+  { id: 'functions', keys: functionsOf(polish) },
+];
+
+const CHEMISTRY_TABS: readonly PaletteTab[] = [
+  { id: 'reactions', keys: REACTIONS },
+  { id: 'elements', rows: PERIODIC_TABLE },
+];
+
+/** The palette of a notation, its tabs in the order they show; `lang` is the content's language. */
+export function paletteOf(notation: FormulaNotation, lang = ''): readonly PaletteTab[] {
+  return notation === 'chemistry' ? CHEMISTRY_TABS : MATHS_TABS(lang.split('-')[0]?.toLowerCase() === 'pl');
+}
+
+/** Every sign of a tab, in order. */
+export const keysOf = (tab: PaletteTab): readonly PaletteKey[] =>
+  tab.keys ?? (tab.rows ?? []).flatMap((row) => row.filter((cell): cell is PaletteKey => cell !== null));
 
 /** A field's text and its caret after an edit. */
 export interface Edit {
@@ -86,8 +198,8 @@ export function press(key: PaletteKey, text: string, from: number, to: number): 
   const after = text.slice(to);
   if ((before === '' || before.endsWith(' ')) && written.startsWith(' ')) written = written.slice(1);
   if (after.startsWith(' ') && written.endsWith(' ')) written = written.slice(0, -1);
-  const mark = written.indexOf('|');
-  const clean = written.replace('|', '');
+  const mark = written.indexOf(CARET);
+  const clean = written.replace(CARET, '');
   return { text: before + clean + after, caret: before.length + (mark < 0 ? clean.length : mark) };
 }
 
@@ -130,12 +242,39 @@ export function drawFormula(formula: Formula): Element {
 }
 
 /**
+ * The key in the nearest row above (`direction` -1) or below (1) `key` that stands closest to it across, by where the
+ * keys are drawn: one way for a row that wraps and for a table with empty cells. Undefined in the first or last row.
+ */
+export function nearestAcross(
+  keys: readonly HTMLElement[],
+  key: HTMLElement,
+  direction: -1 | 1,
+): HTMLButtonElement | undefined {
+  const box = key.getBoundingClientRect();
+  const across = (el: HTMLElement) => {
+    const b = el.getBoundingClientRect();
+    return Math.abs(b.left + b.width / 2 - (box.left + box.width / 2));
+  };
+  const beyond = keys.filter((el) => {
+    const b = el.getBoundingClientRect();
+    return direction < 0 ? b.bottom <= box.top + 1 : b.top >= box.bottom - 1;
+  });
+  if (beyond.length === 0) return undefined;
+  const tops = beyond.map((el) => el.getBoundingClientRect().top);
+  const row = direction < 0 ? Math.max(...tops) : Math.min(...tops);
+  const inRow = beyond.filter((el) => Math.abs(el.getBoundingClientRect().top - row) < 1);
+  return inRow.reduce((best, el) => (across(el) < across(best) ? el : best)) as HTMLButtonElement;
+}
+
+/**
  * The panel over a field while it has the focus: in the top layer (a manual popover), anchored to the field and kept
  * in the window, as wide as its palette needs and never wider than the window. Over the field, not under it: under it
  * the panel covered the next fields, which a student goes on to, and on a phone the keyboard covered the panel; under
  * it only where there is no room above. Pointers pass through it but for its buttons, so a click on what it covers
- * still lands there. A preview of the formula, larger than the text, on a soft ground; under it the palette, whose
- * buttons are at least the WCAG target and write in the math face. A part still to type shows as a box in the muted
+ * still lands there. A preview of the formula, larger than the text, on a soft ground; under it the palette's tabs,
+ * the one shown marked in the accent, and its signs, whose buttons are at least the WCAG target and write in the math
+ * face. The periodic table keeps its 18 groups: the panel widens for it, centred on the field and moved into the
+ * window where it would stand out of it, and where the window is narrower than the table, the table scrolls across. A part still to type shows as a box in the muted
  * ink; what the notation does not know, underlined in the danger colour (and named in the field's description: never
  * by colour alone).
  */
@@ -150,7 +289,8 @@ export const panelStyles: CSSResult = css`
       flip-block flip-inline;
     box-sizing: border-box;
     inset: auto;
-    margin: 0 0 var(--astl-space-1);
+    margin-block: 0 var(--astl-space-1);
+    margin-inline: 0 var(--astl-space-2);
     pointer-events: none;
     max-inline-size: min(36rem, calc(100vw - 2 * var(--astl-space-2)));
     padding: var(--astl-space-2);
@@ -185,10 +325,64 @@ export const panelStyles: CSSResult = css`
   .preview math {
     font-size: 1.5em;
   }
+  .panel.wide {
+    position-area: block-start span-all;
+    justify-self: anchor-center;
+    margin-inline: var(--astl-space-2);
+    max-inline-size: min(54rem, calc(100vw - 2 * var(--astl-space-2)));
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--astl-space-1);
+  }
+  .tab {
+    pointer-events: auto;
+    box-sizing: border-box;
+    min-inline-size: var(--astl-target-min);
+    min-block-size: var(--astl-target-min);
+    margin: 0;
+    padding: 0 var(--astl-space-3);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-size: max(var(--astl-size-small, 14px), 0.9em);
+    cursor: pointer;
+  }
+  .tab:hover {
+    background: var(--astl-accent-soft);
+  }
+  .tab[aria-selected='true'] {
+    border-color: var(--astl-accent);
+    background: var(--astl-accent-soft);
+    font-weight: 700;
+  }
+  .tab:focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: 2px;
+  }
   .palette {
     display: flex;
     flex-wrap: wrap;
     gap: var(--astl-space-1);
+  }
+  .palette.table {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(var(--astl-target-min, 44px), 1fr));
+    gap: 2px;
+    overflow-x: auto;
+    pointer-events: auto;
+  }
+  .palette.table .key {
+    min-block-size: 2.25rem;
+    padding: 0;
+    font-size: 1em;
+  }
+  .table-break {
+    grid-column: 1 / -1;
+    block-size: var(--astl-space-1);
   }
   .key {
     pointer-events: auto;
@@ -269,10 +463,12 @@ export interface FieldView {
 const MAX_LENGTH = 500;
 
 /**
- * A formula field: its text, the panel over it while it has the focus (a live preview and the palette), the formula
- * drawn in it at rest. Keyboard: the down arrow goes from the field to the palette, the arrows move along it, Enter or
- * Space writes a sign and goes back to the field, the up arrow and Escape go back too; Escape in the field closes the
- * panel. A pointer on a sign keeps the focus in the field (its caret, its selection).
+ * A formula field: its text, the panel over it while it has the focus (a live preview and the palette in tabs), the
+ * formula drawn in it at rest. Keyboard: the down arrow goes from the field to the signs of the tab shown, the arrows
+ * move among them (up and down by rows, as they are drawn), Enter or Space writes a sign and goes back to the field;
+ * up from the first row goes to the tabs, where the left and right arrows show another tab and the down arrow goes to
+ * its signs; Escape goes back to the field, and in the field closes the panel. A pointer on a sign or a tab keeps the
+ * focus in the field (its caret, its selection).
  */
 export class FormulaField implements ReactiveController {
   readonly #host: FormulaHost;
@@ -288,12 +484,27 @@ export class FormulaField implements ReactiveController {
   #selection: readonly [number, number] = [0, 0];
   /** The formulas drawn, by place and LaTeX: a node shows in one place, and a render that changes nothing keeps it. */
   readonly #drawings = new Map<string, Element>();
+  /** The palette's tab shown, kept while the field lives; its tabs, as the last render drew them. */
+  #tab = 0;
+  #tabs: readonly PaletteTab[] = [];
+  /** A tab chosen from the keyboard takes the focus once it is drawn. */
+  #focusTab = false;
 
   constructor(host: FormulaHost, notation: FormulaNotation, decimalComma: boolean) {
     this.#host = host;
     this.#notation = notation;
     this.#decimalComma = decimalComma;
     host.addController(this);
+  }
+
+  /** A word of the field in the UI language: the host's catalog for the gap first, then the field's own. */
+  #t(key: string, params?: MessageParams): string {
+    const hosts = this.#host.t(key, params);
+    if (hosts !== key) return hosts;
+    const lang = this.#host.ui.lang;
+    const own = OWN_MESSAGES[lang.split('-')[0]?.toLowerCase() ?? ''] ?? OWN_MESSAGES.en;
+    const message = own?.[key] ?? OWN_MESSAGES.en?.[key];
+    return message === undefined ? key : icuFormatter.format(message, params ?? {}, lang);
   }
 
   /** Reads a formula in this field's notation. */
@@ -309,6 +520,10 @@ export class FormulaField implements ReactiveController {
   }
 
   hostUpdated(): void {
+    if (this.#focusTab) {
+      this.#focusTab = false;
+      this.#host.renderRoot.querySelector<HTMLButtonElement>('.tab[aria-selected="true"]')?.focus();
+    }
     const panel = this.#host.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel === null || typeof panel.showPopover !== 'function' || !panel.isConnected) return;
     const open = panel.matches(':popover-open');
@@ -390,22 +605,68 @@ export class FormulaField implements ReactiveController {
     }
   };
 
+  /** The arrow keys' steps along a row: forward and back, as the UI's direction reads. */
+  #along(event: KeyboardEvent): number {
+    const rtl = this.#host.ui.dir === 'rtl';
+    if (event.key === 'ArrowRight') return rtl ? -1 : 1;
+    if (event.key === 'ArrowLeft') return rtl ? 1 : -1;
+    return 0;
+  }
+
   #onPaletteKey = (event: KeyboardEvent): void => {
     const keys = [...this.#host.renderRoot.querySelectorAll<HTMLButtonElement>('.key')];
-    const at = keys.indexOf(event.target as HTMLButtonElement);
-    const rtl = this.#host.ui.dir === 'rtl';
-    const step = event.key === 'ArrowRight' ? (rtl ? -1 : 1) : event.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
-    if (step !== 0) {
+    const key = event.target as HTMLButtonElement;
+    const at = keys.indexOf(key);
+    const step = this.#along(event);
+    let next: HTMLButtonElement | undefined;
+    if (step !== 0) next = keys[(at + step + keys.length) % keys.length];
+    else if (event.key === 'Home' || event.key === 'End')
+      next = keys[event.key === 'Home' ? 0 : keys.length - 1];
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      next = nearestAcross(keys, key, event.key === 'ArrowUp' ? -1 : 1);
+      // Up from the first row: the tabs.
+      if (next === undefined && event.key === 'ArrowUp') {
+        event.preventDefault();
+        this.#host.renderRoot.querySelector<HTMLButtonElement>('.tab[aria-selected="true"]')?.focus();
+        return;
+      }
+    } else if (event.key === 'Escape') {
       event.preventDefault();
-      keys[(at + step + keys.length) % keys.length]?.focus();
-    } else if (event.key === 'Home' || event.key === 'End') {
+      this.#back(this.#selection[1]);
+      return;
+    }
+    if (next === undefined) return;
+    event.preventDefault();
+    next.focus();
+  };
+
+  #onTabKey = (event: KeyboardEvent): void => {
+    const count = this.#tabs.length;
+    const step = this.#along(event);
+    let next: number;
+    if (step !== 0) next = (this.#tab + step + count) % count;
+    else if (event.key === 'Home' || event.key === 'End') next = event.key === 'Home' ? 0 : count - 1;
+    else if (event.key === 'ArrowDown') {
       event.preventDefault();
-      keys[event.key === 'Home' ? 0 : keys.length - 1]?.focus();
+      this.#host.renderRoot.querySelector<HTMLButtonElement>('.key')?.focus();
+      return;
     } else if (event.key === 'ArrowUp' || event.key === 'Escape') {
       event.preventDefault();
       this.#back(this.#selection[1]);
-    }
+      return;
+    } else return;
+    event.preventDefault();
+    // A tab chosen is shown at once (automatic activation), and keeps the focus.
+    this.#tab = next;
+    this.#focusTab = true;
+    this.#host.requestUpdate();
   };
+
+  #choose(tab: number): void {
+    if (tab === this.#tab) return;
+    this.#tab = tab;
+    this.#host.requestUpdate();
+  }
 
   #back(caret: number): void {
     const input = this.#input;
@@ -425,6 +686,27 @@ export class FormulaField implements ReactiveController {
     this.#set(edit.text);
     this.#selection = [edit.caret, edit.caret];
     this.#back(edit.caret);
+  }
+
+  /** A sign's button: its glyph, and its name for screen readers where the glyph does not say it. */
+  #key(key: PaletteKey): TemplateResult {
+    const glyph =
+      key.id === 'fraction'
+        ? html`<span class="key-frac" aria-hidden="true"><span>a</span><span></span><span>b</span></span>`
+        : key.plain === true
+          ? key.glyph
+          : html`<span aria-hidden="true">${key.glyph}</span>`;
+    return html`<button
+      type="button"
+      part="key"
+      class="key"
+      tabindex="-1"
+      @mousedown=${(event: Event) => event.preventDefault()}
+      @click=${() => this.#press(key)}
+      @keydown=${this.#onPaletteKey}
+    >
+      ${glyph}${key.plain === true ? nothing : html`<span class="astl-vh">${this.#t(`ui.key.${key.id}`)}</span>`}
+    </button>`;
   }
 
   /** A solution: the formula drawn, its words for screen readers ("Correct answer: x² + 1"). */
@@ -456,6 +738,10 @@ export class FormulaField implements ReactiveController {
     const typed = this.#text;
     const formula = typed.trim() === '' ? null : this.read(typed);
     const panel = this.#open && !view.disabled;
+    const tabs = paletteOf(this.#notation, view.lang);
+    this.#tabs = tabs;
+    const current = Math.min(this.#tab, tabs.length - 1);
+    const tab = tabs[current] as PaletteTab;
     const root = host.renderRoot;
     const focused = panel || (root instanceof ShadowRoot && root.activeElement !== null);
     const drawn = formula !== null && (view.disabled || !focused);
@@ -463,9 +749,9 @@ export class FormulaField implements ReactiveController {
       .filter((id) => id !== '')
       .join(' ');
     const said = [
-      formula === null ? '' : host.t('ui.previewIs', { formula: formulaText(formula) }),
-      formula !== null && formula.problems.length > 0 ? host.t('ui.incomplete') : '',
-      panel ? host.t('ui.paletteHint') : '',
+      formula === null ? '' : this.#t('ui.previewIs', { formula: formulaText(formula) }),
+      formula !== null && formula.problems.length > 0 ? this.#t('ui.incomplete') : '',
+      panel ? this.#t('ui.paletteHint') : '',
     ]
       .filter((text) => text !== '')
       .join(' ');
@@ -502,30 +788,51 @@ export class FormulaField implements ReactiveController {
           ></span
         >${view.inField}</span
       >${view.afterField}<span class="astl-vh" id="said" lang=${lang} dir=${dir}>${said}</span
-      ><div class="panel" part="panel" popover="manual" ?hidden=${!panel}>
+      ><div class=${tab.rows === undefined ? 'panel' : 'panel wide'} part="panel" popover="manual" ?hidden=${!panel}>
         <div class="preview" part="preview" aria-hidden="true">
-          <span class="preview-label" lang=${lang} dir=${dir}>${host.t('ui.preview')}</span>${
+          <span class="preview-label" lang=${lang} dir=${dir}>${this.#t('ui.preview')}</span>${
             formula === null ? nothing : this.#drawing(formula, 'preview')
           }
         </div>
-        <div class="palette" part="palette" role="group" aria-label=${host.t('ui.palette')} lang=${lang} dir=${dir}>
-          ${paletteOf(this.#notation).map(
-            (key) => html`<button
+        <div class="tabs" part="tabs" role="tablist" aria-label=${this.#t('ui.palette')} lang=${lang} dir=${dir}>
+          ${tabs.map(
+            (one, k) => html`<button
               type="button"
-              part="key"
-              class="key"
+              role="tab"
+              part="tab"
+              class="tab"
+              id=${`tab-${one.id}`}
+              aria-selected=${k === current ? 'true' : 'false'}
+              aria-controls="keys"
               tabindex="-1"
               @mousedown=${(event: Event) => event.preventDefault()}
-              @click=${() => this.#press(key)}
-              @keydown=${this.#onPaletteKey}
+              @click=${() => this.#choose(k)}
+              @keydown=${this.#onTabKey}
             >
-              ${
-                key.id === 'fraction'
-                  ? html`<span class="key-frac" aria-hidden="true"><span>a</span><span></span><span>b</span></span>`
-                  : html`<span aria-hidden="true">${key.glyph}</span>`
-              }<span class="astl-vh">${host.t(`ui.key.${key.id}`)}</span>
+              ${this.#t(`ui.tab.${one.id}`)}
             </button>`,
           )}
+        </div>
+        <div
+          class=${tab.rows === undefined ? 'palette' : 'palette table'}
+          part="palette"
+          id="keys"
+          role="tabpanel"
+          aria-labelledby=${`tab-${tab.id}`}
+          lang=${lang}
+          dir=${dir}
+        >
+          ${
+            tab.rows === undefined
+              ? (tab.keys ?? []).map((key) => this.#key(key))
+              : tab.rows.map((row) =>
+                  row.length === 0
+                    ? html`<span class="table-break" aria-hidden="true"></span>`
+                    : row.map((cell) =>
+                        cell === null ? html`<span class="cell" aria-hidden="true"></span>` : this.#key(cell),
+                      ),
+                )
+          }
         </div>
       </div></span
     >`;

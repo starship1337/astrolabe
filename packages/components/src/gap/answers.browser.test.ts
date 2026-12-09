@@ -60,6 +60,9 @@ const field = (gap: GapElement) =>
   root(gap).querySelector<HTMLInputElement>('.formula-input') as HTMLInputElement;
 const panel = (gap: GapElement) => root(gap).querySelector<HTMLElement>('.panel') as HTMLElement;
 const keys = (gap: GapElement) => [...root(gap).querySelectorAll<HTMLButtonElement>('.key')];
+const tabs = (gap: GapElement) => [...root(gap).querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+const named = (gap: GapElement, name: string) =>
+  keys(gap).find((key) => key.textContent?.replace(/\s+/g, ' ').includes(name)) as HTMLButtonElement;
 const active = (gap: GapElement) => root(gap).activeElement;
 
 async function serious(node: Node): Promise<string[]> {
@@ -139,6 +142,9 @@ describe('formula gap', () => {
     expect(panel(gap).hidden).toBe(true);
     expect(keys(gap).map((key) => key.textContent?.replace(/\s+/g, '').trim())).toContain('√Pierwiastek');
     expect(keys(gap).every((key) => key.tabIndex === -1)).toBe(true);
+    expect(tabs(gap).every((tab) => tab.tabIndex === -1)).toBe(true);
+    for (const part of ['formula', 'panel', 'preview', 'tabs', 'tab', 'palette', 'key'])
+      expect(root(gap).querySelector(`[part~="${part}"]`), part).not.toBeNull();
   });
 
   it('When the student types 3/4*x^2, Then the panel shows the preview, "*" is the dot and the value is LaTeX', async () => {
@@ -176,7 +182,7 @@ describe('formula gap', () => {
     expect(seen.at(-1)).toBe('3{,}5');
   });
 
-  it('Keyboard only: the down arrow goes to the palette, the arrows move, Enter writes a sign and goes back, Escape closes the panel', async () => {
+  it('Keyboard only: the down arrow goes to the signs, Enter writes one and goes back; up from the first row are the tabs, the side arrows show another, Escape goes back and closes the panel', async () => {
     const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
     const seen = changes(gap);
     field(gap).focus();
@@ -189,12 +195,81 @@ describe('formula gap', () => {
     expect(seen.at(-1)).toBe('\\frac{3}{4}');
     await userEvent.keyboard('{ArrowDown}{End}');
     expect(active(gap)).toBe(keys(gap).at(-1));
-    await userEvent.keyboard('{ArrowLeft}{ArrowUp}');
+    await userEvent.keyboard('{Home}{ArrowUp}');
+    expect(active(gap)).toBe(tabs(gap)[0]);
+    expect(tabs(gap)[0]?.getAttribute('aria-selected')).toBe('true');
+    // Another tab is shown at once and keeps the focus; its signs are the panel's.
+    await userEvent.keyboard('{ArrowRight}');
+    await gap.updateComplete;
+    expect(active(gap)).toBe(tabs(gap)[1]);
+    expect(tabs(gap).map((tab) => tab.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+      'false',
+    ]);
+    expect(root(gap).querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe(
+      tabs(gap)[1]?.id,
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    expect(active(gap)).toBe(named(gap, 'Równa się'));
+    await userEvent.keyboard('{Enter}');
+    expect(active(gap)).toBe(field(gap));
+    expect(field(gap).value).toBe('3/4 = ');
+    await userEvent.keyboard('{ArrowDown}{Escape}');
     expect(active(gap)).toBe(field(gap));
     await userEvent.keyboard('{Escape}');
     await gap.updateComplete;
     expect(panel(gap).hidden).toBe(true);
     expect(active(gap)).toBe(field(gap));
+  });
+
+  it('a tab from the pointer keeps the focus and the caret in the field; Greek letters and functions write as students type them', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="12"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('2');
+    await userEvent.click(tabs(gap)[4] as HTMLButtonElement);
+    await gap.updateComplete;
+    expect(active(gap)).toBe(field(gap));
+    expect(tabs(gap).map((tab) => tab.textContent?.trim())).toEqual([
+      'Podstawowe',
+      'Relacje',
+      'Geometria',
+      'Greckie',
+      'Funkcje',
+    ]);
+    await userEvent.click(named(gap, 'Tangens'));
+    await userEvent.click(tabs(gap)[3] as HTMLButtonElement);
+    await gap.updateComplete;
+    await userEvent.click(keys(gap).find((key) => key.textContent?.trim() === 'α') as HTMLButtonElement);
+    expect(field(gap).value).toBe('2 tg α');
+    expect(seen.at(-1)).toBe('2\\operatorname{tg}\\alpha');
+    expect(await serious(gap.shadowRoot as unknown as Node)).toEqual([]);
+  });
+
+  it('Given chemistry, the periodic table keeps its groups: the arrows move by rows and groups, Enter writes the symbol', async () => {
+    const gap = await mount('<astl-gap id="g" type="chemistry" size="12"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('2');
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}{ArrowRight}');
+    await gap.updateComplete;
+    expect(active(gap)?.textContent?.trim()).toBe('Pierwiastki');
+    expect(panel(gap).classList.contains('wide')).toBe(true);
+    expect(keys(gap)).toHaveLength(118);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(active(gap)?.textContent?.trim()).toBe('H');
+    // Down from hydrogen, lithium; right, beryllium; down twice, magnesium then calcium.
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowDown}{ArrowDown}');
+    expect(active(gap)?.textContent?.trim()).toBe('Ca');
+    await userEvent.keyboard('{Enter}');
+    expect(active(gap)).toBe(field(gap));
+    await userEvent.keyboard('Cl2');
+    expect(field(gap).value).toBe('2CaCl2');
+    expect(seen.at(-1)).toBe('\\ce{2CaCl2}');
+    expect(await serious(gap.shadowRoot as unknown as Node)).toEqual([]);
   });
 
   it('a sign from the pointer keeps the focus and the caret in the field, and wraps a selection', async () => {
