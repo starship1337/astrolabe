@@ -1,6 +1,6 @@
 {
   "name": "@astl/astrolabe",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Open-source building blocks for interactive exercises (gaps, choice, crosswords and more) with practice and test modes: engine, player, editor, server and a one-file script for plain HTML.",
   "keywords": [
     "astrolabe",

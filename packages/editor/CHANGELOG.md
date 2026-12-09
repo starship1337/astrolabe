@@ -1,5 +1,15 @@
 # @astl/editor
 
+## 0.22.0
+
+### Patch Changes
+
+- Updated dependencies [e29be12]
+  - @astl/core@0.22.0
+  - @astl/engine@0.22.0
+  - @astl/player@0.22.0
+  - @astl/tokens@0.22.0
+
 ## 0.21.0
 
 ### Minor Changes
