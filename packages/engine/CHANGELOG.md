@@ -1,5 +1,11 @@
 # @astl/engine
 
+## 0.20.0
+
+### Patch Changes
+
+- @astl/core@0.20.0
+
 ## 0.19.6
 
 ### Patch Changes

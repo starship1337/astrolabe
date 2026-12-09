@@ -1,6 +1,6 @@
 {
   "name": "@astl/engine",
-  "version": "0.19.6",
+  "version": "0.20.0",
   "description": "Isomorphic Astrolabe engine: parse, sanitise, validate, compile (view + answer key + metadata) and grade.",
   "keywords": [
     "astrolabe",
