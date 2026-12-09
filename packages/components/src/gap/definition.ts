@@ -7,7 +7,16 @@ import {
   type SlotSpec,
   type ValidateContext,
 } from '@astl/core';
-import { kit, normalise, parseNumber } from '@astl/engine';
+import { type FormulaNotation, readFormula } from '@astl/core/formula';
+import {
+  type FractionParts,
+  formatFraction,
+  kit,
+  normalise,
+  parseNumber,
+  readFraction,
+  usesDecimalComma,
+} from '@astl/engine';
 import { answerOf, typeInto } from './boxes.js';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
@@ -18,8 +27,34 @@ const SIZES: readonly number[] = [4, 8, 12, 20, 40];
 /** Most boxes of a gap with `variant="boxes"`: the largest `width`. */
 const MAX_BOXES = 40;
 
-function isNumberGap(el: ElementNode): boolean {
-  return kit.enumAttr(el, 'type', ['text', 'number'], 'text') === 'number';
+/** What a gap takes: a word, a number, a fraction, a formula or a chemical formula. */
+type GapType = 'text' | 'number' | 'fraction' | 'math' | 'chemistry';
+
+const TYPES: readonly GapType[] = ['text', 'number', 'fraction', 'math', 'chemistry'];
+
+function typeOf(el: ElementNode): GapType {
+  return kit.enumAttr(el, 'type', TYPES, 'text');
+}
+
+/** The notation of a formula gap; null for the other types. */
+function notationOf(type: GapType): FormulaNotation | null {
+  return type === 'math' ? 'maths' : type === 'chemistry' ? 'chemistry' : null;
+}
+
+/** Fraction gaps and formula gaps draw their own fields: the text variants do not apply. */
+const ownFields = (type: GapType): boolean => type === 'fraction' || notationOf(type) !== null;
+
+function gcd(a: bigint, b: bigint): bigint {
+  let [x, y] = [a < 0n ? -a : a, b];
+  while (y !== 0n) [x, y] = [y, x % y];
+  return x;
+}
+
+/** A fraction's value in lowest terms, so two equal fractions read the same (6/16 and 3/8: `3/8`). */
+function fractionValue(parts: FractionParts): string {
+  const top = (parts.negative ? -1n : 1n) * (parts.whole * parts.denominator + parts.numerator);
+  const g = gcd(top, parts.denominator) || 1n;
+  return `${top / g}/${parts.denominator / g}`;
 }
 
 /** `answer` first (it is the solution), then the alternatives. */
@@ -37,6 +72,18 @@ function exampleOf(el: ElementNode): string | null {
 function shown(el: ElementNode): string[] {
   const example = exampleOf(el);
   return example === null ? accepted(el) : [example];
+}
+
+/** The widest part of a fraction gap's fractions, in digits: each box is that wide. */
+function fractionDigits(values: readonly string[]): number {
+  let most = 1;
+  for (const value of values) {
+    const parts = readFraction(value);
+    if (parts === null) continue;
+    const digits = [parts.whole, parts.numerator, parts.denominator].map((n) => String(n).length);
+    most = Math.max(most, ...digits);
+  }
+  return most;
 }
 
 /** An accepted answer's words, each as its characters (code points). */
@@ -90,25 +137,70 @@ function profileOf(el: ElementNode, base: NormalisationProfile): NormalisationPr
 
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
+  const type = typeOf(el);
+  const notation = notationOf(type);
+  const options = { notation: notation ?? 'maths', decimalComma: usesDecimalComma(ctx.lang) };
+  const variant = kit.stringAttr(el, 'variant');
+  if (ownFields(type) && (variant === 'resizable' || variant === 'boxes'))
+    ctx.report('GAP_VARIANT_IGNORED', { id, variant }, { severity: 'warning' });
+  /**
+   * Reports what keeps a fraction or a formula from being one a student can type; true when it is one. Text and
+   * numbers are checked below.
+   */
+  const typable = (value: string, child?: ElementNode): boolean => {
+    const where = child === undefined ? undefined : { child };
+    if (type === 'fraction') {
+      if (readFraction(value) !== null) return true;
+      ctx.report('GAP_FRACTION_INVALID', { id, value }, where);
+      return false;
+    }
+    if (notation === null) return true;
+    const formula = readFormula(value, options);
+    const unsupported = formula.problems.find((p) => p.code === 'unsupported');
+    if (unsupported !== undefined && unsupported.code === 'unsupported')
+      ctx.report('GAP_FORMULA_UNSUPPORTED', { id, value, command: unsupported.command }, where);
+    else if (formula.problems.length > 0) ctx.report('GAP_FORMULA_INVALID', { id, value }, where);
+    return formula.problems.length === 0;
+  };
   const example = exampleOf(el);
   if (example !== null) {
     // Answered already: what it would accept is never asked for, so an answer beside it is a mistake.
     const answered = kit.stringAttr(el, 'answer') !== null || kit.children(el, 'astl-alt').length > 0;
     if (answered) ctx.report('GAP_EXAMPLE_WITH_ANSWER', { id }, { severity: 'warning' });
+    typable(example);
     const runs = boxRuns(el);
-    if (kit.stringAttr(el, 'variant') === 'boxes' && !fitsBoxes(example, runs))
+    if (!ownFields(type) && variant === 'boxes' && !fitsBoxes(example, runs))
       ctx.report('GAP_BOXES_MISFIT', { id, value: example, boxes: runs.join(' + ') });
     return;
   }
-  const number = isNumberGap(el);
+  const number = type === 'number';
+  const exact = kit.boolAttr(el, 'exact');
+  const mixed = kit.boolAttr(el, 'mixed');
   const answer = kit.stringAttr(el, 'answer') ?? '';
   const profile = profileOf(el, ctx.profile);
-  /** How an accepted answer compares; null for a value of a number gap that is not a number. */
-  const comparable = (value: string): string | null => {
-    if (!number) return normalise(value, profile, ctx.lang);
-    const parsed = parseNumber(value, ctx.lang);
-    return parsed === null ? null : String(parsed);
+  /**
+   * How an accepted answer compares; null for a value of a number gap that is not a number (reported by the caller),
+   * undefined for a fraction or a formula a student cannot type (reported here).
+   */
+  const comparable = (value: string, child?: ElementNode): string | null | undefined => {
+    if (type === 'text') return normalise(value, profile, ctx.lang);
+    if (number) {
+      const parsed = parseNumber(value, ctx.lang);
+      return parsed === null ? null : String(parsed);
+    }
+    if (!typable(value, child)) return undefined;
+    if (type === 'fraction') {
+      const parts = readFraction(value) as FractionParts;
+      // With exact, a whole part needs the whole box: the same numbers cannot be typed without it.
+      if (exact && !mixed && parts.whole !== 0n)
+        ctx.report('GAP_FRACTION_MIXED', { id, value }, child === undefined ? undefined : { child });
+      return exact ? formatFraction(parts) : fractionValue(parts);
+    }
+    return readFormula(value, options).key;
   };
+  /** The value a student's answer is stored as, whose length counts. */
+  const stored = (value: string): string =>
+    notation === null ? value : readFormula(value, { ...options, notation }).latex;
   const seen = new Set<string>();
   // Students' answers longer than MAX_ANSWER_LENGTH count as unanswered, so such an accepted answer could never
   // match; it is also not worth normalising.
@@ -116,23 +208,27 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
   if (answer.trim() === '') {
     ctx.report('GAP_ANSWER_MISSING', { id });
-  } else if (answer.length > MAX_ANSWER_LENGTH) {
+  } else if (stored(answer).length > MAX_ANSWER_LENGTH) {
     ctx.report('GAP_ANSWER_TOO_LONG', tooLong);
   } else {
     const form = comparable(answer);
-    if (form === null) ctx.report('GAP_NUMBER_INVALID', { id, value: answer });
-    else seen.add(form);
+    if (form === null && number) ctx.report('GAP_NUMBER_INVALID', { id, value: answer });
+    else if (typeof form === 'string') seen.add(form);
   }
 
   for (const alt of kit.children(el, 'astl-alt')) {
     const value = kit.text(alt);
-    if (value.length > MAX_ANSWER_LENGTH) {
+    if (stored(value).length > MAX_ANSWER_LENGTH) {
       ctx.report('GAP_ANSWER_TOO_LONG', tooLong, { child: alt });
       continue;
     }
-    const form = value.trim() === '' ? undefined : comparable(value);
-    if (form === undefined) ctx.report('GAP_ALT_EMPTY', { id }, { child: alt });
-    else if (form === null) ctx.report('GAP_NUMBER_INVALID', { id, value }, { child: alt });
+    if (value.trim() === '') {
+      ctx.report('GAP_ALT_EMPTY', { id }, { child: alt });
+      continue;
+    }
+    const form = comparable(value, alt);
+    if (form === null && number) ctx.report('GAP_NUMBER_INVALID', { id, value }, { child: alt });
+    else if (typeof form !== 'string') continue;
     else if (seen.has(form))
       ctx.report('GAP_ALT_DUPLICATE', { id, value }, { severity: 'warning', child: alt });
     else seen.add(form);
@@ -142,7 +238,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
     ctx.report('GAP_TOLERANCE_TEXT', { id }, { severity: 'warning' });
   }
 
-  if (kit.stringAttr(el, 'variant') === 'boxes') {
+  if (!ownFields(type) && variant === 'boxes') {
     const runs = boxRuns(el);
     const boxes = runs.join(' + ');
     /** An answer that cannot be typed into the boxes; empty and overlong ones are reported above. */
@@ -159,7 +255,22 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
   const id = ctx.opaque();
   const answers = accepted(el);
-  if (isNumberGap(el)) {
+  const type = typeOf(el);
+  if (type === 'fraction') {
+    const accept = answers
+      .map(readFraction)
+      .filter((p): p is FractionParts => p !== null)
+      .map(formatFraction);
+    return [{ id, kind: 'fraction', key: { accept, exact: kit.boolAttr(el, 'exact') } }];
+  }
+  const notation = notationOf(type);
+  if (notation !== null) {
+    // Stored as the LaTeX a field writes, which reads the same whatever shortcuts the author typed.
+    const options = { notation, decimalComma: usesDecimalComma(ctx.lang) };
+    const accept = answers.filter((a) => a.trim() !== '').map((a) => readFormula(a, options).latex);
+    return [{ id, kind: 'math', key: { accept, notation, lang: ctx.lang } }];
+  }
+  if (type === 'number') {
     const values = answers.map((a) => parseNumber(a, ctx.lang)).filter((n): n is number => n !== null);
     const tolerance = kit.numberAttr(el, 'tolerance') ?? 0;
     return [{ id, kind: 'number', key: { values, tolerance, lang: ctx.lang } }];
@@ -175,10 +286,22 @@ function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
 
 function toView(el: ElementNode, ctx: CompileContext): ElementNode {
   const view = kit.publicView(el, gapManifest, ctx);
-  const longest = Math.max(...shown(el).map((a) => [...a.trim()].length));
+  const type = typeOf(el);
+  const notation = notationOf(type);
+  if (type === 'fraction') {
+    // Each box as wide as the widest part of the fractions it takes, and at least two digits.
+    const size = kit.intAttr(el, 'width') ?? Math.max(2, fractionDigits(shown(el)));
+    return { ...view, attrs: { ...view.attrs, size: String(size) } };
+  }
+  const options = { notation: notation ?? 'maths', decimalComma: usesDecimalComma(ctx.lang) };
+  // A formula gap is sized by the text a student types for its answer (`(a+b)/2`), not by its LaTeX.
+  const lengths = shown(el).map(
+    (a) => [...(notation === null ? a.trim() : readFormula(a, options).shown)].length,
+  );
+  const longest = Math.max(...lengths);
   const size = kit.intAttr(el, 'width') ?? SIZES.find((s) => s >= longest) ?? 40;
   const attrs: Record<string, string> = { ...view.attrs, size: String(size) };
-  if (kit.stringAttr(el, 'variant') === 'boxes') attrs.boxes = boxRuns(el).join(' ');
+  if (!ownFields(type) && kit.stringAttr(el, 'variant') === 'boxes') attrs.boxes = boxRuns(el).join(' ');
   return { ...view, attrs };
 }
 

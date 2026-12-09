@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "7e107e49ec337e42bcb80e87439309d971de948f93075a3f4753028f4c020c48",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "k5w265jlcn4j6yxaj": {
+      "kind": "math",
+      "group": "k5w265jlcn4j6yxaj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["\\ce{2H2 + O2 -> 2H2O}"],
+        "notation": "chemistry",
+        "lang": "pl"
+      }
+    },
+    "kk2cazcojw4eppmcg": {
+      "kind": "math",
+      "group": "kk2cazcojw4eppmcg",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["\\ce{H2SO4}"],
+        "notation": "chemistry",
+        "lang": "pl"
+      }
+    },
+    "kln47uv2hhrx5yvpy": {
+      "kind": "math",
+      "group": "kln47uv2hhrx5yvpy",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["\\ce{Fe^3+}"],
+        "notation": "chemistry",
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "k5w265jlcn4j6yxaj",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k5w265jlcn4j6yxaj"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kk2cazcojw4eppmcg",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kk2cazcojw4eppmcg"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kln47uv2hhrx5yvpy",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kln47uv2hhrx5yvpy"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

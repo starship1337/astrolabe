@@ -1,0 +1,105 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "square": "empty",
+        "half": "empty",
+        "product": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct, as the field writes them",
+    "answers": {
+      "square": "x^{2}+1",
+      "half": "\\frac{a+b}{2}",
+      "product": "2{,}5x"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "square": "correct",
+        "half": "correct",
+        "product": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "square": "x^{2}",
+      "half": "a+\\frac{b}{2}",
+      "product": "5x"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "square": "incorrect",
+        "half": "incorrect",
+        "product": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: spaces, braces and a decimal point do not count, the order of terms does",
+    "answers": {
+      "square": "1+x^{2}",
+      "half": "\\frac{1}{2}(a+b)",
+      "product": "2.5 \\cdot x"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "square": "incorrect",
+        "half": "correct",
+        "product": "correct"
+      }
+    }
+  },
+  {
+    "name": "an unfinished formula is wrong",
+    "answers": {
+      "square": "x^{2}+",
+      "half": "\\frac{a+b}{}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "square": "incorrect",
+        "half": "incorrect",
+        "product": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "square": 1,
+      "half": null,
+      "product": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "square": "empty",
+        "half": "empty",
+        "product": "empty"
+      }
+    }
+  }
+]

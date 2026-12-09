@@ -1,6 +1,6 @@
 import type { ComponentManifest } from '@astl/core';
 
-/** A gap in running text: the student types a word or a number. */
+/** A gap in running text: the student types a word, a number, a fraction or a formula. */
 export const gapManifest: ComponentManifest = {
   tag: 'astl-gap',
   version: 1,
@@ -8,8 +8,10 @@ export const gapManifest: ComponentManifest = {
   graded: true,
   attributes: [
     /**
-     * The expected answer, shown as the solution. Numbers use `.` or the content language's decimal comma. Required
-     * but in an example (GAP_ANSWER_MISSING).
+     * The expected answer, shown as the solution. Numbers use `.` or the content language's decimal comma. Fractions:
+     * `3/8`, a mixed number `1 1/2`. Formulas: the notation students type (`x^2+1`, `3/4`, `√2`) or LaTeX of its
+     * subset (`\frac{3}{4}`); chemistry: mhchem's notation (`2H2 + O2 -> 2H2O`, with or without `\ce{}`). Required but
+     * in an example (GAP_ANSWER_MISSING).
      */
     { name: 'answer', type: 'string', visibility: 'private' },
     /**
@@ -17,8 +19,25 @@ export const gapManifest: ComponentManifest = {
      * score, so it needs no `answer` (with one, GAP_EXAMPLE_WITH_ANSWER warns and the example wins).
      */
     { name: 'example', type: 'string', visibility: 'public' },
-    /** `number`: a number in the content language's notation, compared within `tolerance`. */
-    { name: 'type', type: 'enum', values: ['text', 'number'], default: 'text', visibility: 'public' },
+    /**
+     * `number`: a number in the content language's notation, compared within `tolerance`. `fraction`: a numerator over
+     * a denominator; any equal fraction counts unless `exact`. `math`: a formula, typed as on a calculator (`3/4` is a
+     * stacked fraction, `x^2` a power, `*` the multiplication dot) with a live preview and a palette of signs; compared
+     * in one normal form (spaces, braces and the spelling of a sign do not count, the order of terms does).
+     * `chemistry`: a formula or an equation in mhchem's notation (`2H2 + O2 -> 2H2O`). The value of `math` and
+     * `chemistry` is LaTeX (`\frac{3}{4}`, `\ce{...}`).
+     */
+    {
+      name: 'type',
+      type: 'enum',
+      values: ['text', 'number', 'fraction', 'math', 'chemistry'],
+      default: 'text',
+      visibility: 'public',
+    },
+    /** Fraction gaps: only the same numbers count (6/16 is not 3/8). */
+    { name: 'exact', type: 'boolean', default: false, visibility: 'private' },
+    /** Fraction gaps: a box for the whole part, for mixed numbers (`1 1/2`). */
+    { name: 'mixed', type: 'boolean', default: false, visibility: 'public' },
     /** `sensitive`: capital letters must match. */
     {
       name: 'case',
@@ -48,14 +67,20 @@ export const gapManifest: ComponentManifest = {
   scoring: { default: 'all', modes: { all: 'all-correct' } },
   /**
    * `inline`: grows with the answer up to 40 characters. `resizable`: grows up to the whole line, for long answers.
-   * `boxes`: one box per character, a gap between the boxes of two words; the answer is still one text.
+   * `boxes`: one box per character, a gap between the boxes of two words; the answer is still one text. Fraction and
+   * formula gaps draw their own fields and take no variant (GAP_VARIANT_IGNORED).
    */
   variants: { default: 'inline', values: ['inline', 'resizable', 'boxes'] },
-  slotKinds: ['text', 'number'],
+  slotKinds: ['text', 'number', 'fraction', 'math'],
   issues: [
     'GAP_ANSWER_MISSING',
     'GAP_ANSWER_TOO_LONG',
     'GAP_NUMBER_INVALID',
+    'GAP_FRACTION_INVALID',
+    'GAP_FRACTION_MIXED',
+    'GAP_FORMULA_INVALID',
+    'GAP_FORMULA_UNSUPPORTED',
+    'GAP_VARIANT_IGNORED',
     'GAP_ALT_EMPTY',
     'GAP_ALT_DUPLICATE',
     'GAP_TOLERANCE_TEXT',
@@ -64,6 +89,28 @@ export const gapManifest: ComponentManifest = {
   ],
   messages: 'astl.gap',
   a11y: { pattern: 'textbox', keys: ['Tab'] },
-  /** `boxes` and each `box`: `variant="boxes"` only. */
-  cssParts: ['gap', 'input', 'verdict', 'solution', 'boxes', 'box', 'example'],
+  /**
+   * `boxes` and each `box`: `variant="boxes"` only. `fraction` (the group), `numerator`, `denominator` and `whole`
+   * (inputs) and `bar`: fraction gaps. `formula` (the drawn formula in the field), `panel`, `preview` and `palette`
+   * (its buttons, each a `key`): formula gaps.
+   */
+  cssParts: [
+    'gap',
+    'input',
+    'verdict',
+    'solution',
+    'boxes',
+    'box',
+    'example',
+    'fraction',
+    'numerator',
+    'denominator',
+    'whole',
+    'bar',
+    'formula',
+    'panel',
+    'preview',
+    'palette',
+    'key',
+  ],
 };

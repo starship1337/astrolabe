@@ -12,6 +12,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import type * as FormulaField from '../formula-field.js';
 import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
 import {
@@ -30,6 +31,7 @@ import {
   runStarts,
   typeInto,
 } from './boxes.js';
+import { cleanBox, type FractionBoxes, joinFraction, NO_FRACTION, splitFraction } from './fraction.js';
 import { gapManifest } from './manifest.js';
 import { gapUiMessages } from './ui-messages.js';
 
@@ -273,9 +275,123 @@ export class GapElement extends InlineFieldElement {
         cursor: default;
       }
     `,
+    // A fraction: the numerator's box over the denominator's, a bar between them, the whole part's box before them
+    // (`mixed`). The boxes are as wide as the widest part the gap takes (`size`) and at least the WCAG 2.5.8 target
+    // tall; the group sits on the text's middle, so its bar is where a printed fraction's would be. A solution is drawn
+    // the same way, in the solution's ink.
+    css`
+      .fraction-field {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--astl-space-1);
+        vertical-align: middle;
+      }
+      .fraction,
+      .frac {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: stretch;
+        vertical-align: middle;
+      }
+      .fraction {
+        gap: 0.15em;
+      }
+      .fraction-field .control {
+        inline-size: calc(var(--astl-gap-chars) * 1ch + 1ch + var(--astl-gap-edges));
+        min-inline-size: 0;
+        max-inline-size: none;
+        field-sizing: fixed;
+        min-block-size: max(24px, 1.5em);
+        margin-block: 0;
+        padding-inline: var(--astl-space-1);
+        text-align: center;
+      }
+      .bar,
+      .frac-bar {
+        border-block-start: max(2px, 0.08em) solid currentColor;
+      }
+      .frac {
+        line-height: 1.15;
+        text-align: center;
+      }
+      .frac > span:not(.frac-bar) {
+        padding-inline: 0.15em;
+      }
+      .mixed-whole {
+        margin-inline-end: 0.1em;
+      }
+    `,
+    // A formula: the field's box holds its text (what the student types) and the formula drawn, in one cell, so it
+    // keeps the size of the larger and never jumps when the focus comes or goes. With the focus, or empty, the text
+    // shows; else the formula drawn, over the text, which stays the field screen readers and the keyboard use. The
+    // focus ring is the box's: the text field inside has none of its own.
+    css`
+      .formula-box {
+        display: inline-grid;
+        align-items: center;
+        justify-items: start;
+        min-inline-size: min(
+          calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)),
+          calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail))
+        );
+        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail));
+        padding-inline: var(--astl-space-2);
+        anchor-name: --astl-formula;
+        cursor: text;
+        vertical-align: middle;
+      }
+      .formula-box > * {
+        grid-area: 1 / 1;
+      }
+      .formula-input {
+        box-sizing: border-box;
+        inline-size: 100%;
+        min-inline-size: 2ch;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        line-height: 1.4;
+        field-sizing: content;
+      }
+      .formula-input:focus-visible {
+        outline: none;
+      }
+      .formula-box:has(.formula-input:focus-visible) {
+        outline: var(--astl-focus-width) solid var(--astl-focus);
+        outline-offset: calc(-1px - var(--astl-focus-width));
+      }
+      .formula-shown {
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .formula-box[data-drawn] .formula-input {
+        color: transparent;
+        caret-color: transparent;
+      }
+      .formula-box:not([data-drawn]) .formula-shown {
+        visibility: hidden;
+      }
+      .formula-box[data-verdict] {
+        border-color: var(--astl-verdict-color);
+        border-style: var(--astl-verdict-border);
+        background: var(--astl-verdict-soft);
+      }
+    `,
     SIZE_RULES,
     inlineStyles,
   ];
+
+  /** A formula gap's field, once its module is loaded (it brings the notation's reader); null before. */
+  #formula: FormulaField.FormulaField | null = null;
+  #formulaLoading: Promise<void> | null = null;
+
+  /** A fraction gap's boxes as typed. */
+  #boxes: FractionBoxes = NO_FRACTION;
+  /** The answer the fraction boxes last made or were given: a new value from outside (restored) refills them. */
+  #fractionValue = '';
 
   /** `variant="boxes"`: the box at the caret, from 0 to the number of boxes (after the last). */
   #caret = 0;
@@ -707,6 +823,217 @@ export class GapElement extends InlineFieldElement {
     );
   }
 
+  /** What the gap takes: text, number, fraction, math or chemistry. */
+  get #type(): string {
+    return this.stringAttribute('type') ?? 'text';
+  }
+
+  /** The notation of a formula gap; null for the other types. */
+  get #notation(): 'maths' | 'chemistry' | null {
+    const type = this.#type;
+    return type === 'math' ? 'maths' : type === 'chemistry' ? 'chemistry' : null;
+  }
+
+  /** Whether the content language writes a decimal comma (3,5): the number boxes' rule, read from Intl. */
+  get #decimalComma(): boolean {
+    return decimalOf(this.contentLang) === ',';
+  }
+
+  /** Loads the formula field's module once and makes the field; the gap renders as a text gap until then. */
+  #loadField(notation: 'maths' | 'chemistry'): void {
+    if (this.#formulaLoading !== null) return;
+    this.#formulaLoading = import('../formula-field.js').then(
+      (field) => {
+        const root = this.renderRoot;
+        if (root instanceof ShadowRoot) {
+          const sheets = field.formulaFieldStyles
+            .map((sheet) => sheet.styleSheet)
+            .filter((s) => s !== undefined);
+          root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
+        }
+        const gap = this;
+        this.#formula = new field.FormulaField(
+          {
+            renderRoot: this.renderRoot,
+            addController: (controller) => this.addController(controller),
+            requestUpdate: () => this.requestUpdate(),
+            report: (value) => this.updateValue(value),
+            t: (key, params) => this.t(key, params),
+            get ui() {
+              return gap.uiLanguage;
+            },
+          },
+          notation,
+          this.#decimalComma,
+        );
+        this.requestUpdate();
+      },
+      () => {
+        // A chunk that failed (offline, a new deployment) may load on the next update.
+        this.#formulaLoading = null;
+      },
+    );
+  }
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const done = await super.getUpdateComplete();
+    if (this.#formulaLoading === null) return done;
+    await this.#formulaLoading;
+    return super.getUpdateComplete();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    const notation = this.#notation;
+    if (notation !== null) {
+      this.#loadField(notation);
+      // A restored answer (LaTeX) is shown as students type it.
+      this.#formula?.restore(this.value);
+    }
+    if (this.#type === 'fraction' && this.value !== this.#fractionValue) {
+      // A restored answer: its parts into the boxes. Without a whole box, a whole number is the numerator.
+      const boxes = splitFraction(this.value);
+      this.#boxes =
+        this.booleanAttribute('mixed') || boxes.numerator !== '' || boxes.denominator !== ''
+          ? boxes
+          : { ...NO_FRACTION, numerator: boxes.whole };
+      this.#fractionValue = this.value;
+    }
+  }
+
+  /** A fraction gap's box typed into: its text cleaned (digits, a minus first), the answer made of all three. */
+  #onFractionInput = (event: Event): void => {
+    const input = event.target as HTMLInputElement;
+    const part = input.dataset.part as keyof FractionBoxes;
+    const first = part === 'whole' || (part === 'numerator' && !this.booleanAttribute('mixed'));
+    const clean = cleanBox(input.value, first);
+    if (clean !== input.value) input.value = clean;
+    this.#boxes = { ...this.#boxes, [part]: clean };
+    this.#fractionValue = joinFraction(this.#boxes);
+    this.updateValue(this.#fractionValue);
+  };
+
+  /**
+   * Keys between a fraction's boxes, as on paper: `/` from the numerator and the down arrow go to the denominator,
+   * the up arrow back, a space from the whole part to the numerator. Tab moves through them too.
+   */
+  #onFractionKey = (event: KeyboardEvent): void => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const part = (event.target as HTMLElement).dataset.part;
+    const next =
+      part === 'numerator' && (event.key === '/' || event.key === 'ArrowDown')
+        ? 'denominator'
+        : part === 'denominator' && event.key === 'ArrowUp'
+          ? 'numerator'
+          : part === 'whole' && event.key === ' '
+            ? 'numerator'
+            : null;
+    if (next === null) return;
+    event.preventDefault();
+    this.renderRoot.querySelector<HTMLInputElement>(`input[data-part="${next}"]`)?.focus();
+  };
+
+  /** One box of a fraction gap: whole part, numerator or denominator. */
+  #fractionBox(part: keyof FractionBoxes, label: string, describedBy: string): TemplateResult {
+    const verdict = this.verdict ?? undefined;
+    return html`<input
+      part=${`input ${part}`}
+      class=${part === 'whole' ? 'control whole' : 'control'}
+      data-part=${part}
+      data-verdict=${ifDefined(verdict)}
+      type="text"
+      inputmode="numeric"
+      maxlength="20"
+      spellcheck="false"
+      autocomplete="off"
+      ?readonly=${this.disabled}
+      aria-label=${label}
+      aria-invalid=${verdict === 'incorrect' ? 'true' : nothing}
+      aria-describedby=${ifDefined(describedBy || undefined)}
+      .value=${live(this.#boxes[part])}
+      @input=${this.#onFractionInput}
+      @keydown=${this.#onFractionKey}
+    />`;
+  }
+
+  /** A fraction drawn as on paper: the numerator over a bar over the denominator, a whole part before them. */
+  #drawFraction(value: string): TemplateResult {
+    const { whole, numerator, denominator } = splitFraction(value);
+    const stacked =
+      numerator === '' && denominator === ''
+        ? nothing
+        : html`<span class="frac"
+            ><span>${numerator}</span><span class="frac-bar"></span><span>${denominator}</span></span
+          >`;
+    return html`${whole === '' ? nothing : html`<span class="mixed-whole">${whole}</span>`}${stacked}`;
+  }
+
+  /** A fraction gap: its boxes in one group named for the gap, its verdict and solution as any gap's. */
+  #renderFraction(solution: string | null, describedBy: string): TemplateResult {
+    const verdict = this.verdict;
+    const { number } = this.context;
+    const label = number > 0 ? this.t('ui.fraction', { n: number }) : this.t('ui.fractionPlain');
+    const ui = this.uiLanguage;
+    const [inField, afterField] = this.afterControl(
+      this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' }),
+      solution === null
+        ? nothing
+        : html`<span class="solution" part="solution" id="solution"
+            >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+              >${this.t('ui.solution', { answer: solution })}</span
+            ><span aria-hidden="true">${this.#drawFraction(solution)}</span></span
+          >`,
+    );
+    const whole = this.booleanAttribute('mixed')
+      ? this.#fractionBox('whole', this.t('ui.whole'), describedBy)
+      : nothing;
+    return html`<span class="gap" part="gap"
+        ><span
+          class=${verdict === null ? 'field fraction-field' : 'field fraction-field verdict'}
+          role="group"
+          aria-label=${label}
+          >${whole}<span class="fraction" part="fraction"
+            >${this.#fractionBox('numerator', this.t('ui.numerator'), describedBy)}<span
+              class="bar"
+              part="bar"
+            ></span
+            >${this.#fractionBox('denominator', this.t('ui.denominator'), describedBy)}</span
+          >${inField}</span
+        >${afterField}</span
+      >${WORD_JOINER}`;
+  }
+
+  /** A worked example of a fraction gap: the fraction written in by hand, read as "Example: 3/8". */
+  #renderFractionExample(example: string): TemplateResult {
+    const ui = this.uiLanguage;
+    return html`<span class="gap" part="gap"
+        ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${this.t('example.label', { answer: example })}</span
+        ><span class="example" part="example" aria-hidden="true">${this.#drawFraction(example)}</span></span
+      >${WORD_JOINER}`;
+  }
+
+  /** A formula gap: the field (its module draws it), with this gap's verdict and solution after it. */
+  #renderFormula(field: FormulaField.FormulaField, solution: string | null): TemplateResult {
+    if (this.example !== null) return html`${field.renderExample(this.example)}${WORD_JOINER}`;
+    const verdict = this.verdict;
+    const { number } = this.context;
+    const kind = this.#notation === 'chemistry' ? 'chemistry' : 'formula';
+    const [inField, afterField] = this.afterControl(
+      this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' }),
+      solution === null ? nothing : field.renderSolution(solution),
+    );
+    return html`${field.render({
+      label: number > 0 ? this.t(`ui.${kind}`, { n: number }) : this.t(`ui.${kind}Plain`),
+      verdict,
+      disabled: this.disabled,
+      size: this.numberAttribute('size') ?? DEFAULT_CHARS,
+      lang: this.contentLang,
+      describedBy: [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution'],
+      inField,
+      afterField,
+    })}${WORD_JOINER}`;
+  }
+
   protected override render(): TemplateResult {
     const verdict = this.verdict;
     // A correct answer needs no correction: the solution shows for wrong and empty slots only.
@@ -716,6 +1043,11 @@ export class GapElement extends InlineFieldElement {
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
       .join(' ');
+    if (this.#type === 'fraction') {
+      if (this.example !== null) return this.#renderFractionExample(this.example);
+      return this.#renderFraction(solution, describedBy);
+    }
+    if (this.#formula !== null) return this.#renderFormula(this.#formula, solution);
     if (this.example !== null) return this.#renderExample(this.example);
     if (this.#boxed) return this.#renderBoxes(label, solution, describedBy);
     // What both controls carry (no attribute for an empty value).

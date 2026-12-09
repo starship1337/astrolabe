@@ -1,4 +1,5 @@
 {
-  "editor.description": "The student types a word or a number.",
-  "template.fill.description": "A sentence with two words to type in"
+  "editor.description": "The student types a word, a number, a fraction or a formula.",
+  "template.fill.description": "A sentence with two words to type in",
+  "template.formulas.description": "A fraction and a formula to write"
 }

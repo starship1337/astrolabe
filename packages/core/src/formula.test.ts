@@ -265,9 +265,11 @@ describe('chemistry: mhchem', () => {
     expect(d('H2O')).toBe(
       '<math><mrow><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi></mrow></math>',
     );
-    expect(d('Fe^3+')).toBe('<math><msup><mi>Fe</mi><mrow><mn>3</mn><mo>+</mo></mrow></msup></math>');
-    expect(d('Fe3+')).toBe('<math><msubsup><mi>Fe</mi><mn>3</mn><mo>+</mo></msubsup></math>');
-    expect(d('Cl-')).toBe('<math><msup><mi>Cl</mi><mo>−</mo></msup></math>');
+    // A charge's sign takes no room around it, as in TeX: Fe³⁺, not Fe³ ⁺.
+    const sign = (s: string) => `<mo lspace="0" rspace="0">${s}</mo>`;
+    expect(d('Fe^3+')).toBe(`<math><msup><mi>Fe</mi><mrow><mn>3</mn>${sign('+')}</mrow></msup></math>`);
+    expect(d('Fe3+')).toBe(`<math><msubsup><mi>Fe</mi><mn>3</mn>${sign('+')}</msubsup></math>`);
+    expect(d('Cl-')).toBe(`<math><msup><mi>Cl</mi>${sign('−')}</msup></math>`);
     expect(d('CH3-CH3')).toContain('</msub><mo>−</mo><msub><mi>CH</mi>');
     expect(d('H2O(l)')).toContain(
       '<mo fence="true">(</mo><mi mathvariant="normal">l</mi><mo fence="true">)</mo>',

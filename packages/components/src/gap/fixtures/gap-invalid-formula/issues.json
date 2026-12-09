@@ -1,0 +1,27 @@
+[
+  {
+    "code": "GAP_FORMULA_UNSUPPORTED",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-gap#g1"
+  },
+  {
+    "code": "GAP_FORMULA_INVALID",
+    "severity": "error",
+    "path": "astl-doc > p[2] > astl-gap#g2"
+  },
+  {
+    "code": "GAP_FRACTION_INVALID",
+    "severity": "error",
+    "path": "astl-doc > p[3] > astl-gap#g3"
+  },
+  {
+    "code": "GAP_FRACTION_MIXED",
+    "severity": "error",
+    "path": "astl-doc > p[4] > astl-gap#g4"
+  },
+  {
+    "code": "GAP_VARIANT_IGNORED",
+    "severity": "warning",
+    "path": "astl-doc > p[5] > astl-gap#g5"
+  }
+]

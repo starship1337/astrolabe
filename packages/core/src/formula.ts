@@ -101,151 +101,31 @@ const op = (text: string): FormulaNode => ({ type: 'op', text });
 
 // ----------------------------------------------------------------------------------------------- maths: the notation
 
-/** Greek letters by their LaTeX names. */
-const GREEK: Readonly<Record<string, string>> = {
-  alpha: 'α',
-  beta: 'β',
-  gamma: 'γ',
-  delta: 'δ',
-  epsilon: 'ε',
-  varepsilon: 'ε',
-  zeta: 'ζ',
-  eta: 'η',
-  theta: 'θ',
-  vartheta: 'ϑ',
-  iota: 'ι',
-  kappa: 'κ',
-  lambda: 'λ',
-  mu: 'μ',
-  nu: 'ν',
-  xi: 'ξ',
-  pi: 'π',
-  rho: 'ρ',
-  sigma: 'σ',
-  tau: 'τ',
-  upsilon: 'υ',
-  phi: 'φ',
-  varphi: 'φ',
-  chi: 'χ',
-  psi: 'ψ',
-  omega: 'ω',
-  Gamma: 'Γ',
-  Delta: 'Δ',
-  Theta: 'Θ',
-  Lambda: 'Λ',
-  Xi: 'Ξ',
-  Pi: 'Π',
-  Sigma: 'Σ',
-  Phi: 'Φ',
-  Psi: 'Ψ',
-  Omega: 'Ω',
-};
+/** Pairs of words in one string (`'a α b β'`), as a map from the first word to the second. */
+function pairs(text: string): Map<string, string> {
+  const words = text.split(' ');
+  const map = new Map<string, string>();
+  for (let k = 0; k + 1 < words.length; k += 2) map.set(words[k] ?? '', words[k + 1] ?? '');
+  return map;
+}
 
-/** Upright names: functions, and the signs LaTeX draws as identifiers. */
-const NAMES: Readonly<Record<string, string>> = {
-  sin: 'sin',
-  cos: 'cos',
-  tan: 'tan',
-  tg: 'tg',
-  ctg: 'ctg',
-  cot: 'cot',
-  log: 'log',
-  ln: 'ln',
-  exp: 'exp',
-  min: 'min',
-  max: 'max',
-  infty: '∞',
-  emptyset: '∅',
-  varnothing: '∅',
-};
-
-/** Operators by their LaTeX names. */
-const OPERATORS: Readonly<Record<string, string>> = {
-  cdot: '·',
-  times: '×',
-  div: '÷',
-  pm: '±',
-  mp: '∓',
-  le: '≤',
-  leq: '≤',
-  leqslant: '≤',
-  ge: '≥',
-  geq: '≥',
-  geqslant: '≥',
-  ne: '≠',
-  neq: '≠',
-  approx: '≈',
-  lt: '<',
-  gt: '>',
-  degree: '°',
-  circ: '∘',
-  prime: '′',
-  ldots: '…',
-  dots: '…',
-  angle: '∠',
-  triangle: '△',
-  perp: '⊥',
-  parallel: '∥',
-  in: '∈',
-  notin: '∉',
-  subset: '⊂',
-  cup: '∪',
-  cap: '∩',
-  to: '→',
-  rightarrow: '→',
-  Rightarrow: '⇒',
-  Leftrightarrow: '⇔',
-};
-
-/** Operators as typed, one character or two (`<=`), and what they are. */
-const TYPED_OPERATORS: readonly (readonly [string, string])[] = [
-  ['<=', '≤'],
-  ['>=', '≥'],
-  ['!=', '≠'],
-  ['+-', '±'],
-  ['...', '…'],
-  ['+', '+'],
-  ['-', '−'],
-  ['−', '−'],
-  ['–', '−'],
-  ['*', '·'],
-  ['·', '·'],
-  ['⋅', '·'],
-  ['×', '×'],
-  [':', ':'],
-  ['÷', '÷'],
-  ['=', '='],
-  ['<', '<'],
-  ['>', '>'],
-  ['≤', '≤'],
-  ['⩽', '≤'],
-  ['≥', '≥'],
-  ['⩾', '≥'],
-  ['≠', '≠'],
-  ['≈', '≈'],
-  ['±', '±'],
-  ['∓', '∓'],
-  ['!', '!'],
-  ['%', '%'],
-  ['°', '°'],
-  [',', ','],
-  [';', ';'],
-  ["'", '′'],
-  ['′', '′'],
-  ['…', '…'],
-  ['∠', '∠'],
-  ['△', '△'],
-  ['⊥', '⊥'],
-  ['∥', '∥'],
-  ['∈', '∈'],
-  ['∉', '∉'],
-  ['⊂', '⊂'],
-  ['∪', '∪'],
-  ['∩', '∩'],
-  ['→', '→'],
-  ['⇒', '⇒'],
-  ['⇔', '⇔'],
-];
+/** Letters and signs by their LaTeX names; LaTeX writes each with the first name it has here. */
+const LETTERS = pairs(
+  'alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta ϑ iota ι kappa κ lambda λ ' +
+    'mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ ' +
+    'Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω infty ∞ emptyset ∅ varnothing ∅',
+);
+const OPERATORS = pairs(
+  'cdot · times × div ÷ pm ± mp ∓ le ≤ leq ≤ leqslant ≤ ge ≥ geq ≥ geqslant ≥ ne ≠ neq ≠ approx ≈ lt < gt > ' +
+    'degree ° circ ∘ prime ′ ldots … dots … angle ∠ triangle △ perp ⊥ parallel ∥ in ∈ notin ∉ subset ⊂ cup ∪ ' +
+    'cap ∩ to → rightarrow → Rightarrow ⇒ Leftrightarrow ⇔',
+);
+/** Function names, drawn upright. */
+const FUNCTIONS = new Set('sin cos tan tg ctg cot log ln exp min max'.split(' '));
+/** Signs that are operators as they are typed. */
+const SIGNS = '+=<>≤≥≠≈±∓!%°,;′…∠△⊥∥∈∉⊂∪∩→⇒⇔×:÷·−';
+/** What students type for a sign: shortcuts of two or three characters, and characters that look alike. */
+const TYPED = pairs("<= ≤ >= ≥ != ≠ +- ± ... … - − – − * · ⋅ · ⩽ ≤ ⩾ ≥ ' ′");
 
 /** Operators that stand after what they belong to: the fraction slash takes them with it (`5!/2`, `90°`). */
 const POSTFIX = new Set(['!', '%', '°', '′']);
@@ -405,11 +285,11 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
         if (depth !== 0) problems.push({ code: 'unclosed', bracket: '{' });
         i = Math.min(j + 1, chars.length);
         tokens.push({ t: 'text', text: text.replace(/\s+/gu, ' ').trim() });
-      } else if (Object.hasOwn(GREEK, name))
-        tokens.push({ t: 'name', text: GREEK[name] ?? name, upright: false });
-      else if (Object.hasOwn(NAMES, name))
-        tokens.push({ t: 'name', text: NAMES[name] ?? name, upright: true });
-      else if (Object.hasOwn(OPERATORS, name)) tokens.push({ t: 'op', text: OPERATORS[name] ?? name });
+      } else if (LETTERS.has(name)) {
+        const letter = LETTERS.get(name) ?? name;
+        tokens.push({ t: 'name', text: letter, upright: letter === '∞' || letter === '∅' });
+      } else if (FUNCTIONS.has(name)) tokens.push({ t: 'name', text: name, upright: true });
+      else if (OPERATORS.has(name)) tokens.push({ t: 'op', text: OPERATORS.get(name) ?? name });
       else {
         tokens.push({ t: 'error', text: `\\${name}` });
         problems.push({ code: 'unsupported', command: `\\${name}` });
@@ -424,10 +304,10 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
       tokens.push(sup ? { t: 'sup', text } : { t: 'sub', text });
       continue;
     }
-    const typed = TYPED_OPERATORS.find(([text]) => starts(text));
-    if (typed !== undefined && !(c === '.' && typed[0] !== '...')) {
-      tokens.push({ t: 'op', text: typed[1] });
-      i += [...typed[0]].length;
+    const shortcut = [...TYPED.keys()].find(starts);
+    if (shortcut !== undefined || SIGNS.includes(c)) {
+      tokens.push({ t: 'op', text: shortcut === undefined ? c : (TYPED.get(shortcut) ?? c) });
+      i += shortcut === undefined ? 1 : [...shortcut].length;
       continue;
     }
     const token = SINGLE[c];
@@ -795,12 +675,6 @@ function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
       nodes.push({ type: 'number', digits: coefficient.replace(',', '.'), comma: coefficient.includes(',') });
     keyParts.push(coefficient.replace(',', '.'));
   }
-  /** The last thing scripts attach to, as an index into nodes. */
-  const attach = (sub: FormulaNode | null, sup: FormulaNode | null) => {
-    const base = nodes.pop() ?? EMPTY;
-    if (base.type === 'scripts') nodes.push({ ...base, sub: base.sub ?? sub, sup: base.sup ?? sup });
-    else nodes.push({ type: 'scripts', base, sub, sup });
-  };
   const stack: { open: string; nodes: FormulaNode[]; key: string[] }[] = [];
   let current = nodes;
   let currentKey = keyParts;
@@ -832,14 +706,12 @@ function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
       while (isDigit(chars[i])) digits += chars[i++];
       const index: FormulaNode = { type: 'number', digits, comma: false };
       if (hasBase()) {
-        const saved = nodes === current ? null : current;
         const base = current.pop() ?? EMPTY;
         current.push(
           base.type === 'scripts' && base.sub === null
             ? { ...base, sub: index }
             : { type: 'scripts', base, sub: index, sup: null },
         );
-        void saved;
       } else current.push(index);
       currentKey.push(`_${digits}`);
       continue;
@@ -958,7 +830,6 @@ function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
     current.push({ type: 'fence', open: frame.open, close: '', body });
     currentKey.push(`${frame.open}${key}`);
   }
-  void attach;
   return {
     kind: 'species',
     mhchem: text.replace(/[·⋅]/g, '*'),
@@ -1074,7 +945,13 @@ export function readFormula(source: string, options: FormulaOptions): Formula {
     options.decimalComma,
   ).parse();
   collectEmpty(tree, problems);
-  return { tree, latex: latexOf(tree), key: keyOf(tree), shown: shownOf(tree), problems: unique(problems) };
+  return {
+    tree,
+    latex: latexOf(tree),
+    key: latexOf(same(tree)),
+    shown: shownOf(tree),
+    problems: unique(problems),
+  };
 }
 
 /** Parts of an equation joined by single spaces, a gas or a precipitate sign after a space too. */
@@ -1117,56 +994,10 @@ function collectEmpty(node: FormulaNode, problems: FormulaProblem[]): void {
   if (visit(node, false)) problems.push({ code: 'empty' });
 }
 
-/** LaTeX names of the letters and signs that need one. */
-const LATEX_NAMES: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(
-    Object.entries(GREEK)
-      .filter(([name]) => !name.startsWith('var') || name === 'vartheta')
-      .map(([name, ch]) => [ch, `\\${name}`]),
-  ),
-  '∞': '\\infty',
-  '∅': '\\emptyset',
-  sin: '\\sin',
-  cos: '\\cos',
-  tan: '\\tan',
-  tg: '\\tg',
-  ctg: '\\ctg',
-  cot: '\\cot',
-  log: '\\log',
-  ln: '\\ln',
-  exp: '\\exp',
-  min: '\\min',
-  max: '\\max',
-};
-const LATEX_OPERATORS: Readonly<Record<string, string>> = {
-  '−': '-',
-  '·': '\\cdot',
-  '×': '\\times',
-  '÷': '\\div',
-  '±': '\\pm',
-  '∓': '\\mp',
-  '≤': '\\le',
-  '≥': '\\ge',
-  '≠': '\\ne',
-  '≈': '\\approx',
-  '%': '\\%',
-  '°': '^{\\circ}',
-  '′': "'",
-  '…': '\\ldots',
-  '∠': '\\angle',
-  '△': '\\triangle',
-  '⊥': '\\perp',
-  '∥': '\\parallel',
-  '∈': '\\in',
-  '∉': '\\notin',
-  '⊂': '\\subset',
-  '∪': '\\cup',
-  '∩': '\\cap',
-  '→': '\\to',
-  '⇒': '\\Rightarrow',
-  '⇔': '\\Leftrightarrow',
-  '∘': '\\circ',
-};
+/** The LaTeX of a letter or a sign that needs a command: the first name the tables give it. */
+const LATEX = new Map<string, string>();
+for (const [name, ch] of [...LETTERS, ...OPERATORS]) if (!LATEX.has(ch)) LATEX.set(ch, `\\${name}`);
+for (const [ch, latex] of pairs("− - < < > > ′ ' ° ^{\\circ} % \\%")) LATEX.set(ch, latex);
 
 /** Joins LaTeX pieces, with a space after a command's name where a letter, a digit or a command follows (`\cdot x`). */
 function joinLatex(parts: readonly string[]): string {
@@ -1187,9 +1018,9 @@ function latexOf(node: FormulaNode): string {
     case 'number':
       return node.comma ? node.digits.replace('.', '{,}') : node.digits;
     case 'name':
-      return LATEX_NAMES[node.text] ?? node.text;
+      return node.upright && node.text.length > 1 ? `\\${node.text}` : (LATEX.get(node.text) ?? node.text);
     case 'op':
-      return LATEX_OPERATORS[node.text] ?? node.text;
+      return LATEX.get(node.text) ?? node.text;
     case 'fence': {
       const open = node.open === '{' ? '\\{' : node.open;
       const close = node.close === '}' ? '\\}' : node.close;
@@ -1218,35 +1049,37 @@ function latexOf(node: FormulaNode): string {
   }
 }
 
-/** Operators that are the same for grading: one sign for multiplication, one for division. */
-const SAME_OPERATOR: Readonly<Record<string, string>> = { '×': '·', '÷': ':' };
-
-function keyOf(node: FormulaNode): string {
+/**
+ * The tree grading compares: one sign for multiplication and one for division, numbers with a decimal point, no
+ * braces of groups. Its LaTeX is the key.
+ */
+function same(node: FormulaNode): FormulaNode {
   switch (node.type) {
     case 'row':
-      return `${node.unclosed === true ? '{' : ''}${node.items.map(keyOf).join('')}`;
+      return {
+        type: 'row',
+        items: node.items.map(same),
+        ...(node.unclosed === true ? { unclosed: true } : {}),
+      };
     case 'number':
-      return node.digits;
-    case 'name':
-      return node.upright && node.text.length > 1 ? `\\${node.text}` : node.text;
+      return { ...node, comma: false };
     case 'op':
-      return SAME_OPERATOR[node.text] ?? node.text;
+      return node.text === '×' ? op('·') : node.text === '÷' ? op(':') : node;
     case 'fence':
-      return `${node.open}${keyOf(node.body)}${node.close}`;
+      return { ...node, body: same(node.body) };
     case 'frac':
-      return `\\frac{${keyOf(node.num)}}{${keyOf(node.den)}}`;
+      return { type: 'frac', num: same(node.num), den: same(node.den) };
     case 'root':
-      return node.index === null
-        ? `\\sqrt{${keyOf(node.body)}}`
-        : `\\sqrt[${keyOf(node.index)}]{${keyOf(node.body)}}`;
+      return { type: 'root', index: node.index && same(node.index), body: same(node.body) };
     case 'scripts':
-      return `{${keyOf(node.base)}}${node.sub === null ? '' : `_{${keyOf(node.sub)}}`}${node.sup === null ? '' : `^{${keyOf(node.sup)}}`}`;
-    case 'text':
-      return `"${node.text}"`;
-    case 'empty':
-      return '{}';
-    case 'error':
-      return `⟦${node.text}⟧`;
+      return {
+        type: 'scripts',
+        base: same(node.base),
+        sub: node.sub && same(node.sub),
+        sup: node.sup && same(node.sup),
+      };
+    default:
+      return node;
   }
 }
 
@@ -1367,10 +1200,13 @@ const el = (
 });
 
 /** One MathML element for a part: a row of several becomes `mrow`. */
-function mathOf(node: FormulaNode): MathNode {
+/** One MathML element for a part; in a script (`small`), operators take no room around them, as in TeX (Fe³⁺). */
+function mathOf(node: FormulaNode, small = false): MathNode {
+  const inner = (n: FormulaNode) => mathOf(n, small);
+  const script = (n: FormulaNode) => mathOf(n, true);
   switch (node.type) {
     case 'row':
-      return el('mrow', node.items.map(mathOf));
+      return el('mrow', node.items.map(inner));
     case 'number':
       return el('mn', [node.comma ? node.digits.replace('.', ',') : node.digits]);
     case 'name':
@@ -1380,24 +1216,24 @@ function mathOf(node: FormulaNode): MathNode {
         node.upright && [...node.text].length === 1 ? { mathvariant: 'normal' } : {},
       );
     case 'op':
-      return el('mo', [MATHML_OPERATORS[node.text] ?? node.text]);
+      return el('mo', [MATHML_OPERATORS[node.text] ?? node.text], small ? { lspace: '0', rspace: '0' } : {});
     case 'fence': {
-      const parts: MathNode[] = [el('mo', [node.open], { fence: 'true' }), mathOf(node.body)];
+      const parts: MathNode[] = [el('mo', [node.open], { fence: 'true' }), inner(node.body)];
       if (node.close !== '') parts.push(el('mo', [node.close], { fence: 'true' }));
       return el('mrow', parts);
     }
     case 'frac':
-      return el('mfrac', [mathOf(node.num), mathOf(node.den)]);
+      return el('mfrac', [inner(node.num), inner(node.den)]);
     case 'root':
       return node.index === null
-        ? el('msqrt', [mathOf(node.body)])
-        : el('mroot', [mathOf(node.body), mathOf(node.index)]);
+        ? el('msqrt', [inner(node.body)])
+        : el('mroot', [inner(node.body), script(node.index)]);
     case 'scripts': {
-      const base = mathOf(node.base);
+      const base = inner(node.base);
       if (node.sub !== null && node.sup !== null)
-        return el('msubsup', [base, mathOf(node.sub), mathOf(node.sup)]);
-      if (node.sub !== null) return el('msub', [base, mathOf(node.sub)]);
-      return el('msup', [base, mathOf(node.sup ?? EMPTY)]);
+        return el('msubsup', [base, script(node.sub), script(node.sup)]);
+      if (node.sub !== null) return el('msub', [base, script(node.sub)]);
+      return el('msup', [base, script(node.sup ?? EMPTY)]);
     }
     case 'text':
       return el('mtext', [node.text]);
@@ -1411,4 +1247,63 @@ function mathOf(node: FormulaNode): MathNode {
 /** A formula's tree as one `math` element's content, for the player to build. */
 export function mathNodes(tree: FormulaNode): MathNode {
   return el('math', [mathOf(tree)]);
+}
+
+/** Characters as their super- or subscript forms, where they have one (the reverse of the tables read above). */
+const SUPERSCRIPT = new Map(Object.entries(SUPERSCRIPT_CHARS).map(([form, ch]) => [ch, form]));
+const SUBSCRIPT = new Map(Object.entries(SUBSCRIPT_CHARS).map(([form, ch]) => [ch, form]));
+
+/** A script as its Unicode forms where all of it has one (x², H₂O, SO₄²⁻), else after `^` or `_`, bracketed. */
+function scriptText(node: FormulaNode, forms: ReadonlyMap<string, string>, mark: string): string {
+  const text = spoken(node).replace(/\s+/g, '').replace(/−/g, '-');
+  const chars = [...text];
+  if (chars.length > 0 && chars.every((c) => forms.has(c))) return chars.map((c) => forms.get(c)).join('');
+  return chars.length === 1 ? `${mark}${text}` : `${mark}(${text})`;
+}
+
+/** A part bracketed where it holds more than one term, so a slash or a root keeps what it takes. */
+const spokenPart = (node: FormulaNode): string => {
+  const text = spoken(node);
+  return /^[\p{L}\p{N}.,²³¹⁰-⁹₀-₉]*$/u.test(text) ? text : `(${text})`;
+};
+
+function spoken(node: FormulaNode): string {
+  switch (node.type) {
+    case 'row':
+      return node.items
+        .map((item, k) => {
+          const text = spoken(item);
+          return item.type === 'op' && SPACED.has(item.text) && k > 0 ? ` ${text} ` : text;
+        })
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim();
+    case 'number':
+      return node.comma ? node.digits.replace('.', ',') : node.digits;
+    case 'name':
+    case 'op':
+    case 'text':
+    case 'error':
+      return node.text;
+    case 'fence':
+      return `${node.open}${spoken(node.body)}${node.close}`;
+    case 'frac':
+      return `${spokenPart(node.num)}/${spokenPart(node.den)}`;
+    case 'root':
+      return `${node.index === null ? '' : scriptText(node.index, SUPERSCRIPT, '')}√${spokenPart(node.body)}`;
+    case 'scripts':
+      return `${spoken(node.base)}${node.sub === null ? '' : scriptText(node.sub, SUBSCRIPT, '_')}${
+        node.sup === null ? '' : scriptText(node.sup, SUPERSCRIPT, '^')
+      }`;
+    case 'empty':
+      return '…';
+  }
+}
+
+/**
+ * A formula as one line of text, for what reads words: a field's description, a solution's name, announcements.
+ * Fractions with a slash, scripts as super- and subscripts where they have such forms: `x² + 1`, `2H₂ + O₂ → 2H₂O`.
+ */
+export function formulaText(formula: Formula): string {
+  return spoken(formula.tree);
 }

@@ -1,4 +1,5 @@
 {
-  "editor.description": "Uczeń wpisuje słowo lub liczbę.",
-  "template.fill.description": "Zdanie z dwoma słowami do wpisania"
+  "editor.description": "Uczeń wpisuje słowo, liczbę, ułamek albo wzór.",
+  "template.fill.description": "Zdanie z dwoma słowami do wpisania",
+  "template.formulas.description": "Ułamek i wzór do wpisania"
 }

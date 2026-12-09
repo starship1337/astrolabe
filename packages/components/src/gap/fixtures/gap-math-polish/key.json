@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "92dc109aef1fdfaabdb6ecc76ca83066da18412fba72942226bcc87d75fa3574",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kytn5kuzei2dknqsu": {
+      "kind": "math",
+      "group": "kytn5kuzei2dknqsu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["x^{2}+1"],
+        "notation": "maths",
+        "lang": "pl"
+      }
+    },
+    "k6o57yblhadfesuaa": {
+      "kind": "math",
+      "group": "k6o57yblhadfesuaa",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["\\frac{a+b}{2}", "\\frac{1}{2}(a+b)"],
+        "notation": "maths",
+        "lang": "pl"
+      }
+    },
+    "kfmo64t3vw7uvotud": {
+      "kind": "math",
+      "group": "kfmo64t3vw7uvotud",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["2{,}5x", "2{,}5\\cdot x"],
+        "notation": "maths",
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kytn5kuzei2dknqsu",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kytn5kuzei2dknqsu"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k6o57yblhadfesuaa",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k6o57yblhadfesuaa"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kfmo64t3vw7uvotud",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kfmo64t3vw7uvotud"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}
