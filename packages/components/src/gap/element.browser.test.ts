@@ -17,6 +17,20 @@ import { gapUiMessages } from './ui-messages.js';
 
 const ID = 'kd3fqwertyuiopas';
 
+/** The parts of fraction and formula gaps (answers.browser.test.ts checks them there). */
+const TYPED_PARTS = new Set([
+  'fraction',
+  'numerator',
+  'denominator',
+  'whole',
+  'bar',
+  'formula',
+  'panel',
+  'preview',
+  'palette',
+  'key',
+]);
+
 beforeAll(() => {
   customElements.define(gapManifest.tag, GapElement);
 });
@@ -171,9 +185,14 @@ describe('astl-gap', () => {
     expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: ssak');
     expect(inputOf(gap).getAttribute('aria-describedby')).toBe('verdict solution');
     const parts = [...root.querySelectorAll('[part]')].map((el) => el.getAttribute('part'));
-    // The boxes' parts are for variant="boxes" alone, the example's for a worked example.
+    // The boxes' parts are for variant="boxes" alone, the example's for a worked example, and the fraction's and the
+    // formula field's for those types.
     expect(new Set(parts)).toEqual(
-      new Set(gapManifest.cssParts.filter((part) => !part.startsWith('box') && part !== 'example')),
+      new Set(
+        gapManifest.cssParts.filter(
+          (part) => !part.startsWith('box') && part !== 'example' && !TYPED_PARTS.has(part),
+        ),
+      ),
     );
   });
 
@@ -524,7 +543,9 @@ describe('astl-gap boxes', () => {
     const parts = [...(gap.shadowRoot?.querySelectorAll('[part]') ?? [])].map((el) =>
       el.getAttribute('part'),
     );
-    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts.filter((part) => part !== 'example')));
+    expect(new Set(parts)).toEqual(
+      new Set(gapManifest.cssParts.filter((part) => part !== 'example' && !TYPED_PARTS.has(part))),
+    );
     gap.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };
     await gap.updateComplete;
     expect(boxesOf(gap).every((box) => getComputedStyle(box).borderBlockStartStyle === 'solid')).toBe(true);

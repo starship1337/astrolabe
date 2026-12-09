@@ -1,0 +1,252 @@
+/**
+ * Fraction and formula gaps in a real browser: the fraction's boxes and their keys, the formula field's typing
+ * shortcuts, its panel (preview and palette, by keyboard and by pointer), what it draws at rest, restored answers,
+ * solutions and their words for screen readers. The fixture matrix plays their datasets in every theme and width.
+ */
+import { type ChangeDetail, createI18n, type ElementContext, PlayerEvent } from '@astl/core';
+import { playerMessages } from '@astl/player';
+import axe from 'axe-core';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { GapElement } from './element.js';
+import { gapManifest } from './manifest.js';
+import { gapUiMessages } from './ui-messages.js';
+
+beforeAll(() => {
+  if (customElements.get(gapManifest.tag) === undefined) customElements.define(gapManifest.tag, GapElement);
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+function polish(): ElementContext {
+  const i18n = createI18n({ catalogs: [...playerMessages, ...gapUiMessages] });
+  return {
+    locale: 'pl',
+    t: (key, params) => {
+      const own = i18n.t('pl', 'astl.gap', key, params);
+      return own === key ? i18n.t('pl', 'astl.player', key, params) : own;
+    },
+    announce: () => {},
+    number: 1,
+    seed: null,
+  };
+}
+
+async function mount(markup: string): Promise<GapElement> {
+  const host = document.createElement('p');
+  host.lang = 'pl';
+  host.innerHTML = `Odpowiedź: ${markup}.`;
+  const gap = host.querySelector('astl-gap') as GapElement;
+  gap.attach(polish());
+  document.body.append(host);
+  await gap.updateComplete;
+  return gap;
+}
+
+function changes(gap: GapElement): string[] {
+  const seen: string[] = [];
+  gap.addEventListener(PlayerEvent.change, (e) =>
+    seen.push(Object.values((e as CustomEvent<ChangeDetail>).detail.answers)[0] ?? ''),
+  );
+  return seen;
+}
+
+const root = (gap: GapElement) => gap.shadowRoot as ShadowRoot;
+const box = (gap: GapElement, part: string) =>
+  root(gap).querySelector<HTMLInputElement>(`input[data-part="${part}"]`) as HTMLInputElement;
+const field = (gap: GapElement) =>
+  root(gap).querySelector<HTMLInputElement>('.formula-input') as HTMLInputElement;
+const panel = (gap: GapElement) => root(gap).querySelector<HTMLElement>('.panel') as HTMLElement;
+const keys = (gap: GapElement) => [...root(gap).querySelectorAll<HTMLButtonElement>('.key')];
+const active = (gap: GapElement) => root(gap).activeElement;
+
+async function serious(node: Node): Promise<string[]> {
+  const result = await axe.run(node as Element, { resultTypes: ['violations'] });
+  return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id);
+}
+
+describe('fraction gap', () => {
+  it('Given a fraction gap, Then it is one group "Luka 1, ułamek" with fields "licznik" and "mianownik"', async () => {
+    const gap = await mount('<astl-gap id="g" type="fraction" size="2"></astl-gap>');
+    const group = root(gap).querySelector('[role="group"]');
+    expect(group?.getAttribute('aria-label')).toBe('Luka 1, ułamek');
+    expect(box(gap, 'numerator').getAttribute('aria-label')).toBe('licznik');
+    expect(box(gap, 'denominator').getAttribute('aria-label')).toBe('mianownik');
+    expect(box(gap, 'whole')).toBeNull();
+    expect(box(gap, 'numerator').inputMode).toBe('numeric');
+    expect(await serious(gap.shadowRoot as unknown as Node)).toEqual([]);
+  });
+
+  it('When the student types 6, "/" and 16, Then "/" goes to the denominator and the answer is 6/16', async () => {
+    const gap = await mount('<astl-gap id="g" type="fraction" size="2"></astl-gap>');
+    const seen = changes(gap);
+    box(gap, 'numerator').focus();
+    await userEvent.keyboard('6/16');
+    expect(active(gap)).toBe(box(gap, 'denominator'));
+    expect(seen.at(-1)).toBe('6/16');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(active(gap)).toBe(box(gap, 'numerator'));
+  });
+
+  it('takes digits only, and a minus first in the first box', async () => {
+    const gap = await mount('<astl-gap id="g" type="fraction" size="2"></astl-gap>');
+    const seen = changes(gap);
+    box(gap, 'numerator').focus();
+    await userEvent.keyboard('-3a,');
+    expect(box(gap, 'numerator').value).toBe('-3');
+    expect(seen.at(-1)).toBe('-3/');
+  });
+
+  it('Given mixed, When the student types 1, a space, 3, "/" and 4, Then the answer is the mixed number 1 3/4', async () => {
+    const gap = await mount('<astl-gap id="g" type="fraction" mixed size="2"></astl-gap>');
+    const seen = changes(gap);
+    box(gap, 'whole').focus();
+    await userEvent.keyboard('1 3/4');
+    expect(seen.at(-1)).toBe('1 3/4');
+    expect(box(gap, 'whole').getAttribute('aria-label')).toBe('całości');
+  });
+
+  it('restores an answer into its boxes, and shows a solution drawn as a fraction with its words', async () => {
+    const gap = await mount('<astl-gap id="g" type="fraction" mixed size="2"></astl-gap>');
+    gap.setAnswers({ g: '1 1/4' });
+    gap.feedback = { slots: { g: 'incorrect' }, group: 'incorrect' };
+    gap.solution = { g: '1 3/4' };
+    gap.disabled = true;
+    await gap.updateComplete;
+    expect([box(gap, 'whole').value, box(gap, 'numerator').value, box(gap, 'denominator').value]).toEqual([
+      '1',
+      '1',
+      '4',
+    ]);
+    expect(box(gap, 'numerator').readOnly).toBe(true);
+    const solution = root(gap).querySelector('[part~="solution"]') as HTMLElement;
+    expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: 1 3/4');
+    expect(solution.querySelector('.mixed-whole')?.textContent).toBe('1');
+    expect([...solution.querySelectorAll('.frac > span:not(.frac-bar)')].map((s) => s.textContent)).toEqual([
+      '3',
+      '4',
+    ]);
+    expect(await serious(gap.shadowRoot as unknown as Node)).toEqual([]);
+  });
+});
+
+describe('formula gap', () => {
+  it('Given a formula gap, Then its field is named "Luka 1, wzór" and loads its panel with the first update', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    expect(field(gap).getAttribute('aria-label')).toBe('Luka 1, wzór');
+    expect(panel(gap).hidden).toBe(true);
+    expect(keys(gap).map((key) => key.textContent?.replace(/\s+/g, '').trim())).toContain('√Pierwiastek');
+    expect(keys(gap).every((key) => key.tabIndex === -1)).toBe(true);
+  });
+
+  it('When the student types 3/4*x^2, Then the panel shows the preview, "*" is the dot and the value is LaTeX', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('3/4*x^2');
+    await gap.updateComplete;
+    expect(field(gap).value).toBe('3/4·x^2');
+    expect(seen.at(-1)).toBe('\\frac{3}{4}\\cdot x^{2}');
+    expect(panel(gap).hidden).toBe(false);
+    expect(panel(gap).matches(':popover-open')).toBe(true);
+    expect(panel(gap).querySelector('.preview math mfrac')).not.toBeNull();
+    // The field's description reads the formula as a line of text.
+    expect(root(gap).querySelector('#said')?.textContent).toContain('Podgląd: 3/4·x²');
+  });
+
+  it('Given chemistry, When the student types "2H2 + O2 -> 2H2O", Then "->" is the arrow and the value is \\ce{...}', async () => {
+    const gap = await mount('<astl-gap id="g" type="chemistry" size="20"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('2H2 + O2 -> 2H2O');
+    await gap.updateComplete;
+    expect(field(gap).value).toBe('2H2 + O2 → 2H2O');
+    expect(seen.at(-1)).toBe('\\ce{2H2 + O2 -> 2H2O}');
+    expect(field(gap).getAttribute('aria-label')).toBe('Luka 1, wzór chemiczny');
+    expect(panel(gap).querySelectorAll('.preview msub').length).toBe(3);
+  });
+
+  it('Given Polish content, When the student types 3,5, Then it is one number: 3{,}5', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('3,5');
+    expect(seen.at(-1)).toBe('3{,}5');
+  });
+
+  it('Keyboard only: the down arrow goes to the palette, the arrows move, Enter writes a sign and goes back, Escape closes the panel', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('3');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(active(gap)).toBe(keys(gap)[0]);
+    await userEvent.keyboard('{Enter}');
+    expect(active(gap)).toBe(field(gap));
+    await userEvent.keyboard('4');
+    expect(seen.at(-1)).toBe('\\frac{3}{4}');
+    await userEvent.keyboard('{ArrowDown}{End}');
+    expect(active(gap)).toBe(keys(gap).at(-1));
+    await userEvent.keyboard('{ArrowLeft}{ArrowUp}');
+    expect(active(gap)).toBe(field(gap));
+    await userEvent.keyboard('{Escape}');
+    await gap.updateComplete;
+    expect(panel(gap).hidden).toBe(true);
+    expect(active(gap)).toBe(field(gap));
+  });
+
+  it('a sign from the pointer keeps the focus and the caret in the field, and wraps a selection', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    const seen = changes(gap);
+    field(gap).focus();
+    await userEvent.keyboard('x+1');
+    field(gap).setSelectionRange(0, 3);
+    const root3 = keys(gap).find((key) => key.textContent?.includes('Pierwiastek')) as HTMLButtonElement;
+    await userEvent.click(root3);
+    expect(active(gap)).toBe(field(gap));
+    expect(field(gap).value).toBe('√(x+1)');
+    expect(seen.at(-1)).toBe('\\sqrt{x+1}');
+  });
+
+  it('closes its panel when the focus leaves the gap, and draws the formula in the field at rest', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    const after = document.createElement('button');
+    after.textContent = 'Dalej';
+    document.body.append(after);
+    field(gap).focus();
+    await userEvent.keyboard('x^2+1');
+    await userEvent.tab();
+    await gap.updateComplete;
+    expect(document.activeElement).toBe(after);
+    expect(panel(gap).hidden).toBe(true);
+    const formulaBox = root(gap).querySelector('.formula-box') as HTMLElement;
+    expect(formulaBox.hasAttribute('data-drawn')).toBe(true);
+    expect(root(gap).querySelector('.formula-shown math msup')).not.toBeNull();
+  });
+
+  it('restores a stored answer as students type it, and shows a solution drawn with its words', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    gap.setAnswers({ g: '\\frac{a+b}{2}' });
+    gap.feedback = { slots: { g: 'incorrect' }, group: 'incorrect' };
+    gap.solution = { g: 'x^{2}+1' };
+    gap.disabled = true;
+    await gap.updateComplete;
+    expect(field(gap).value).toBe('(a + b)/2');
+    expect(field(gap).readOnly).toBe(true);
+    const solution = root(gap).querySelector('[part~="solution"]') as HTMLElement;
+    expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: x² + 1');
+    expect(solution.querySelector('math msup')).not.toBeNull();
+    expect(await serious(gap.shadowRoot as unknown as Node)).toEqual([]);
+  });
+
+  it('says when a formula is not complete', async () => {
+    const gap = await mount('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    field(gap).focus();
+    await userEvent.keyboard('3/');
+    await gap.updateComplete;
+    expect(root(gap).querySelector('#said')?.textContent).toContain('Wzór jest niepełny.');
+    expect(panel(gap).querySelector('[data-empty]')).not.toBeNull();
+  });
+});

@@ -19,6 +19,8 @@ export function joinFraction({ whole, numerator, denominator }: FractionBoxes): 
   const bottom = denominator.trim();
   const units = whole.trim();
   if (top === '' && bottom === '') return units;
+  // A stored answer that is no fraction (restored into the numerator as it is) stays as it was.
+  if (units === '' && bottom === '' && !/^-?\d*$/u.test(top)) return top;
   const fraction = `${top}/${bottom}`;
   return units === '' ? fraction : `${units} ${fraction}`;
 }

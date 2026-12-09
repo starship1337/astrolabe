@@ -324,10 +324,12 @@ export class GapElement extends InlineFieldElement {
     // A formula: the field's box holds its text (what the student types) and the formula drawn, in one cell, so it
     // keeps the size of the larger and never jumps when the focus comes or goes. With the focus, or empty, the text
     // shows; else the formula drawn, over the text, which stays the field screen readers and the keyboard use. The
-    // focus ring is the box's: the text field inside has none of its own.
+    // focus ring is the box's: the text field inside has none of its own. A formula wider than the line scrolls in
+    // the box, with no bar: with the focus, its text scrolls as any field's.
     css`
       .formula-box {
         display: inline-grid;
+        grid-template-columns: minmax(0, 1fr);
         align-items: center;
         justify-items: start;
         min-inline-size: min(
@@ -336,6 +338,7 @@ export class GapElement extends InlineFieldElement {
         );
         max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail));
         padding-inline: var(--astl-space-2);
+        overflow: hidden;
         anchor-name: --astl-formula;
         cursor: text;
         vertical-align: middle;
@@ -347,6 +350,7 @@ export class GapElement extends InlineFieldElement {
         box-sizing: border-box;
         inline-size: 100%;
         min-inline-size: 2ch;
+        max-inline-size: 100%;
         margin: 0;
         padding: 0;
         border: 0;
@@ -364,6 +368,9 @@ export class GapElement extends InlineFieldElement {
         outline-offset: calc(-1px - var(--astl-focus-width));
       }
       .formula-shown {
+        max-inline-size: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
         pointer-events: none;
         white-space: nowrap;
       }
@@ -944,6 +951,7 @@ export class GapElement extends InlineFieldElement {
       type="text"
       inputmode="numeric"
       maxlength="20"
+      lang=${ifDefined(this.contentLang || undefined)}
       spellcheck="false"
       autocomplete="off"
       ?readonly=${this.disabled}

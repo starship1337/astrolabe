@@ -60,7 +60,7 @@ every string ships your issue and editor texts to every student. One catalog per
 
 <Code code={definition} lang="ts" title="yes-no/definition.ts" />
 
-Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`, `letter`) or register your own `SlotKind` with
+Reuse a built-in slot kind (`text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter`) or register your own `SlotKind` with
 `createEngine({ slotKinds })`. Here a `choice` slot holds the correct answer, `yes` or `no`, and the element answers
 with the same strings. A type whose answers the teacher reads instead (a long answer) is `graded: false` with
 `scoring: null` and `slotKinds: ['open']`, and its `slots()` returns `{ id, kind: 'open', key: {} }`: the answer is

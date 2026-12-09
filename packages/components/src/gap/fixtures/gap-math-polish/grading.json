@@ -54,7 +54,7 @@
     "answers": {
       "square": "1+x^{2}",
       "half": "\\frac{1}{2}(a+b)",
-      "product": "2.5 \\cdot x"
+      "product": "2.5\\cdot x"
     },
     "expect": {
       "score": 2,

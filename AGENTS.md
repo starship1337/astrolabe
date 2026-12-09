@@ -111,9 +111,10 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   KiB; the module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for
   students at most 35.5 / 12.75 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the
   hand-drawn marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB, formulas at most 5.5 / 2.75 KiB
-  (the LaTeX converter only behind a dynamic import, never in a player); the editor's first load 551 + 11 KiB raw and
-  168.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 1945.5
-  / 560.5 KiB.
+  (the LaTeX converter only behind a dynamic import, never in a player), the formula field with the reader of the
+  students' notation at most 34.5 / 13.5 KiB (loaded with the first formula gap); the editor's first load 580 + 11
+  KiB raw and 178.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at
+  most 1991.5 / 575 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
@@ -132,7 +133,7 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   component or on a page. Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
-- Slot kinds: `text`, `number`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
+- Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it,
   and the elements of a graded type that a boolean attribute marked `ungraded` in its manifest leaves ungraded (a
   choice's `opinion`: no verdict, no points, no Check, no help; core's `isUngradedElement`).

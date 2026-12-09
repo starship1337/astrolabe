@@ -250,7 +250,12 @@ const BUDGETS = {
   // formulas (the MathML subset, the engine's reading of MathML and LaTeX with four issues in en and pl, the loader of
   // the LaTeX converter, which itself loads with the first formula, and the view guard's check of formulas) came to
   // 792.5 KiB raw and 245.6 KiB gzip, over 785.5 / 243.25. The surface's formula nodes load with TipTap.
-  editorFirstLoad: (types) => ({ raw: (551 + 11 * types) * KIB, gzip: (168.75 + 3.5 * types) * KIB }),
+  // 551 / 168.75 until 2026-12-09: formula answers (the reader of the notation students type, core's formula.ts with
+  // maths and mhchem's chemistry, which the engine's fraction and math slots grade with and the gap checks an author's
+  // answer with; the gap's fraction, formula and chemical formula types with five issues, two fields and a starter;
+  // their lines in en and pl) came to 821.4 KiB raw and 255.6 KiB gzip, over 793 / 245.75. The formula field loads
+  // with the first formula gap in the preview.
+  editorFirstLoad: (types) => ({ raw: (580 + 11 * types) * KIB, gzip: (178.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -314,6 +319,11 @@ const BUDGETS = {
   // subset (core's mathml.ts) and names each by a line of text for screen readers, and their stylesheet (tokens'
   // math.ts). Measured 5.0 / 2.6 on 2026-12-09. The LaTeX converter never comes with a view: views hold MathML only.
   math: { raw: 5.5 * KIB, gzip: 2.75 * KIB },
+  // Everything a formula gap downloads after its element: the formula field (the controller with its panel, preview,
+  // palette and stylesheet) and the reader of the notation students type (core's formula.ts, maths and mhchem's
+  // chemistry), with the Lit directives and the MathML subset it shares with other chunks, each counted in full. Text
+  // gaps never load it, nor does a player's first load. Measured 33.9 / 13.2 on 2026-12-09.
+  formulaField: { raw: 34.5 * KIB, gzip: 13.5 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -365,8 +375,10 @@ const BUDGETS = {
   // brackets, their elements' looks, the solution kept on its option's or statement's own line) came to 1727.6 / 495.2.
   // 1728.5 / 495.5 until 2026-12-09: formulas (the engine's reading of them, the LaTeX converter, Temml with mhchem,
   // which a script that loads everything at once carries, the player's module, the surface's nodes, their look) came
-  // to 1944.8 / 560.1.
-  standalone: { raw: 1945.5 * KIB, gzip: 560.5 * KIB },
+  // to 1944.8 / 560.1. 1945.5 / 560.5 until 2026-12-09: formula answers (the reader of the students' notation, the
+  // engine's fraction and math slots, the gap's fraction boxes and the formula field with its panel, palette and
+  // messages; see `editorFirstLoad` and `formulaField`) came to 1991.0 / 574.6.
+  standalone: { raw: 1991.5 * KIB, gzip: 575 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -650,6 +662,20 @@ for (const key of formulas) {
   const adding = adds(key, player);
   line('  + formulas', adding.text);
   over('formulas', adding, BUDGETS.math);
+}
+const fields = [...closure(player, true)].filter((key) =>
+  manifest[key].src?.endsWith('/components/src/formula-field.ts'),
+);
+if (fields.length === 0) problems.push('astrolabe-player.js has no chunk of the formula field');
+for (const key of fields) {
+  const adding = adds(key, player);
+  line('  + formula field', adding.text);
+  over('the formula field', adding, BUDGETS.formulaField);
+}
+if (
+  markers(closure(player, false), [['the formula field', /\/components\/src\/formula-field\.ts$/]]).length > 0
+) {
+  problems.push('astrolabe-player.js loads the formula field up front, not behind a dynamic import');
 }
 // The LaTeX converter, for the editor and HTML with answers: loaded with their first formula.
 for (const key of [...closure(editor, true)].filter((k) => manifest[k].src?.endsWith('/engine/src/latex.ts')))

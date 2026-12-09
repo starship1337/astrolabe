@@ -105,8 +105,8 @@ export interface Edit {
  */
 export interface ComponentDriver<M extends object = object, I = unknown> {
   readonly tag: string;
-  /** The type's own model of one element of the compiled view. */
-  model(element: ElementNode): M;
+  /** The type's own model of one element of the compiled view, in a document of the content language `lang`. */
+  model(element: ElementNode, view: { readonly lang: string }): M;
   /** The non-empty string values of a grading case for this element's slots, split by how they reach it. */
   plan(component: ComponentModel<M>, values: Readonly<Record<string, string>>): DriverPlan<I>;
   /** Units the player counts as empty (the hand-in confirmation) when this element holds `sent`. */

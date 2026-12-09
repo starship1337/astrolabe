@@ -241,7 +241,13 @@ export function expectLayout(mounted: Mounted, where: string): void {
     if (!visible(el) || hidden(el)) continue;
     const box = el.getBoundingClientRect();
     if (box.width === 0 && box.height === 0) continue;
-    const bounds = canvas.contains(el) || el.getRootNode() !== root ? inner : outer;
+    // A popover in the top layer (a formula field's panel) is drawn over the page: it stays in the window, not in a box.
+    const bounds =
+      el.closest(':popover-open') !== null
+        ? { left: 0, right: document.documentElement.clientWidth }
+        : canvas.contains(el) || el.getRootNode() !== root
+          ? inner
+          : outer;
     const name = `${where}: <${el.localName} class="${el.getAttribute('class') ?? ''}"> ${text(el).slice(0, 30)}`;
     expect(
       scrolled(el) || (box.left >= bounds.left - 0.5 && box.right <= bounds.right + 0.5),

@@ -77,7 +77,7 @@ export interface Edit {
 
 /**
  * Writes a sign at the caret, or around the selection (`from` to `to`). A space it starts or ends with is left out
- * next to a space already there, so `x + ` and the plus key make `x + `, not `x  + `.
+ * next to a space already there (and at the start of the text), so `x ` and the plus key make `x + `, not `x  + `.
  */
 export function press(key: PaletteKey, text: string, from: number, to: number): Edit {
   const selected = text.slice(from, to);
@@ -85,7 +85,7 @@ export function press(key: PaletteKey, text: string, from: number, to: number): 
   const before = text.slice(0, from);
   const after = text.slice(to);
   if ((before === '' || before.endsWith(' ')) && written.startsWith(' ')) written = written.slice(1);
-  if ((after === '' || after.startsWith(' ')) && written.endsWith(' ')) written = written.slice(0, -1);
+  if (after.startsWith(' ') && written.endsWith(' ')) written = written.slice(0, -1);
   const mark = written.indexOf('|');
   const clean = written.replace('|', '');
   return { text: before + clean + after, caret: before.length + (mark < 0 ? clean.length : mark) };
@@ -515,7 +515,7 @@ export class FormulaField implements ReactiveController {
               part="key"
               class="key"
               tabindex="-1"
-              aria-label=${host.t(`ui.key.${key.id}`)}
+
               @mousedown=${(event: Event) => event.preventDefault()}
               @click=${() => this.#press(key)}
               @keydown=${this.#onPaletteKey}
@@ -524,7 +524,7 @@ export class FormulaField implements ReactiveController {
                 key.id === 'fraction'
                   ? html`<span class="key-frac" aria-hidden="true"><span>a</span><span></span><span>b</span></span>`
                   : html`<span aria-hidden="true">${key.glyph}</span>`
-              }
+              }<span class="astl-vh">${host.t(`ui.key.${key.id}`)}</span>
             </button>`,
           )}
         </div>

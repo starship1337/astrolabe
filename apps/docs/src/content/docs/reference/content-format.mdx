@@ -248,6 +248,57 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - The editor keeps formulas as they are written and draws them as the player does (a LaTeX formula once its converter
   has loaded; its LaTeX until then, and where it does not convert). It does not insert or edit them yet.
 
+### Formulas as answers
+
+```html
+<p><math><mfrac><mn>1</mn><mn>4</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>8</mn></mfrac><mo>=</mo></math>
+  <astl-gap id="sum" type="fraction" answer="3/8"></astl-gap></p>
+<p>Shorten: <astl-gap id="short" type="fraction" answer="3/8" exact></astl-gap></p>
+<p>As a mixed number: <astl-gap id="mixed" type="fraction" answer="1 3/4" mixed exact></astl-gap></p>
+<p>The square of x plus 1: <astl-gap id="square" type="math" answer="x^2+1"></astl-gap></p>
+<p>Hydrogen burns: <astl-gap id="burn" type="chemistry" answer="2H2 + O2 -> 2H2O"></astl-gap></p>
+```
+
+A gap takes a fraction or a formula as its answer with `type`:
+
+- `fraction`: a numerator's box over a denominator's, which take digits (and a minus first); `mixed` adds a box for
+  the whole part. The answer is written `3/8`, `1 3/4` (a mixed number) or `-3/8`. Any equal fraction counts (6/16 for
+  3/8, 3/2 for 1 1/2), compared exactly as integers; `exact` counts only the same numbers, so "write it in lowest
+  terms" can be asked. An answer that is no fraction is `GAP_FRACTION_INVALID`; with `exact`, an answer with a whole
+  part needs `mixed` (`GAP_FRACTION_MIXED`), or the student could not type it. The value a student sends is the same
+  text: `n/d` or `w n/d`.
+- `math`: a formula, typed in one field as on a calculator: `3/4` is a stacked fraction (the slash takes what stands
+  right before and after it, up to a space or an operator: `2x/3`, `(x+1)/2`; brackets around a whole part are
+  dropped), `x^2` and `a_1` are scripts (a number, a letter, or brackets: `x^(n+1)`), `√2` and `√(x+1)` roots, `*`
+  the multiplication dot `·`, `:` division, `<=` `>=` `!=` `+-` the signs ≤ ≥ ≠ ±, and `π` and other Greek letters as
+  they are. A decimal comma belongs to a number where the content language writes one (`3,5`). The LaTeX of a small
+  subset is taken too: `\frac{3}{4}`, `\sqrt[3]{x}`, `x^{2}`, `\cdot`, `\times`, `\div`, `\pm`, `\le`, `\ge`,
+  `\ne`, `\approx`, `\pi` and the Greek letters, `\left(`, `\right)`, `\text{}` and the functions `\sin`, `\log`
+  and their kin. The answer is written in either; a command students cannot type (an integral) is
+  `GAP_FORMULA_UNSUPPORTED`, and a formula with a part still to type (`x^`, `3/`) or a bracket left open is
+  `GAP_FORMULA_INVALID`.
+- `chemistry`: a formula or an equation in mhchem's notation, read the way mhchem reads it: digits after an element
+  are its index (`H2O`), a charge follows `^` or ends a substance (`Fe^3+`, `SO4^2-`, `Na+`), a `+` with spaces around
+  it joins two substances (`2H2 + O2`, while `H2+O2` gives H₂ a charge), `->`, `<-`, `<->` and `<=>` are arrows,
+  `*` the dot of a hydrate, `(s)`, `(l)`, `(g)` and `(aq)` states, ` ^` and ` v` a gas given off and a precipitate. The
+  answer may be written with or without `\ce{}`. Arrows with conditions over them and isotopes are not typed by
+  students (`GAP_FORMULA_UNSUPPORTED`).
+
+The field shows the formula drawn at rest; while it has the focus, its text, and over it a panel with the formula's
+preview and a palette of signs (fraction, power, index, root, ·, :, brackets, π, ≤, ≥; for chemistry →, ⇌, +, ↑, ↓,
+a charge, the hydrate's dot, brackets). The down arrow goes from the field to the palette, the arrows move along it,
+Enter writes a sign at the caret (around a selection: `√(x+1)`), and the focus goes back to the field; Escape closes
+the panel. Screen readers hear the formula as a line of text (`3/4·x²`) and whether it is complete. The value a
+student sends is the LaTeX of what they typed (`\frac{3}{4}\cdot x^{2}`, `\ce{2H2 + O2 -> 2H2O}`), which any
+LaTeX renderer shows the same. The field and the reader of the notation load with the first formula gap.
+
+A formula is graded in one normal form: spaces, braces, the size of brackets, `\dfrac` for `\frac`, `×` for `·`,
+`÷` for `:`, `−` for `-`, `x²` for `x^2` and a decimal point for a decimal comma do not count; the order of terms and
+the form do (`1+x^2` is not `x^2+1`, `2·x` is not `2x`, `1/2` is not `0,5`), so a task may ask for a shorter or an
+ordered form. Other forms that count go in `<astl-alt>`. In chemistry, the spelling of an arrow, of the hydrate's dot
+and of a charge, and the spaces between substances, do not count. Fraction and formula gaps take no `variant`
+(`GAP_VARIANT_IGNORED`).
+
 ### Authors' styles
 
 ```html
@@ -552,6 +603,8 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 |---|---|---|
 | `text` | typed text, compared with the normalisation profile (below): a gap's word, a word search's span | yes |
 | `number` | a number in the content language's notation, within a tolerance (fractions such as `3/4` too where the key allows them): a number gap, an item's position, a value on a timeline | yes |
+| `fraction` | a fraction `n/d` or a mixed number `w n/d`, equal in value to an accepted one (compared as integers), or written with the same numbers (`exact`): a fraction gap | yes |
+| `math` | a formula as LaTeX of the students' notation (`@astl/core/formula`), maths or mhchem's chemistry, compared in one normal form: a formula gap | yes |
 | `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |
 | `flag` | `"true"` when an option is selected (one slot per option) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |

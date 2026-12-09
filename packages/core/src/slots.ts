@@ -1,6 +1,7 @@
 /**
  * Slot kinds: the open registry of grading semantics. The engine never switches on a kind; it asks the registered
- * SlotKind. Built-ins (engine): `text`, `number`, `choice`, `flag`, and `open` (stored for a teacher, never graded).
+ * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter`, and `open` (stored for a
+ * teacher, never graded).
  * Hosts and third parties may register more.
  */
 import type { JsonObject } from './json.js';

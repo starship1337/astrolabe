@@ -38,6 +38,8 @@ question with several answers has one `flag` slot per option. Answers are string
 | `choice` | the opaque id of the picked option |
 | `flag` | `"true"` when selected, absent otherwise |
 | `letter` | one letter of a crossword square, compared in capitals of the content language |
+| `fraction` | a fraction or a mixed number, equal in value to an accepted one, or with the same numbers |
+| `math` | a formula (LaTeX of the students' notation, maths or chemistry), compared in one normal form |
 | `open` | what the student wrote: stored with the attempt for the teacher, never graded |
 
 An answer is at most 500 characters, 2000 for an `open` slot, counted in Unicode code points (a Polish letter counts

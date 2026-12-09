@@ -141,7 +141,7 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
       const parts = compilation.key.groups.filter((g) => g.id !== id && slots.includes(g.slots[0] ?? ''));
       // The shared fields last: a driver's model cannot replace them.
       return {
-        ...driver.model(el),
+        ...driver.model(el, { lang: doc.attrs.lang ?? '' }),
         id,
         tag: el.tag,
         page: index,
