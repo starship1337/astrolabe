@@ -18,6 +18,8 @@ import { choiceManifest } from '../manifest.js';
 
 interface ChoiceModel {
   readonly multiple: boolean;
+  /** An opinion: answered, never graded, so it never counts as an empty answer and shows no verdict. */
+  readonly opinion: boolean;
   /** Option ids in view order. */
   readonly options: readonly string[];
   /** Option texts in view order, whitespace collapsed. */
@@ -43,11 +45,16 @@ const optionsOf = (el: ElementNode) =>
 
 const enabled = (element: Element) => inputsOf(element).filter((input) => !input.disabled);
 
+/** The hint under the question: one answer, several, or an opinion of either. */
+const hintKey = ({ multiple, opinion }: ChoiceModel): string =>
+  opinion ? (multiple ? 'ui.opinionMultiple' : 'ui.opinion') : multiple ? 'ui.multiple' : 'ui.single';
+
 /** Input: the option ids to pick (the one option of a single choice, every ticked option of a multiple one). */
 export const driver: ComponentDriver<ChoiceModel, readonly string[]> = {
   tag: choiceManifest.tag,
   model: (el) => ({
     multiple: Object.hasOwn(el.attrs, 'multiple'),
+    opinion: Object.hasOwn(el.attrs, 'opinion'),
     options: optionsOf(el).map((o) => o.attrs.id ?? ''),
     labels: optionsOf(el).map((o) => textContent(o).replace(/\s+/g, ' ').trim()),
   }),
@@ -72,13 +79,15 @@ export const driver: ComponentDriver<ChoiceModel, readonly string[]> = {
     };
   },
   emptyUnits: (component, sent) =>
-    component.multiple
-      ? component.slots.some((s) => sent[s] === FLAG_SELECTED)
-        ? 0
-        : 1
-      : sent[component.id] === undefined
-        ? 1
-        : 0,
+    component.opinion
+      ? 0
+      : component.multiple
+        ? component.slots.some((s) => sent[s] === FLAG_SELECTED)
+          ? 0
+          : 1
+        : sent[component.id] === undefined
+          ? 1
+          : 0,
   // One stop for a radio group (the checked radio, else the first), every checkbox.
   stops(element, component) {
     const inputs = enabled(element);
@@ -150,7 +159,7 @@ export const driver: ComponentDriver<ChoiceModel, readonly string[]> = {
   texts(element, component, t) {
     const hint = element.shadowRoot?.querySelector('.hint');
     return [
-      ['hint', isVisible(hint) && text(hint), t(component.multiple ? 'ui.multiple' : 'ui.single')],
+      ['hint', isVisible(hint) && text(hint), t(hintKey(component))],
       ...shownChildren(element, 'astl-prompt', 'astl-option'),
     ];
   },
@@ -161,7 +170,8 @@ export const driver: ComponentDriver<ChoiceModel, readonly string[]> = {
       ['group verdict', shadow.querySelector('.group-verdict')],
     ],
     ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
-      [`option ${index + 1} control`, row.querySelector('input')] as const,
+      // Lettered (row, grid): the letter stands where the control would, the radio itself is visually hidden.
+      [`option ${index + 1} control`, row.querySelector('.letter') ?? row.querySelector('input')] as const,
       [`option ${index + 1} text`, row.querySelector('.text')] as const,
       [`option ${index + 1} mark`, row.querySelector('[part~="solution"]')] as const,
       [`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')] as const,

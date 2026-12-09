@@ -42,6 +42,7 @@ it('turns the "Choose from a list" starter into buttons in the inspector, and th
     ['dropdown', 'Drop-down list'],
     ['search', 'List with search'],
     ['buttons', 'Buttons in the text'],
+    ['slashes', 'Options in brackets'],
   ]);
   expect(variant.value).toBe('dropdown');
   await userEvent.selectOptions(variant, 'buttons');

@@ -1218,6 +1218,67 @@ describe('variants present, never grade', () => {
   });
 });
 
+describe('astl-select, slashes (options in brackets, a radio group)', () => {
+  const radios = (select: SelectElement) => [...root(select).querySelectorAll<HTMLInputElement>('input')];
+  const picked = (select: SelectElement) => radios(select).find((radio) => radio.checked)?.value ?? null;
+  const pick = (select: SelectElement, index: number) => radios(select)[index]?.labels?.[0] as HTMLElement;
+  const slashes = (labels: readonly string[]) => mount(labels, { attributes: ' variant="slashes"' });
+
+  it('prints "(mat / hat / cap)" as a radio group named by its number, brackets and slashes hidden from screen readers', async () => {
+    const { select } = await slashes(['mat', 'hat', 'cap']);
+    const group = control(select);
+    expect([group.getAttribute('role'), group.getAttribute('aria-label')]).toEqual([
+      'radiogroup',
+      'Choice 1',
+    ]);
+    expect(group.textContent?.replace(/\s+/g, ' ').trim()).toBe('(mat / hat / cap)');
+    expect(radios(select).map((radio) => radio.labels?.[0]?.textContent)).toEqual(['mat', 'hat', 'cap']);
+    for (const mark of group.querySelectorAll('.bracket, .slash'))
+      expect(mark.getAttribute('aria-hidden')).toBe('true');
+    expect(picked(select)).toBeNull();
+    await expectNoSeriousViolations(document.body);
+  });
+
+  it('Given "(Mars / Saturn / Venus)", When a keyboard student presses Tab, the right arrow twice and Space, Then the third is circled', async () => {
+    const { select, changes } = await slashes(['Mars', 'Saturn', 'Venus']);
+    await focusControl(select);
+    await userEvent.keyboard('{ArrowRight}{ArrowRight} ');
+    await select.updateComplete;
+    expect(picked(select)).toBe(idOf('Venus'));
+    expect(changes.at(-1)).toEqual({ answers: { [ID]: idOf('Venus') } });
+    const circled = getComputedStyle(pick(select, 2));
+    const plain = getComputedStyle(pick(select, 0));
+    expect(circled.borderTopColor).not.toBe(plain.borderTopColor);
+    expect(circled.borderTopLeftRadius).not.toBe('0px');
+  });
+
+  it('wraps between options, never inside one, keeping the brackets with their options', async () => {
+    const { select } = await slashes(['liquid water', 'steam over the pot', 'salt', 'sand']);
+    const canvas = select.closest('.astl-test-canvas') as HTMLElement;
+    for (const width of ['600px', '160px']) {
+      canvas.style.inlineSize = width;
+      await select.updateComplete;
+      for (let i = 0; i < 4; i++) expect(pick(select, i).getClientRects(), `${width} ${i}`).toHaveLength(1);
+      const [open, close] = [...control(select).querySelectorAll<HTMLElement>('.bracket')];
+      expect(open?.getBoundingClientRect().top).toBeCloseTo(pick(select, 0).getBoundingClientRect().top, -1);
+      expect(close?.getBoundingClientRect().top).toBeCloseTo(pick(select, 3).getBoundingClientRect().top, -1);
+    }
+    const tops = new Set([0, 1, 2, 3].map((i) => Math.round(pick(select, i).getBoundingClientRect().top)));
+    expect(tops.size).toBeGreaterThan(1);
+  });
+
+  it('shows the verdict in the edge of the whole group, as a field in the text does', async () => {
+    const { select } = await slashes(['mat', 'hat']);
+    select.setAnswers({ [ID]: idOf('hat') });
+    select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    select.solution = { [ID]: idOf('mat') };
+    await select.updateComplete;
+    expect(control(select).dataset.verdict).toBe('incorrect');
+    expect(getComputedStyle(control(select)).borderTopStyle).toBe('dashed');
+    expect(root(select).querySelector('[part~="solution"]')?.textContent).toContain('mat');
+  });
+});
+
 describe('astl-select locked (review, handed in)', () => {
   it('shows the picked option read-only, with the verdict and the solution; no list, no picker', async () => {
     for (const attributes of ['', ' native', ' variant="search"']) {
@@ -1377,6 +1438,7 @@ describe('astl-select parts and registration', () => {
     await search.updateComplete;
     collect(search);
     collect((await mount(['mammal', 'fish'], { attributes: ' variant="buttons"' })).select);
+    collect((await mount(['mammal', 'fish'], { attributes: ' variant="slashes"' })).select);
     // A worked example: the option it shows.
     collect((await mount(['mammal', 'fish'], { attributes: ` example="${idOf('fish')}"` })).select);
     expect(parts).toEqual(new Set(selectManifest.cssParts));

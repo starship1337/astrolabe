@@ -213,7 +213,97 @@ describe('astl-choice, multiple answers', () => {
     expect(root(choice).querySelector('.group-verdict')?.textContent?.trim()).toBe('Częściowo dobrze');
     expect(getComputedStyle(options[0] as HTMLElement).borderBlockStartStyle).toBe('solid');
     const parts = new Set([...root(choice).querySelectorAll('[part]')].map((el) => el.getAttribute('part')));
-    expect(parts).toEqual(new Set(choiceManifest.cssParts));
+    // The letter is a lettered variant's (row, grid): the list shows every other part.
+    expect(parts).toEqual(new Set(choiceManifest.cssParts.filter((part) => part !== 'letter')));
+    const row = await mount(view(' variant="row"'));
+    expect(root(row).querySelectorAll('[part="letter"]')).toHaveLength(3);
+  });
+});
+
+/** Three frames: a resize is observed after a frame's layout, and its width applies in the next frame's callbacks. */
+const frames = async (element: ChoiceElement) => {
+  for (let i = 0; i < 3; i++) await new Promise<void>((done) => requestAnimationFrame(() => done()));
+  await element.updateComplete;
+};
+
+describe('astl-choice, lettered (row and grid)', () => {
+  const four = (attributes: string) =>
+    view(attributes).replace(
+      '</astl-choice>',
+      '<astl-option id="kz7wqwertyuiopas">Bóbr</astl-option></astl-choice>',
+    );
+  const letters = (choice: ChoiceElement) =>
+    [...root(choice).querySelectorAll<HTMLElement>('.letter')].map((letter) => letter.textContent);
+  const boxes = (choice: ChoiceElement) =>
+    [...root(choice).querySelectorAll<HTMLElement>('.option')].map((o) => o.getBoundingClientRect());
+
+  it('letters the options in their shown order, in the name each is read by, round for one answer and square for several', async () => {
+    const row = await mount(four(' variant="row"'));
+    expect(letters(row)).toEqual(['A', 'B', 'C', 'D']);
+    const [first] = inputs(row);
+    // The letter is part of the label, before the option's text ("A Wydra"); the native radio stays, visually hidden,
+    // for the keyboard.
+    const label = first?.labels?.[0];
+    expect(label?.querySelector('.letter')?.textContent).toBe('A');
+    expect(label?.querySelector('.letter + .text slot')).not.toBeNull();
+    expect(first?.classList.contains('astl-vh')).toBe(true);
+    const round = getComputedStyle(root(row).querySelector('.letter') as HTMLElement);
+    expect(round.borderTopLeftRadius).toBe('50%');
+    expect(Number.parseFloat(round.width)).toBeCloseTo(Number.parseFloat(round.height), 1);
+    const several = await mount(four(' variant="grid" multiple'));
+    const square = getComputedStyle(root(several).querySelector('.letter') as HTMLElement);
+    expect(square.borderTopLeftRadius).not.toBe('50%');
+  });
+
+  it('fills the picked letter, and keeps a row on one line that wraps when narrow', async () => {
+    installTokens();
+    const row = await mount(four(' variant="row"'));
+    await userEvent.click(inputs(row)[1]?.labels?.[0] as HTMLElement);
+    await row.updateComplete;
+    const [unpicked, picked] = [...root(row).querySelectorAll<HTMLElement>('.letter')];
+    expect(getComputedStyle(picked as HTMLElement).backgroundColor).not.toBe(
+      getComputedStyle(unpicked as HTMLElement).backgroundColor,
+    );
+    row.style.inlineSize = '40rem';
+    await frames(row);
+    expect(new Set(boxes(row).map((box) => box.top)).size).toBe(1);
+    row.style.inlineSize = '12rem';
+    await frames(row);
+    expect(new Set(boxes(row).map((box) => box.top)).size).toBeGreaterThan(1);
+  });
+
+  it('lays a grid out in two columns read down (A and B left, C and D right), in one column in a narrow block', async () => {
+    const grid = await mount(four(' variant="grid"'));
+    grid.style.inlineSize = '40rem';
+    await frames(grid);
+    const [a, b, c, d] = boxes(grid);
+    expect(a?.left).toBe(b?.left);
+    expect(c?.left).toBe(d?.left);
+    expect((c?.left ?? 0) > (a?.left ?? 0)).toBe(true);
+    expect(a?.top).toBe(c?.top);
+    grid.style.inlineSize = '20rem';
+    await frames(grid);
+    expect(new Set(boxes(grid).map((box) => box.left)).size).toBe(1);
+  });
+});
+
+describe('astl-choice, opinion', () => {
+  it('asks for an opinion in its own hint, for one answer or several', async () => {
+    const hint = (choice: ChoiceElement) => root(choice).querySelector('.hint')?.textContent?.trim();
+    expect(hint(await mount(view(' opinion')))).toBe(
+      'Wybierz odpowiedź, która pasuje do Ciebie. Tu nie ma złych odpowiedzi.',
+    );
+    expect(hint(await mount(view(' opinion multiple')))).toBe(
+      'Wybierz wszystkie odpowiedzi, które pasują do Ciebie. Tu nie ma złych odpowiedzi.',
+    );
+  });
+
+  it('keeps the pick as its answer, in the shape of a question', async () => {
+    const choice = await mount(view(' opinion'));
+    await userEvent.click(inputs(choice)[2]?.labels?.[0] as HTMLElement);
+    expect(choice.getAnswers()).toEqual({ [ID]: C });
+    expect(choice.units()).toEqual({ answered: 1, total: 1 });
+    expect(root(choice).querySelector('[data-verdict]')).toBeNull();
   });
 });
 

@@ -236,7 +236,7 @@ export class TrueFalseElement extends AstlElement {
         box-shadow: 0 -1px 0 0 var(--astl-line);
       }
       .statements[data-table] .text {
-        grid-column: 1;
+        grid-area: 1 / 1;
         padding: var(--astl-space-2) var(--astl-space-3);
       }
       .statements[data-table] .note {

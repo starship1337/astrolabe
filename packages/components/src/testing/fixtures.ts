@@ -13,6 +13,7 @@ import {
   type AnswerKey,
   type Answers,
   type CompileResult,
+  type ComponentManifest,
   type Engine,
   fitsAnswer,
   type GradeOptions,
@@ -156,6 +157,11 @@ export function fixtureUrl(fixture: Fixture): URL {
 let engine: Engine | undefined;
 
 /** An engine with the built-in and the test-only components, the style templates and the conformance secret. */
+/** The manifest of a built-in or test-only component, by tag. */
+export function manifestOf(tag: string): ComponentManifest | undefined {
+  return [...builtInDefinitions, ...testDefinitions].find((d) => d.manifest.tag === tag)?.manifest;
+}
+
 export function conformanceEngine(): Engine {
   engine ??= createEngine({
     components: [...builtInDefinitions, ...testDefinitions],

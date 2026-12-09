@@ -508,7 +508,61 @@ describe('astl-true-false', () => {
     element.solution = { [S1]: 'true', [S2]: 'false', [S3]: 'true' };
     await element.updateComplete;
     const parts = new Set([...root(element).querySelectorAll('[part]')].map((el) => el.getAttribute('part')));
-    expect(parts).toEqual(new Set(trueFalseManifest.cssParts));
+    // The head is the table's: the list shows every other part.
+    expect(parts).toEqual(new Set(trueFalseManifest.cssParts.filter((part) => part !== 'head')));
+    const table = await mount(view().replace(`id="${ID}" v="1"`, `id="${ID}" v="1" variant="table"`));
+    expect(root(table).querySelectorAll('[part="head"]')).toHaveLength(1);
+  });
+
+  it('in a table: a head naming the columns, each row a radio group named by its statement, each radio by its column', async () => {
+    const table = await mount(
+      view().replace(`id="${ID}" v="1"`, `id="${ID}" v="1" variant="table" true-label="P" false-label="F"`),
+    );
+    const head = root(table).querySelector('[part="head"]') as HTMLElement;
+    expect([...head.children].map((cell) => cell.textContent?.trim())).toEqual(['Zdanie', 'P', 'F']);
+    expect(head.getAttribute('aria-hidden')).toBe('true');
+    const [first] = rows(table);
+    expect(first?.getAttribute('role')).toBe('radiogroup');
+    const name = root(table).getElementById(first?.getAttribute('aria-labelledby') ?? '');
+    expect(name?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1');
+    expect(name?.querySelector('slot')?.assignedNodes()[0]?.textContent).toBe(TEXTS[0]);
+    const [p, f] = [...(first?.querySelectorAll('input') ?? [])];
+    expect([p?.labels?.[0]?.textContent?.trim(), f?.labels?.[0]?.textContent?.trim()]).toEqual(['P', 'F']);
+    await expectNoSeriousViolations(table);
+  });
+
+  it('in a table: the answer columns line up with the head and stay beside the statements on a phone', async () => {
+    const table = await mount(view().replace(`id="${ID}" v="1"`, `id="${ID}" v="1" variant="table"`));
+    const columns = () => {
+      const head = [...(root(table).querySelector('[part="head"]')?.children ?? [])].map((cell) =>
+        Math.round(cell.getBoundingClientRect().left),
+      );
+      const cells = rows(table).map((row) =>
+        [...row.querySelectorAll('.col')].map((col) => Math.round(col.getBoundingClientRect().left)),
+      );
+      return { head, cells };
+    };
+    for (const width of ['48rem', '20rem']) {
+      table.style.inlineSize = width;
+      await table.updateComplete;
+      const { head, cells } = columns();
+      for (const row of cells) expect(row).toEqual(head.slice(1));
+      const text = rows(table)[0]?.querySelector('.text')?.getBoundingClientRect();
+      expect((text?.right ?? 0) <= (head[1] ?? 0) + 1).toBe(true);
+    }
+  });
+
+  it('in a table: a row shows its verdict in its own border, and an unanswered one "no answer"', async () => {
+    const table = await mount(view().replace(`id="${ID}" v="1"`, `id="${ID}" v="1" variant="table"`));
+    table.setAnswers({ [S1]: 'true', [S2]: 'true' });
+    table.feedback = { slots: { [S1]: 'correct', [S2]: 'incorrect' }, group: 'incorrect' };
+    await table.updateComplete;
+    expect(rows(table).map((row) => row.dataset.verdict)).toEqual(['correct', 'incorrect', 'empty']);
+    expect(rows(table).map((row) => getComputedStyle(row).borderTopStyle)).toEqual([
+      'solid',
+      'dashed',
+      'dotted',
+    ]);
   });
 
   it('has no serious accessibility violations with verdicts and solutions', async () => {

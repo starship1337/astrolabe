@@ -271,13 +271,16 @@ export function expectTargetSizes(root: ParentNode, at = 'targets'): void {
   }
 }
 
-/** Radios and checkboxes sit at the inline start of their row: left in LTR, right in RTL. */
+/**
+ * Radios and checkboxes sit at the inline start of their row: left in LTR, right in RTL. A control alone in its row
+ * (a table's cell, its name said to screen readers only) has no text to stand before.
+ */
 export function expectControlsAtInlineStart(root: ParentNode, dir: 'ltr' | 'rtl', at = 'controls'): void {
   for (const control of root.querySelectorAll<HTMLInputElement>(
     'input[type="radio"], input[type="checkbox"]',
   )) {
     const row = control.closest('label') ?? control.parentElement;
-    if (row === null || control.getClientRects().length === 0) continue;
+    if (row === null || control.getClientRects().length === 0 || shownText(row) === '') continue;
     const c = control.getBoundingClientRect();
     const r = row.getBoundingClientRect();
     const fromLeft = c.x - r.x;
@@ -287,6 +290,13 @@ export function expectControlsAtInlineStart(root: ParentNode, dir: 'ltr' | 'rtl'
       `${at} control at inline start (${dir})`,
     ).toBe(true);
   }
+}
+
+/** The text an element shows, without what is only for screen readers (`astl-vh`). */
+function shownText(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('.astl-vh')) hidden.remove();
+  return (copy.textContent ?? '').trim();
 }
 
 /** No horizontal scrolling inside a fixed-width container. */

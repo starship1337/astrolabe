@@ -395,9 +395,10 @@ export class SelectElement extends InlineFieldElement {
     // Slashes: the options printed in brackets in the text, as on paper, "(Mars / Saturn / Venus)". The group is text
     // (inline, no frame of its own until it shows a verdict) and wraps between options, never inside one that fits its
     // line: the opening bracket stays with the first option and the closing one with the last (`end`, a break before
-    // or after a box follows the text around it). An option is a word to circle, at least 24 px wide and as tall as a
-    // field; the picked one is circled in the selected colour, its edge doubled, so the pick never shows by colour
-    // alone; brackets and slashes in the muted ink.
+    // or after a box follows the text around it), so an option leaves room for a bracket beside it. An option is a word
+    // to circle, at least 24 px wide and as tall as a field; the picked one is circled in the selected colour, its edge
+    // doubled, so the pick never shows by colour alone; the focus ring inside its edge, never over the words beside it;
+    // brackets and slashes in the muted ink.
     css`
       .control.slashes {
         display: inline;
@@ -414,7 +415,7 @@ export class SelectElement extends InlineFieldElement {
         box-sizing: border-box;
         display: inline-block;
         min-inline-size: 1.5em;
-        max-inline-size: 100%;
+        max-inline-size: calc(100% - 1.5em);
         padding-inline: 0.3em;
         border: var(--astl-outline-width) solid transparent;
         border-radius: var(--astl-radius-pill);
@@ -431,7 +432,7 @@ export class SelectElement extends InlineFieldElement {
       }
       .pick:has(:focus-visible) {
         outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
+        outline-offset: calc(-1px - var(--astl-focus-width));
       }
       .pick:has(:checked) {
         border-color: var(--astl-selected);

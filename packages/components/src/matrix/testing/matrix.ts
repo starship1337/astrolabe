@@ -24,7 +24,7 @@ import {
   TEST_THEMES,
 } from '../../../../player/src/testing/index.js';
 import type { ComponentModel, PlayerElement } from '../../testing/driver.js';
-import { conformanceEngine } from '../../testing/fixtures.js';
+import { conformanceEngine, manifestOf } from '../../testing/fixtures.js';
 import type { AnswerPlan, FixtureModel } from '../../testing/models.js';
 import {
   expectContentLanguage,
@@ -54,6 +54,13 @@ import {
 const WHOLE: AttemptPolicy = { ...PRACTICE_POLICY, checkScope: 'exercise' };
 
 const engine = conformanceEngine();
+
+/**
+ * The open slots the player says go to the teacher: an ungraded type's (a long answer). An opinion's are open too, but
+ * its type is graded: it is answered, not left for the teacher to mark, so the result says nothing of it.
+ */
+const teacherSlots = (model: FixtureModel): readonly string[] =>
+  model.components.filter((c) => manifestOf(c.tag)?.graded === false).flatMap((c) => c.slots);
 
 /**
  * The UI locale each theme gets at each width: every (width, theme), (width, locale) and (theme, locale) pair occurs
@@ -283,7 +290,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
 
           const shown = { answers: plan.sent, result, solution: null, disabled: false };
           await expectShown(mounted, t, shown, 'feedback');
-          const expected = expectedSummary(response, t.player, openAnswersOf(model.metadata.open, plan.sent));
+          const expected = expectedSummary(response, t.player, openAnswersOf(teacherSlots(model), plan.sent));
           expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
           expect(announcement, 'live region').toBe(expected.announcement);
           await everyPage(mounted, 'feedback', states);
@@ -372,7 +379,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
             expectedSummary(
               response as CheckResponse,
               t.player,
-              openAnswersOf(model.metadata.open, plan.sent),
+              openAnswersOf(teacherSlots(model), plan.sent),
             ).announcement,
           );
           document.body.replaceChildren();
@@ -435,7 +442,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         const expected = expectedSummary(
           response as SubmitResponse,
           t.player,
-          openAnswersOf(model.metadata.open, plan.sent),
+          openAnswersOf(teacherSlots(model), plan.sent),
         );
         expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
         expect(announcement, 'live region').toBe(expected.announcement);
@@ -459,7 +466,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
             expectedSummary(
               submitted as SubmitResponse,
               t.player,
-              openAnswersOf(model.metadata.open, plan.sent),
+              openAnswersOf(teacherSlots(model), plan.sent),
             ).summary,
           );
           document.body.replaceChildren();
