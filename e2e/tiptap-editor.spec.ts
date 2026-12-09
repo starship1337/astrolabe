@@ -3,7 +3,8 @@
  * answers it and tries the exercise in the preview; breaks the page and joins it back by keyboard; works by keyboard
  * alone through the toolbar, its insert menus, a question's correct markers and the inspector's actions; under the strict CSP of the security
  * checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to
- * load is reported in place; a table goes in from "Layout", Tab goes through its cells and its card merges them.
+ * load is reported in place; a table goes in from "Layout", Tab goes through its cells and its card merges them; a
+ * formula goes in from "Elements", typed as students type it, and a double-click changes it.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -395,6 +396,49 @@ test('Given the strict CSP of the security checklist, When an author edits and p
   // The surface is styled by its adopted sheet: the page title field keeps its 44px target.
   const label = editor(page).locator('.astl-page-label');
   expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
+    [],
+  );
+});
+
+test('Given the strict CSP, When an author inserts a formula from "Elements", typed as students type it with a sign from the palette, Then the source has its LaTeX, the student view draws it, a double-click changes it and nothing breaks the policy', async ({
+  page,
+}) => {
+  await strictPolicy(page);
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  await caretAtEnd(page, 'A mole lives underground');
+  await editor(page).getByRole('button', { name: 'Elements', exact: true }).click();
+  await editor(page)
+    .getByRole('button', { name: /^Formula\b/ })
+    .click();
+  const dialog = editor(page).getByRole('dialog', { name: 'Insert a formula' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Formula', exact: true })).toBeFocused();
+  await page.keyboard.type('3/4 + x');
+  await dialog.getByRole('button', { name: 'Power', exact: true }).click();
+  await page.keyboard.type('2');
+  await expect(dialog.locator('.source code')).toHaveText('<astl-latex>\\frac{3}{4}+x^{2}</astl-latex>');
+  await dialog.getByRole('button', { name: 'Insert', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#source-out')).toContainText(
+    'by the river.<astl-latex>\\frac{3}{4}+x^{2}</astl-latex></p>',
+  );
+  const formula = surface(page).locator('.astl-formula-latex');
+  await expect(formula.locator('math mfrac')).toBeVisible();
+  // A double-click opens it again, as typed; Save puts the new one in its place.
+  await formula.dblclick();
+  const change = editor(page).getByRole('dialog', { name: 'Change the formula' });
+  await expect(change.getByRole('textbox', { name: 'Formula', exact: true })).toHaveValue('3/4 + x^2');
+  await change.getByRole('textbox', { name: 'Formula', exact: true }).fill('1/2');
+  await change.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#source-out')).toContainText(
+    'by the river.<astl-latex>\\frac{1}{2}</astl-latex></p>',
+  );
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.locator('math mfrac')).toBeVisible();
   expect(await page.locator('style').count()).toBe(0);
   expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
     [],
