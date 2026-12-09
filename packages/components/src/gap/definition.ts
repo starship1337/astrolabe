@@ -147,19 +147,24 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
    * Reports what keeps a fraction or a formula from being one a student can type; true when it is one. Text and
    * numbers are checked below.
    */
+  // Each report's options are a literal object (the docs read their severity from it), the child spread in.
   const typable = (value: string, child?: ElementNode): boolean => {
-    const where = child === undefined ? undefined : { child };
     if (type === 'fraction') {
       if (readFraction(value) !== null) return true;
-      ctx.report('GAP_FRACTION_INVALID', { id, value }, where);
+      ctx.report('GAP_FRACTION_INVALID', { id, value }, { ...(child && { child }) });
       return false;
     }
     if (notation === null) return true;
     const formula = readFormula(value, options);
     const unsupported = formula.problems.find((p) => p.code === 'unsupported');
     if (unsupported !== undefined && unsupported.code === 'unsupported')
-      ctx.report('GAP_FORMULA_UNSUPPORTED', { id, value, command: unsupported.command }, where);
-    else if (formula.problems.length > 0) ctx.report('GAP_FORMULA_INVALID', { id, value }, where);
+      ctx.report(
+        'GAP_FORMULA_UNSUPPORTED',
+        { id, value, command: unsupported.command },
+        { ...(child && { child }) },
+      );
+    else if (formula.problems.length > 0)
+      ctx.report('GAP_FORMULA_INVALID', { id, value }, { ...(child && { child }) });
     return formula.problems.length === 0;
   };
   const example = exampleOf(el);
@@ -193,7 +198,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
       const parts = readFraction(value) as FractionParts;
       // With exact, a whole part needs the whole box: the same numbers cannot be typed without it.
       if (exact && !mixed && parts.whole !== 0n)
-        ctx.report('GAP_FRACTION_MIXED', { id, value }, child === undefined ? undefined : { child });
+        ctx.report('GAP_FRACTION_MIXED', { id, value }, { ...(child && { child }) });
       return exact ? formatFraction(parts) : fractionValue(parts);
     }
     return readFormula(value, options).key;
