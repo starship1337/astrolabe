@@ -1,4 +1,5 @@
 ---
+"@astl/astrolabe": minor
 "@astl/core": minor
 "@astl/engine": minor
 "@astl/player": minor
@@ -21,3 +22,7 @@ open slots only, and core's `isUngradedElement` and `isGradedQuestion` tell it a
 checks, help), the player (the Check rows, the hand-in's empty answers) and the editor (the outline, the surface, the
 card, where an inspector field's new `unless` hides what an opinion has no use for). Four starters: a test question
 A–D, an opinion question, true or false in a table, options in brackets.
+
+`@astl/astrolabe/editor` exports `loadMenuMessages`, the built-ins' insert menu descriptions (each type's and each
+starter's one line) that `<astl-editor>` loads when a menu first opens: a host that lists the starters itself adds them
+to `createAuthoring`'s `catalogs`, or their descriptions show as keys.

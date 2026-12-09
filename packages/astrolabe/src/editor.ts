@@ -108,8 +108,12 @@ export {
  */
 export const DEFAULT_FEATURED: readonly string[] = [];
 
-/** The built-ins' insert menu descriptions, imported when a menu first opens. */
-const loadMenuMessages = async (): Promise<readonly MessageCatalog[]> =>
+/**
+ * The built-ins' insert menu descriptions (each type's and each starter's one line), imported on first use:
+ * `<astl-editor>` loads them when a menu first opens. A host that lists the types or the starters itself (a page of
+ * templates beside the editor) adds them to `createAuthoring`'s `catalogs`, or its texts show as their keys.
+ */
+export const loadMenuMessages = async (): Promise<readonly MessageCatalog[]> =>
   (await import('@astl/components/menu-messages')).builtInMenuMessages;
 
 /**

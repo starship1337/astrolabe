@@ -1,7 +1,7 @@
 /**
  * `@astl/astrolabe/editor` in Node (#33): a server or a test validates a draft and reads its outline with
  * `createAuthoring`, imported from the umbrella's editor entry without a DOM; it reports what the editor shows. A host's
- * upload or picture library takes `UploadRefused` from the same entry.
+ * upload or picture library takes `UploadRefused` from the same entry, and a page of starters `loadMenuMessages`.
  */
 import { expect, it } from 'vitest';
 import { createEngine } from './engine.js';
@@ -34,6 +34,36 @@ it('imports createAuthoring with no DOM, and validates and outlines a draft as t
     ['Luka', 1, 0],
     ['Pytanie zamknięte', 1, 1],
   ]);
+});
+
+it("loads the starters' and types' one-line descriptions for a host that lists them beside the editor", async () => {
+  const { builtInDefinitions, builtInEditors, createAuthoring, loadMenuMessages } = await import(
+    './editor.js'
+  );
+  const kit = async (withMenu: boolean) =>
+    createAuthoring({
+      engine: createEngine({ components: builtInDefinitions }),
+      descriptors: builtInEditors,
+      locale: 'pl',
+      catalogs: withMenu ? await loadMenuMessages() : [],
+    });
+  const choice = builtInEditors.find((editor) => editor.manifest.tag === 'astl-choice');
+  const opinion = choice?.templates?.find((template) => template.id === 'opinion-question');
+  const describe = (authoring: Awaited<ReturnType<typeof kit>>) =>
+    authoring.t(choice?.manifest.messages ?? '', opinion?.description ?? '');
+  // Without them a description is its key; with them, the line in the kit's locale.
+  expect(describe(await kit(false))).toBe('template.opinion.description');
+  expect(describe(await kit(true))).toBe('Pytanie bez złych odpowiedzi: wybór zostaje, bez oceny');
+  const all = await kit(true);
+  for (const editor of builtInEditors) {
+    expect(all.t(editor.manifest.messages, editor.description), editor.manifest.tag).not.toBe(
+      editor.description,
+    );
+    for (const template of editor.templates ?? []) {
+      const key = template.description ?? editor.description;
+      expect(all.t(editor.manifest.messages, key), `${editor.manifest.tag}:${template.id}`).not.toBe(key);
+    }
+  }
 });
 
 it('gives UploadRefused with no DOM, for a host upload or picture library to tell the author why', async () => {
