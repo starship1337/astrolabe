@@ -74,10 +74,19 @@ export interface Play {
   readonly open: { readonly slots: number; readonly answered: number };
 }
 
-/** Slot ids of the key that no scoring group holds: the open slots, stored for the teacher. */
-export function openSlotsOf(key: AnswerKey): string[] {
-  const grouped = new Set(key.groups.flatMap((g) => g.slots));
-  return Object.keys(key.slots).filter((id) => !grouped.has(id));
+/**
+ * Slot ids of the key that no scoring group holds and an ungraded type's element has: the open answers for the teacher.
+ * An opinion's slots are open too, but it is answered, not marked: the result says nothing of them.
+ */
+export function openSlotsOf(exercise: Exercise): string[] {
+  const grouped = new Set(exercise.key.groups.flatMap((g) => g.slots));
+  const ungraded = new Set(exercise.engine.manifests.filter((m) => !m.graded).map((m) => m.tag));
+  const forTeacher = new Set(
+    componentsOf(exercise)
+      .filter((c) => ungraded.has(c.element.tag))
+      .flatMap((c) => c.slots),
+  );
+  return Object.keys(exercise.key.slots).filter((id) => !grouped.has(id) && forTeacher.has(id));
 }
 
 /** The component elements of a view with their slots in the key: their group's, or their open slots. */
@@ -108,7 +117,7 @@ function componentsOf(
  */
 export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
   const components = componentsOf(exercise).map((c) => ({ ...c, driver: driverOf(c.element.tag) }));
-  const open = openSlotsOf(exercise.key);
+  const open = openSlotsOf(exercise);
   const plays: Play[] = [];
   next: for (const c of fixture.grading) {
     if (

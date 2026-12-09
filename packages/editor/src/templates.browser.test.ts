@@ -69,6 +69,8 @@ describe('inspector: variant and look', () => {
     expect(choices(variant)).toEqual([
       ['list', 'Lista'],
       ['cards', 'Karty'],
+      ['row', 'W rzędzie (A–D)'],
+      ['grid', 'Dwie kolumny (A–D)'],
     ]);
     const look = select(kit, 'style-template');
     expect(labelOf(kit, look)).toBe('Styl elementu');
