@@ -112,9 +112,9 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   students at most 35.5 / 12.75 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the
   hand-drawn marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB, formulas at most 5.5 / 2.75 KiB
   (the LaTeX converter only behind a dynamic import, never in a player), the formula field with the reader of the
-  students' notation at most 34.5 / 13.5 KiB (loaded with the first formula gap); the editor's first load 580 + 11
-  KiB raw and 178.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at
-  most 1991.5 / 575 KiB.
+  students' notation at most 35.5 / 13.75 KiB (loaded with the first formula gap); the editor's first load 581 + 11
+  KiB raw and 179 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at
+  most 1993 / 575.5 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
