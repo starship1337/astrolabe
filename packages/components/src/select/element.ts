@@ -94,6 +94,11 @@ const icon = (className: string, shape: TemplateResult) =>
 /** Between two buttons: shown only where a look sets `--astl-separator-display` ("mat / hat"). */
 const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="true">/</span>`;
 
+/** The brackets and the slashes of `slashes`, printed as on paper; screen readers hear a radio group. */
+const OPEN = html`<span class="bracket" aria-hidden="true">(</span>`;
+const CLOSE = html`<span class="bracket" aria-hidden="true">)</span>`;
+const SLASH = html`<span class="slash" part="separator" aria-hidden="true">/</span>`;
+
 /**
  * `<astl-select>`: a choice inside running text. One slot, the element id; the answer is the picked option's id.
  * - `dropdown`: the WAI-ARIA APG select-only combobox, a list in the components' style under the field: the focus
@@ -106,6 +111,7 @@ const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="tru
  *   shows whole and wrapped over it.
  * - `buttons`: the options as buttons in a tray (native radios in a radio group): one tab stop (the picked option,
  *   else the first), the arrow keys move and pick (wrapping), Home and End go to the ends.
+ * - `slashes`: the same radio group as words in brackets between slashes, the picked one circled.
  * - locked (review, handed in): a read-only text field with the picked option, so a long one wraps and shows in full;
  *   the buttons stay, disabled.
  * The dropdown and the search list are as wide as the longest option (a hidden sizer in the same grid cell), so the
@@ -386,6 +392,64 @@ export class SelectElement extends InlineFieldElement {
         }
       }
     `,
+    // Slashes: the options printed in brackets in the text, as on paper, "(Mars / Saturn / Venus)". The group is text
+    // (inline, no frame of its own until it shows a verdict) and wraps between options, never inside one that fits its
+    // line: the opening bracket stays with the first option and the closing one with the last (`end`, a break before
+    // or after a box follows the text around it). An option is a word to circle, at least 24 px wide and as tall as a
+    // field; the picked one is circled in the selected colour, its edge doubled, so the pick never shows by colour
+    // alone; brackets and slashes in the muted ink.
+    css`
+      .control.slashes {
+        display: inline;
+        padding-inline: 0.15em;
+        border-color: transparent;
+        background: transparent;
+        white-space: normal;
+      }
+      .end {
+        white-space: nowrap;
+      }
+      .pick {
+        position: relative;
+        box-sizing: border-box;
+        display: inline-block;
+        min-inline-size: 1.5em;
+        max-inline-size: 100%;
+        padding-inline: 0.3em;
+        border: var(--astl-outline-width) solid transparent;
+        border-radius: var(--astl-radius-pill);
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: var(--astl-inline-wrap, anywhere);
+        cursor: pointer;
+      }
+      .pick:has(:enabled):hover {
+        background: var(--astl-accent-soft);
+      }
+      .pick:has(:disabled) {
+        cursor: default;
+      }
+      .pick:has(:focus-visible) {
+        outline: var(--astl-focus-width) solid var(--astl-focus);
+        outline-offset: var(--astl-focus-offset);
+      }
+      .pick:has(:checked) {
+        border-color: var(--astl-selected);
+        background: var(--astl-selected-soft);
+        box-shadow: inset 0 0 0 var(--astl-outline-width) var(--astl-selected);
+      }
+      .bracket,
+      .slash {
+        color: var(--astl-ink-muted);
+      }
+      @media (forced-colors: active) {
+        .pick:has(:checked) {
+          forced-color-adjust: none;
+          background: var(--astl-selected);
+          color: var(--astl-on-accent);
+        }
+      }
+    `,
     // A worked example: the option shown as chosen, written in by hand in the example ink on a line, read-only; the line
     // ends a hair after it and the text right after it follows at once, as after a gap's example.
     css`
@@ -430,7 +494,7 @@ export class SelectElement extends InlineFieldElement {
     this.active = -1;
   }
 
-  /** `dropdown`, `search` or `buttons` (the manifest default for an absent or unknown value). */
+  /** `dropdown`, `search`, `buttons` or `slashes` (the manifest default for an absent or unknown value). */
   get variant(): string {
     return this.stringAttribute('variant') ?? 'dropdown';
   }
@@ -486,7 +550,9 @@ export class SelectElement extends InlineFieldElement {
     };
     const variant = this.variant;
     const control =
-      variant === 'buttons' ? this.#buttons(options, common) : this.#box(options, common, variant);
+      variant === 'buttons' || variant === 'slashes'
+        ? this.#buttons(options, common, variant === 'slashes')
+        : this.#box(options, common, variant);
     const [inField, afterField] = this.afterControl(
       this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' }),
       solution === null
@@ -676,35 +742,46 @@ export class SelectElement extends InlineFieldElement {
    * One native radio per option in a labelled radio group: the arrow keys move and pick, wrapping (the platform's own
    * radio group). Only the picked option (else the first) is a tab stop, so Shift+Tab lands there too.
    */
-  #buttons(options: readonly Item[], common: Common): TemplateResult {
+  #buttons(options: readonly Item[], common: Common, slashes = false): TemplateResult {
     const picked = options.findIndex((option) => option.id === this.value);
     // Locked: no tab stop (disabled radios take no focus).
     const stop = this.disabled ? -1 : Math.max(0, picked);
+    const last = options.length - 1;
+    const label = (option: Item, i: number) =>
+      html`<label class=${slashes ? 'pick' : 'chip'} part="option"
+        ><input
+          class="astl-vh"
+          type="radio"
+          name="option"
+          value=${option.id}
+          tabindex=${i === stop ? 0 : -1}
+          .checked=${live(option.id === this.value)}
+          ?disabled=${this.disabled}
+          aria-describedby=${ifDefined(common.describedBy)}
+          @change=${() => this.updateValue(option.id)}
+        /><span lang=${ifDefined(option.lang)} dir=${ifDefined(option.dir)}>${option.label}</span></label
+      >`;
+    // Slashes: "(" with the first option, ")" with the last, " / " between, where the text may wrap.
+    const item = (option: Item, i: number) =>
+      !slashes
+        ? html`${i > 0 ? SEPARATOR : nothing}${label(option, i)}`
+        : html`${i > 0 ? html` ${SLASH} ` : nothing}${
+            i === 0 || i === last
+              ? html`<span class="end"
+                  >${i === 0 ? OPEN : nothing}${label(option, i)}${i === last ? CLOSE : nothing}</span
+                >`
+              : label(option, i)
+          }`;
     return html`<span
       part="control"
-      class="control tray"
+      class=${slashes ? 'control slashes' : 'control tray'}
       role="radiogroup"
       data-verdict=${ifDefined(common.verdict ?? undefined)}
       lang=${ifDefined(common.lang)}
       aria-label=${common.label}
       aria-invalid=${common.verdict === 'incorrect' ? 'true' : nothing}
       @keydown=${this.#keydown}
-      >${options.map(
-        (option, i) =>
-          html`${i > 0 ? SEPARATOR : nothing}<label class="chip" part="option"
-              ><input
-                class="astl-vh"
-                type="radio"
-                name="option"
-                value=${option.id}
-                tabindex=${i === stop ? 0 : -1}
-                .checked=${live(option.id === this.value)}
-                ?disabled=${this.disabled}
-                aria-describedby=${ifDefined(common.describedBy)}
-                @change=${() => this.updateValue(option.id)}
-              /><span lang=${ifDefined(option.lang)} dir=${ifDefined(option.dir)}>${option.label}</span></label
-            >`,
-      )}</span
+      >${options.map(item)}</span
     >`;
   }
 

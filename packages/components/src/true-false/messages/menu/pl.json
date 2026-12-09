@@ -1,4 +1,5 @@
 {
   "editor.description": "Uczeń zaznacza przy każdym zdaniu prawdę albo fałsz.",
-  "template.tf.description": "Trzy zdania do oceny: prawda czy fałsz"
+  "template.tf.description": "Trzy zdania do oceny: prawda czy fałsz",
+  "template.table.description": "Cztery zdania w tabeli z kolumnami P i F do zaznaczenia"
 }

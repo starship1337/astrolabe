@@ -18,6 +18,7 @@
   "editor.value.variant.dropdown": "Drop-down list",
   "editor.value.variant.search": "List with search",
   "editor.value.variant.buttons": "Buttons in the text",
+  "editor.value.variant.slashes": "Options in brackets",
   "template.option1": "correct answer",
   "template.option2": "wrong answer",
   "template.option3": "another wrong answer",
@@ -39,5 +40,13 @@
   "template.click.start2": "Fish live in",
   "template.click.option2a": "trees",
   "template.click.option2b": "water",
-  "template.click.end": "."
+  "template.click.end": ".",
+  "template.brackets.label": "Options in brackets",
+  "template.brackets.heading": "The planets",
+  "template.brackets.instruction": "Circle the right word in the brackets.",
+  "template.brackets.start": "The planet with the brightest rings is",
+  "template.brackets.option1": "Mars",
+  "template.brackets.option2": "Saturn",
+  "template.brackets.option3": "Venus",
+  "template.brackets.end": "."
 }

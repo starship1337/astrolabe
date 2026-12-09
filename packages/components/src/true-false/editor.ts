@@ -24,6 +24,18 @@ export const trueFalseEditor: EditorDescriptor = {
         '<astl-statement id="s2" answer="false">{{t:template.tf.statement2}}</astl-statement>' +
         '<astl-statement id="s3" answer="true">{{t:template.tf.statement3}}</astl-statement></astl-true-false>',
     },
+    {
+      id: 'true-or-false-table',
+      label: 'template.table.label',
+      description: 'template.table.description',
+      template:
+        '<h3>{{t:template.table.heading}}</h3><p>{{t:template.table.instruction}}</p>' +
+        '<astl-true-false id="{{id}}" variant="table" true-label="{{t:template.table.true}}" false-label="{{t:template.table.false}}">' +
+        '<astl-statement id="s1" answer="true">{{t:template.table.statement1}}</astl-statement>' +
+        '<astl-statement id="s2" answer="false">{{t:template.table.statement2}}</astl-statement>' +
+        '<astl-statement id="s3" answer="true">{{t:template.table.statement3}}</astl-statement>' +
+        '<astl-statement id="s4" answer="false">{{t:template.table.statement4}}</astl-statement></astl-true-false>',
+    },
   ],
   fields: [
     { kind: 'child-choice', tag: 'astl-statement', attribute: 'answer', label: 'editor.answers' },

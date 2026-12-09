@@ -1,5 +1,6 @@
 {
   "editor.description": "Uczeń wybiera jedną odpowiedź w tekście.",
   "template.list.description": "Zdanie z listą rozwijaną trzech słów",
-  "template.click.description": "Dwa zdania, w każdym słowa do kliknięcia"
+  "template.click.description": "Dwa zdania, w każdym słowa do kliknięcia",
+  "template.brackets.description": "Zdanie ze słowami w nawiasie, z których właściwe trzeba zakreślić"
 }

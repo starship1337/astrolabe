@@ -10,6 +10,9 @@
   "editor.trueLabel": "Name of the “true” button",
   "editor.falseLabel": "Name of the “false” button",
   "editor.labelsHelp": "For example Yes and No. Leave both empty for True and False.",
+  "editor.variant": "Layout",
+  "editor.value.variant.list": "List",
+  "editor.value.variant.table": "Table",
   "editor.value.answer.true": "True",
   "editor.value.answer.false": "False",
   "editor.scoring": "Scoring",
@@ -24,5 +27,14 @@
   "template.tf.instruction": "Decide whether each sentence is true.",
   "template.tf.statement1": "The Sun is a star.",
   "template.tf.statement2": "Whales are fish.",
-  "template.tf.statement3": "Ice is frozen water."
+  "template.tf.statement3": "Ice is frozen water.",
+  "template.table.label": "True or false in a table",
+  "template.table.heading": "Water around us",
+  "template.table.instruction": "Mark T if the sentence is true, or F if it is false.",
+  "template.table.true": "T",
+  "template.table.false": "F",
+  "template.table.statement1": "Water boils at 100 °C at sea level.",
+  "template.table.statement2": "Ice sinks in water.",
+  "template.table.statement3": "Steam is water as a gas.",
+  "template.table.statement4": "Salt water freezes at a higher temperature than fresh water."
 }

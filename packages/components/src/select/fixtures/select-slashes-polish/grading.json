@@ -1,0 +1,42 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "zamarza": "empty", "lod": "empty", "para": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "zamarza": "@zamarza/zero", "lod": "@lod/topnieje", "para": "@para/kropelki" },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "zamarza": "correct", "lod": "correct", "para": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "zamarza": "@zamarza/sto", "lod": "@lod/krzepnie", "para": "@para/gaz" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "zamarza": "incorrect", "lod": "incorrect", "para": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "zamarza": null, "lod": 2 },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "zamarza": "empty", "lod": "empty", "para": "empty" }
+    }
+  }
+]

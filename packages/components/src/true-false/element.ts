@@ -181,6 +181,86 @@ export class TrueFalseElement extends AstlElement {
         margin-block: var(--astl-space-3) 0;
       }
     `,
+    // The table: a frame like a content table's (a thin outline, rounded), its head row tinted, bold and at UI size,
+    // naming the columns: the statement, then one column per answer, as wide as its name or a target, whichever is
+    // wider. Head and rows share the columns (subgrid), so the answers stand in columns on a phone too. The head is
+    // decoration: each row is a radio group named by its statement, and each radio carries its column's name.
+    css`
+      .statements[data-table] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(2, minmax(var(--astl-target-min), auto));
+        gap: 0;
+        border: 1px solid var(--astl-outline);
+        border-radius: var(--astl-radius-m);
+        overflow: clip;
+      }
+      .statements[data-table] > :is(.head, .statement) {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+        gap: 0;
+      }
+      .head > * {
+        padding: var(--astl-space-2) var(--astl-space-3);
+        border-block-end: 1px solid var(--astl-outline);
+        background: var(--astl-accent-soft);
+        font-size: var(--astl-size-ui);
+        font-weight: 700;
+        overflow-wrap: break-word;
+        hyphens: auto;
+      }
+      .head > :not(:first-child) {
+        padding-inline: var(--astl-space-1);
+        border-inline-start: 1px solid var(--astl-line);
+        text-align: center;
+      }
+    `,
+    // A row keeps a border of its own for its verdict (the boxes' rule colours and draws it, the fill too), clear until
+    // then; rows after the first show a hairline above them, drawn outside the layout. The answers span the row, the
+    // verdict and the solution line sit under the statement. An answer's cell is the radio alone, boxed only when
+    // picked (the options' selected look).
+    css`
+      .statements[data-table] > .statement {
+        grid-template-rows: auto;
+        align-items: center;
+        padding: 0;
+        border-radius: 0;
+      }
+      .statements[data-table] > .statement:has(> .note) {
+        grid-template-rows: auto auto;
+      }
+      .statements[data-table] > .statement:not([data-verdict]) {
+        border-color: transparent;
+      }
+      .statements[data-table] > .statement + .statement {
+        box-shadow: 0 -1px 0 0 var(--astl-line);
+      }
+      .statements[data-table] .text {
+        grid-column: 1;
+        padding: var(--astl-space-2) var(--astl-space-3);
+      }
+      .statements[data-table] .note {
+        grid-column: 1;
+        padding: 0 var(--astl-space-3) var(--astl-space-2);
+      }
+      .col {
+        grid-row: 1 / -1;
+        align-self: stretch;
+        display: grid;
+        place-items: center;
+        border-inline-start: 1px solid var(--astl-line);
+      }
+      .statements[data-table] .option {
+        justify-content: center;
+        min-inline-size: var(--astl-target-min);
+        margin: var(--astl-space-1);
+        padding: 0;
+      }
+      .statements[data-table] .option:not([data-selected]) {
+        border-color: transparent;
+        background: transparent;
+      }
+    `,
     optionStyles,
     blockStyles,
   ];
@@ -270,16 +350,31 @@ export class TrueFalseElement extends AstlElement {
       names === null
         ? this.t('ui.hint', { count })
         : this.t('ui.hintNamed', { count, yes: names.true, no: names.false });
+    const table = this.stringAttribute('variant') === 'table';
+    // The author's names are content and keep its language; the UI's carry the UI language.
+    const lang = names === null ? ui : { lang: undefined, dir: undefined };
     return html`<div class="astl-width-mark"></div><fieldset part="true-false">
       <legend part="prompt">
         <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${hint}</bdi></span>
       </legend>
-      <div class="statements" data-digits=${String(count).length} ?data-wide=${this.wide}>
+      <div class="statements" data-digits=${String(count).length} ?data-wide=${this.wide} ?data-table=${table}>
+        ${
+          table
+            ? html`<div class="head" part="head" aria-hidden="true">
+                <span lang=${ui.lang} dir=${ui.dir}>${this.t('ui.statement')}</span>${VALUES.map(
+                  (value) =>
+                    html`<span lang=${ifDefined(lang.lang)} dir=${ifDefined(lang.dir)}
+                      >${names?.[value] ?? this.t(`ui.${value}`)}</span
+                    >`,
+                )}
+              </div>`
+            : nothing
+        }
         ${repeat(
           statements,
           (statement) => statement.id,
-          (statement, index) => this.#renderStatement(statement.id, index, names, count > 1),
+          (statement, index) => this.#renderStatement(statement.id, index, names, count > 1, table),
         )}
       </div>
       ${this.renderGroupVerdict(repeated ? null : this.groupVerdict)}
@@ -291,6 +386,7 @@ export class TrueFalseElement extends AstlElement {
     index: number,
     names: Readonly<Record<Value, string>> | null,
     numbered: boolean,
+    table: boolean,
   ): TemplateResult {
     const picked = this.picked.get(id) ?? null;
     // Where statements are marked one by one, an unanswered one shows "no answer" (dotted), as in every type.
@@ -309,34 +405,45 @@ export class TrueFalseElement extends AstlElement {
     ]
       .filter((ref) => ref !== '')
       .join(' ');
-    // The number is part of the text that names the pair: "2 The Moon is a planet".
-    return html`<div class="statement astl-box" part="statement" data-verdict=${ifDefined(verdict ?? undefined)}>
+    // In a table the radio alone shows: its name is its column's, said to screen readers (the head is decoration).
+    const options = VALUES.map((value) => {
+      const label = labelOf(value);
+      const option = html`<label class="option astl-ring" part="option" ?data-selected=${picked === value}>
+        <input
+          part="control"
+          type="radio"
+          name=${id}
+          value=${value}
+          .checked=${live(picked === value)}
+          ?disabled=${this.disabled}
+          aria-describedby=${describedBy === '' ? nothing : describedBy}
+          @change=${() => this.#pick(id, value)}
+        />
+        ${
+          table
+            ? html`<span class="astl-vh" lang=${ifDefined(lang.lang)} dir=${ifDefined(lang.dir)}>${label}</span>`
+            : html`<span class="label" lang=${ifDefined(lang.lang)} dir=${ifDefined(lang.dir)}
+              ><span>${label}</span>${VALUES.map(
+                (name) => html`<span class="sizer" aria-hidden="true">${labelOf(name)}</span>`,
+              )}</span
+            >`
+        }
+      </label>`;
+      return table ? html`<span class="col">${option}</span>` : option;
+    });
+    // The number is part of the text that names the pair: "2 The Moon is a planet". A table's row is the group itself.
+    return html`<div
+      class="statement astl-box"
+      part="statement"
+      role=${table ? 'radiogroup' : nothing}
+      aria-labelledby=${table ? `text-${index}` : nothing}
+      data-verdict=${ifDefined(verdict ?? undefined)}
+    >
       <span class="text" id="text-${index}"
         >${numbered ? html`<span class="number">${index + 1}</span>` : nothing}<span
           ><slot data-statement=${id}></slot></span
       ></span>
-      <div class="pair" role="radiogroup" aria-labelledby="text-${index}">
-        ${VALUES.map((value) => {
-          const label = labelOf(value);
-          return html`<label class="option astl-ring" part="option" ?data-selected=${picked === value}>
-            <input
-              part="control"
-              type="radio"
-              name=${id}
-              value=${value}
-              .checked=${live(picked === value)}
-              ?disabled=${this.disabled}
-              aria-describedby=${describedBy === '' ? nothing : describedBy}
-              @change=${() => this.#pick(id, value)}
-            />
-            <span class="label" lang=${ifDefined(lang.lang)} dir=${ifDefined(lang.dir)}
-              ><span>${label}</span>${VALUES.map(
-                (name) => html`<span class="sizer" aria-hidden="true">${labelOf(name)}</span>`,
-              )}</span
-            >
-          </label>`;
-        })}
-      </div>
+      ${table ? options : html`<div class="pair" role="radiogroup" aria-labelledby="text-${index}">${options}</div>`}
       ${
         verdict === null && answer === null
           ? nothing

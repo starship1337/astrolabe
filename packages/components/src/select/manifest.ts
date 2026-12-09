@@ -6,7 +6,8 @@ import type { ComponentManifest } from '@astl/core';
  * components' style that opens under the field; typing jumps to the option that starts with the typed text, ignoring
  * case and diacritics; `native` shows the browser's own select instead), `search` (a combobox that keeps the options
  * containing what the student types, ignoring case and diacritics in the content language, so "zolw" finds "żółw";
- * typing an option in full picks it) and `buttons` (every option a button in the text, "Click the right word"); all
+ * typing an option in full picks it), `buttons` (every option a button in the text, "Click the right word") and
+ * `slashes` (the options printed in brackets between slashes, "(Mars / Saturn / Venus)": the student circles one); all
  * grade the same. A dropdown's list is as wide as its longest option and its "Choose...", but with short options only
  * (three letters at most: a letter or two, yes or no) it shows a short sign for "Choose..." (part `placeholder`), so it
  * is as wide as they are; the word stays for screen readers, and a host's CSS keeps it with `--astl-select-choose: full`.
@@ -48,7 +49,7 @@ export const selectManifest: ComponentManifest = {
     },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
-  variants: { default: 'dropdown', values: ['dropdown', 'search', 'buttons'] },
+  variants: { default: 'dropdown', values: ['dropdown', 'search', 'buttons', 'slashes'] },
   slotKinds: ['choice'],
   issues: [
     'SELECT_CORRECT_MISSING',
@@ -61,7 +62,7 @@ export const selectManifest: ComponentManifest = {
   messages: 'astl.select',
   a11y: {
     pattern:
-      'select-only combobox with a listbox popup (dropdown), native select (dropdown with native) | combobox with a listbox popup and list autocomplete (search) | radio group of native radios with one tab stop (buttons)',
+      'select-only combobox with a listbox popup (dropdown), native select (dropdown with native) | combobox with a listbox popup and list autocomplete (search) | radio group of native radios with one tab stop (buttons, slashes)',
     keys: [
       'Tab',
       'ArrowDown',

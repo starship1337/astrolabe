@@ -1,4 +1,5 @@
 {
   "editor.description": "The student marks each statement true or false.",
-  "template.tf.description": "Three statements to mark true or false"
+  "template.tf.description": "Three statements to mark true or false",
+  "template.table.description": "Four statements in a table, with a T and an F column to mark"
 }

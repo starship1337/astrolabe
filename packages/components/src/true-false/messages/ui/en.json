@@ -3,5 +3,6 @@
   "ui.hintNamed": "{count, plural, one {Choose “{yes}” or “{no}”.} other {For each statement, choose “{yes}” or “{no}”.}}",
   "ui.true": "True",
   "ui.false": "False",
+  "ui.statement": "Statement",
   "ui.solution": "Correct answer:"
 }

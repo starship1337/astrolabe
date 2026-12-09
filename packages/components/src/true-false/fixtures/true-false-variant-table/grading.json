@@ -1,0 +1,42 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "planets": "empty", "moon": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "planets/ring": "true", "planets/hot": "false", "moon/orbit": "true" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "planets": "correct", "moon": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "planets/ring": "false", "planets/hot": "true", "moon/orbit": "false" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "planets": "incorrect", "moon": "incorrect" }
+    }
+  },
+  {
+    "name": "one statement of two: half the points",
+    "answers": { "planets/ring": "true", "planets/hot": "true" },
+    "expect": {
+      "score": 0.5,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "planets": "partial", "moon": "empty" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "planets/ring": 1, "moon/orbit": null },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "planets": "empty", "moon": "empty" } }
+  }
+]

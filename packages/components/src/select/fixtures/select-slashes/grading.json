@@ -1,0 +1,52 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "nearest": "empty", "rings": "empty", "melts": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "nearest": "@nearest/mercury", "rings": "@rings/saturn", "melts": "@melts/liquid" },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "nearest": "correct", "rings": "correct", "melts": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "nearest": "@nearest/mars", "rings": "@rings/jupiter", "melts": "@melts/sand" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "nearest": "incorrect", "rings": "incorrect", "melts": "incorrect" }
+    }
+  },
+  {
+    "name": "an option's text is not an answer",
+    "answers": { "nearest": "Mercury" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "nearest": "incorrect", "rings": "empty", "melts": "empty" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "nearest": 1, "rings": ["@rings/saturn"] },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "nearest": "empty", "rings": "empty", "melts": "empty" }
+    }
+  }
+]

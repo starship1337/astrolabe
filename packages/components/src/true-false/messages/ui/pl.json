@@ -3,5 +3,6 @@
   "ui.hintNamed": "{count, plural, one {Wybierz „{yes}” albo „{no}”.} few {Przy każdym zdaniu wybierz „{yes}” albo „{no}”.} many {Przy każdym zdaniu wybierz „{yes}” albo „{no}”.} other {Przy każdym zdaniu wybierz „{yes}” albo „{no}”.}}",
   "ui.true": "Prawda",
   "ui.false": "Fałsz",
+  "ui.statement": "Zdanie",
   "ui.solution": "Poprawna odpowiedź:"
 }

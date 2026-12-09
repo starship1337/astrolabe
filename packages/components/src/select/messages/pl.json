@@ -18,6 +18,7 @@
   "editor.value.variant.dropdown": "Lista rozwijana",
   "editor.value.variant.search": "Lista z wyszukiwaniem",
   "editor.value.variant.buttons": "Przyciski w tekście",
+  "editor.value.variant.slashes": "W nawiasach",
   "template.option1": "poprawna odpowiedź",
   "template.option2": "błędna odpowiedź",
   "template.option3": "inna błędna odpowiedź",
@@ -39,5 +40,13 @@
   "template.click.start2": "Ryby żyją w",
   "template.click.option2a": "drzewach",
   "template.click.option2b": "wodzie",
-  "template.click.end": "."
+  "template.click.end": ".",
+  "template.brackets.label": "Opcje w nawiasie",
+  "template.brackets.heading": "Planety",
+  "template.brackets.instruction": "Zakreśl właściwe słowo w nawiasie.",
+  "template.brackets.start": "Najjaśniejsze pierścienie ma",
+  "template.brackets.option1": "Mars",
+  "template.brackets.option2": "Saturn",
+  "template.brackets.option3": "Wenus",
+  "template.brackets.end": "."
 }

@@ -762,6 +762,7 @@ describe('child choices', () => {
       ['child-choice', 'astl-statement'],
       ['attribute', 'scoring'],
       ['attribute', 'points'],
+      ['attribute', 'variant'],
     ]);
     expect(field(derived.inspect(TF), 'astl-statement')).toMatchObject({ control: 'radios' });
   });

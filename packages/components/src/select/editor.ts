@@ -41,6 +41,18 @@ export const selectEditor: EditorDescriptor = {
         '<astl-option id="b" correct>{{t:template.click.option2b}}</astl-option></astl-select>' +
         '{{t:template.click.end}}</p>',
     },
+    {
+      id: 'options-in-brackets',
+      label: 'template.brackets.label',
+      description: 'template.brackets.description',
+      template:
+        '<h3>{{t:template.brackets.heading}}</h3><p>{{t:template.brackets.instruction}}</p>' +
+        '<p>{{t:template.brackets.start}} <astl-select id="{{id}}" variant="slashes">' +
+        '<astl-option id="a">{{t:template.brackets.option1}}</astl-option>' +
+        '<astl-option id="b" correct>{{t:template.brackets.option2}}</astl-option>' +
+        '<astl-option id="c">{{t:template.brackets.option3}}</astl-option></astl-select>' +
+        '{{t:template.brackets.end}}</p>',
+    },
   ],
   fields: [
     {

@@ -10,6 +10,9 @@
   "editor.trueLabel": "Nazwa przycisku „prawda”",
   "editor.falseLabel": "Nazwa przycisku „fałsz”",
   "editor.labelsHelp": "Na przykład Tak i Nie. Zostaw oba puste, a przyciski będą brzmieć Prawda i Fałsz.",
+  "editor.variant": "Układ",
+  "editor.value.variant.list": "Lista",
+  "editor.value.variant.table": "Tabela",
   "editor.value.answer.true": "Prawda",
   "editor.value.answer.false": "Fałsz",
   "editor.scoring": "Punktacja",
@@ -24,5 +27,14 @@
   "template.tf.instruction": "Zdecyduj, czy każde zdanie jest prawdziwe.",
   "template.tf.statement1": "Słońce jest gwiazdą.",
   "template.tf.statement2": "Wieloryby są rybami.",
-  "template.tf.statement3": "Lód to zamarznięta woda."
+  "template.tf.statement3": "Lód to zamarznięta woda.",
+  "template.table.label": "Prawda czy fałsz w tabeli",
+  "template.table.heading": "Woda wokół nas",
+  "template.table.instruction": "Zaznacz P, jeśli zdanie jest prawdziwe, albo F, jeśli jest fałszywe.",
+  "template.table.true": "P",
+  "template.table.false": "F",
+  "template.table.statement1": "Woda wrze w temperaturze 100 °C na poziomie morza.",
+  "template.table.statement2": "Lód tonie w wodzie.",
+  "template.table.statement3": "Para wodna to woda w postaci gazu.",
+  "template.table.statement4": "Słona woda zamarza w wyższej temperaturze niż słodka."
 }

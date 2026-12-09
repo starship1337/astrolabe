@@ -36,7 +36,12 @@ export const trueFalseManifest: ComponentManifest = {
     },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct', 'per-statement': 'proportional' } },
-  variants: null,
+  /**
+   * `list`: each statement in a box with its pair of buttons. `table`: the statements in the rows of a table with one
+   * column per answer, headed by the buttons' names ("P" and "F", or the UI's "True" and "False"); each row is a radio
+   * group named by its statement, and on a phone the two columns stay beside the statements.
+   */
+  variants: { default: 'list', values: ['list', 'table'] },
   slotKinds: ['choice'],
   issues: [
     'TRUE_FALSE_STATEMENT_EMPTY',
@@ -51,5 +56,5 @@ export const trueFalseManifest: ComponentManifest = {
     pattern: 'one radio group per statement, named by its number and the statement',
     keys: ['Tab', 'ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Space'],
   },
-  cssParts: ['true-false', 'prompt', 'statement', 'option', 'control', 'verdict', 'solution'],
+  cssParts: ['true-false', 'prompt', 'head', 'statement', 'option', 'control', 'verdict', 'solution'],
 };
