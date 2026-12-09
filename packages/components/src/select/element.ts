@@ -394,14 +394,14 @@ export class SelectElement extends InlineFieldElement {
     `,
     // Slashes: the options printed in brackets in the text, as on paper, "(Mars / Saturn / Venus)". The group is text
     // (inline, no frame of its own until it shows a verdict, as tall as its text, so that two lines' frames never
-    // meet) and wraps between options,
-    // never inside one that fits its line: each option keeps what is glued to it, the brackets and the slash after it
-    // (`end`, a break before or after a box follows the text around it), so an option leaves room for them beside it.
-    // An option is a word to circle, at least 24 px wide and as tall as a field; the picked one is circled in the
-    // selected colour (a circle only it has, so the pick does not show by colour alone; in hc an inset ring too, as
-    // every pick there); the focus ring inside its edge, never over the words beside it; brackets and slashes in the
-    // muted ink, a hair away from a circle. An option wider than its line wraps inside its circle, and what is glued to
-    // it stands on its last line (an inline block's baseline).
+    // meet) and wraps between options, never inside one that fits its line: each option keeps what is glued to it, the
+    // brackets and the slash after it (`end`, a break before or after a box follows the text around it), so an option
+    // leaves room for them beside it. An option is a word to circle, at least 24 px wide and as tall as a field; the
+    // picked one is circled in the selected colour (a circle only it has, so the pick does not show by colour alone; in
+    // hc an inset ring too, as every pick there); the focus ring inside its edge, never over the words beside it;
+    // brackets and slashes in the muted ink, a space away from a circle (a picked first option never reads as "((").
+    // An option wider than its line wraps inside its circle, and what is glued to it stands on its last line (an
+    // inline block's baseline).
     css`
       .control.slashes {
         display: inline;
@@ -446,10 +446,10 @@ export class SelectElement extends InlineFieldElement {
         color: var(--astl-ink-muted);
       }
       .bracket:first-child {
-        margin-inline-end: 0.1em;
+        margin-inline-end: 0.25em;
       }
       .bracket:last-child {
-        margin-inline-start: 0.1em;
+        margin-inline-start: 0.25em;
       }
       @media (forced-colors: active) {
         .pick:has(:checked) {
