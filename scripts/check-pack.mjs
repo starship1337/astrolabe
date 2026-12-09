@@ -25,8 +25,11 @@ const root = new URL('..', import.meta.url).pathname;
 const REPOSITORY = 'git+https://github.com/starship1337/astrolabe.git';
 const HOMEPAGE = 'https://astrolabe.starship.education';
 const NODE_ENGINE = '>=22.12';
-/** The third-party runtime dependencies a package may have. Anything else is a mistake (very-nice-mermaid, say). */
-const THIRD_PARTY = /^(?:lit|parse5|@tiptap\/(?:core|pm|starter-kit))$/;
+/**
+ * The third-party runtime dependencies a package may have. Anything else is a mistake (very-nice-mermaid, say). temml:
+ * the engine's LaTeX converter, in its entry `@astl/engine/latex` only.
+ */
+const THIRD_PARTY = /^(?:lit|parse5|temml|@tiptap\/(?:core|pm|starter-kit))$/;
 /** Entries that need a DOM when they load; the browser tests import them. */
 const BROWSER_ONLY = new Set(['@astl/editor-tiptap/tiptap']);
 /** Entries behind a pattern export (`./*`): the ones the docs name. */
