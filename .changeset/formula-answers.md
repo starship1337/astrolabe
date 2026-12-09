@@ -8,8 +8,8 @@
 Fractions and formulas as students' answers. A gap's `type` takes three new values. `fraction`: a numerator's box over
 a denominator's (`mixed` adds a box for the whole part), the answer written `3/8` or `1 3/4`; any equal fraction counts,
 compared exactly as integers, and with the private `exact` only the same numbers. `math`: a formula typed in one field
-as on a calculator (`3/4` is a stacked fraction, `x^2` a power, `√(x+1)` a root, `*` the multiplication dot, `<=` ≤, a
-decimal comma where the content language writes one), or in the LaTeX of a small subset; while the field has the
+as on a calculator (`3/4` is a stacked fraction, `x^2` a power, `√(x+1)` a root, `*` the multiplication dot, `<=` ≤,
+functions by their names such as `sin x` and `tg α`, a decimal comma where the content language writes one), or in the LaTeX of a small subset; while the field has the
 focus, a panel over it shows the formula's preview drawn as MathML and a palette of signs (the down arrow goes to it,
 Enter writes a sign and goes back, Escape closes it), and at rest the field draws the formula. `chemistry`: the same
 field for mhchem's notation (`2H2 + O2 -> 2H2O`), read the way mhchem reads it. The value of a formula gap is the LaTeX

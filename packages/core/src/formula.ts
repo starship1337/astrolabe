@@ -122,6 +122,18 @@ const OPERATORS = pairs(
 );
 /** Function names, drawn upright. */
 const FUNCTIONS = new Set('sin cos tan tg ctg cot log ln exp min max'.split(' '));
+/** Functions LaTeX has no command for (the tangent and cotangent as Polish writes them): `\operatorname{tg}`. */
+const NAMED_FUNCTIONS = new Set(['tg', 'ctg']);
+/** Two spellings of one function, which grading takes as one: the first as the second. */
+const SAME_FUNCTION = new Map([
+  ['tan', 'tg'],
+  ['cot', 'ctg'],
+]);
+/**
+ * Function names students type as words (`sin x`, `tg α`, `log_2 8`), longest first: read as functions where a word
+ * starts or right after another function (`sincos`), never inside a word (`xsin` is four letters).
+ */
+const TYPED_FUNCTIONS = ['ctg', 'cot', 'sin', 'cos', 'tan', 'log', 'exp', 'min', 'max', 'tg', 'ln'];
 /** Signs that are operators as they are typed. */
 const SIGNS = '+=<>≤≥≠≈±∓!%°,;′…∠△⊥∥∈∉⊂∪∩→⇒⇔×:÷·−';
 /** What students type for a sign: shortcuts of two or three characters, and characters that look alike. */
@@ -238,8 +250,15 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
       continue;
     }
     if (isLatin(c) || isGreek(c)) {
-      tokens.push({ t: 'name', text: c, upright: false });
-      i++;
+      const last = tokens.at(-1);
+      const afterFunction = last?.t === 'name' && last.upright && FUNCTIONS.has(last.text);
+      const name = isLatin(at(i - 1)) && !afterFunction ? undefined : TYPED_FUNCTIONS.find(starts);
+      tokens.push(
+        name === undefined
+          ? { t: 'name', text: c, upright: false }
+          : { t: 'name', text: name, upright: true },
+      );
+      i += name === undefined ? 1 : name.length;
       continue;
     }
     if (c === '\\') {
@@ -285,6 +304,17 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
         if (depth !== 0) problems.push({ code: 'unclosed', bracket: '{' });
         i = Math.min(j + 1, chars.length);
         tokens.push({ t: 'text', text: text.replace(/\s+/gu, ' ').trim() });
+      } else if (name === 'operatorname') {
+        // A function by its name (`\operatorname{tg}`), as the value of a typed tg is written.
+        const group = /^\s*\{([A-Za-z]+)\}/.exec(chars.slice(i).join(''));
+        const fn = group?.[1] ?? '';
+        if (group !== null && FUNCTIONS.has(fn)) {
+          tokens.push({ t: 'name', text: fn, upright: true });
+          i += group[0].length;
+        } else {
+          tokens.push({ t: 'error', text: '\\operatorname' });
+          problems.push({ code: 'unsupported', command: '\\operatorname' });
+        }
       } else if (LETTERS.has(name)) {
         const letter = LETTERS.get(name) ?? name;
         tokens.push({ t: 'name', text: letter, upright: letter === '∞' || letter === '∅' });
@@ -1018,6 +1048,47 @@ function collectEmpty(node: FormulaNode, problems: FormulaProblem[]): void {
   if (visit(node, false)) problems.push({ code: 'empty' });
 }
 
+type NameNode = Extract<FormulaNode, { readonly type: 'name' }>;
+
+/** A function's name (`sin`, `tg`), never an element's symbol: those start with a capital. */
+const isFunction = (node: FormulaNode | undefined): boolean =>
+  node?.type === 'name' && node.upright && FUNCTIONS.has(node.text);
+
+/** A function, alone or with scripts (`sin^2`, `log_2`): what its argument follows, after a thin space. */
+const isApplied = (node: FormulaNode | undefined): boolean =>
+  node !== undefined && (isFunction(node) || (node.type === 'scripts' && isFunction(node.base)));
+
+/**
+ * Whether a function stands apart from the part before it (`2 sin x`) or from the part after it, its argument
+ * (`sin x`, `log_2 8`), as TeX sets them: not next to a sign, nor before a bracket (`sin(x)`).
+ */
+const apartForFunction = (before: FormulaNode | undefined, item: FormulaNode): boolean =>
+  before !== undefined &&
+  ((isApplied(item) && before.type !== 'op') ||
+    (isApplied(before) && item.type !== 'op' && item.type !== 'fence'));
+
+/** A letter typed as it is (italic, Latin): a run of them can read as a function's name. */
+const isLetter = (node: FormulaNode | undefined): node is NameNode =>
+  node?.type === 'name' && !node.upright && isLatin(node.text);
+
+/**
+ * The index of the last letter of the run of letters starting at `start` when the run begins with a function's name
+ * (s, i, n), whose letters must then be written apart to stay letters; -1 when it does not.
+ */
+function functionLikeRun(items: readonly FormulaNode[], start: number): number {
+  if (!isLetter(items[start]) || isLetter(items[start - 1])) return -1;
+  let end = start;
+  while (isLetter(items[end + 1])) end++;
+  // A letter with scripts right after the run continues its text (c, t and g₁ write ctg_{1}).
+  const after = items[end + 1];
+  if (after?.type === 'scripts' && isLetter(after.base)) end++;
+  const run = items
+    .slice(start, end + 1)
+    .map((n) => (n.type === 'name' ? n.text : n.type === 'scripts' && isLetter(n.base) ? n.base.text : ''))
+    .join('');
+  return TYPED_FUNCTIONS.some((fn) => run.startsWith(fn)) ? end : -1;
+}
+
 /** The LaTeX of a letter or a sign that needs a command: the first name the tables give it. */
 const LATEX = new Map<string, string>();
 for (const [name, ch] of [...LETTERS, ...OPERATORS]) if (!LATEX.has(ch)) LATEX.set(ch, `\\${name}`);
@@ -1048,7 +1119,15 @@ function joinLatex(parts: readonly string[]): string {
 function latexOf(node: FormulaNode): string {
   switch (node.type) {
     case 'row': {
-      const inner = joinLatex(node.items.map(latexOf));
+      // Letters that would read as a function's name (s, i, n as sin) are written apart, by thin spaces.
+      let apartTo = -1;
+      const inner = joinLatex(
+        node.items.map((item, k) => {
+          const end = functionLikeRun(node.items, k);
+          if (end >= 0) apartTo = end;
+          return k <= apartTo && isLetter(node.items[k - 1]) ? `\\,${latexOf(item)}` : latexOf(item);
+        }),
+      );
       // A group still open is written as an open brace that shows: a bare `{` would take the next closing brace.
       if (node.unclosed === true) return `\\{${inner}`;
       return node.group === true ? `{${inner}}` : inner;
@@ -1056,7 +1135,9 @@ function latexOf(node: FormulaNode): string {
     case 'number':
       return node.comma ? node.digits.replace('.', '{,}') : node.digits;
     case 'name':
-      return node.upright && node.text.length > 1 ? `\\${node.text}` : (LATEX.get(node.text) ?? node.text);
+      if (isFunction(node))
+        return NAMED_FUNCTIONS.has(node.text) ? `\\operatorname{${node.text}}` : `\\${node.text}`;
+      return LATEX.get(node.text) ?? node.text;
     case 'op':
       return LATEX.get(node.text) ?? node.text;
     case 'fence': {
@@ -1103,6 +1184,8 @@ function same(node: FormulaNode): FormulaNode {
       return { ...node, comma: false };
     case 'op':
       return node.text === '×' ? op('·') : node.text === '÷' ? op(':') : node;
+    case 'name':
+      return isFunction(node) ? { ...node, text: SAME_FUNCTION.get(node.text) ?? node.text } : node;
     case 'fence':
       return { ...node, body: same(node.body) };
     case 'frac':
@@ -1119,6 +1202,18 @@ function same(node: FormulaNode): FormulaNode {
     default:
       return node;
   }
+}
+
+/**
+ * Whether letters at the end of `out` and at the start of `text`, side by side, would make a word that starts with a
+ * function's name (s and in as sin, ∛s and in): where a word starts, the reader would take them as that function.
+ */
+function readsAsFunction(out: string, text: string): boolean {
+  const end = /[A-Za-z]+$/.exec(out)?.[0];
+  const start = /^[A-Za-z]+/.exec(text)?.[0];
+  return (
+    end !== undefined && start !== undefined && TYPED_FUNCTIONS.some((fn) => (end + start).startsWith(fn))
+  );
 }
 
 /** Operators shown with a space on each side when they stand between two parts. */
@@ -1139,7 +1234,11 @@ function shownPart(node: FormulaNode, denominator: boolean): string {
   if (node.type === 'fence' && node.open === '(') return `(${shownOf(node)})`;
   if (isSimple(node)) return shownOf(node);
   if (node.type === 'frac' && !denominator) return shownOf(node);
-  if (node.type === 'row' && node.items.every((item) => item.type !== 'op' || POSTFIX.has(item.text))) {
+  // A sign that follows a part (`5!`) only past the run's first part: first, it would follow what stands before.
+  if (
+    node.type === 'row' &&
+    node.items.every((item, k) => item.type !== 'op' || (POSTFIX.has(item.text) && k > 0))
+  ) {
     // A run the slash takes whole (2x), unless a fraction in it would take part of it, or a space keeps two of its
     // parts apart (the slash would stop there).
     const text = shownOf(node);
@@ -1191,7 +1290,11 @@ function shownOf(node: FormulaNode): string {
             (before.type === 'op' && POSTFIX.has(before.text) && item.type === 'frac') ||
             // A comma and a number would read as a decimal comma.
             (before.type === 'op' && before.text === ',' && /^\d/.test(text)));
-        out += binary ? ` ${text} ` : apart || shortcutAt(out, text) ? ` ${text}` : text;
+        const lead =
+          apart || apartForFunction(before, item) || shortcutAt(out, text) || readsAsFunction(out, text)
+            ? ' '
+            : '';
+        out += binary ? ` ${text} ` : `${lead}${text}`;
       });
       const shown = out.replace(/\s+/g, ' ').trim();
       return node.group === true ? `{${shown}${node.unclosed === true ? '' : '}'}` : shown;
@@ -1199,7 +1302,7 @@ function shownOf(node: FormulaNode): string {
     case 'number':
       return node.comma ? node.digits.replace('.', ',') : node.digits;
     case 'name':
-      return node.upright && node.text.length > 1 ? `\\${node.text} ` : node.text;
+      return node.text;
     case 'op':
       return node.text === '−' ? '-' : node.text;
     case 'fence': {
@@ -1237,6 +1340,12 @@ function shownOf(node: FormulaNode): string {
   }
 }
 
+/** TeX's thin space, around a function's name. */
+const THIN_SPACE: MathNode = { tag: 'mspace', attrs: { width: '0.1667em' }, children: [] };
+
+/** The invisible operator of a function applied to its argument (U+2061), which tells readers it is one. */
+const FUNCTION_APPLICATION: MathNode = { tag: 'mo', attrs: {}, children: ['\u2061'] };
+
 /** How MathML draws an operator where it differs from how it is kept: the dot operator, as LaTeX's `\cdot`. */
 const MATHML_OPERATORS: Readonly<Record<string, string>> = { '·': '⋅', '∘': '∘' };
 
@@ -1257,10 +1366,17 @@ function mathOf(node: FormulaNode, small = false): MathNode {
   const script = (n: FormulaNode) => mathOf(n, true);
   switch (node.type) {
     case 'row':
-      return el('mrow', node.items.map(inner));
+      return el(
+        'mrow',
+        node.items.flatMap((item, k) =>
+          apartForFunction(node.items[k - 1], item) ? [THIN_SPACE, inner(item)] : [inner(item)],
+        ),
+      );
     case 'number':
       return el('mn', [node.comma ? node.digits.replace('.', ',') : node.digits]);
     case 'name':
+      // A function's name, then the invisible sign of a function applied to what follows, as TeX writes it.
+      if (isFunction(node)) return el('mrow', [el('mi', [node.text]), FUNCTION_APPLICATION]);
       return el(
         'mi',
         [node.text],
@@ -1280,11 +1396,16 @@ function mathOf(node: FormulaNode, small = false): MathNode {
         ? el('msqrt', [inner(node.body)])
         : el('mroot', [inner(node.body), script(node.index)]);
     case 'scripts': {
-      const base = inner(node.base);
-      if (node.sub !== null && node.sup !== null)
-        return el('msubsup', [base, script(node.sub), script(node.sup)]);
-      if (node.sub !== null) return el('msub', [base, script(node.sub)]);
-      return el('msup', [base, script(node.sup ?? EMPTY)]);
+      const fn = isFunction(node.base);
+      const base = fn ? el('mi', [(node.base as NameNode).text]) : inner(node.base);
+      const drawn =
+        node.sub !== null && node.sup !== null
+          ? el('msubsup', [base, script(node.sub), script(node.sup)])
+          : node.sub !== null
+            ? el('msub', [base, script(node.sub)])
+            : el('msup', [base, script(node.sup ?? EMPTY)]);
+      // A function with scripts (log₂, sin²) is applied as a whole.
+      return fn ? el('mrow', [drawn, FUNCTION_APPLICATION]) : drawn;
     }
     case 'text':
       return el('mtext', [node.text]);
@@ -1324,7 +1445,8 @@ function spoken(node: FormulaNode): string {
       return node.items
         .map((item, k) => {
           const text = spoken(item);
-          return item.type === 'op' && SPACED.has(item.text) && k > 0 ? ` ${text} ` : text;
+          if (item.type === 'op' && SPACED.has(item.text) && k > 0) return ` ${text} `;
+          return apartForFunction(node.items[k - 1], item) ? ` ${text}` : text;
         })
         .join('')
         .replace(/\s+/g, ' ')

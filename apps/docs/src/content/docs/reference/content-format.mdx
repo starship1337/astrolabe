@@ -270,13 +270,14 @@ A gap takes a fraction or a formula as its answer with `type`:
 - `math`: a formula, typed in one field as on a calculator: `3/4` is a stacked fraction (the slash takes what stands
   right before and after it, up to a space or an operator: `2x/3`, `(x+1)/2`; brackets around a whole part are
   dropped), `x^2` and `a_1` are scripts (a number, a letter, or brackets: `x^(n+1)`), `√2` and `√(x+1)` roots, `*`
-  the multiplication dot `·`, `:` division, `<=` `>=` `!=` `+-` the signs ≤ ≥ ≠ ±, and `π` and other Greek letters as
-  they are. A decimal comma belongs to a number where the content language writes one (`3,5`). The LaTeX of a small
-  subset is taken too: `\frac{3}{4}`, `\sqrt[3]{x}`, `x^{2}`, `\cdot`, `\times`, `\div`, `\pm`, `\le`, `\ge`,
-  `\ne`, `\approx`, `\pi` and the Greek letters, `\left(`, `\right)`, `\text{}` and the functions `\sin`, `\log`
-  and their kin. The answer is written in either; a command students cannot type (an integral) is
-  `GAP_FORMULA_UNSUPPORTED`, and a formula with a part still to type (`x^`, `3/`) or a bracket left open is
-  `GAP_FORMULA_INVALID`.
+  the multiplication dot `·`, `:` division, `<=` `>=` `!=` `+-` the signs ≤ ≥ ≠ ±, `π` and other Greek letters as
+  they are, and functions by their names where a word starts (`sin x`, `sin^2 x`, `tg α`, `log_2 8`, `ln x`; inside
+  a word, `xsin` is four letters). A decimal comma belongs to a number where the content language writes one
+  (`3,5`). The LaTeX of a small subset is taken too: `\frac{3}{4}`, `\sqrt[3]{x}`, `x^{2}`, `\cdot`, `\times`,
+  `\div`, `\pm`, `\le`, `\ge`, `\ne`, `\approx`, `\pi` and the Greek letters, `\left(`, `\right)`, `\text{}` and the
+  functions `\sin`, `\log` and their kin. The answer is written in either; a command students cannot type (an
+  integral) is `GAP_FORMULA_UNSUPPORTED`, and a formula with a part still to type (`x^`, `3/`) or a bracket left
+  open is `GAP_FORMULA_INVALID`.
 - `chemistry`: a formula or an equation in mhchem's notation, read the way mhchem reads it: digits after an element
   are its index (`H2O`), a charge follows `^` or ends a substance (`Fe^3+`, `SO4^2-`, `Na+`), a `+` with spaces around
   it joins two substances (`2H2 + O2`, while `H2+O2` gives H₂ a charge), `->`, `<-`, `<->` and `<=>` are arrows,
@@ -292,12 +293,12 @@ the panel. Screen readers hear the formula as a line of text (`3/4·x²`) and wh
 student sends is the LaTeX of what they typed (`\frac{3}{4}\cdot x^{2}`, `\ce{2H2 + O2 -> 2H2O}`), which any
 LaTeX renderer shows the same. The field and the reader of the notation load with the first formula gap.
 
-A formula is graded in one normal form: spaces, braces, the size of brackets, `\dfrac` for `\frac`, `×` for `·`,
-`÷` for `:`, `−` for `-`, `x²` for `x^2` and a decimal point for a decimal comma do not count; the order of terms and
-the form do (`1+x^2` is not `x^2+1`, `2·x` is not `2x`, `1/2` is not `0,5`), so a task may ask for a shorter or an
-ordered form. Other forms that count go in `<astl-alt>`. In chemistry, the spelling of an arrow, of the hydrate's dot
-and of a charge, and the spaces between substances, do not count. Fraction and formula gaps take no `variant`
-(`GAP_VARIANT_IGNORED`).
+A formula is graded in one normal form: spaces, braces, the size of brackets, `\dfrac` for `\frac`, `×` for `·`, `÷`
+for `:`, `−` for `-`, `x²` for `x^2`, `tan` for `tg`, `cot` for `ctg` and a decimal point for a decimal comma do not
+count; the order of terms and the form do (`1+x^2` is not `x^2+1`, `2·x` is not `2x`, `1/2` is not `0,5`), so a task
+may ask for a shorter or an ordered form. Other forms that count go in `<astl-alt>`. In chemistry, the spelling of an
+arrow, of the hydrate's dot and of a charge, and the spaces between substances, do not count. Fraction and formula
+gaps take no `variant` (`GAP_VARIANT_IGNORED`).
 
 ### Authors' styles
 

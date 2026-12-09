@@ -254,8 +254,9 @@ const BUDGETS = {
   // maths and mhchem's chemistry, which the engine's fraction and math slots grade with and the gap checks an author's
   // answer with; the gap's fraction, formula and chemical formula types with five issues, two fields and a starter;
   // their lines in en and pl) came to 822.3 KiB raw and 255.9 KiB gzip, over 793 / 245.75. The formula field loads
-  // with the first formula gap in the preview.
-  editorFirstLoad: (types) => ({ raw: (581 + 11 * types) * KIB, gzip: (179 + 3.5 * types) * KIB }),
+  // with the first formula gap in the preview. 581 / 179 until 2026-12-09: functions typed by their names (sin x,
+  // tg α, log_2 8) in the reader, drawn and written as TeX does them, came to 823.9 / 256.4.
+  editorFirstLoad: (types) => ({ raw: (583 + 11 * types) * KIB, gzip: (179.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -322,8 +323,9 @@ const BUDGETS = {
   // Everything a formula gap downloads after its element: the formula field (the controller with its panel, preview,
   // palette and stylesheet) and the reader of the notation students type (core's formula.ts, maths and mhchem's
   // chemistry), with the Lit directives and the MathML subset it shares with other chunks, each counted in full. Text
-  // gaps never load it, nor does a player's first load. Measured 34.8 / 13.4 on 2026-12-09.
-  formulaField: { raw: 35.5 * KIB, gzip: 13.75 * KIB },
+  // gaps never load it, nor does a player's first load. Measured 34.8 / 13.4 on 2026-12-09. 35.5 / 13.75 until
+  // 2026-12-09: functions typed by their names in the reader came to 36.4 / 14.0.
+  formulaField: { raw: 37 * KIB, gzip: 14.25 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -377,8 +379,9 @@ const BUDGETS = {
   // which a script that loads everything at once carries, the player's module, the surface's nodes, their look) came
   // to 1944.8 / 560.1. 1945.5 / 560.5 until 2026-12-09: formula answers (the reader of the students' notation, the
   // engine's fraction and math slots, the gap's fraction boxes and the formula field with its panel, palette and
-  // messages; see `editorFirstLoad` and `formulaField`) came to 1992.1 / 574.9.
-  standalone: { raw: 1993 * KIB, gzip: 575.5 * KIB },
+  // messages; see `editorFirstLoad` and `formulaField`) came to 1992.1 / 574.9. 1993 / 575.5 until 2026-12-09:
+  // functions typed by their names in the reader came to 1993.8 / 575.5.
+  standalone: { raw: 1995 * KIB, gzip: 576 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

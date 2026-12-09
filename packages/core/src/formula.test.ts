@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { type FormulaOptions, type MathNode, mathNodes, readFormula } from './formula.js';
+import { type FormulaOptions, formulaText, type MathNode, mathNodes, readFormula } from './formula.js';
 
 const pl: FormulaOptions = { notation: 'maths', decimalComma: true };
 const en: FormulaOptions = { notation: 'maths', decimalComma: false };
@@ -43,6 +43,46 @@ describe('maths: what students type', () => {
     expect(latex('√2/2')).toBe('\\frac{\\sqrt{2}}{2}');
     expect(latex('a/b/c')).toBe('\\frac{\\frac{a}{b}}{c}');
     expect(latex('5!/2')).toBe('\\frac{5!}{2}');
+  });
+
+  it('reads function names typed as words where a word starts, and writes them as LaTeX does', () => {
+    expect(latex('sin x')).toBe('\\sin x');
+    expect(latex('sinx')).toBe('\\sin x');
+    expect(latex('2sin(x)')).toBe('2\\sin(x)');
+    expect(latex('sin^2 x + cos^2 x = 1')).toBe('\\sin^{2}x+\\cos^{2}x=1');
+    expect(latex('log_2 8')).toBe('\\log_{2}8');
+    expect(latex('ln x')).toBe('\\ln x');
+    // The Polish tangent and cotangent have no LaTeX command of their own.
+    expect(latex('tg α')).toBe('\\operatorname{tg}\\alpha');
+    expect(latex('ctg x')).toBe('\\operatorname{ctg}x');
+    expect(latex('\\operatorname{tg}\\alpha')).toBe('\\operatorname{tg}\\alpha');
+    expect(latex('\\tg x')).toBe('\\operatorname{tg}x');
+    // Inside a word they are letters (x·s·i·n·y), and a name that is no function is not taken.
+    expect(latex('xsin y')).toBe('xsiny');
+    expect(problems('\\operatorname{foo} x')).toContainEqual({
+      code: 'unsupported',
+      command: '\\operatorname',
+    });
+  });
+
+  it('takes two spellings of one function as one, but not its argument in brackets for one without', () => {
+    expect(key('tan x')).toBe(key('tg x'));
+    expect(key('cot x')).toBe(key('ctg x'));
+    expect(key('\\sin x')).toBe(key('sin x'));
+    expect(key('sin x')).not.toBe(key('sin(x)'));
+    expect(key('sin x')).not.toBe(key('s·i·n·x'));
+  });
+
+  it('shows a function apart from its neighbours, and letters that would read as one apart from each other', () => {
+    const shown = (source: string) => readFormula(source, pl).shown;
+    expect(shown('sinx')).toBe('sin x');
+    expect(shown('2sin(x)')).toBe('2 sin(x)');
+    expect(shown('\\log_{2}8')).toBe('log_2 8');
+    expect(shown('\\exp x')).toBe('exp x');
+    expect(shown('s i n')).toBe('si n');
+    expect(shown('xsin y')).toBe('xsiny');
+    for (const source of ['s i n', 'c t g x', 'l n', 'sin s i n', 'x s i n', '\\exp^2 x'])
+      expect(key(shown(source)), source).toBe(key(source));
   });
 
   it('reads scripts: a number, a signed number, a letter, brackets or a group', () => {
@@ -197,6 +237,13 @@ describe('maths: the text a field shows', () => {
       'π',
       '1/2',
       '\\frac{1}{3}',
+      'sin x',
+      'tg α',
+      'log_2 8',
+      'cos^2 x',
+      '2sin(x)',
+      's',
+      'n',
     );
     const operator = fc.constantFrom('+', '-', '·', ':', '=', ' ', '/', '≤');
     const formula = fc
@@ -221,6 +268,20 @@ describe('maths: MathML', () => {
     expect(drawn('3,5')).toBe('<math><mn>3,5</mn></math>');
     expect(drawn('2*3')).toBe('<math><mrow><mn>2</mn><mo>⋅</mo><mn>3</mn></mrow></math>');
     expect(drawn('√2')).toBe('<math><msqrt><mn>2</mn></msqrt></math>');
+  });
+
+  it('draws a function upright, applied to what follows after a thin space, as TeX does', () => {
+    const fn = (name: string) => `<mrow><mi>${name}</mi><mo>\u2061</mo></mrow>`;
+    const thin = '<mspace width="0.1667em"></mspace>';
+    expect(drawn('sin x')).toBe(`<math><mrow>${fn('sin')}${thin}<mi>x</mi></mrow></math>`);
+    expect(drawn('2sin(x)')).toBe(
+      `<math><mrow><mn>2</mn>${thin}${fn('sin')}<mrow><mo fence="true">(</mo><mi>x</mi><mo fence="true">)</mo></mrow></mrow></math>`,
+    );
+    expect(drawn('log_2 8')).toBe(
+      `<math><mrow><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>\u2061</mo></mrow>${thin}<mn>8</mn></mrow></math>`,
+    );
+    expect(formulaText(readFormula('log_2 8', pl))).toBe('log₂ 8');
+    expect(formulaText(readFormula('2tg α', pl))).toBe('2 tg α');
   });
 
   it('draws what is still to be typed as an empty box, and what is not known as an error', () => {
@@ -316,6 +377,21 @@ describe('both notations: text made of their own signs', () => {
     '^3+',
     '(aq)',
     '\\ce{',
+    'sin',
+    'cos',
+    'tg',
+    'ctg',
+    'log',
+    'ln',
+    's',
+    'i',
+    'n',
+    't',
+    'g',
+    'l',
+    '\\sin',
+    '\\exp',
+    '\\operatorname{tg}',
   );
   const text = fc.array(piece, { maxLength: 24 }).map((pieces) => pieces.join(''));
   for (const options of [pl, en, chem, { notation: 'chemistry', decimalComma: false } as const])

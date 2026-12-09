@@ -131,6 +131,13 @@ describe('a formula field draws what Temml draws of its value', () => {
     '90°',
     '(x+1)^2 = x^2 + 2x + 1',
     '\\frac{1}{2} + \\frac{1}{3}',
+    'sin x',
+    'tg α',
+    'ctg 2x',
+    'log_2 8',
+    'sin^2 x + cos^2 x = 1',
+    '2sin(x)',
+    'ln x + 1',
   ])('maths: %s', (source) => {
     const { ours, temml, ok } = compare(source, maths);
     expect(ok, `Temml refused ${readFormula(source, maths).latex}`).toBe(true);
