@@ -727,10 +727,12 @@
             : `${(Number.parseFloat(cs(el).fontSize) / Number.parseFloat(cs(host).fontSize)).toFixed(2)}em`,
           kind === 'block' && named && /^\p{Ll}/u.test(named.textContent.trim()) ? 'lowercase' : 'case ok',
         ].join(', ');
+        // A drawn formula (a formula gap's solution) is in the math face's own weight: alike with other formulas only.
+        const formula = label.closest?.('math') ? ' formula' : '';
         if (!mixed)
           alike.push({
             rule: 'solution',
-            group: `${kind} ${templateOf(el)}`,
+            group: `${kind} ${templateOf(el)}${formula}`,
             signature,
             fail: () => fail('solution', el, signature),
           });
