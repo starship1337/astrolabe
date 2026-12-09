@@ -23,21 +23,36 @@ const UNSUPPORTED: readonly RegExp[] = [
 /** Temml's classes for a table cell's alignment, as the attribute the player reads. */
 const ALIGNS: Readonly<Record<string, string>> = { 'tml-left': 'left', 'tml-right': 'right' };
 
+/**
+ * A reaction arrow with nothing over it (`\\ce{A -> B}`): mhchem draws it as a stretchy arrow over an empty space of a
+ * set width, which Chromium does not stretch it to, leaving a short arrow in a wide gap. The arrow alone reads the same
+ * everywhere; an arrow with a condition over it keeps its own.
+ */
+function bareArrow(node: ElementNode): ElementNode | null {
+  if (node.tag !== 'mover') return null;
+  const [arrow, over, ...rest] = node.children.filter((child) => child.type === 'element');
+  const stretchy = arrow?.type === 'element' && arrow.tag === 'mo' && arrow.attrs.stretchy === 'true';
+  return stretchy && rest.length === 0 && over?.type === 'element' && over.tag === 'mspace'
+    ? (arrow as ElementNode)
+    : null;
+}
+
 /** Temml's markup as the engine reads MathML: no class, a style only as far as the allow-list keeps it. */
 function tidy(nodes: readonly Node[]): Node[] {
   return nodes.map((node) => {
     if (node.type === 'text') return node;
+    const target = bareArrow(node) ?? node;
     const attrs: Record<string, string> = {};
-    for (const [name, value] of Object.entries(node.attrs)) {
+    for (const [name, value] of Object.entries(target.attrs)) {
       if (name === 'class') {
         const align = value.split(/\s+/).find((token) => Object.hasOwn(ALIGNS, token));
-        if (align !== undefined && node.tag === 'mtd') attrs.columnalign = ALIGNS[align] ?? 'left';
+        if (align !== undefined && target.tag === 'mtd') attrs.columnalign = ALIGNS[align] ?? 'left';
       } else if (name === 'style') {
         const { style } = cleanStyle(value);
         if (style !== '') attrs.style = style;
       } else attrs[name] = value;
     }
-    return { ...node, attrs, children: tidy(node.children) } satisfies ElementNode;
+    return { ...target, attrs, children: tidy(target.children) } satisfies ElementNode;
   });
 }
 

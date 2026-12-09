@@ -224,7 +224,11 @@ describe('a LaTeX formula', () => {
   it('Given chemistry, Then the view holds subscripts, an arrow and a charge after the subscript', async () => {
     const reaction = await view(doc('<p><astl-latex>\\ce{2H2 + O2 -> 2H2O}</astl-latex></p>'));
     expect(reaction).toContain('<msub><mrow></mrow><mn>2</mn></msub>');
-    expect(reaction).toContain('→</mo>');
+    // The arrow alone, never a short arrow in the wide box of a stretch Chromium does not make.
+    expect(reaction).toContain('<mo stretchy="true" lspace="0" rspace="0">→</mo>');
+    expect(reaction).not.toContain('<mover');
+    const heated = await view(doc('<p><astl-latex>\\ce{CaCO3 ->[\\Delta] CaO + CO2}</astl-latex></p>'));
+    expect(heated).toMatch(/<mover accent="false"><mo[^>]*>→<\/mo><mover>/);
     const ion = await view(doc('<p><astl-latex>\\ce{SO4^2-}</astl-latex></p>'));
     expect(ion).toMatch(
       /<msub><mrow><\/mrow><mn>4<\/mn><\/msub><msup><mrow><\/mrow><mrow><mn>2<\/mn><mo[^>]*>−<\/mo>/,
