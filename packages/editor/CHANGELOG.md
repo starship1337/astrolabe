@@ -1,5 +1,14 @@
 # @astl/editor
 
+## 0.25.1
+
+### Patch Changes
+
+- @astl/core@0.25.1
+  - @astl/engine@0.25.1
+  - @astl/player@0.25.1
+  - @astl/tokens@0.25.1
+
 ## 0.25.0
 
 ### Minor Changes
