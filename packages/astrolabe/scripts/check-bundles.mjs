@@ -348,8 +348,8 @@ const BUDGETS = {
   // stylesheet (tokens' chart.ts). Measured 25.3 / 9.6 on 2026-12-10. 25.5 / 10 until 2026-12-10: a line's numbers
   // placed apart where its series run close, a wrapped pictogram row's number by its last icon, the caption as the
   // chart's title whatever the table's place, the face a surface's drawing takes from its chart, and the numbers' halo
-  // came to 26.8 / 10.2.
-  chart: { raw: 27 * KIB, gzip: 10.5 * KIB },
+  // came to 27.1 / 10.3.
+  chart: { raw: 27.5 * KIB, gzip: 10.5 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
   words: { raw: 4 * KIB, gzip: 2 * KIB },
@@ -433,7 +433,7 @@ const BUDGETS = {
   // 2074 / 601 until 2026-12-10: charts (the engine, the player's drawing, their look in the player and on the
   // surface, the surface's node, the Layout menu's types, the style form's section, their messages; see
   // `editorFirstLoad` and `chart`) came to 2116.0 / 613.9. 2116.5 / 614 until 2026-12-10: the charts' numbers placed
-  // apart, their title and the surface drawing's face (see `chart`) came to 2117.6 / 614.4.
+  // apart, their title and the surface drawing's face (see `chart`) came to 2117.8 / 614.4.
   standalone: { raw: 2118 * KIB, gzip: 614.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */

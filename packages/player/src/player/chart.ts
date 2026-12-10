@@ -765,56 +765,70 @@ function lines(frame: Frame): number {
       if (spec.values) numbers.push({ g, at, i, value });
     });
   });
-  // The numbers last, a category at a time, the top point's first: each above its point, else below it, else beside
-  // it, else further up or down, wherever it stands on no other number and no point (two series running close),
-  // within the plot and clear of the names under it.
+  // The numbers last: the students' first (they always show, with their verdicts), then a category at a time, the top
+  // point's first. Each goes above its point, else below it, else beside it or across from it, else further up or
+  // down, wherever it stands on no other number and no point (two series running close), within the plot and clear of
+  // the names under it. A number with no such place (a narrow chart of many points) is left out: the table holds it.
   const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
   const marks = numbers.map(({ at }) => at);
   const [plotX0, plotX1] = [frame.x(left), frame.x(frame.width)].sort((a, b) => a - b) as [number, number];
   const tall = 1.05 * em;
-  for (let i = 0; i < data.categories.length; i++) {
-    const here = numbers.filter((entry) => entry.i === i).sort((a, b) => a.at[1] - b.at[1]);
-    for (const { g, at, value } of here) {
-      const text = show(value.number as number, spec.lang);
-      const wide = measure(svg, text, 'value');
-      const beside = 0.7 * em + wide / 2;
-      const tried: Point[] = [
+  const order = [...numbers].sort(
+    (a, b) =>
+      Number(a.value.field === null) - Number(b.value.field === null) || a.i - b.i || a.at[1] - b.at[1],
+  );
+  for (const { g, at, value } of order) {
+    const text = show(value.number as number, spec.lang);
+    const wide = measure(svg, text, 'value');
+    const beside = 0.7 * em + wide / 2;
+    const across = 0.45 * em + wide / 2;
+    // With room for its halo on each side; a number at the plot's edge moves in, so it stays whole.
+    const pad = 0.2 * em;
+    const inside = (x: number) => Math.min(Math.max(x, plotX0 + 2 + wide / 2 + pad), plotX1 - wide / 2 - pad);
+    const tried = (
+      [
         [at[0], at[1] - em],
         [at[0], at[1] + em],
         [at[0] + beside, at[1]],
         [at[0] - beside, at[1]],
-        ...[1, 2, 3].flatMap((k): Point[] => [
+        [at[0] + across, at[1] - 0.95 * em],
+        [at[0] - across, at[1] - 0.95 * em],
+        [at[0] + across, at[1] + 0.95 * em],
+        [at[0] - across, at[1] + 0.95 * em],
+        ...[1, 2, 3, 4].flatMap((k): Point[] => [
           [at[0], at[1] - (1 + 1.05 * k) * em],
           [at[0], at[1] + (1 + 1.05 * k) * em],
         ]),
-      ];
-      const boxOf = ([x, y]: Point) => ({
-        x0: x - wide / 2,
-        x1: x + wide / 2,
-        y0: y - tall / 2,
-        y1: y + tall / 2,
-      });
-      const free = (c: Point) => {
-        const b = boxOf(c);
-        return (
-          b.x0 >= plotX0 + 2 &&
-          b.x1 <= plotX1 &&
-          b.y0 >= top - 1.6 * em &&
-          b.y1 <= top + height &&
-          placed.every((o) => b.x1 <= o.x0 || o.x1 <= b.x0 || b.y1 <= o.y0 || o.y1 <= b.y0) &&
-          marks.every(
-            ([mx, my]) =>
-              b.x1 <= mx - 0.45 * em ||
-              mx + 0.45 * em <= b.x0 ||
-              b.y1 <= my - 0.45 * em ||
-              my + 0.45 * em <= b.y0,
-          )
-        );
-      };
-      const c = tried.find(free) ?? (tried[0] as Point);
-      placed.push(boxOf(c));
-      label(g, c, text, 'middle', value, frame);
-    }
+      ] as Point[]
+    ).map(([x, y]): Point => [inside(x), y]);
+    const boxOf = ([x, y]: Point) => ({
+      x0: x - wide / 2 - pad,
+      x1: x + wide / 2 + pad,
+      y0: y - tall / 2,
+      y1: y + tall / 2,
+    });
+    const free = (c: Point) => {
+      const b = boxOf(c);
+      return (
+        b.x0 >= plotX0 + 2 &&
+        b.x1 <= plotX1 &&
+        b.y0 >= top - 1.6 * em &&
+        b.y1 <= top + height &&
+        placed.every((o) => b.x1 <= o.x0 || o.x1 <= b.x0 || b.y1 <= o.y0 || o.y1 <= b.y0) &&
+        marks.every(
+          ([mx, my]) =>
+            b.x1 <= mx - 0.45 * em ||
+            mx + 0.45 * em <= b.x0 ||
+            b.y1 <= my - 0.45 * em ||
+            my + 0.45 * em <= b.y0,
+        )
+      );
+    };
+    const found = tried.find(free);
+    if (found === undefined && value.field === null) continue;
+    const c = found ?? (tried[0] as Point);
+    placed.push(boxOf(c));
+    label(g, c, text, 'middle', value, frame);
   }
   categoryNames(frame, left, band, top + height + 0.5 * em);
   return top + height + 2.2 * em;

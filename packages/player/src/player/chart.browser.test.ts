@@ -194,16 +194,24 @@ describe('a line chart in Polish', () => {
     expect(svg.querySelectorAll("[data-series='2'] rect.marker")).toHaveLength(6);
   });
 
-  it.each([1280, 390])(
-    "Given its numbers shown at %i px, where the two series run close, Then no number stands on another or on the other series' point, and each keeps a halo of the ground",
-    async (width) => {
+  it.each([
+    [1280, ''],
+    [390, ''],
+    [320, 'Verdana, sans-serif'],
+  ])(
+    "Given its numbers shown at %i px (face '%s'), where the two series run close, Then no number stands on another or on the other series' point, each keeps a halo of the ground, and only numbers with no room are left out, never the student's",
+    async (width, face) => {
       const player = await mount('gap-chart-line-polish', width, 'light', 'pl');
       const [chart] = charts(player);
       if (chart === undefined) throw new Error('no chart');
+      if (face !== '') chart.style.fontFamily = face;
       chart.removeAttribute('values');
       await typeInto(gapIn(chart), '15,5');
       const numbers = svgOf(chart).querySelectorAll('text.value');
-      expect(numbers).toHaveLength(12);
+      // All twelve where there is room; on a phone those with no place are left out (the table holds them).
+      if (width === 1280) expect(numbers).toHaveLength(12);
+      else expect(numbers.length).toBeGreaterThanOrEqual(6);
+      expect(texts(chart, 'value')).toContain('15,5');
       expect(overlapping(boxes(chart, 'text.value'))).toBe(0);
       for (const series of ['1', '2']) {
         const other = series === '1' ? '2' : '1';

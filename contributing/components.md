@@ -169,7 +169,7 @@ Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player
 a type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 43.5 / 14.75 KiB; the
 module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for students at
 most 35.5 / 12.75 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the hand-drawn
-marks at most 6.5 / 3 KiB, diagrams and mind maps at most 23.5 / 9.5 KiB, charts at most 27 / 10.5 KiB, the words
+marks at most 6.5 / 3 KiB, diagrams and mind maps at most 23.5 / 9.5 KiB, charts at most 27.5 / 10.5 KiB, the words
 around fields at most 4 / 2 KiB, formulas at most 5.5 / 2.75 KiB (the LaTeX converter only behind a dynamic import,
 never in a player), the formula field with the reader of the students' notation (`@astl/player/formula-field`, which
 the editor's formula dialog and inspector share) at most 47 / 17.75 KiB (loaded with the first formula gap); the
