@@ -3,7 +3,9 @@
  * outline with a question mark until they type, then from their number, framed in its verdict after a check; bars
  * across on a narrow screen; a line chart in Polish, decimal commas and values below zero, a marker per series and a
  * legend; a pie's slices and shares; a pictogram's icons, the last one cut; a sketch hatched the same on every render
- * and its table behind a button; the summary a screen reader reads, the drawing hidden from it, and axe.
+ * and its table behind a button, its caption kept in sight as the title above the drawing; numbers that never stand on
+ * one another (a line's two series running close) and keep a halo; a wrapped pictogram row's number by its last icon;
+ * the summary a screen reader reads, the drawing hidden from it, and axe.
  */
 import { PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -80,6 +82,19 @@ const texts = (chart: HTMLElement, cls: string) =>
   [...svgOf(chart).querySelectorAll(`text.${cls}`)].map((t) => t.textContent ?? '');
 const gapIn = (chart: HTMLElement) => chart.querySelector('astl-gap') as HTMLElement & { id: string };
 
+/** The page boxes of a chart's SVG elements matching `selector`. */
+const boxes = (chart: HTMLElement, selector: string) =>
+  [...svgOf(chart).querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
+/** Pairs of boxes that overlap by more than a pixel. */
+const overlapping = (a: readonly DOMRect[], b: readonly DOMRect[] = a) =>
+  a.flatMap((x, i) =>
+    b
+      .filter((y, j) => (a === b ? j > i : true) && x !== y)
+      .filter(
+        (y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1,
+      ),
+  ).length;
+
 async function typeInto(gap: HTMLElement, text: string): Promise<void> {
   const input = gap.shadowRoot?.querySelector('input') as HTMLInputElement;
   input.focus();
@@ -92,7 +107,8 @@ describe('a bar chart', () => {
     const player = await mount('gap-chart-bar', 1280);
     const [chart] = charts(player);
     if (chart === undefined) throw new Error('no chart');
-    expect(chart.getAttribute('data-layout')).toBe('columns');
+    // Drawn again if its width settles late (a busy browser): the layout of the width it ends with.
+    await expect.poll(() => chart.getAttribute('data-layout')).toBe('columns');
     expect(texts(chart, 'tick')).toEqual(['0', '5', '10', '15', '20']);
     expect(texts(chart, 'value')).toEqual(['18', '14', '10', '4']);
     expect(texts(chart, 'category')).toEqual(['dogs', 'cats', 'fish', 'hamsters', 'parrots']);
@@ -102,6 +118,14 @@ describe('a bar chart', () => {
     expect(chart.querySelector(':scope > .astl-chart-figure')?.getAttribute('aria-hidden')).toBe('true');
     expect(chart.querySelector('.astl-chart-summary')?.textContent).toBe('Bar chart, 5 categories, 1 series');
     expect(chart.querySelector('table')?.checkVisibility()).toBe(true);
+    // Its caption once, as the title above the drawing: the table under it does not show it again.
+    const shown = [...chart.querySelectorAll('.astl-chart-title, .astl-table-caption')];
+    expect(shown.map((el) => [el.className, el.textContent])).toEqual([
+      ['astl-chart-title', 'Favourite pets of class 4b'],
+    ]);
+    expect(
+      chart.querySelector('table')?.getAttribute('aria-label') ?? chart.querySelector('caption')?.textContent,
+    ).toBe('Favourite pets of class 4b');
     const svg = svgOf(chart).getBoundingClientRect();
     expect(svg.width).toBeLessThanOrEqual(chart.getBoundingClientRect().width + 0.5);
     await expectNoSeriousViolations(player);
@@ -135,7 +159,7 @@ describe('a bar chart', () => {
     const player = await mount('gap-chart-bar', 320);
     const [chart] = charts(player);
     if (chart === undefined) throw new Error('no chart');
-    expect(chart.getAttribute('data-layout')).toBe('rows');
+    await expect.poll(() => chart.getAttribute('data-layout')).toBe('rows');
     const width = chart.getBoundingClientRect().width;
     for (const text of svgOf(chart).querySelectorAll('text')) {
       const box = text.getBoundingClientRect();
@@ -169,6 +193,32 @@ describe('a line chart in Polish', () => {
     await typeInto(gapIn(chart), '15,5');
     expect(svg.querySelectorAll("[data-series='2'] rect.marker")).toHaveLength(6);
   });
+
+  it.each([1280, 390])(
+    "Given its numbers shown at %i px, where the two series run close, Then no number stands on another or on the other series' point, and each keeps a halo of the ground",
+    async (width) => {
+      const player = await mount('gap-chart-line-polish', width, 'light', 'pl');
+      const [chart] = charts(player);
+      if (chart === undefined) throw new Error('no chart');
+      chart.removeAttribute('values');
+      await typeInto(gapIn(chart), '15,5');
+      const numbers = svgOf(chart).querySelectorAll('text.value');
+      expect(numbers).toHaveLength(12);
+      expect(overlapping(boxes(chart, 'text.value'))).toBe(0);
+      for (const series of ['1', '2']) {
+        const other = series === '1' ? '2' : '1';
+        expect(
+          overlapping(
+            boxes(chart, `[data-series='${series}'] text.value`),
+            boxes(chart, `[data-series='${other}'] .marker`),
+          ),
+        ).toBe(0);
+      }
+      const style = getComputedStyle(numbers[0] as Element);
+      expect(style.paintOrder).toContain('stroke');
+      expect(style.stroke).not.toBe('none');
+    },
+  );
 });
 
 describe('a pie and a pictogram', () => {
@@ -195,6 +245,24 @@ describe('a pie and a pictogram', () => {
     await typeInto(gapIn(books), '14');
     expect(stars()).toHaveLength(22);
     await expectNoSeriousViolations(player);
+  });
+
+  it("Given a phone where Anna's six stars do not fit a line, Then her row wraps and each number stands right after its row's last star, on that line", async () => {
+    const player = await mount('gap-chart-pie-pictogram', 300);
+    const [, books] = charts(player);
+    if (books === undefined) throw new Error('no chart');
+    const icons = boxes(books, 'polygon.icon');
+    const lines = new Set(icons.map((icon) => Math.round(icon.top)));
+    expect(lines.size).toBeGreaterThan(3);
+    const em = Number.parseFloat(getComputedStyle(svgOf(books)).fontSize);
+    for (const number of boxes(books, 'text.value')) {
+      const middle = (number.top + number.bottom) / 2;
+      const row = icons.filter((icon) => icon.top < middle && middle < icon.bottom);
+      expect(row.length).toBeGreaterThan(0);
+      const end = Math.max(...row.map((icon) => icon.right));
+      expect(number.left - end).toBeGreaterThanOrEqual(0);
+      expect(number.left - end).toBeLessThan(1.5 * em);
+    }
   });
 });
 
@@ -224,6 +292,19 @@ describe('a sketch with its table behind a button', () => {
     expect(table.checkVisibility()).toBe(true);
     expect(button.textContent).toBe('Ukryj dane');
     await expectNoSeriousViolations(player);
+  });
+
+  it('Given its table behind the button, Then its caption stays in sight as the title above the drawing, hidden from a screen reader, which hears the caption with the table', async () => {
+    const player = await mount('gap-chart-sketch-polish', 1280, 'light', 'pl');
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    const title = chart.querySelector(':scope > .astl-chart-title') as HTMLElement;
+    expect(title.textContent).toBe('Ulubione zwierzęta klasy 4b');
+    expect(title.checkVisibility()).toBe(true);
+    expect(title.getAttribute('aria-hidden')).toBe('true');
+    expect(title.nextElementSibling?.classList.contains('astl-chart-figure')).toBe(true);
+    expect(chart.querySelector('table')?.checkVisibility()).toBe(false);
+    expect(chart.querySelector('caption')?.textContent).toBe('Ulubione zwierzęta klasy 4b');
   });
 });
 

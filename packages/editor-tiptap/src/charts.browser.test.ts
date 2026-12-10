@@ -1,6 +1,6 @@
 /**
  * Charts on the surface: a chart round-trips with its attributes and its table; the surface draws it above its table
- * with the player's drawing, and a change to a cell draws it again; the Layout menu inserts each type's starter (a
+ * with the player's drawing, in the chart's own face (a named style), and a change to a cell draws it again; the Layout menu inserts each type's starter (a
  * table of three categories), the caret at the end of its title; the cursor in its table gives the chart's form first,
  * then the table's; the chart's card (its style form's "Chart" section, `EditorStyles.editChart`) switches its type
  * keeping its data, sets its axis and look, keeps its table shown while it holds a field, and deletes it.
@@ -86,6 +86,17 @@ describe('a chart on the surface', () => {
     await frames(4);
     const [, after] = heights(svg);
     expect((dogs ?? 0) / (after ?? 1)).toBeCloseTo(9 / 2, 0);
+  });
+
+  it("draws its labels in the chart's face, as the player does: a named style of the chart reaches the drawing beside it", async () => {
+    const hand =
+      '<astl-style for="astl-chart" style="font-family: var(--astl-font-hand), cursive"></astl-style>';
+    const { editor } = await mountEditor({ value: doc(`${hand}${PETS}`) });
+    const [{ chart, svg }] = (await drawn(editor)) as [{ chart: HTMLElement; svg: SVGSVGElement }];
+    const face = getComputedStyle(chart).fontFamily;
+    expect(face).toContain('cursive');
+    expect(getComputedStyle(svg.querySelector('text.category') as Element).fontFamily).toBe(face);
+    expect(getComputedStyle(svg.querySelector('text.value') as Element).fontFamily).toBe(face);
   });
 
   it('gives the cursor in its table the chart first, then the table, as style targets; elsewhere neither', async () => {

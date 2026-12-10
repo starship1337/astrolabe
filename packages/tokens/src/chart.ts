@@ -6,11 +6,12 @@
  * axes and grid lines, its bars, lines, slices or rows of icons, and its labels as text in the page's face, so a
  * handwriting face reaches them. Series take the author palette's slots in order (`data-series`, 1 to 8), bars and
  * slices a pattern each as well (solid, stripes, dots, a grid, lines), a line's points a marker shape each, so no series
- * differs by colour alone. A student's bar, point or row (from a field in the table) is an outline with a question mark
- * until they type, then drawn from their number; after a check it takes the field's verdict colour and icon. Axes,
- * a pie's edges and text are in `ink`, ticks in `ink-muted`, grid lines in `outline` (a reader estimates values by
- * them, so they keep 3:1); there is no background of its own, so paper shows through. A sketch hatches its bars and
- * draws every stroke by hand.
+ * differs by colour alone. Numbers keep a halo of the ground over grid lines and paper, and the caption shows as the
+ * chart's title above the drawing (`.astl-chart-title`), in sight whatever `data` says. A student's bar, point or row
+ * (from a field in the table) is an outline with a question mark until they type, then drawn from their number; after
+ * a check it takes the field's verdict colour and icon. Axes, a pie's edges and text are in `ink`, ticks in
+ * `ink-muted`, grid lines in `outline` (a reader estimates values by them, so they keep 3:1); there is no background of
+ * its own, so paper shows through. A sketch hatches its bars and draws every stroke by hand.
  *
  * In high contrast (`hc`) the series keep their patterns and markers, with strokes in the text colour; in forced colours
  * everything is CanvasText on Canvas, the patterns telling series apart. Print keeps the colours.
@@ -38,6 +39,8 @@ export function chartCss(scope: string, hc: string | null): string {
         `${hc} astl-chart svg :is(.bar,.slice){stroke:var(--astl-ink);stroke-width:1.5px}`;
   return (
     `${chart}{display:block;clear:both;margin-block:0 var(--astl-space-5)}` +
+    // The title above the drawing (the caption's copy for the eyes), as a table's caption looks.
+    `${chart}>.astl-chart-title{margin-block:0 var(--astl-space-2);text-align:start;font-weight:600}` +
     `${c}{--astl-series:var(--astl-palette-1);--astl-series-soft:var(--astl-palette-1-soft)}` +
     slots +
     // The drawing and its legend: the legend under the drawing, beside a pie where there is room.
@@ -48,7 +51,9 @@ export function chartCss(scope: string, hc: string | null): string {
     `${svg} text{fill:var(--astl-ink);font-size:.85em}` +
     `${svg} text.tick{fill:var(--astl-ink-muted)}` +
     `${svg} text.title{fill:var(--astl-ink-muted);font-weight:600}` +
-    `${svg} text.value{font-weight:700}` +
+    // A number keeps a halo of the ground, so a grid line or the paper under it never crosses it.
+    `${svg} text.value{font-weight:700;paint-order:stroke;stroke:var(--astl-surface);stroke-width:.3em;` +
+    'stroke-linejoin:round}' +
     `${svg} text.ask{fill:var(--astl-ink-muted);font-weight:700;font-size:1.25em}` +
     `${svg} .axis,${svg} .zero{fill:none;stroke:var(--astl-ink);stroke-width:2px;stroke-linecap:round;` +
     'stroke-linejoin:round}' +
@@ -99,7 +104,8 @@ export function chartCss(scope: string, hc: string | null): string {
     `${chart}>.astl-table[hidden]{display:none}` +
     contrast +
     // Forced colours: CanvasText on Canvas, the patterns and markers keeping series apart.
-    `@media (forced-colors:active){${svg} text{fill:CanvasText}${shapes} :is(.axis,.zero,.grid,.line,.rim,.hatch,` +
+    `@media (forced-colors:active){${svg} text{fill:CanvasText}${svg} text.value{stroke:Canvas}` +
+    `${shapes} :is(.axis,.zero,.grid,.line,.rim,.hatch,` +
     '.outline,.frame,.mark,.bar,.swatch){stroke:CanvasText}' +
     `${shapes} :is(.icon,.ink,.marker){fill:CanvasText;stroke:CanvasText}` +
     `${shapes} :is(.ground,.ask-box){fill:Canvas}${shapes} .slice{stroke:CanvasText}}` +

@@ -345,8 +345,11 @@ const BUDGETS = {
   // line with its markers, a pie with its patterns and a pictogram's icons, a student's bar from a field, a legend, a
   // summary and the button that shows the table, in en and pl; the numbers it reads in the chart's language and the axis
   // it shares with the engine (core's numbers.ts and chart-scale.ts), the pen it shares with the other drawings and its
-  // stylesheet (tokens' chart.ts). Measured 25.3 / 9.6 on 2026-12-10.
-  chart: { raw: 25.5 * KIB, gzip: 10 * KIB },
+  // stylesheet (tokens' chart.ts). Measured 25.3 / 9.6 on 2026-12-10. 25.5 / 10 until 2026-12-10: a line's numbers
+  // placed apart where its series run close, a wrapped pictogram row's number by its last icon, the caption as the
+  // chart's title whatever the table's place, the face a surface's drawing takes from its chart, and the numbers' halo
+  // came to 26.8 / 10.2.
+  chart: { raw: 27 * KIB, gzip: 10.5 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
   words: { raw: 4 * KIB, gzip: 2 * KIB },
@@ -429,8 +432,9 @@ const BUDGETS = {
   // the arrow keys at a diagram node's edge (`arrowFromNode` and its keys on the surface) came to 2073.3 / 600.8.
   // 2074 / 601 until 2026-12-10: charts (the engine, the player's drawing, their look in the player and on the
   // surface, the surface's node, the Layout menu's types, the style form's section, their messages; see
-  // `editorFirstLoad` and `chart`) came to 2116.0 / 613.9.
-  standalone: { raw: 2116.5 * KIB, gzip: 614 * KIB },
+  // `editorFirstLoad` and `chart`) came to 2116.0 / 613.9. 2116.5 / 614 until 2026-12-10: the charts' numbers placed
+  // apart, their title and the surface drawing's face (see `chart`) came to 2117.6 / 614.4.
+  standalone: { raw: 2118 * KIB, gzip: 614.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

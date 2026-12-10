@@ -727,6 +727,8 @@ function lines(frame: Frame): number {
         pen,
       ),
     });
+  const numbers: { readonly g: Element; readonly at: Point; readonly i: number; readonly value: Value }[] =
+    [];
   data.series.forEach((series, s) => {
     const g = el(svg, 'g', { 'data-series': String(series.slot) });
     let run: Point[] = [];
@@ -760,10 +762,60 @@ function lines(frame: Frame): number {
         const v = el(g, 'g', { 'data-verdict': value.verdict });
         el(v, 'circle', { class: 'frame', cx: at[0], cy: at[1], r: 0.75 * em });
       }
-      if (spec.values)
-        label(g, [at[0], at[1] - 1 * em], show(value.number, spec.lang), 'middle', value, frame);
+      if (spec.values) numbers.push({ g, at, i, value });
     });
   });
+  // The numbers last, a category at a time, the top point's first: each above its point, else below it, else beside
+  // it, else further up or down, wherever it stands on no other number and no point (two series running close),
+  // within the plot and clear of the names under it.
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const marks = numbers.map(({ at }) => at);
+  const [plotX0, plotX1] = [frame.x(left), frame.x(frame.width)].sort((a, b) => a - b) as [number, number];
+  const tall = 1.05 * em;
+  for (let i = 0; i < data.categories.length; i++) {
+    const here = numbers.filter((entry) => entry.i === i).sort((a, b) => a.at[1] - b.at[1]);
+    for (const { g, at, value } of here) {
+      const text = show(value.number as number, spec.lang);
+      const wide = measure(svg, text, 'value');
+      const beside = 0.7 * em + wide / 2;
+      const tried: Point[] = [
+        [at[0], at[1] - em],
+        [at[0], at[1] + em],
+        [at[0] + beside, at[1]],
+        [at[0] - beside, at[1]],
+        ...[1, 2, 3].flatMap((k): Point[] => [
+          [at[0], at[1] - (1 + 1.05 * k) * em],
+          [at[0], at[1] + (1 + 1.05 * k) * em],
+        ]),
+      ];
+      const boxOf = ([x, y]: Point) => ({
+        x0: x - wide / 2,
+        x1: x + wide / 2,
+        y0: y - tall / 2,
+        y1: y + tall / 2,
+      });
+      const free = (c: Point) => {
+        const b = boxOf(c);
+        return (
+          b.x0 >= plotX0 + 2 &&
+          b.x1 <= plotX1 &&
+          b.y0 >= top - 1.6 * em &&
+          b.y1 <= top + height &&
+          placed.every((o) => b.x1 <= o.x0 || o.x1 <= b.x0 || b.y1 <= o.y0 || o.y1 <= b.y0) &&
+          marks.every(
+            ([mx, my]) =>
+              b.x1 <= mx - 0.45 * em ||
+              mx + 0.45 * em <= b.x0 ||
+              b.y1 <= my - 0.45 * em ||
+              my + 0.45 * em <= b.y0,
+          )
+        );
+      };
+      const c = tried.find(free) ?? (tried[0] as Point);
+      placed.push(boxOf(c));
+      label(g, c, text, 'middle', value, frame);
+    }
+  }
   categoryNames(frame, left, band, top + height + 0.5 * em);
   return top + height + 2.2 * em;
 }
@@ -887,8 +939,9 @@ function pictogram(frame: Frame): number {
           : names + col * (size + gap);
         icon(g, x, lineY, size, k < whole ? 1 : part, frame, spec.sketch ? 'outline' : 'icon');
       }
-      const used = Math.min(all, across);
-      const end = names + used * (size + gap) + 0.2 * em;
+      // After the row's last icon, on its line: a row that wraps keeps its number beside it.
+      const last = all === 0 ? 0 : ((all - 1) % across) + 1;
+      const end = names + last * (size + gap) + 0.2 * em;
       if (spec.values || value.verdict !== null)
         label(
           svg,
@@ -990,6 +1043,13 @@ export function drawChart(chart: HTMLElement): void {
   const figure = figureOf(chart);
   const svg = figure?.querySelector<SVGSVGElement>(':scope > svg.astl-chart-svg') ?? null;
   if (figure === null || svg === null) return;
+  // A drawing beside its chart (a surface's) inherits from elsewhere: it takes the chart's face, as one inside it does
+  // (a named style, the chart's own style, the page's look), through the CSSOM, which a strict CSP allows.
+  if (!chart.contains(figure)) {
+    const face = getComputedStyle(chart);
+    for (const name of ['font-family', 'font-size', 'font-style', 'font-weight', 'letter-spacing'])
+      figure.style.setProperty(name, face.getPropertyValue(name));
+  }
   const spec = specOf(chart);
   const data = readData(chart, spec.lang);
   svg.replaceChildren();
@@ -1119,6 +1179,28 @@ export function markCharts(content: ParentNode, locale: string): void {
   for (const chart of charts) prepareChart(chart, locale, t);
 }
 
+/**
+ * The chart's title for the eyes, from its table's caption: the copy a player's table shows above its rows, moved above
+ * the drawing (so the table under it does not show it again), or made here; hidden from assistive technology, since the
+ * caption stays the table's name. It stays in sight when the table is behind its button or hidden. Null without one.
+ */
+function titleOf(table: HTMLTableElement): HTMLElement | null {
+  let title =
+    table.closest('.astl-table')?.querySelector<HTMLElement>(':scope > .astl-table-caption') ?? null;
+  if (title === null) {
+    const caption = table.querySelector<HTMLElement>(':scope > caption');
+    if (caption === null || clean(caption.textContent) === '') return null;
+    title = document.createElement('div');
+    title.setAttribute('aria-hidden', 'true');
+    title.style.cssText = caption.style.cssText;
+    for (const node of caption.childNodes) title.append(node.cloneNode(true));
+    for (const named of title.querySelectorAll('[id]')) named.removeAttribute('id');
+    caption.classList.add('astl-vh');
+  }
+  title.className = 'astl-chart-title';
+  return title;
+}
+
 /** Prepares one chart (`markCharts`); the editor's surface prepares its own with the same parts. */
 export function prepareChart(chart: HTMLElement, locale: string, t: Translate): void {
   const table = chart.querySelector<HTMLTableElement>('table');
@@ -1144,7 +1226,8 @@ export function prepareChart(chart: HTMLElement, locale: string, t: Translate): 
     categories: Math.max(0, rows.length - 1),
     series: Math.max(0, (rows[0]?.cells.length ?? 1) - 1),
   });
-  chart.prepend(figure, summary);
+  const title = table === null ? null : titleOf(table);
+  chart.prepend(...(title === null ? [] : [title]), figure, summary);
   if (chart.getAttribute('data') === 'toggle' && table !== null) {
     const button = document.createElement('button');
     button.type = 'button';

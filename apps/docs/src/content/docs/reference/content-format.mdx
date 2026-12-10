@@ -517,7 +517,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   (`CHART_TABLE_MISSING` without one, `CHART_INVALID` with text, another element or a second table beside it). Its
   `id` is required (editors keep each chart apart by it, and it seeds a sketch's wobble: the view holds `seed`, never
   the id).
-- The table: its caption is the chart's title; its first row heads its columns with header cells, the first naming
+- The table: its caption is the chart's title, shown above the drawing whatever `data` says (the table under it
+  does not show it again); its first row heads its columns with header cells, the first naming
   the categories and each further one a series (its name in the legend); each further row is a category, its first
   cell the category's name and each further cell the series' value there. A value is a number as the document's
   language writes it (`2,5` or `−4` in Polish, `2.5` in English), a field alone (`<astl-gap type="number">`: the
@@ -536,7 +537,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   header, for one series). `min` not below `max`, or a step that is not above zero or does not divide the range, is
   `CHART_RANGE_INVALID`; a value outside them a warning (`CHART_VALUE_OUT_OF_RANGE`: its bar or point is cut at the
   axis's end). A field never shapes the axis: it would give its answer away.
-- `values`: `shown` (the default: numbers on bars, points and rows of icons, a pie's hours and shares in its legend)
+- `values`: `shown` (the default: numbers on bars, points and rows of icons, a pie's hours and shares in its legend;
+  where a line's series run close, a number goes below its point rather than on another, and each keeps a halo)
   or `none`, for questions that read the chart. `data`: where the table stands: `shown` (under the chart, the
   default), `toggle` (behind a "Show data" button) or `hidden` (for assistive technology only). A chart with a field
   shows its table, where the student types (`CHART_GAP_HIDDEN`).
