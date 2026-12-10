@@ -143,6 +143,7 @@ import {
   TASK_LABEL,
 } from './blocks.js';
 import {
+  arrowFromNode,
   DIAGRAM,
   DIAGRAM_BLOCK_NODE,
   DIAGRAM_NODE,
@@ -2395,10 +2396,33 @@ function editDiagramAt(editor: Editor, edit: EditorDiagramEdit): boolean {
 }
 
 /**
+ * An arrow key at the edge of a diagram's node moves the caret in reading order (`arrowFromNode`): down and the arrow
+ * the node's text runs to go onwards, up and the other back.
+ */
+const diagramArrow =
+  (key: 'left' | 'right' | 'up' | 'down') =>
+  ({ editor }: { editor: Editor }): boolean => {
+    const { view } = editor;
+    if (diagramAt(view.state)?.item == null) return false;
+    const rtl = () => {
+      const at = view.domAtPos(view.state.selection.head).node;
+      return (
+        getComputedStyle(at instanceof Element ? at : (at.parentElement ?? view.dom)).direction === 'rtl'
+      );
+    };
+    const onwards = key === 'down' ? true : key === 'up' ? false : (key === 'right') !== rtl();
+    const next = arrowFromNode(view.state, onwards ? 1 : -1, () => view.endOfTextblock(key));
+    if (next === null) return false;
+    view.dispatch(view.state.tr.setSelection(next).scrollIntoView());
+    return true;
+  };
+
+/**
  * A diagram (`<astl-diagram>`), where a frame may stand, and its nodes (`<astl-node>`): drawn as the player draws it
  * (`diagramView`), each node holding a line of inline content, or blocks with one question at most, as a table's data
  * cell does. Enter adds a node after the one with the cursor; in a tree or a map Tab hangs it on the node before it and
- * Shift+Tab lifts it a level; Backspace at the start of an empty node takes it away.
+ * Shift+Tab lifts it a level; Backspace at the start of an empty node takes it away; an arrow key at a node's edge goes
+ * to the next node or the one before in reading order.
  */
 function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
   // A node with a block in it (a question, a paragraph) holds blocks: its loose text then goes in a paragraph.
@@ -2429,6 +2453,9 @@ function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
       name: DIAGRAM,
       content: `(${DIAGRAM_NODE} | ${DIAGRAM_BLOCK_NODE})+`,
       isolating: true,
+      // No gap cursor between its nodes: an arrow key at a node's end goes on to the next node in reading order, and
+      // typing never makes a node of its own (Enter does).
+      allowGapCursor: false,
       addAttributes: () => sourceAttributes,
       parseHTML: () => [{ tag: DIAGRAM_TAG }],
       renderHTML: ({ node }) => [DIAGRAM_TAG, { ...node.attrs.attributes }, 0],
@@ -2452,6 +2479,10 @@ function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
             const at = diagramAt(editor.state);
             return at !== null && emptyNodeAt(editor.state, at) && editDiagramAt(editor, 'remove');
           },
+          ArrowLeft: diagramArrow('left'),
+          ArrowRight: diagramArrow('right'),
+          ArrowUp: diagramArrow('up'),
+          ArrowDown: diagramArrow('down'),
         };
       },
     }),

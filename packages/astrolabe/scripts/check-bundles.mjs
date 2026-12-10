@@ -409,8 +409,9 @@ const BUDGETS = {
   // formula fields, the formula answers drawn on the surface; see `editorFirstLoad`) came to 2025.2 / 585.9.
   // 2026 / 586.5 until 2026-12-10: diagrams and mind maps (the engine, the player's layouts and drawing, their look in
   // the player and on the surface, the surface's nodes, keys and commands, the Layout menu's shapes, the style form's
-  // section, their messages; see `editorFirstLoad` and `diagram`) came to 2072.2 / 600.4.
-  standalone: { raw: 2073 * KIB, gzip: 601 * KIB },
+  // section, their messages; see `editorFirstLoad` and `diagram`) came to 2072.2 / 600.4. 2073 / 601 until 2026-12-10:
+  // the arrow keys at a diagram node's edge (`arrowFromNode` and its keys on the surface) came to 2073.3 / 600.8.
+  standalone: { raw: 2074 * KIB, gzip: 601 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

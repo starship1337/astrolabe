@@ -2,9 +2,10 @@
  * Diagrams on the surface: a diagram round-trips with its shape, look, nodes, ids, parents, colours and a gap in a node;
  * the surface draws it with the player's layout and lines, no node over another; the author writes in a node where it
  * stands; Enter adds a node after it, Tab hangs it on the node before it and Shift+Tab lifts it (in a tree or a map),
- * Backspace in an empty node takes it away, each one undo step; the Layout menu inserts each shape's starter, the
- * caret at the end of its first node; the diagram's card (its style form's "Diagram" section, `EditorStyles.
- * editDiagram`) changes its shape and look, the node's colour, and adds, hangs, lifts and removes nodes.
+ * Backspace in an empty node takes it away, each one undo step; the arrow keys at a node's edge go to the next node or
+ * the one before in reading order (right to left too) and out past the ends; the Layout menu inserts each shape's
+ * starter, the caret at the end of its first node; the diagram's card (its style form's "Diagram" section,
+ * `EditorStyles.editDiagram`) changes its shape and look, the node's colour, and adds, hangs, lifts and removes nodes.
  */
 import { DIAGRAM_SHAPES } from '@astl/core';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -42,6 +43,17 @@ async function laidOut(editor: AstlEditor): Promise<HTMLElement[]> {
     const all = [...(surface(editor)?.querySelectorAll<HTMLElement>('astl-diagram') ?? [])];
     return all.length > 0 && all.every((d) => d.hasAttribute('data-laid')) ? all : null;
   });
+}
+
+/**
+ * Presses the keys one at a time, the editor settled after each: it reads where the browser moved the caret when the
+ * browser says so, after the key, as it does between a person's keys.
+ */
+async function press(editor: AstlEditor, ...keys: string[]): Promise<void> {
+  for (const key of keys) {
+    await userEvent.keyboard(key);
+    await settled(editor);
+  }
 }
 
 const frames = async (n = 3) => {
@@ -105,6 +117,74 @@ describe('a diagram on the surface', () => {
     expect(body(editor)).toContain('<astl-node parent="ig">granite and gneiss</astl-node>');
     editor.adapter?.undo?.();
     expect(body(editor)).toBe(TREE);
+  });
+
+  it('Given the caret at the end of a node, Then the arrow keys go to the next node and back in reading order, and what is typed then goes in that node, never in a node of its own', async () => {
+    const map =
+      '<astl-diagram id="m" shape="mindmap" variant="sketch"><astl-node>Water</astl-node>' +
+      '<astl-node>states</astl-node><astl-node>uses</astl-node></astl-diagram>';
+    const { editor } = await mountEditor({ value: doc(`<p>Before</p>${map}<p>After</p>`) });
+    await laidOut(editor);
+    await caretAfter(editor, 'Water');
+    await press(editor, '{ArrowRight}');
+    expect(surface(editor)?.querySelector('.ProseMirror-gapcursor')).toBeNull();
+    await press(editor, '{Delete}', 'S');
+    expect(body(editor)).toContain(
+      '<astl-node>Water</astl-node><astl-node>States</astl-node><astl-node>uses</astl-node>',
+    );
+    await press(editor, '{End}', '{ArrowRight}', 'x');
+    expect(body(editor)).toContain(
+      '<astl-node>States</astl-node><astl-node>xuses</astl-node></astl-diagram>',
+    );
+    await press(editor, '{Backspace}', '{ArrowLeft}', '!');
+    expect(body(editor)).toContain(
+      '<astl-node>States!</astl-node><astl-node>uses</astl-node></astl-diagram>',
+    );
+    expect(body(editor).match(/<astl-node/g)).toHaveLength(3);
+    // Past the last node the caret leaves the diagram, and before the first one too.
+    await press(editor, '{ArrowRight}', '{End}', '{ArrowRight}', 'z');
+    expect(body(editor)).toContain('</astl-diagram><p>zAfter</p>');
+    await caretAfter(editor, 'Water');
+    await press(editor, '{Home}', '{ArrowLeft}', ':');
+    expect(body(editor)).toContain('<p>Before:</p><astl-diagram');
+    expect(body(editor).match(/<astl-node/g)).toHaveLength(3);
+  });
+
+  it('Given the caret on a node, Then the down arrow goes to the next node in reading order and the up arrow back, wherever the layout draws them; in a right-to-left diagram the left arrow goes on', async () => {
+    const { editor } = await mountEditor({ value: doc(TREE) });
+    await laidOut(editor);
+    await caretAfter(editor, 'Rocks');
+    await press(editor, '{ArrowDown}', 'x');
+    expect(body(editor)).toContain('<astl-node id="ig" palette="1">xigneous</astl-node>');
+    await press(editor, '{ArrowUp}', 'y');
+    expect(body(editor)).toContain('<astl-node id="root">Rocksy</astl-node>');
+
+    document.body.replaceChildren();
+    const rtl =
+      '<astl-diagram id="c" shape="chain" dir="rtl"><astl-node>אבג</astl-node><astl-node>דהו</astl-node></astl-diagram>';
+    const mounted = await mountEditor({ value: doc(rtl) });
+    await laidOut(mounted.editor);
+    await caretAfter(mounted.editor, 'אבג');
+    await press(mounted.editor, '{ArrowLeft}', 'z');
+    expect(body(mounted.editor)).toContain('<astl-node>אבג</astl-node><astl-node>zדהו</astl-node>');
+  });
+
+  it('Given a diagram alone on the page, Then past its last node and before its first the caret stands beside it, where what is typed is a paragraph of its own', async () => {
+    const chain =
+      '<astl-diagram id="c" shape="chain"><astl-node>Cause</astl-node><astl-node>Effect</astl-node></astl-diagram>';
+    const { editor } = await mountEditor({ value: doc(chain) });
+    await laidOut(editor);
+    await caretAfter(editor, 'Effect');
+    await press(editor, '{ArrowRight}');
+    expect(surface(editor)?.querySelector('.ProseMirror-gapcursor')).not.toBeNull();
+    await press(editor, 'Then');
+    expect(body(editor)).toBe(`${chain}<p>Then</p>`);
+    // Five letters back to the start of "Cause", then out.
+    await caretAfter(editor, 'Cause');
+    await press(editor, ...Array.from({ length: 6 }, () => '{ArrowLeft}'));
+    expect(surface(editor)?.querySelector('.ProseMirror-gapcursor')).not.toBeNull();
+    await press(editor, 'Now');
+    expect(body(editor)).toBe(`<p>Now</p>${chain}<p>Then</p>`);
   });
 
   it('Given a tree, Then Enter adds a node where the caret is, Shift+Tab lifts it, Tab hangs it back, Backspace in it empty takes it away', async () => {

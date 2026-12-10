@@ -854,7 +854,9 @@ keeps the cursor and undoes in one step.
   at the end of its first box; a T-chart's heads get ids made from the diagram's, a mind map is a sketch. On the
   surface it is drawn as the player draws it, in the room the editor has, and the author writes in each box where it
   stands. Enter adds a box after the one with the cursor, hanging where it hangs; Backspace in an empty box takes it
-  away. In a tree or a mind map Tab hangs the box on the one before it at its level (which gets an id, `node-<n>`, if
+  away. At a box's edge the arrow keys go to the next box in reading order (the down arrow and the one the text runs
+  to) or to the box before (the up arrow and the other), wherever the layout draws them, and past the last box or
+  before the first out of the diagram. In a tree or a mind map Tab hangs the box on the one before it at its level (which gets an id, `node-<n>`, if
   it has none) and Shift+Tab lifts it a level; in the other shapes Tab leaves the diagram, as elsewhere. While the
   cursor is in a diagram, its box carries `data-astl-current` and the box with the cursor has a dashed line in the
   accent colour inside its edge, as a table's cell does. Its style form

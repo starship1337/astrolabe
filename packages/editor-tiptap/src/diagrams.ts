@@ -15,7 +15,14 @@ import {
 } from '@astl/core';
 import { Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { type EditorState, NodeSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state';
+import {
+  type EditorState,
+  NodeSelection,
+  Plugin,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 /** The node names of a diagram and its nodes: one holding a line of text, one holding blocks (a question among them). */
@@ -298,6 +305,38 @@ export function emptyNodeAt(state: EditorState, at: DiagramAt): boolean {
   return (
     item.node.textContent === '' && item.node.childCount <= 1 && state.selection.$from.parentOffset === 0
   );
+}
+
+/**
+ * Where an arrow key takes the caret from a node's edge (`atEdge`: whether the browser would leave the node's lines,
+ * asked last): onwards (`dir` 1: down, and the arrow the text runs to) to the next node in reading order, back (-1) to
+ * the one before, and past the last node or before the first out of the diagram, into the block beside it. Null where
+ * the caret is not at a node's edge, or between two blocks of a node that holds blocks, which ProseMirror and the
+ * browser move through as anywhere; null too where nothing stands beside the diagram or the block there is closed to
+ * the caret (a frame, a table, a question), where ProseMirror's gap cursor stands beside the diagram. The browser itself
+ * would go through the drawn boxes by their places on the screen, and before the first node it stops outside what
+ * ProseMirror owns, where nothing typed is kept.
+ */
+export function arrowFromNode(state: EditorState, dir: 1 | -1, atEdge: () => boolean): Selection | null {
+  const { selection } = state;
+  const at = diagramAt(state);
+  if (!(selection instanceof TextSelection) || !selection.empty || at?.item == null) return null;
+  const { $head } = selection;
+  const depth = state.doc.resolve(at.item.pos + 1).depth;
+  for (let d = $head.depth - 1; d >= depth; d--) {
+    if ((dir < 0 ? $head.index(d) : $head.indexAfter(d)) !== (dir < 0 ? 0 : $head.node(d).childCount))
+      return null;
+  }
+  if (!atEdge()) return null;
+  const next = at.item.index + dir;
+  if (next >= 0 && next < at.node.childCount) {
+    const between = dir > 0 ? at.item.pos + at.item.node.nodeSize : at.item.pos;
+    return Selection.findFrom(state.doc.resolve(between), dir);
+  }
+  const $beside = state.doc.resolve(dir > 0 ? at.pos + at.node.nodeSize : at.pos);
+  const beside = dir > 0 ? $beside.nodeAfter : $beside.nodeBefore;
+  if (beside === null || beside.isAtom || beside.type.spec.isolating) return null;
+  return Selection.findFrom($beside, dir);
 }
 
 /** Whether Tab and Shift+Tab move the node with the cursor in this diagram: the shapes with levels. */
