@@ -11,6 +11,7 @@ updates them in the same change, or it is not done.
 | Component, element, issue-code, token and style-template reference | `apps/docs/src/content/docs/reference/generated/` (gitignored) | written on every `dev` and `build` by `apps/docs/scripts/generate-reference.mjs` from the manifests (doc comments included), catalogs, editor descriptors, fixtures and tokens: never edited or committed |
 | The API reference | `apps/docs/src/content/docs/reference/api/` (gitignored) | TypeDoc, from the packages' exports and their doc comments |
 | The README's components table and `llms.txt` | `README.md` (between its markers), `llms.txt` | `pnpm fix` (`apps/docs/scripts/summaries.mjs`); `pnpm lint` fails while they are stale |
+| The CDN addresses of the snippets (`@astl/astrolabe@<minor>/dist/cdn/...`) | `README.md`, `packages/astrolabe/README.md`, `RELEASING.md`, the hand-written docs pages, `apps/docs/src/lib/examples.ts` | they name the umbrella's minor: `pnpm fix` and the version pull request write it (`apps/docs/scripts/cdn-pins.mjs`), `pnpm lint` fails on any other |
 | Architecture decisions | `apps/docs/src/content/docs/decisions/` | one record per decision, numbered, listed in `index.md` |
 | The examples | `examples/<name>/` | a README each (what to try, what it uses, where its docs are) with screenshots; e2e specs run them |
 | The host app | `examples/host-app/` | a project of its own on the packed packages: `pnpm host` |

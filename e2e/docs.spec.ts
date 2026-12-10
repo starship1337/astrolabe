@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -18,7 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { builtInManifests } from '../packages/components/dist/manifests.js';
 import {
@@ -355,6 +356,54 @@ test('Given README.md and llms.txt, Then they match the manifests; When the READ
     const unmarked = summaries('--check', '--root', root);
     expect(unmarked.status).toBe(1);
     expect(unmarked.output).toContain('components:end');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/** Runs the CDN pins script (the minor in the CDN addresses of the READMEs and the docs) and returns its result. */
+function cdnPins(...args: string[]) {
+  const run = spawnSync(process.execPath, [join(repoRoot, 'apps/docs/scripts/cdn-pins.mjs'), ...args], {
+    encoding: 'utf8',
+  });
+  return { status: run.status, output: `${run.stdout}${run.stderr}` };
+}
+
+test("Given the CDN addresses in the READMEs and the docs, Then they name the umbrella's minor; When one names another, Then the check fails and the fix writes the minor into the address alone", () => {
+  expect(cdnPins('--check')).toEqual({ status: 0, output: '' });
+  const { version } = JSON.parse(readFileSync(join(repoRoot, 'packages/astrolabe/package.json'), 'utf8'));
+  const minor = String(version).split('.').slice(0, 2).join('.');
+  for (const readme of ['README.md', 'packages/astrolabe/README.md'])
+    expect(readFileSync(join(repoRoot, readme), 'utf8')).toContain(
+      `https://cdn.jsdelivr.net/npm/@astl/astrolabe@${minor}/dist/cdn/`,
+    );
+
+  const root = mkdtempSync(join(tmpdir(), 'astl-cdn-pins-'));
+  try {
+    mkdirSync(join(root, 'packages/astrolabe'), { recursive: true });
+    writeFileSync(join(root, 'packages/astrolabe/package.json'), JSON.stringify({ version: '1.7.2' }));
+    const old =
+      '<script src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.5/dist/cdn/astrolabe.js"></script>\n';
+    const page = 'apps/docs/src/content/docs/start/quick-start.mdx';
+    mkdirSync(join(root, dirname(page)), { recursive: true });
+    writeFileSync(join(root, page), `Before.\n${old}Words naming @astl/astrolabe@0.5 stay.\n`);
+    // A generated page is neither checked nor written: the docs build writes it from the sources.
+    const generated = 'apps/docs/src/content/docs/reference/generated/page.md';
+    mkdirSync(join(root, dirname(generated)), { recursive: true });
+    writeFileSync(join(root, generated), old);
+
+    const check = cdnPins('--check', '--root', root);
+    expect(check.status).toBe(1);
+    expect(check.output).toContain(page);
+    expect(check.output).toContain('another version than 1.7');
+    expect(check.output).not.toContain(generated);
+
+    expect(cdnPins('--root', root).status).toBe(0);
+    expect(readFileSync(join(root, page), 'utf8')).toBe(
+      `Before.\n${old.replace('@0.5/', '@1.7/')}Words naming @astl/astrolabe@0.5 stay.\n`,
+    );
+    expect(readFileSync(join(root, generated), 'utf8')).toBe(old);
+    expect(cdnPins('--check', '--root', root)).toEqual({ status: 0, output: '' });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

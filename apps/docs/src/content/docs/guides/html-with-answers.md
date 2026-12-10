@@ -15,7 +15,7 @@ and offline use. For tests and anything with stakes, use [HTML + backend](/guide
 1. Load the bundle (it registers `<astl-player>`, the built-in components and the in-browser compiler):
 
    ```html
-   <script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.5/dist/cdn/astrolabe.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.24/dist/cdn/astrolabe.js"></script>
    <style>astl-player:not(:defined) { visibility: hidden; }</style>
    ```
 

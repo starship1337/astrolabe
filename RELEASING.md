@@ -84,11 +84,12 @@ and adds provenance on its own to a public package from a public repository (<ht
    minor), write one sentence for the changelog, and commit the file it writes in `.changeset/` with the change.
    `pnpm changeset status --verbose` shows the next versions. A change no user notices needs none.
 2. **The version pull request.** On every push to main with changesets waiting, the workflow opens or updates
-   "release: version packages": the next version for all ten, their CHANGELOG.md, the changesets removed, and the host
-   app's pin (`examples/host-app/package.json`) moved to that version, as a host bumps it. Its version step is
-   `node scripts/version.mjs`: `changeset version`, then the pin; run the same by hand, never `changeset version`
-   alone (`pnpm host` stops when the pin and the packages differ). Its ci.yml run waits for approval, as the
-   workflow's own token opened it: "Approve workflows to run" in the merge box starts it
+   "release: version packages": the next version for all ten, their CHANGELOG.md, the changesets removed, the host
+   app's pin (`examples/host-app/package.json`) moved to that version, as a host bumps it, and the CDN addresses in
+   the READMEs and the docs moved to its minor (`apps/docs/scripts/cdn-pins.mjs`; `pnpm lint` fails on any other).
+   Its version step is `node scripts/version.mjs`: `changeset version`, then the pins; run the same by hand, never
+   `changeset version` alone (`pnpm host` stops when the pin and the packages differ). Its ci.yml run waits for
+   approval, as the workflow's own token opened it: "Approve workflows to run" in the merge box starts it
    (<https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow>).
 3. **Before merging it**, run `full.yml` on its branch, `changeset-release/main` (Actions > full > Run workflow):
    main takes it by fast-forward, so that run covers the commit that publishes, and the release workflow runs only the
@@ -98,7 +99,7 @@ and adds provenance on its own to a public package from a public repository (<ht
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
    GitHub release with the notes from the changelogs and `astrolabe.standalone.js`. jsDelivr and unpkg serve
-   the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.5/dist/cdn/astrolabe.js` works as soon
+   the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.24/dist/cdn/astrolabe.js` works as soon
    as the version is on npm. Then `docs.yml` builds the docs site from that commit and deploys it to GitHub Pages,
    and release.yml's `host` job checks the release as a host gets it: it waits (at most 15 minutes) until npm serves
    the new version of all ten packages, installs it into the host app and runs the app's checks
