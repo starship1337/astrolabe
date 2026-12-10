@@ -517,13 +517,16 @@ test('Given the search, When a reader looks for SOURCE_TOO_DEEP, Then the issue 
   await expect(page.locator('.pagefind-ui__result-title', { hasText: 'Issue codes' })).toBeVisible();
 });
 
-/** Tables wider than their content column: they scroll sideways in their own box (Starlight makes them so). */
+/**
+ * Tables wider than their content column: they scroll sideways in their own box (Starlight makes them so). A table in a
+ * live example's player (a chart's, in its shadow root, which the locator reaches) is the player's, in its own box.
+ */
 function wideTables(page: Page): Promise<string[]> {
   return page.locator('.sl-markdown-content table').evaluateAll((tables) =>
     tables
       .filter((table) => {
-        const column = table.closest('.sl-markdown-content') as HTMLElement;
-        return table.scrollWidth > Math.min(table.clientWidth, column.clientWidth) + 1;
+        const column = table.closest<HTMLElement>('.sl-markdown-content');
+        return column !== null && table.scrollWidth > Math.min(table.clientWidth, column.clientWidth) + 1;
       })
       .map((table) => {
         const head = [...table.querySelectorAll('th')].map((th) => th.textContent?.trim()).join(' | ');

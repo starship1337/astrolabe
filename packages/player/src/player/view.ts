@@ -9,6 +9,8 @@ import {
   BOX_TAG,
   BOX_TITLE_TAG,
   CAPTION_TAG,
+  CHART_ATTRIBUTES,
+  CHART_TAG,
   CHECK_ATTRIBUTES,
   CHECK_TAG,
   type ChildSpec,
@@ -269,6 +271,10 @@ export function cleanContent(
       cleanFigure(el, cleaning, components);
     } else if (tag === TABLE_TAG && !inline) {
       cleanTable(el, cleaning, components);
+    } else if (tag === CHART_TAG && components && !inline) {
+      // A chart: its look and its table, which the player draws it from; nothing else in it.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...CHART_ATTRIBUTES]);
+      keepChildren(el, [TABLE_TAG], (table) => cleanTable(table, cleaning, components));
     } else if (tag === DIAGRAM_TAG && components && !inline) {
       // A diagram: its look and its nodes, each holding what a table's data cell holds; nothing else in it.
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...DIAGRAM_ATTRIBUTES]);
@@ -366,6 +372,7 @@ export function readView(view: string): DocumentFragment {
 const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   DIAGRAM_TAG,
   DIAGRAM_NODE_TAG,
+  CHART_TAG,
   COLUMNS_TAG,
   COLUMN_TAG,
   CHECK_TAG,

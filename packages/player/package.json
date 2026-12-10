@@ -52,6 +52,11 @@
       "types": "./dist/player/diagram.d.ts",
       "default": "./dist/player/diagram.js"
     },
+    "./chart": {
+      "@astl/source": "./src/player/chart.ts",
+      "types": "./dist/player/chart.d.ts",
+      "default": "./dist/player/chart.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

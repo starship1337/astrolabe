@@ -1,0 +1,239 @@
+/**
+ * Charts (`<astl-chart>`) in the player, on the fixtures `gap-chart-*`: a bar chart from its table, its student's bar an
+ * outline with a question mark until they type, then from their number, framed in its verdict after a check; bars
+ * across on a narrow screen; a line chart in Polish, decimal commas and values below zero, a marker per series and a
+ * legend; a pie's slices and shares; a pictogram's icons, the last one cut; a sketch hatched the same on every render
+ * and its table behind a button; the summary a screen reader reads, the drawing hidden from it, and axe.
+ */
+import { PRACTICE_POLICY } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import type { Theme } from '@astl/tokens';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { gapElement } from '../../../components/src/gap/element.js';
+import { fixtures } from '../../../components/src/testing/fixtures.js';
+import { expectNoSeriousViolations } from '../testing/invariants.js';
+
+const viewOf = (name: string): string => {
+  const view = fixtures.find((f) => f.name === name)?.view;
+  if (view === undefined || view === null) throw new Error(`No view for ${name}`);
+  return view;
+};
+
+beforeAll(() => {
+  definePlayer({ elements: [gapElement] });
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const frames = async (n = 3) => {
+  for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+};
+
+const charts = (player: AstlPlayer) => [
+  ...(player.shadowRoot?.querySelectorAll<HTMLElement>('.canvas astl-chart') ?? []),
+];
+const svgOf = (chart: HTMLElement) =>
+  chart.querySelector<SVGSVGElement>(':scope > .astl-chart-figure > svg') as SVGSVGElement;
+
+/** Waits until every chart of the player is drawn (its SVG has content), and a frame more. */
+async function drawn(player: AstlPlayer): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    const all = charts(player);
+    if (all.length > 0 && all.every((c) => svgOf(c)?.childElementCount > 1)) {
+      await frames(2);
+      return;
+    }
+    await frames(1);
+  }
+  throw new Error('charts not drawn');
+}
+
+async function mount(
+  name: string,
+  width: number,
+  theme: Theme = 'light',
+  locale = 'en',
+): Promise<AstlPlayer> {
+  const player = document.createElement('astl-player');
+  player.setAttribute('locale', locale);
+  player.setAttribute('theme', theme);
+  player.style.inlineSize = `${width}px`;
+  document.body.append(player);
+  await player.load({ view: viewOf(name), policy: PRACTICE_POLICY, checker: null, snapshot: null });
+  await player.updateComplete;
+  await drawn(player);
+  return player;
+}
+
+/** The bars of a chart's SVG, as boxes in its own coordinates. */
+const bars = (chart: HTMLElement) =>
+  [...svgOf(chart).querySelectorAll<SVGRectElement>('rect.bar')].map((r) => ({
+    x: Number(r.getAttribute('x')),
+    y: Number(r.getAttribute('y')),
+    w: Number(r.getAttribute('width')),
+    h: Number(r.getAttribute('height')),
+  }));
+const texts = (chart: HTMLElement, cls: string) =>
+  [...svgOf(chart).querySelectorAll(`text.${cls}`)].map((t) => t.textContent ?? '');
+const gapIn = (chart: HTMLElement) => chart.querySelector('astl-gap') as HTMLElement & { id: string };
+
+async function typeInto(gap: HTMLElement, text: string): Promise<void> {
+  const input = gap.shadowRoot?.querySelector('input') as HTMLInputElement;
+  input.focus();
+  await userEvent.keyboard(text);
+  await frames(3);
+}
+
+describe('a bar chart', () => {
+  it('Given pets on bars at 1280 px, Then four bars stand on an axis from 0 to 20 with their numbers, the fish an outline with a question mark, and the table under them; a screen reader gets a summary and the table, not the drawing', async () => {
+    const player = await mount('gap-chart-bar', 1280);
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    expect(chart.getAttribute('data-layout')).toBe('columns');
+    expect(texts(chart, 'tick')).toEqual(['0', '5', '10', '15', '20']);
+    expect(texts(chart, 'value')).toEqual(['18', '14', '10', '4']);
+    expect(texts(chart, 'category')).toEqual(['dogs', 'cats', 'fish', 'hamsters', 'parrots']);
+    expect(texts(chart, 'ask')).toEqual(['?']);
+    const [dogs, cats] = bars(chart);
+    expect(dogs?.h).toBeCloseTo(((cats?.h ?? 0) * 18) / 14, 0);
+    expect(chart.querySelector(':scope > .astl-chart-figure')?.getAttribute('aria-hidden')).toBe('true');
+    expect(chart.querySelector('.astl-chart-summary')?.textContent).toBe('Bar chart, 5 categories, 1 series');
+    expect(chart.querySelector('table')?.checkVisibility()).toBe(true);
+    const svg = svgOf(chart).getBoundingClientRect();
+    expect(svg.width).toBeLessThanOrEqual(chart.getBoundingClientRect().width + 0.5);
+    await expectNoSeriousViolations(player);
+  });
+
+  it('Given the student types 16 for the fish, Then their bar stands at 16, between the cats and the dogs; after a check it is framed in its verdict with a mark, and a reset makes it a question again', async () => {
+    const player = await mount('gap-chart-bar', 1280);
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    const gap = gapIn(chart);
+    await typeInto(gap, '16');
+    expect(texts(chart, 'ask')).toEqual([]);
+    const all = bars(chart);
+    expect(all).toHaveLength(5);
+    const [dogs, cats, fish] = all;
+    expect(fish?.h).toBeGreaterThan(cats?.h ?? 0);
+    expect(fish?.h).toBeLessThan(dogs?.h ?? 0);
+    expect(texts(chart, 'value')).toContain('16');
+    (gap as HTMLElement & { feedback: unknown }).feedback = { slots: { [gap.id]: 'correct' }, group: null };
+    await frames(4);
+    expect(svgOf(chart).querySelector("[data-verdict='correct'] rect.frame")).not.toBeNull();
+    expect(svgOf(chart).querySelector("[data-verdict='correct'] path.mark")).not.toBeNull();
+    expect(svgOf(chart).querySelector("text.value[data-verdict='correct']")?.textContent).toBe('16');
+    player.reset();
+    await frames(4);
+    expect(texts(chart, 'ask')).toEqual(['?']);
+    expect(svgOf(chart).querySelector('[data-verdict]')).toBeNull();
+  });
+
+  it('Given a phone of 320 px, Then the bars lie across, each name above its bar, the axis under them, and nothing is wider than the chart', async () => {
+    const player = await mount('gap-chart-bar', 320);
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    expect(chart.getAttribute('data-layout')).toBe('rows');
+    const width = chart.getBoundingClientRect().width;
+    for (const text of svgOf(chart).querySelectorAll('text')) {
+      const box = text.getBoundingClientRect();
+      expect(box.right - chart.getBoundingClientRect().left, text.textContent ?? '').toBeLessThanOrEqual(
+        width + 1,
+      );
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  });
+});
+
+describe('a line chart in Polish', () => {
+  it("Given temperatures with decimal commas and values below zero in two series, Then the axis goes from −5 to 20, January stands under the zero line, each series has its marker and the legend names them; the student's June point comes with their number", async () => {
+    const player = await mount('gap-chart-line-polish', 1280, 'light', 'pl');
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    expect(texts(chart, 'tick')).toEqual(['−5', '0', '5', '10', '15', '20']);
+    expect(texts(chart, 'value')).toEqual([]);
+    const svg = svgOf(chart);
+    const zero = svg.querySelector('path.zero')?.getAttribute('d') ?? '';
+    const zeroY = Number(/M[\d.]+ ([\d.]+)/.exec(zero)?.[1]);
+    const first = svg.querySelector("[data-series='1'] circle.marker");
+    expect(Number(first?.getAttribute('cy'))).toBeGreaterThan(zeroY);
+    expect(svg.querySelectorAll("[data-series='1'] circle.marker")).toHaveLength(6);
+    expect(svg.querySelectorAll("[data-series='2'] rect.marker")).toHaveLength(5);
+    const legend = [...chart.querySelectorAll('.astl-chart-legend li')].map((li) => li.textContent);
+    expect(legend).toEqual(['Warszawa', 'Gdańsk']);
+    expect(chart.querySelector('.astl-chart-summary')?.textContent).toBe(
+      'Wykres liniowy, 6 kategorii, 2 serie',
+    );
+    await typeInto(gapIn(chart), '15,5');
+    expect(svg.querySelectorAll("[data-series='2'] rect.marker")).toHaveLength(6);
+  });
+});
+
+describe('a pie and a pictogram', () => {
+  it("Given hours of a day, Then six slices start at the top and the legend gives each its hours and share; Dan's seven books are three stars and half a star, and Clara's stars follow what the student types", async () => {
+    const player = await mount('gap-chart-pie-pictogram', 1280);
+    const [day, books] = charts(player);
+    if (day === undefined || books === undefined) throw new Error('no charts');
+    expect(svgOf(day).querySelectorAll('path.slice')).toHaveLength(6);
+    const legend = [...day.querySelectorAll('.astl-chart-legend li')].map((li) => li.textContent);
+    expect(legend[0]).toBe('sleep: 9 h (37.5%)');
+    expect(legend).toHaveLength(6);
+    const figure = day.querySelector('.astl-chart-figure') as HTMLElement;
+    const list = day.querySelector('.astl-chart-legend') as HTMLElement;
+    // Beside the pie at 1280 px.
+    expect(list.getBoundingClientRect().left).toBeGreaterThan(svgOf(day).getBoundingClientRect().right - 1);
+    expect(figure.getBoundingClientRect().height).toBeLessThan(400);
+    const stars = () => svgOf(books).querySelectorAll('polygon.icon');
+    // Anna 6, Ben 5, Dan 3 and a half: 15 stars, one cut.
+    expect(stars()).toHaveLength(15);
+    expect(svgOf(books).querySelectorAll('clipPath')).toHaveLength(1);
+    expect([...books.querySelectorAll('.astl-chart-legend li')].map((li) => li.textContent)).toEqual([
+      '= 2 books',
+    ]);
+    await typeInto(gapIn(books), '14');
+    expect(stars()).toHaveLength(22);
+    await expectNoSeriousViolations(player);
+  });
+});
+
+describe('a sketch with its table behind a button', () => {
+  it('Given a sketch of bars across on squared paper, Then its bars are hatched by hand the same on every render, its labels take the handwriting face, and "Pokaż dane" shows and hides the table', async () => {
+    const player = await mount('gap-chart-sketch-polish', 1280, 'light', 'pl');
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    const svg = svgOf(chart);
+    expect(chart.getAttribute('data-layout')).toBe('rows');
+    expect(svg.querySelectorAll('path.hatch')).toHaveLength(4);
+    expect(svg.querySelectorAll('rect.bar')).toHaveLength(0);
+    const first = svg.innerHTML;
+    chart.dispatchEvent(new Event('astl-redraw'));
+    player.style.inlineSize = '1000px';
+    await frames(4);
+    player.style.inlineSize = '1280px';
+    await frames(4);
+    expect(svg.innerHTML).toBe(first);
+    const table = chart.querySelector('table') as HTMLTableElement;
+    const button = chart.querySelector('button.astl-chart-toggle') as HTMLButtonElement;
+    expect(table.checkVisibility()).toBe(false);
+    expect(button.textContent).toBe('Pokaż dane');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.getAttribute('aria-controls')).toBe(table.id);
+    button.click();
+    expect(table.checkVisibility()).toBe(true);
+    expect(button.textContent).toBe('Ukryj dane');
+    await expectNoSeriousViolations(player);
+  });
+});
+
+describe('high contrast', () => {
+  it('Given high contrast, Then the bars keep their pattern and the grid its contrast', async () => {
+    const player = await mount('gap-chart-bar', 1280, 'hc');
+    const [chart] = charts(player);
+    if (chart === undefined) throw new Error('no chart');
+    const bar = svgOf(chart).querySelector('rect.bar') as SVGRectElement;
+    expect(getComputedStyle(bar).strokeWidth).toBe('1.5px');
+    await expectNoSeriousViolations(player);
+  });
+});

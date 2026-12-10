@@ -8,6 +8,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  CHART_TAG,
   CLASS_ATTRIBUTE,
   COLUMN_TAG,
   COLUMNS_TAG,
@@ -72,6 +73,7 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   SUBTASK_TAG,
   DIAGRAM_TAG,
   DIAGRAM_NODE_TAG,
+  CHART_TAG,
 ]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {

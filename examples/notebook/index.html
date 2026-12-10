@@ -108,6 +108,19 @@
           <astl-box variant="sketch" palette="1" class="tint">
             <p>6 + 47 + 4 = <astl-gap id="your-turn" answer="57"></astl-gap></p>
           </astl-box>
+          <p>
+            <astl-badge id="step-4" shape="circle" fill="outline" palette="1">4</astl-badge> The teams counted the full
+            tens they found. Ola's team found one more than Ania's: draw its bar.
+          </p>
+          <astl-chart id="tens-found" type="bar" max="12" step="2" variant="sketch">
+            <table>
+              <caption>Full tens found</caption>
+              <tr><th>Team</th><th>Full tens</th></tr>
+              <tr><th>Ania</th><td>10</td></tr>
+              <tr><th>Kuba</th><td>7</td></tr>
+              <tr><th>Ola</th><td><astl-gap id="ola" type="number" answer="11"></astl-gap></td></tr>
+            </table>
+          </astl-chart>
           <astl-box variant="soft" paper="lines" palette="4" style="border: 2px solid var(--astl-palette-4); border-radius: 16px">
             <astl-box-title class="pen" style="font-size: 32px">Remember</astl-box-title>
             <ul style="list-style: none; padding-inline-start: 8px">

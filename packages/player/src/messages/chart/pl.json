@@ -1,0 +1,5 @@
+{
+  "chart.summary": "{type, select, pie {Diagram kołowy, {categories, plural, one {# część} few {# części} many {# części} other {# części}}} pictogram {Piktogram, {categories, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}} line {Wykres liniowy, {categories, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}, {series, plural, one {# seria} few {# serie} many {# serii} other {# serii}}} other {Diagram słupkowy, {categories, plural, one {# kategoria} few {# kategorie} many {# kategorii} other {# kategorii}}, {series, plural, one {# seria} few {# serie} many {# serii} other {# serii}}}}",
+  "chart.show": "Pokaż dane",
+  "chart.hide": "Ukryj dane"
+}

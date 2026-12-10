@@ -17,6 +17,7 @@ import {
   BOX_TAG,
   BOX_TITLE_TAG,
   CAPTION_TAG,
+  CHART_TAG,
   COLUMN_TAG,
   COLUMNS_TAG,
   DIAGRAM_NODE_TAG,
@@ -54,6 +55,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import { CHART, chartAt, chartState, editChartIn } from './charts.js';
 import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
@@ -392,6 +394,14 @@ export function createStyles(
           node: selected,
           holder: 'attributes',
         });
+      else if (selected.type.name === CHART)
+        out.push({
+          kind: 'chart',
+          tag: CHART_TAG,
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
     }
     if (selected === null && $from.parent.isTextblock)
       out.push(blockPlace($from.parent, $from.before($from.depth)));
@@ -422,9 +432,19 @@ export function createStyles(
         out.push({ kind: 'layout', tag: COLUMNS_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === BOX)
         out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
-      else if (node.type.name === TABLE)
+      else if (node.type.name === TABLE) {
+        // A chart's table: the chart first, its own form before its table's.
+        const around = depth > 1 ? $from.node(depth - 1) : null;
+        if (around?.type.name === CHART)
+          out.push({
+            kind: 'chart',
+            tag: CHART_TAG,
+            pos: $from.before(depth - 1),
+            node: around,
+            holder: 'attributes',
+          });
         out.push({ kind: 'table', tag: TABLE_TAG, pos, node, holder: 'attributes' });
-      else if (node.type.name === DIAGRAM)
+      } else if (node.type.name === DIAGRAM)
         out.push({ kind: 'diagram', tag: DIAGRAM_TAG, pos, node, holder: 'attributes' });
     }
     return out;
@@ -777,7 +797,9 @@ export function createStyles(
             ? TABLE
             : /^\s*<astl-diagram[\s>]/.test(html)
               ? DIAGRAM
-              : LAYOUT;
+              : /^\s*<astl-chart[\s>]/.test(html)
+                ? CHART
+                : LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
       for (let depth = $from.depth; at === null && depth > 0; depth--) {
@@ -801,6 +823,13 @@ export function createStyles(
       // A diagram's nodes come with their words: the cursor at the end of the first one's.
       if (target === null && name === DIAGRAM && layout.firstChild !== null)
         target = start + 1 + layout.firstChild.nodeSize - 1;
+      // A chart's table comes with its words and numbers: the cursor at the end of its title (its caption).
+      if (target === null && name === CHART) {
+        layout.descendants((node, pos) => {
+          if (target === null && node.isTextblock) target = start + 1 + pos + 1 + node.content.size;
+          return target === null;
+        });
+      }
       const tr = editor.state.tr;
       if (target !== null) tr.setSelection(TextSelection.create(tr.doc, target));
       // A layout that ends its page leaves nowhere to go on writing: a line after it, in the same step.
@@ -853,6 +882,20 @@ export function createStyles(
       const done = step((tr) => editDiagramIn(tr, at, edit));
       // A node added takes the cursor, to be written in; the diagram gone, the text.
       if (done && (edit === 'delete' || edit === 'add')) editor.view.focus();
+      else if (done) forgetPageSelection();
+      return done;
+    },
+    chart() {
+      if (editor.isDestroyed) return null;
+      const at = chartAt(editor.state);
+      return at === null ? null : chartState(at, isComponent);
+    },
+    editChart(edit) {
+      const at = chartAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editChartIn(tr, at, edit));
+      // The look keeps the focus in the form; the chart gone, the text.
+      if (done && edit === 'delete') editor.view.focus();
       else if (done) forgetPageSelection();
       return done;
     },

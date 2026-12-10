@@ -1,0 +1,5 @@
+{
+  "chart.summary": "{type, select, pie {Pie chart, {categories, plural, one {# slice} other {# slices}}} pictogram {Pictogram, {categories, plural, one {# row} other {# rows}}} line {Line chart, {categories, plural, one {# category} other {# categories}}, {series, plural, one {# series} other {# series}}} other {Bar chart, {categories, plural, one {# category} other {# categories}}, {series, plural, one {# series} other {# series}}}}",
+  "chart.show": "Show data",
+  "chart.hide": "Hide data"
+}

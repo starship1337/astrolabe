@@ -316,7 +316,7 @@ describe('"Elements" and "Templates"', () => {
     }
   });
 
-  it('split the inserts: "Elements" has every component, the picture, the formula, help, the Check button and the page break; "Layout" the layouts and the diagrams; "Templates" the starters', async () => {
+  it('split the inserts: "Elements" has every component, the picture, the formula, help, the Check button and the page break; "Layout" the layouts, the diagrams and the charts; "Templates" the starters', async () => {
     const { editor } = await mountEditor({ value: DOC });
     const entries = () =>
       [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button.insert')].map(
@@ -358,6 +358,10 @@ describe('"Elements" and "Templates"', () => {
       'diagram-tchart',
       'diagram-radial',
       'diagram-mindmap',
+      'chart-bar',
+      'chart-line',
+      'chart-pie',
+      'chart-pictogram',
     ]);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'templates'));

@@ -189,7 +189,7 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
  * The content keeps its language and direction: the document, inline `lang` spans, content controls. A row of help, and
  * a question's hint with it (its box, a field's "?" after it), is UI text in the UI language (`locale`); its hints and
  * feedback carry their element's language when they show. So are the words a diagram's node says after its own (how it
- * hangs on the others).
+ * hangs on the others), a chart's summary and the button that shows its table.
  */
 export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
@@ -199,6 +199,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
     expect(row.lang, 'help row lang').toBe(locale);
   for (const said of doc.querySelectorAll<HTMLElement>('.astl-diagram-said'))
     expect(said.lang, 'diagram words lang').toBe(locale);
+  for (const words of doc.querySelectorAll<HTMLElement>('.astl-chart-summary, .astl-chart-toggle'))
+    expect(words.lang, 'chart words lang').toBe(locale);
   const template = document.createElement('template');
   template.innerHTML = model.view;
   const tagged = (scope: ParentNode) =>
@@ -208,6 +210,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
           el.localName !== 'astl-doc' &&
           !el.classList.contains('astl-page-heading') &&
           !el.classList.contains('astl-diagram-said') &&
+          !el.classList.contains('astl-chart-summary') &&
+          !el.classList.contains('astl-chart-toggle') &&
           !el.closest('.astl-help, .astl-help-top, .astl-help-mark'),
       )
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);

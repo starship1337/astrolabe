@@ -1,4 +1,6 @@
 import {
+  CHART_TYPES,
+  type ChartType,
   DIAGRAM_SHAPES,
   type DiagramShape,
   type EditorDescriptor,
@@ -20,6 +22,7 @@ import {
 import {
   type Authoring,
   insertBadge,
+  insertChart,
   insertCheck,
   insertDiagram,
   insertTask,
@@ -106,6 +109,14 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   [
     'diagram-mindmap',
     svg`<path d="M7.5 10a2.5 1.75 0 1 0 5 0a2.5 1.75 0 1 0-5 0M12.5 10c2 0 2-5 5-5m-5 5c2 0 2 5 5 5M7.5 10c-2 0-2-5-5-5m5 5c-2 0-2 5-5 5"/>`,
+  ],
+  // The charts: bars on an axis, a line through points, a pie cut in slices, rows of icons.
+  ['chart-bar', svg`<path d="M2.5 17.5h15M2.5 2.5v15M5.5 17.5v-6h3v6M10 17.5V6h3v11.5M14.5 17.5v-8h2.5v8"/>`],
+  ['chart-line', svg`<path d="M2.5 17.5h15M2.5 2.5v15M4.5 14l4-5 3.5 3 5-7"/>`],
+  ['chart-pie', svg`<path d="M10 2.5a7.5 7.5 0 1 0 7.5 7.5H10zM12 1v7h7a7 7 0 0 0-7-7z"/>`],
+  [
+    'chart-pictogram',
+    svg`<path d="M2 5h3M2 10h3M2 15h3M7.5 5h.01M11 5h.01M14.5 5h.01M7.5 10h.01M11 10h.01M7.5 15h.01M11 15h.01M14.5 15h.01M18 15h.01" stroke-width="3"/>`,
   ],
   // A frame: a box with its title on the top border, lines of text in it.
   [
@@ -597,6 +608,17 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts a chart of `type` at the cursor (`insertChart`), with a fresh id and its words in the kit's language, the
+   * cursor at the end of its title. Returns its HTML, or null without an editor or one that cannot.
+   */
+  insertChart(type: ChartType): string | null {
+    if (this.adapter === null) return null;
+    const source = insertChart(this.adapter, type, this.t('insert.chart.words').split('|'));
+    if (source !== null) this.#inserted(source);
+    return source;
+  }
+
+  /**
    * Shows the table picker (`picking`), its grid focused, or its first counter on a phone: a size, a header row (on by
    * default) and a header column, then Enter, a click on the grid or "Insert table" inserts it (`insertTable`).
    */
@@ -1013,6 +1035,18 @@ export class AstlInsertMenu extends AuthoringElement {
                 { content: `diagram-${shape}` },
                 () => {
                   this.insertDiagram(shape);
+                },
+              ),
+            ),
+            ...CHART_TYPES.map((type) =>
+              this.#button(
+                'block',
+                `chart-${type}`,
+                this.t(`insert.chart.${type}`),
+                this.t(`insert.chart.${type}.description`),
+                { content: `chart-${type}` },
+                () => {
+                  this.insertChart(type);
                 },
               ),
             ),

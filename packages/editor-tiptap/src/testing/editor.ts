@@ -159,7 +159,13 @@ async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) 
   await focusCommandRun();
   const editing = surface(editor) as HTMLElement;
   editing.focus();
-  const walker = document.createTreeWalker(editing, NodeFilter.SHOW_TEXT);
+  // Text the author writes: never a drawing's or a widget's, which the surface marks as not editable (a chart's labels).
+  const walker = document.createTreeWalker(editing, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.parentElement?.closest('[contenteditable="false"]:not(.ProseMirror)') == null
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT,
+  });
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     const at = node.textContent?.indexOf(needle) ?? -1;
     if (at < 0) continue;

@@ -91,11 +91,11 @@ export async function settle(mounted: Mounted): Promise<void> {
   // A table's box learns whether it scrolls (a stop of the keyboard then) from a ResizeObserver after a layout, and
   // updates a frame later; so does a timeline's axis, which fits its labels, fields and names to its width, a picture
   // to drag onto, whose fields stand on the picture or in a list (its buttons re-made under a Tab walk otherwise), and
-  // the elements laid out by their own width (a true or false, a picture with labels, a match with lines), and a
-  // diagram, whose nodes the player places a frame after it learns its width.
+  // the elements laid out by their own width (a true or false, a picture with labels, a match with lines), a diagram,
+  // whose nodes the player places a frame after it learns its width, and a chart, drawn a frame after it.
   if (
     mounted.root.querySelector(
-      '.astl-table, astl-timeline, astl-image-drop, astl-true-false, astl-image-label, astl-match, astl-diagram',
+      '.astl-table, astl-timeline, astl-image-drop, astl-true-false, astl-image-label, astl-match, astl-diagram, astl-chart',
     ) !== null
   ) {
     for (let frame = 0; frame < 3; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -210,9 +210,9 @@ type CanvasItem =
   | { readonly stop: HTMLElement };
 
 /**
- * Components, links with an href, the controls of help rows (hint, check, "Why?") and the box of a table while it
- * scrolls sideways (a stop of its own, before what the table holds) of one page in DOM order (components are not
- * entered: their stops are theirs).
+ * Components, links with an href, the controls of help rows (hint, check, "Why?"), the box of a table while it
+ * scrolls sideways (a stop of its own, before what the table holds) and a chart's button that shows its table, of one
+ * page in DOM order (components are not entered: their stops are theirs).
  */
 function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
   const pageElement = pageElements(mounted)[page];
@@ -230,6 +230,8 @@ function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
       if (child.localName === 'a' && child.hasAttribute('href')) items.push({ stop: child as HTMLElement });
       if (child.classList.contains('astl-table-scroll') && (child as HTMLElement).tabIndex === 0)
         items.push({ stop: child as HTMLElement });
+      // A chart's button that shows and hides its table.
+      if (child.classList.contains('astl-chart-toggle')) items.push({ stop: child as HTMLElement });
       if (child.classList.contains('astl-help')) {
         // A row with nothing to show is hidden; on a hidden page its controls are stops once the page shows.
         if (!(child as HTMLElement).hidden)
