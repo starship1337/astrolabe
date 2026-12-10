@@ -19,6 +19,7 @@ import {
   CAPTION_TAG,
   COLUMN_TAG,
   COLUMNS_TAG,
+  DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
   FIGURE_TAG,
   INSTRUCTION_TAG,
@@ -53,7 +54,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
-import { DIAGRAM, diagramAt, diagramState, editDiagramIn } from './diagrams.js';
+import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
@@ -328,7 +329,9 @@ export function createStyles(
                   ? INSTRUCTION_TAG
                   : node.type.name === TASK_LABEL
                     ? TASK_LABEL_TAG
-                    : (tableTagOf(node) ?? tagOf(node)),
+                    : isDiagramNode(node)
+                      ? DIAGRAM_NODE_TAG
+                      : (tableTagOf(node) ?? tagOf(node)),
       pos,
       node,
       holder: figure ? 'caption' : rich ? null : 'attributes',

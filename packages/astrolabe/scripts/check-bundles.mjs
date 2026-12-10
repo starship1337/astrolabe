@@ -122,7 +122,7 @@ const BUDGETS = {
   // cleaning's place for them, whose module comes with the views that hold them, and the import of that module) came
   // to 116.9 / 39.8. The rest of them comes with their views (`math` below). 117 / 40 until 2026-12-10: diagrams and
   // mind maps (keeping one and its boxes in the cleaning, their shapes and limits in the format, the import of their
-  // module) came to 118.2 / 40.3. The rest of them comes with their views (`diagram` below).
+  // module) came to 118.2 / 40.2. The rest of them comes with their views (`diagram` below).
   firstLoad: { raw: 118.5 * KIB, gzip: 40.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
@@ -266,7 +266,7 @@ const BUDGETS = {
   // `mathNotation`, the surface's hook to change a formula) came to 826.1 / 257.0. 587 / 180.25 until 2026-12-10:
   // diagrams and mind maps (the engine's reading of one, its placing of the boxes in reading order and its eight issues
   // in en and pl, the six shapes in the Layout menu with their glyphs, lines and starter words in en and pl, the kit's
-  // starters) came to 837.3 / 260.5. Their surface's nodes and keys and the style form's section load on first use.
+  // starters) came to 837.4 / 260.5. Their surface's nodes and keys and the style form's section load on first use.
   editorFirstLoad: (types) => ({ raw: (597 + 11 * types) * KIB, gzip: (183.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
@@ -329,7 +329,7 @@ const BUDGETS = {
   // Everything a view with diagrams or mind maps downloads after the first load: their module, which lays them out for
   // the room they have (a row, a ring, a tree, two columns, two sides of a centre, or a column and an outline when
   // narrow) and draws their lines, their words in en and pl for screen readers, the pen it shares with hand-drawn marks
-  // and their stylesheet (tokens' diagram.ts). Measured 23.1 / 9.3 on 2026-12-10.
+  // and their stylesheet (tokens' diagram.ts). Measured 23.3 / 9.3 on 2026-12-10.
   diagram: { raw: 23.5 * KIB, gzip: 9.5 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
@@ -409,8 +409,8 @@ const BUDGETS = {
   // formula fields, the formula answers drawn on the surface; see `editorFirstLoad`) came to 2025.2 / 585.9.
   // 2026 / 586.5 until 2026-12-10: diagrams and mind maps (the engine, the player's layouts and drawing, their look in
   // the player and on the surface, the surface's nodes, keys and commands, the Layout menu's shapes, the style form's
-  // section, their messages; see `editorFirstLoad` and `diagram`) came to 2071.1 / 600.1.
-  standalone: { raw: 2072 * KIB, gzip: 600.5 * KIB },
+  // section, their messages; see `editorFirstLoad` and `diagram`) came to 2072.2 / 600.4.
+  standalone: { raw: 2073 * KIB, gzip: 601 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

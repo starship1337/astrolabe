@@ -146,6 +146,25 @@ describe('a diagram on the surface', () => {
   });
 });
 
+describe('the diagram with the cursor', () => {
+  it('is marked for a host, its box with a dashed line, and listed as a style target; not while the caret is elsewhere', async () => {
+    const { editor } = await mountEditor({ value: doc(`<p>Before</p>${TREE}`) });
+    await laidOut(editor);
+    await caretAfter(editor, 'granite');
+    const current = surface(editor)?.querySelectorAll('[data-astl-current]') ?? [];
+    expect([...current].map((el) => el.className)).toEqual([expect.stringContaining('astl-diagram-current')]);
+    const box = surface(editor)?.querySelector('astl-node.astl-node-current') as HTMLElement;
+    expect(text(box)).toBe('granite');
+    expect(getComputedStyle(box).outlineStyle).toBe('dashed');
+    expect(editor.adapter?.style?.state().targets.map((target) => [target.kind, target.tag])).toEqual([
+      ['block', 'astl-node'],
+      ['diagram', 'astl-diagram'],
+    ]);
+    await caretAfter(editor, 'Before');
+    expect(surface(editor)?.querySelector('[data-astl-current], .astl-node-current')).toBeNull();
+  });
+});
+
 describe('the diagrams in the Layout menu', () => {
   it('lists each shape, and inserts its starter with a fresh id, the caret at the end of its first node', async () => {
     const { editor } = await mountEditor({ value: doc('<p>Before</p>') });

@@ -174,7 +174,7 @@ formulas at most 5.5 / 2.75 KiB (the LaTeX converter only behind a dynamic impor
 field with the reader of the students' notation (`@astl/player/formula-field`, which the editor's formula dialog and
 inspector share) at most 47 / 17.75 KiB (loaded with the first formula gap); the editor's first load 597 + 11 KiB raw
 and 183.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most
-2072 / 600.5 KiB.
+2073 / 601 KiB.
 
 ## The editor side
 

@@ -1421,8 +1421,8 @@ const tableStyles: CSSResult = css`
 
 /**
  * Diagrams as the player draws them (`diagramCss`): the diagram's view holds the mark its layout watches the width by
- * and the lines' SVG beside the diagram. The node the author writes in shows a ring in the accent colour, inside its box
- * (a mind map's words have none of their own).
+ * and the lines' SVG beside the diagram. The box with the cursor, which Enter, Tab and the commands act on, has a dashed
+ * line in the accent colour inside its edge, as a table's cell with the cursor has (a mind map's words get one too).
  */
 const diagramStyles: CSSResult = css`
   ${unsafeCSS(diagramCss('.astl-surface', null))}
@@ -1437,9 +1437,9 @@ const diagramStyles: CSSResult = css`
   .astl-surface .astl-diagram-host > astl-diagram {
     margin-block-end: 0;
   }
-  .astl-surface astl-diagram > astl-node:focus-within {
-    outline: var(--astl-outline-width) solid var(--astl-accent);
-    outline-offset: calc(-1 * var(--astl-outline-width));
+  .astl-surface astl-diagram > astl-node.astl-node-current {
+    outline: var(--astl-outline-width) dashed var(--astl-accent);
+    outline-offset: calc(-2 * var(--astl-outline-width) - 1px);
   }
   .astl-surface astl-diagram > astl-node:empty::before {
     content: '';
@@ -1447,7 +1447,7 @@ const diagramStyles: CSSResult = css`
     min-inline-size: 3em;
   }
   @media (forced-colors: active) {
-    .astl-surface astl-diagram > astl-node:focus-within {
+    .astl-surface astl-diagram > astl-node.astl-node-current {
       outline-color: Highlight;
     }
   }

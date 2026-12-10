@@ -13,8 +13,10 @@ import {
   type EditorDiagramState,
   MAX_BADGE_PALETTE,
 } from '@astl/core';
+import { Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { type EditorState, NodeSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 /** The node names of a diagram and its nodes: one holding a line of text, one holding blocks (a question among them). */
 export const DIAGRAM = 'astlDiagram';
@@ -303,3 +305,44 @@ export const takesTab = (at: DiagramAt): boolean => {
   const shape = attributesOf(at.node).shape;
   return at.item !== null && (shape === 'tree' || shape === 'mindmap');
 };
+
+/**
+ * The diagram with the cursor marked on the surface, as the table with the cursor is: the class `astl-diagram-current`
+ * and `data-astl-current`, how a host finds it in the light DOM; its box with the cursor, which Enter, Tab and the
+ * commands act on, takes `astl-node-current` (a dashed line inside it, so nothing moves). Not while the cursor is in a
+ * component in a box: the component is what the author works on then.
+ */
+export function diagramsExtension(isComponent: (node: PMNode) => boolean): Extension {
+  return Extension.create({
+    name: 'astlDiagrams',
+    addProseMirrorPlugins: () => [
+      new Plugin({
+        props: {
+          decorations(state) {
+            const { $from } = state.selection;
+            for (let depth = $from.depth; depth > 0; depth--) {
+              const node = $from.node(depth);
+              if (isComponent(node)) return DecorationSet.empty;
+              if (node.type.name === DIAGRAM) break;
+            }
+            const at = diagramAt(state);
+            if (at === null) return DecorationSet.empty;
+            const marks = [
+              Decoration.node(at.pos, at.pos + at.node.nodeSize, {
+                class: 'astl-diagram-current',
+                'data-astl-current': '',
+              }),
+            ];
+            if (at.item !== null)
+              marks.push(
+                Decoration.node(at.item.pos, at.item.pos + at.item.node.nodeSize, {
+                  class: 'astl-node-current',
+                }),
+              );
+            return DecorationSet.create(state.doc, marks);
+          },
+        },
+      }),
+    ],
+  });
+}

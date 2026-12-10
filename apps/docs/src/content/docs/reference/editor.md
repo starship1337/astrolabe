@@ -855,7 +855,9 @@ keeps the cursor and undoes in one step.
   surface it is drawn as the player draws it, in the room the editor has, and the author writes in each box where it
   stands. Enter adds a box after the one with the cursor, hanging where it hangs; Backspace in an empty box takes it
   away. In a tree or a mind map Tab hangs the box on the one before it at its level (which gets an id, `node-<n>`, if
-  it has none) and Shift+Tab lifts it a level; in the other shapes Tab leaves the diagram, as elsewhere. Its style form
+  it has none) and Shift+Tab lifts it a level; in the other shapes Tab leaves the diagram, as elsewhere. While the
+  cursor is in a diagram, its box carries `data-astl-current` and the box with the cursor has a dashed line in the
+  accent colour inside its edge, as a table's cell does. Its style form
   starts with "Diagram", open: its shape, its look ("Plain" or "Sketch"), the colour of the box with the cursor, "Add a
   box after it", "Make it a branch", "Up a level", "Remove this box" (the boxes that hung on it hang where it hung) and
   "Delete the diagram", which asks first when it holds anything; a command that would change nothing there is

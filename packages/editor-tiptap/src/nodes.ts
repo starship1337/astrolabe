@@ -147,6 +147,7 @@ import {
   DIAGRAM_BLOCK_NODE,
   DIAGRAM_NODE,
   diagramAt,
+  diagramsExtension,
   editDiagramIn,
   emptyNodeAt,
   takesTab,
@@ -4470,6 +4471,7 @@ export function astrolabeExtensions(
     ...tableNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     ...diagramNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     tablesExtension((node) => types.has(node.type.name)),
+    diagramsExtension((node) => types.has(node.type.name)),
     badgeNode,
     ...formulaNodes,
     formulaEditing(
