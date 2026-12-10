@@ -1,6 +1,6 @@
 {
   "name": "@astl/components",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "Built-in Astrolabe components. One folder per type: manifest, definition (engine), element (player), editor, messages, fixtures.",
   "keywords": [
     "astrolabe",

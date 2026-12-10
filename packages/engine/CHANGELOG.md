@@ -1,5 +1,12 @@
 # @astl/engine
 
+## 0.24.0
+
+### Patch Changes
+
+- Updated dependencies [918c6b6]
+  - @astl/core@0.24.0
+
 ## 0.23.0
 
 ### Minor Changes
