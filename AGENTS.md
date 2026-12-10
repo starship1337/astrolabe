@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Rules for anyone (human or AI agent) changing this repository. Read before writing code.
+Rules for anyone (human or AI agent) changing this repository. Read this file before writing code, then the guide for
+the area you change.
 
 ## What this is
 
@@ -9,6 +10,42 @@ Astrolabe is an open-source (Apache-2.0) TypeScript library for interactive exer
 TipTap (`<astl-editor>`), a grading endpoint, built-in components, a CLI and one umbrella package with everything on
 by default. It must stay generic: anyone can build a product around it, with or without a backend and with any
 WYSIWYG editor.
+
+## Where to read what
+
+| Read | Before you |
+|---|---|
+| [contributing/components.md](contributing/components.md) | add or change a component, an element of the player or the editor, a style or a look |
+| [contributing/testing.md](contributing/testing.md) | write, run or fix tests |
+| [contributing/docs-and-examples.md](contributing/docs-and-examples.md) | change anything users of the packages see: every feature and most fixes |
+| [contributing/issues-and-pull-requests.md](contributing/issues-and-pull-requests.md) | open an issue or a pull request, or start a fix |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | set the repository up and sign your commits |
+| [RELEASING.md](RELEASING.md) | write a changeset or take part in a release |
+| [README.md](README.md#develop) | look for a command |
+| [Decisions](apps/docs/src/content/docs/decisions/index.md) | change an architecture choice: the records say why things are as they are |
+| [Content format](apps/docs/src/content/docs/reference/content-format.mdx), [Contracts](apps/docs/src/content/docs/reference/contracts.md) | change the format or a boundary |
+
+## How a change goes
+
+1. **An issue first.** Work from an issue with acceptance criteria, or open one
+   ([contributing/issues-and-pull-requests.md](contributing/issues-and-pull-requests.md)). For a bug, reproduce it as a
+   user meets it (an example page, the docs playground, the host app) before you change code, and decide where the
+   fault is: Astrolabe's when its own code draws or does the wrong thing for any host, the host's when it does not use
+   a knob Astrolabe offers.
+2. **A branch from main**, kept up to date by rebasing onto main: main moves only by fast-forward.
+3. **Datasets, then tests, then code** ([contributing/testing.md](contributing/testing.md)). Every "Expected" line and
+   acceptance criterion of the issue gets an assertion, and every new test fails without the change.
+4. **Authoring tools in the same change.** Editors and agents learn a component or an option from what a release
+   ships: the component's manifest (its doc comments, attributes, children, variants, `a11y` and `cssParts`), its
+   editor descriptor and starters, or, for a layout element or a document or page attribute, the content format
+   reference with an example that validates. `pnpm fix` then regenerates the README's components table and `llms.txt`.
+5. **Docs and examples in the same change** ([contributing/docs-and-examples.md](contributing/docs-and-examples.md)),
+   and a changeset when users of a public package notice the change (`pnpm changeset`, [RELEASING.md](RELEASING.md)).
+6. **Checks.** While you work, only the tests of your change; before the pull request `pnpm check` and `pnpm e2e`,
+   `pnpm check:visual` for a visual change, and a look in a real browser at what you changed (light, dark and high
+   contrast; 320 and 1280 px; English and Polish).
+7. **A pull request** that says what changes, where the fault was, which tests prove it and what ran. Maintainers run
+   `full.yml` on its branch before the merge.
 
 ## Packages and the dependency rule
 
@@ -58,30 +95,6 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   (`[...builtIns, mine]`) or restrict (`.filter(...)`).
 - Nothing is defined on import: `definePlayer()` and `defineEditor()` register, and the script-tag bundles call them.
 
-## Component folder (`packages/components/src/<type>/`)
-
-| File | Contents |
-|---|---|
-| `manifest.ts` | the ComponentManifest: the only per-type schema |
-| `definition.ts` | ComponentDefinition (engine side): validate, slots, toView |
-| `element.ts` | the custom element (player side), implements PlayerElementApi |
-| `editor.ts` | EditorDescriptor: label, icon, template, inspector fields (data only) |
-| `messages/ui/<locale>.json` | the student strings (ICU MessageFormat 1): every `ui.*` key and nothing else |
-| `messages/<locale>.json` | the authoring strings: issue codes, `editor.*` and `template.*` keys |
-| `messages/menu/<locale>.json` | the insert menus' one-line descriptions: `editor.description` and each starter's |
-| `ui-messages.ts` | `<type>UiMessages`: the student strings as `MessageCatalog[]`, for `element.ts` only |
-| `messages.ts` | `<type>Messages`: every string but the menu lines, one catalog per locale, for `definition.ts` and `editor.ts` |
-| `menu-messages.ts` | `<type>MenuMessages`: the menu lines, which editors load when a menu first opens (`menuMessages`) |
-| `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
-| `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, see `src/testing/driver.ts`) |
-| `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, see `src/testing/e2e.ts`) |
-
-Students never see an issue, an inspector label or a starter, so the element's chunk carries only `ui.*` strings.
-`element.ts` imports `ui-messages.ts`, never `messages.ts`: bundlers split by module, not by export, so one module
-with both sets would put the authoring strings into the element's chunk (`check-bundles.mjs` fails on that). A
-translator translates the three files of a locale. `components/src/elements.browser.test.ts` checks the split; the
-editor's first load goes without the menu lines (`check-bundles.mjs` fails on them too).
-
 ## Conventions
 
 - TypeScript strict, `isolatedDeclarations`, ESM, `.js` extensions in relative imports. Biome formats and lints.
@@ -96,29 +109,14 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
 - a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets (a target inside
   running text, such as a gap or a marked word, at least 24 px: the WCAG 2.5.8 inline exception), verdicts never by
   colour alone (icon + text + border style).
-- Elements that move things or keep a roving tab stop use `@astl/player/interaction` (`PickAndPlace`,
-  `RovingFocus`, `arrowDelta`), not handlers of their own.
-- Groups take `--astl-palette-<n>` and `--astl-palette-<n>-soft` in slot order (`PALETTE`): never red or green, and
-  never colour alone (a label or pattern too).
-- Notes on CSS rules go in JS comments between `css` parts: inside a `css` literal they ship to every student
-  (`scripts/check-logical-css.mjs` fails on them).
-- Built-in elements list the shared CSS of their kind last in `static styles`: `blockStyles`
-  (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
-  (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
-  shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 117 KiB raw / 40
-  KiB gzip; a type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 43.5 / 14.75
-  KiB; the module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for
-  students at most 35.5 / 12.75 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the
-  hand-drawn marks at most 6 / 2.75 KiB, the words around fields at most 4 / 2 KiB, formulas at most 5.5 / 2.75 KiB
-  (the LaTeX converter only behind a dynamic import, never in a player), the formula field with the reader of the
-  students' notation (`@astl/player/formula-field`, which the editor's formula dialog and inspector share) at most
-  47 / 17.75 KiB (loaded with the first formula gap); the editor's first load 587 + 11
-  KiB raw and 180.25 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at
-  most 2026 / 586.5 KiB.
-- A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
-  mid-run, it makes Vite reload the browser and test files fail to import.
+- Components, elements and styles follow [contributing/components.md](contributing/components.md): shared styles,
+  verdict borders, group palettes, sizes, styles a strict CSP allows, layout and measuring, `@astl/player/interaction`
+  for anything that moves, and the bundle budgets of `packages/astrolabe/scripts/check-bundles.mjs`.
 - Issues are codes + params; never English sentences in code.
+- Comments explain why, not what. No em dash characters; use "-".
+
+## Content format and grading, in short
+
 - Content format 1 (`@astl/core` content.ts): rich text, pictures (inline `img` with `src` and a required
   `alt`, `alt=""` for decoration; block `figure` directly on a page or in a column) and components. A block with
   `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
@@ -138,58 +136,25 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it,
   and the elements of a graded type that a boolean attribute marked `ungraded` in its manifest leaves ungraded (a
   choice's `opinion`: no verdict, no points, no Check, no help; core's `isUngradedElement`).
-- Comments explain why, not what. No em dash characters; use "-".
 
 ## Definition of done
 
 1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium, the packed
-   packages, and the host app installed from them: `pnpm host`).
+   packages, and the host app installed from them: `pnpm host`), and so is `pnpm e2e`.
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
    with axe; every fixture through the matrix), e2e (examples; every fixture solved by keyboard), conformance
-   (fixtures). A new type brings its two `testing/` drivers.
-3. Docs and examples updated when a public API changes. The docs site is `apps/docs`: hand-written pages in
-   `src/content/docs/`; the component, issue-code and token reference is generated from the manifests, catalogs
-   and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by TypeDoc.
+   (fixtures). A new type brings its two `testing/` drivers. Datasets come first, and every new test fails without the
+   change ([contributing/testing.md](contributing/testing.md)).
+3. Authoring tools, docs and examples are updated in the same change
+   ([contributing/docs-and-examples.md](contributing/docs-and-examples.md)). The docs site is `apps/docs`:
+   hand-written pages in `src/content/docs/`; the component, issue-code and token reference is generated from the
+   manifests, catalogs and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by
+   TypeDoc.
 4. A visual change leaves `pnpm check:visual` at zero failures. Read its text report; take spot screenshots only for
    what its rules cannot judge (scroll cues, marks on pictures). An allow-list entry needs a written reason.
 5. A change users of a public package notice comes with a changeset (`pnpm changeset`; [RELEASING.md](RELEASING.md)).
-
-## Testing: datasets first
-
-- Fixtures (`packages/components/src/<type>/fixtures/<type>-<case>/`) are the shared datasets for every level:
-  engine goldens and grading cases, element and player rendering, the authoring kit, e2e. Add a dataset before you
-  add a test, and make datasets varied (content length, formatting, Polish and English content, option counts,
-  scoring modes).
-- Component tests are table-driven. Every dataset renders, plays its mixed plan (every state on screen) and hands in
-  for every width (320, 768, 1280) x theme (light, dark, high contrast), each with one UI locale (pl, en) so every pair
-  of width, theme and locale occurs (pairwise: 9 combinations, `PAIRWISE` in `matrix/testing/matrix.ts`), with
-  invariant checks (verdict word + icon + border style, no overflow at 320px, target sizes, visible focus, axe 0
-  serious/critical). What does not depend on theme or width (typing every grading case, the edit, the restore) runs
-  once per locale at 768 px. A test belongs on the axes its assertions depend on, never on all of them by default.
-- While working, run only the tests of what you changed: `pnpm vitest run <files>`, the matrix for your types with
-  `pnpm vitest run packages/components/src/matrix -t '<type>-'`, the e2e specs you touched with
-  `pnpm exec playwright test -c e2e/playwright.config.ts <spec>` after `pnpm build`. `pnpm check` and `pnpm e2e` run
-  once before a merge.
-- Property-based tests (fast-check) for the engine: sanitiser, parser, normaliser, number parsing, grading bounds,
-  determinism.
-- Shared test helpers live in `src/testing/` (excluded from builds and boundary checks).
-- What a type means to the shared tests lives in its two `testing/` drivers, found by folder; shared test code never
-  branches on a type, and a type without drivers fails loudly. `driver.ts` serves the fixture matrix (`src/matrix/`,
-  Vitest browser, open loop: the whole key script computed from the DOM, then sent): model, keyboard plan and steps,
-  edit, what is shown and should be, texts, parts. It imports no test runner: it returns data, the matrix presses and
-  asserts. `e2e.ts` serves the e2e tests (`e2e/support/`, Playwright, closed loop: Tab, probe the focus, act): it names
-  its controls, enters values and says which grading cases a keyboard can play, importing only types and
-  `src/testing/e2e.ts`.
-- Graded types keep every point rule: grading cases for empty, all correct, all wrong and malformed answers.
-- Ungraded types (`manifest.graded: false`) add no points:
-  - without slots (flash cards, media) they need no grading cases: fixtures without slots skip the point rules
-    (conformance coverage, graded previews) and play "nothing to answer" through the matrix and the e2e tests;
-  - with open slots (`slotKinds: ['open']`, a long answer) they still have answers to enter and store: their fixtures
-    need an empty case and one that writes every open slot (scores count only graded parts), and the matrix and the
-    e2e tests enter them by keyboard like any answer. Their drivers count no empty units and show no verdict.
-- Test-only components for contracts no built-in uses yet live in `packages/player/src/testing/components/<type>/`
-  (a component folder's layout; outside the components package, so `astl conformance` of the built-ins never meets
-  them). The shared test levels and the e2e servers pick them up by folder.
+6. The issue's acceptance criteria are met, and the pull request says where the fault was and why the fix is there
+   ([contributing/issues-and-pull-requests.md](contributing/issues-and-pull-requests.md)).
 
 ## Original work
 
