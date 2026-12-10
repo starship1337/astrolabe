@@ -523,6 +523,7 @@ function tree(ctx: Ctx): Plan {
     [7 * em, 1.2 * em],
     [5.5 * em, 1.2 * em],
     [5.5 * em, 0.7 * em],
+    [5.5 * em, 0.4 * em],
   ] as const) {
     const sizes = items.map((_, i) => ctx.snug(i, cap));
     const span: number[] = [];
