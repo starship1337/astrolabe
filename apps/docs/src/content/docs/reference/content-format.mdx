@@ -497,6 +497,95 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 </astl-diagram>
 ```
 
+### Charts
+
+```html
+<astl-chart id="pets" type="bar">
+  <table>
+    <caption>Favourite pets of class 4b</caption>
+    <tr><th>Pet</th><th>Pupils</th></tr>
+    <tr><th>dogs</th><td>18</td></tr>
+    <tr><th>cats</th><td>14</td></tr>
+    <tr><th>fish</th><td><astl-gap id="fish" type="number" answer="16"></astl-gap></td></tr>
+    <tr><th>parrots</th><td>4</td></tr>
+  </table>
+</astl-chart>
+```
+
+- `<astl-chart>` draws a chart from the one table it holds: the table is its data and its text alternative at once.
+  It goes where a diagram goes (`PLACEMENT_INVALID` elsewhere) and holds that table and nothing else
+  (`CHART_TABLE_MISSING` without one, `CHART_INVALID` with text, another element or a second table beside it). Its
+  `id` is required (editors keep each chart apart by it, and it seeds a sketch's wobble: the view holds `seed`, never
+  the id).
+- The table: its caption is the chart's title; its first row heads its columns with header cells, the first naming
+  the categories and each further one a series (its name in the legend); each further row is a category, its first
+  cell the category's name and each further cell the series' value there. A value is a number as the document's
+  language writes it (`2,5` or `−4` in Polish, `2.5` in English), a field alone (`<astl-gap type="number">`: the
+  student's value, drawn from what they type), or nothing. A span, a row of another length, a first row that is no
+  row of headers or no row of data is `CHART_INVALID`; a value cell with anything else (words, a picture, a formula,
+  a field with words beside it) `CHART_VALUE_INVALID`; more than 8 series `CHART_TOO_MANY_SERIES`, and a pie and a
+  pictogram take one.
+- `type`: `bar` (the default: bars on a value axis, upright, or across where their names do not fit and with
+  `orientation="horizontal"`, each name above its bar), `line` (points joined by a line, a marker shape per series),
+  `pie` (slices from the top, clockwise, a pattern each, their shares in the legend) and `pictogram` (a row of icons
+  per category, each `icon`, `circle` by default, `square` or `star`, standing for `per` units, 1 by default, the last
+  one cut for a remainder).
+- The value axis of bars and lines: `min` and `max` (from the data by default: 1, 2 or 5 times a power of ten for the
+  step, the ends the nearest steps past the data, so zero is a tick whenever the data cross it; bars and pictograms
+  always start at zero) and `step`, each a number written with a dot; `unit` shows with the axis's title (the series'
+  header, for one series). `min` not below `max`, or a step that is not above zero or does not divide the range, is
+  `CHART_RANGE_INVALID`; a value outside them a warning (`CHART_VALUE_OUT_OF_RANGE`: its bar or point is cut at the
+  axis's end). A field never shapes the axis: it would give its answer away.
+- `values`: `shown` (the default: numbers on bars, points and rows of icons, a pie's hours and shares in its legend)
+  or `none`, for questions that read the chart. `data`: where the table stands: `shown` (under the chart, the
+  default), `toggle` (behind a "Show data" button) or `hidden` (for assistive technology only). A chart with a field
+  shows its table, where the student types (`CHART_GAP_HIDDEN`).
+- A pie's or a pictogram's value is never negative (`CHART_VALUE_NEGATIVE`), and a pie holds no field: its other
+  shares would give the answer away (`CHART_GAP_IN_PIE`).
+- A student's bar, point or row of icons (from a field) is an outline with a question mark until they type, then
+  drawn from their number as they type; after a check it is framed in its field's verdict, with a mark beside its
+  number. The answer stays in the key.
+- Series take the author palette's slots in order; bars and slices also take a pattern each (solid, stripes, dots, a
+  grid, lines) and lines a marker shape each, so no series differs by colour alone, in high contrast, under forced
+  colours and on a black and white print. A legend names the series where there are several. `variant="sketch"` draws
+  axes, bars and lines by hand with a wobble from `seed`, the same on every render, and hatches the bars; there is no
+  background of its own, so paper shows through, and the labels take the page's face (a named style
+  `<astl-style for="astl-chart">` reaches them), drawn again when a face finishes loading.
+- A screen reader hears a one-line summary in the UI language ("Bar chart, 4 categories, 1 series") and the table,
+  with its caption and its fields; the drawing is hidden from it. Where the chart is narrow (a phone), bars lie across,
+  a line's names thin out, a pie's legend goes under it, and the page never scrolls sideways; a print fits the page.
+
+```html
+<astl-chart id="temperature" type="line" unit="°C" values="none" data="toggle">
+  <table>
+    <caption>Average temperature</caption>
+    <tr><th>Month</th><th>Warsaw</th><th>Gdańsk</th></tr>
+    <tr><th>Jan</th><td>-3.5</td><td>-1</td></tr>
+    <tr><th>Mar</th><td>2.5</td><td>2</td></tr>
+    <tr><th>May</th><td>13.5</td><td>11</td></tr>
+    <tr><th>Jul</th><td>19</td><td>18</td></tr>
+  </table>
+</astl-chart>
+<astl-chart id="day" type="pie" unit="h">
+  <table>
+    <caption>How Ola spends a Tuesday</caption>
+    <tr><th>Activity</th><th>Hours</th></tr>
+    <tr><th>sleep</th><td>9</td></tr>
+    <tr><th>school</th><td>6</td></tr>
+    <tr><th>play</th><td>4</td></tr>
+    <tr><th>other</th><td>5</td></tr>
+  </table>
+</astl-chart>
+<astl-chart id="books" type="pictogram" icon="star" per="2" unit="books">
+  <table>
+    <caption>Books read in October</caption>
+    <tr><th>Pupil</th><th>Books</th></tr>
+    <tr><th>Anna</th><td>12</td></tr>
+    <tr><th>Dan</th><td>7</td></tr>
+  </table>
+</astl-chart>
+```
+
 ### Frames
 
 ```html

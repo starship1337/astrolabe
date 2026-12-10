@@ -129,7 +129,8 @@ async function checkAnimals(page) {
 
 /**
  * One entry per picture: the example's server, the page, the viewport, what to do there and what to keep (`crop`:
- * the box of that element; none: the viewport).
+ * the box of that element; `span`: from the top of one element to the bottom of another, across the first's width;
+ * none: the viewport).
  */
 const SHOTS = [
   {
@@ -159,12 +160,16 @@ const SHOTS = [
     ready: playerReady,
     async act(page) {
       const player = page.locator('astl-player');
-      await player.getByRole('textbox').fill('57');
-      await player.getByRole('button', { name: /^Check/ }).click();
-      await player.locator('span.astl-verdict[data-verdict="correct"]').waitFor();
+      await player.getByRole('textbox').first().fill('57');
+      await player.locator('astl-chart').getByRole('textbox').fill('11');
+      for (const check of await player.getByRole('button', { name: /^Check/ }).all()) await check.click();
+      await player.locator('span.astl-verdict[data-verdict="correct"]').nth(1).waitFor();
     },
-    // The page whole, its mind map at the end: the player's card, without the example's heading and the result.
-    crop: 'astl-player .canvas',
+    // Step 4's words and its chart's drawing, the student's bar framed in its verdict.
+    span: {
+      from: 'astl-player .canvas p:has(astl-badge):nth-last-of-type(1)',
+      to: 'astl-player .canvas astl-chart > .astl-chart-figure',
+    },
   },
   {
     example: 'notebook',
@@ -312,9 +317,25 @@ try {
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.fonts.ready);
     const options = { animations: 'disabled', caret: 'hide' };
-    const png = shot.crop
-      ? await page.locator(shot.crop).screenshot(options)
-      : await page.screenshot(options);
+    let png;
+    if (shot.span) {
+      // Both boxes in the page's own coordinates, the page whole, then cut to them.
+      const box = async (selector) =>
+        page.locator(selector).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            x: r.x + window.scrollX,
+            y: r.y + window.scrollY,
+            width: r.width,
+            bottom: r.bottom + window.scrollY,
+          };
+        });
+      const from = await box(shot.span.from);
+      const to = await box(shot.span.to);
+      const clip = { x: from.x, y: from.y, width: from.width, height: to.bottom - from.y };
+      png = await page.screenshot({ ...options, fullPage: true, clip });
+    } else
+      png = shot.crop ? await page.locator(shot.crop).screenshot(options) : await page.screenshot(options);
     await context.close();
     const name = `examples/${shot.example}/screenshots/${shot.state}.png`;
     if (errors.length > 0) throw new Error(`${name}: the page reported errors:\n${errors.join('\n')}`);

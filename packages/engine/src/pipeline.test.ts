@@ -180,7 +180,13 @@ describe('generic issues', () => {
     'CHECK_TARGET_TWICE',
     'BADGE_TOO_LONG',
     'DIAGRAM_NODE_LONG',
+    'CHART_VALUE_OUT_OF_RANGE',
   ]);
+  const chart = (attrs: string, rows: string) =>
+    doc(
+      `<astl-chart id="c1"${attrs}><table><tr><th>Pet</th><th>Pupils</th></tr>${rows}</table></astl-chart><p>${GAP}</p>`,
+    );
+  const CHART_AT = { tag: 'astl-chart', element: 'c1', path: 'astl-doc > astl-chart#c1' };
   const diagram = (shape: string, nodes: string) =>
     doc(`<astl-diagram id="d1" shape="${shape}">${nodes}</astl-diagram><p>${GAP}</p>`);
   const cases: [string, string, Partial<Issue['at']>, typeof engine?][] = [
@@ -444,6 +450,33 @@ describe('generic issues', () => {
       EngineIssue.DIAGRAM_NODE_LONG,
       diagram('mindmap', `<astl-node>A</astl-node><astl-node id="n2">${'word '.repeat(13)}</astl-node>`),
       { tag: 'astl-node', element: 'n2' },
+    ],
+    [EngineIssue.CHART_INVALID, chart('', '<tr><th>dogs</th><td>9</td><td>1</td></tr>'), CHART_AT],
+    [EngineIssue.CHART_TABLE_MISSING, doc(`<astl-chart id="c1"></astl-chart><p>${GAP}</p>`), CHART_AT],
+    [EngineIssue.CHART_VALUE_INVALID, chart('', '<tr><th>dogs</th><td>many</td></tr>'), CHART_AT],
+    [
+      EngineIssue.CHART_TOO_MANY_SERIES,
+      doc(
+        `<astl-chart id="c1" type="pie"><table><tr><th>Pet</th><th>A</th><th>B</th></tr><tr><th>dogs</th><td>1</td><td>2</td></tr></table></astl-chart><p>${GAP}</p>`,
+      ),
+      CHART_AT,
+    ],
+    [
+      EngineIssue.CHART_RANGE_INVALID,
+      chart(' min="4" max="2"', '<tr><th>dogs</th><td>3</td></tr>'),
+      CHART_AT,
+    ],
+    [EngineIssue.CHART_VALUE_OUT_OF_RANGE, chart(' max="2"', '<tr><th>dogs</th><td>3</td></tr>'), CHART_AT],
+    [EngineIssue.CHART_VALUE_NEGATIVE, chart(' type="pie"', '<tr><th>dogs</th><td>-3</td></tr>'), CHART_AT],
+    [
+      EngineIssue.CHART_GAP_IN_PIE,
+      chart(' type="pie"', '<tr><th>dogs</th><td><x-blank id="c2" answer="3"></x-blank></td></tr>'),
+      CHART_AT,
+    ],
+    [
+      EngineIssue.CHART_GAP_HIDDEN,
+      chart(' data="hidden"', '<tr><th>dogs</th><td><x-blank id="c2" answer="3"></x-blank></td></tr>'),
+      CHART_AT,
     ],
     [
       EngineIssue.BADGE_TOO_LONG,

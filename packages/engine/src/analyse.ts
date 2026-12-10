@@ -17,9 +17,17 @@ import {
   BOX_TITLE_TAG,
   BOX_VARIANTS,
   CAPTION_TAG,
+  CHART_DATA_MODES,
+  CHART_ICONS,
+  CHART_ORIENTATIONS,
+  CHART_TAG,
+  CHART_TYPES,
+  CHART_VALUE_MODES,
+  CHART_VARIANTS,
   CHECK_ATTRIBUTES,
   CHECK_FOR_ATTRIBUTE,
   CHECK_TAG,
+  type ChartType,
   type CheckTree,
   type ChildSpec,
   CLASS_ATTRIBUTE,
@@ -73,6 +81,7 @@ import {
   MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_BADGE_LENGTH,
   MAX_BADGE_PALETTE,
+  MAX_CHART_SERIES,
   MAX_COLUMNS,
   MAX_DIAGRAM_DEPTH,
   MAX_DIAGRAM_NODES,
@@ -122,6 +131,7 @@ import {
   URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astl/core';
+import { type ChartScaleOptions, chartRangeValid } from '@astl/core/chart';
 import {
   cleanStyle,
   isStyleName,
@@ -137,6 +147,7 @@ import {
   styleText,
 } from '@astl/core/declarations';
 import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
+import { parseNumber } from '@astl/core/numbers';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
 import { mostAttributes } from './limits.js';
@@ -182,6 +193,7 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   ...TABLE_TAGS,
   DIAGRAM_TAG,
   DIAGRAM_NODE_TAG,
+  CHART_TAG,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
@@ -244,8 +256,8 @@ export interface DocRecord {
   /** Check elements with an id by sanitised node identity, in document order. */
   readonly checks: ReadonlyMap<ElementNode, CheckRecord>;
   /**
-   * Hand-drawn marks and diagrams with an id by sanitised node identity, to that id: the compile seeds their wobble
-   * from it.
+   * Hand-drawn marks, diagrams and charts with an id by sanitised node identity, to that id: the compile seeds their
+   * wobble from it.
    */
   readonly seeded: ReadonlyMap<ElementNode, string>;
 }
@@ -552,12 +564,36 @@ function textIn(nodes: readonly Node[]): string {
   return nodes.map((node) => (node.type === 'text' ? node.value : textIn(node.children))).join('');
 }
 
+/** A number as a chart's `min`, `max`, `step` and `per` are written: digits, a dot, a sign. */
+const CHART_NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
+
+/** A chart's table as the source writes it: its rows in order (in a head, in bodies or directly in it), each its cells. */
+function chartRows(table: ElementNode): ElementNode[][] {
+  const rows: ElementNode[][] = [];
+  const read = (parent: ElementNode): void => {
+    for (const child of parent.children) {
+      if (child.type !== 'element') continue;
+      if (child.tag === TABLE_HEAD_TAG || child.tag === TABLE_BODY_TAG) read(child);
+      else if (child.tag === TABLE_ROW_TAG) {
+        rows.push(
+          child.children.filter(
+            (cell): cell is ElementNode =>
+              cell.type === 'element' && (cell.tag === TABLE_HEADER_CELL_TAG || cell.tag === TABLE_CELL_TAG),
+          ),
+        );
+      }
+    }
+  };
+  read(table);
+  return rows;
+}
+
 class Analyser {
   private readonly options: AnalyseOptions;
   private readonly found: { readonly order: number; readonly issue: Issue }[] = [];
   private readonly ids = new Set<string>();
   private readonly components = new Map<ElementNode, ComponentRecord>();
-  /** Marks and diagrams, to their ids: the compile seeds their wobble from them. */
+  /** Marks, diagrams and charts, to their ids: the compile seeds their wobble from them. */
   private readonly seeded = new Map<ElementNode, string>();
   /** Components by source id (the first of duplicates), for `ValidateContext.find`. */
   private readonly bySource = new Map<string, ComponentRecord>();
@@ -1096,6 +1132,7 @@ class Analyser {
     if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
     if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
     if (tag === DIAGRAM_TAG) return this.visitDiagram(el, scope, place, where);
+    if (tag === CHART_TAG) return this.visitChart(el, scope, place, where);
     // A node outside a diagram: its content stays, to be validated.
     if (tag === DIAGRAM_NODE_TAG) {
       this.add(EngineIssue.DIAGRAM_INVALID, {}, where);
@@ -1728,6 +1765,186 @@ class Analyser {
   }
 
   /**
+   * A chart: where a diagram may stand, outside components and help; elsewhere PLACEMENT_INVALID, and its content is
+   * validated where it stands. Its id is required and seeds its sketch: the view holds `seed`, never the id. Its
+   * attributes are checked against their values, its numbers written with a dot (`per` above zero), and its range
+   * (CHART_RANGE_INVALID). It holds one table, validated as any table and then read as the chart reads it
+   * (`chartData`); anything else in it is CHART_INVALID, validated where the chart stands and left out, and without a
+   * table it is CHART_TABLE_MISSING.
+   */
+  private visitChart(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? where.element };
+    const placed =
+      scope.host === null &&
+      scope.help === null &&
+      scope.mode === 'flow' &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        scope.parent === BOX_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages));
+    if (!placed) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHART_TAG }, at);
+      return this.visitNodes(el, scope, place.path);
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: CHART_TAG }, at);
+    else this.sourceId(id, CHART_TAG, at);
+    const written = Object.entries(el.attrs).filter(([name]) => name !== 'id' && name !== 'seed');
+    const attrs = this.richAttributes(element(CHART_TAG, Object.fromEntries(written), []), at, scope);
+    const enums: readonly (readonly [string, readonly string[]])[] = [
+      ['type', CHART_TYPES],
+      ['orientation', CHART_ORIENTATIONS],
+      ['values', CHART_VALUE_MODES],
+      ['data', CHART_DATA_MODES],
+      ['icon', CHART_ICONS],
+      ['variant', CHART_VARIANTS],
+    ];
+    for (const [name, values] of enums) {
+      const value = own(attrs, name);
+      if (value !== undefined && !values.includes(value)) {
+        this.invalid(CHART_TAG, name, value, 'enum', values, at);
+        delete attrs[name];
+      }
+    }
+    const range: { min?: number; max?: number; step?: number } = {};
+    for (const name of ['min', 'max', 'step', 'per'] as const) {
+      const value = own(attrs, name);
+      if (value === undefined) continue;
+      const number = CHART_NUMBER.test(value.trim()) ? Number(value) : Number.NaN;
+      if (!Number.isFinite(number) || (name === 'per' && number <= 0)) {
+        this.invalid(CHART_TAG, name, value, 'number', [], at);
+        delete attrs[name];
+      } else if (name !== 'per') range[name] = number;
+    }
+    if (!chartRangeValid(range)) this.add(EngineIssue.CHART_RANGE_INVALID, {}, at);
+    const type = (own(attrs, 'type') ?? 'bar') as ChartType;
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: CHART_TAG };
+    const found: { table: ElementNode | null; source: ElementNode | null; stray: boolean } = {
+      table: null,
+      source: null,
+      stray: false,
+    };
+    const rest = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag === TABLE_TAG && found.table === null) {
+        found.source = child;
+        found.table = this.visitTable(child, inner, childPlace, this.where(inner, childPlace, child.tag));
+      } else {
+        // Validated where the chart stands, and left out: a chart draws its table only.
+        found.stray = true;
+        this.visitElement(child, scope, childPlace);
+      }
+      return [];
+    });
+    if (found.stray || rest.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) {
+      this.add(EngineIssue.CHART_INVALID, {}, at);
+    }
+    if (found.table === null || found.source === null) {
+      this.add(EngineIssue.CHART_TABLE_MISSING, {}, at);
+      return [];
+    }
+    const axis = chartRangeValid(range) ? range : {};
+    this.chartData(found.source, type, own(attrs, 'data') ?? 'shown', axis, inner.lang, at);
+    const chart = element(CHART_TAG, attrs, [found.table]);
+    if (id !== undefined) this.seeded.set(chart, id);
+    return [chart];
+  }
+
+  /**
+   * A chart's table as the chart reads it, from the source: its first row of header cells heads the categories and the
+   * series, each further row is a category with a value for each series. A table that is not such a grid (no row of
+   * data, a span, a row of another length) is CHART_INVALID; a value cell that is not a number in the chart's language,
+   * a field alone or empty is CHART_VALUE_INVALID; more series than the type takes CHART_TOO_MANY_SERIES. A pie's or a
+   * pictogram's negative value is CHART_VALUE_NEGATIVE, a field in a pie CHART_GAP_IN_PIE, a field in a chart whose
+   * table is not shown CHART_GAP_HIDDEN, and a value outside the written range CHART_VALUE_OUT_OF_RANGE (a warning):
+   * each of these once.
+   */
+  private chartData(
+    table: ElementNode,
+    type: ChartType,
+    data: string,
+    range: ChartScaleOptions,
+    lang: string,
+    at: Where,
+  ): void {
+    const rows = chartRows(table);
+    const [head, ...body] = rows;
+    const spanned = rows.some((row) =>
+      row.some((cell) => tableSpan(cell.attrs.colspan, 1) !== 1 || tableSpan(cell.attrs.rowspan, 1) !== 1),
+    );
+    if (
+      head === undefined ||
+      head.length < 2 ||
+      body.length === 0 ||
+      spanned ||
+      head.some((cell) => cell.tag !== TABLE_HEADER_CELL_TAG) ||
+      rows.some((row) => row.length !== head.length)
+    ) {
+      this.add(EngineIssue.CHART_INVALID, {}, at);
+    }
+    if (head === undefined) return;
+    const series = head.length - 1;
+    const max = type === 'pie' || type === 'pictogram' ? 1 : MAX_CHART_SERIES;
+    if (series > max) this.add(EngineIssue.CHART_TOO_MANY_SERIES, { type, max, count: series }, at);
+    let fields = 0;
+    let negative: string | null = null;
+    let outside: string | null = null;
+    for (const row of body) {
+      for (const cell of row.slice(1)) {
+        const value = this.chartValue(cell, lang);
+        const text = textIn(cell.children).trim();
+        if (value === 'invalid') this.add(EngineIssue.CHART_VALUE_INVALID, { value: text }, at);
+        else if (value === 'field') fields++;
+        else if (value !== 'empty') {
+          if (value < 0 && (type === 'pie' || type === 'pictogram')) negative ??= text;
+          if (
+            (range.min !== undefined && value < range.min) ||
+            (range.max !== undefined && value > range.max)
+          )
+            outside ??= text;
+        }
+      }
+    }
+    if (negative !== null) this.add(EngineIssue.CHART_VALUE_NEGATIVE, { type, value: negative }, at);
+    if (outside !== null) this.add(EngineIssue.CHART_VALUE_OUT_OF_RANGE, { value: outside }, at, 'warning');
+    if (fields > 0 && type === 'pie') this.add(EngineIssue.CHART_GAP_IN_PIE, {}, at);
+    if (fields > 0 && data !== 'shown') this.add(EngineIssue.CHART_GAP_HIDDEN, { data }, at);
+  }
+
+  /**
+   * A value cell of a chart, as the source writes it: empty (no value), a field alone (an inline graded component: the
+   * student's value, what they type read as a number), a number in the chart's language, in any formatting; anything
+   * else (words, a picture, a formula, a block, a field with text) is invalid.
+   */
+  private chartValue(cell: ElementNode, lang: string): number | 'empty' | 'field' | 'invalid' {
+    const elements = cell.children.filter((n): n is ElementNode => n.type === 'element');
+    const loose = cell.children.map((n) => (n.type === 'text' ? n.value : '')).join('');
+    const only = elements.length === 1 ? (elements[0] as ElementNode) : null;
+    const definition = only === null ? undefined : this.options.definitions.get(only.tag);
+    if (definition !== undefined) {
+      const manifest = definition.manifest;
+      return manifest.display === 'inline' && manifest.graded && isHtmlWhitespace(loose)
+        ? 'field'
+        : 'invalid';
+    }
+    const opaque = (nodes: readonly Node[]): boolean =>
+      nodes.some(
+        (n) =>
+          n.type === 'element' &&
+          (n.tag.includes('-') ||
+            n.tag === 'img' ||
+            n.tag === MATH_TAG ||
+            BLOCK_TAGS.has(n.tag) ||
+            opaque(n.children)),
+      );
+    if (opaque(elements)) return 'invalid';
+    const text = textIn(cell.children).trim();
+    if (text === '') return 'empty';
+    return parseNumber(text, lang) ?? 'invalid';
+  }
+
+  /**
    * A diagram's node: its id checked as any element's (other nodes' `parent` names it), its `palette` 1 to 8, and its
    * content as a table's data cell holds it (rich text, inline components, one block component). A `level` in a
    * source goes: the view's levels come from the parents.
@@ -1923,6 +2140,7 @@ class Analyser {
       scope.parent === BOX_TAG ||
       scope.parent === TASK_TAG ||
       scope.parent === SUBTASK_TAG ||
+      scope.parent === CHART_TAG ||
       scope.parent === scope.host?.manifest.tag ||
       HELP_TAGS.has(scope.parent)
     );

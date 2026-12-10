@@ -32,6 +32,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./chart": {
+      "@astl/source": "./src/chart-scale.ts",
+      "types": "./dist/chart-scale.d.ts",
+      "default": "./dist/chart-scale.js"
+    },
     "./declarations": {
       "@astl/source": "./src/declarations.ts",
       "types": "./dist/declarations.d.ts",
@@ -46,6 +51,11 @@
       "@astl/source": "./src/mathml.ts",
       "types": "./dist/mathml.d.ts",
       "default": "./dist/mathml.js"
+    },
+    "./numbers": {
+      "@astl/source": "./src/numbers.ts",
+      "types": "./dist/numbers.d.ts",
+      "default": "./dist/numbers.js"
     },
     "./package.json": "./package.json"
   },

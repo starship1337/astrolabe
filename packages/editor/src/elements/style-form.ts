@@ -2,8 +2,13 @@ import {
   BOX_ICONS,
   BOX_TITLE_PLACES,
   BOX_VARIANTS,
+  CHART_ICONS,
+  CHART_TYPES,
+  CHART_VARIANTS,
   DIAGRAM_SHAPES,
   DIAGRAM_VARIANTS,
+  type EditorChartAttribute,
+  type EditorChartEdit,
   type EditorDiagramEdit,
   type EditorFrameAttribute,
   type EditorFrameEdit,
@@ -146,6 +151,9 @@ const sectionsOf = (
       return [box, spacing, text];
     case 'diagram':
       // Its shape, look and boxes are its own commands; its style spaces it and sets its text.
+      return [spacing, text];
+    case 'chart':
+      // Its type, axis, numbers, table and look are its own fields; its style spaces it and sets its text and face.
       return [spacing, text];
     case 'component':
       // Placed as a picture is: an exercise can float with text beside it.
@@ -690,6 +698,12 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editChart(edit: EditorChartEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editChart?.(edit);
+    this.requestUpdate();
+  }
+
   #editTable(edit: EditorTableEdit): void {
     this.#askDelete = false;
     const root = this.renderRoot as ShadowRoot;
@@ -938,6 +952,128 @@ export class AstlStyleForm extends AuthoringElement {
   }
 
   /**
+   * The chart's own fields, first in its form and open: its type (its table and data kept), how its bars lie, its axis
+   * (lowest, highest, step, unit) for bars and lines, a pictogram's icon and what it stands for, whether its numbers
+   * show, where its table stands (shown only, while it holds a field) and its look; each written value, or the default,
+   * which writes none. The chart deleted, which asks first when it holds a field. Its style sections follow, closed.
+   */
+  #chart(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.chart?.() ?? null;
+    if (styles?.editChart === undefined || state === null) return nothing;
+    const written = state.attributes;
+    const type = written.type ?? 'bar';
+    const set = (attribute: EditorChartAttribute, value: string) =>
+      this.#editChart({ attribute, value: value === '' ? null : value });
+    const select = (
+      attribute: EditorChartAttribute,
+      options: readonly (readonly [value: string, key: string, disabled?: boolean])[],
+    ) => html`<div class="field" part="field">
+      <label for="chart-${attribute}" part="label">${this.t(`chart.${attribute}`)}</label>
+      <select
+        id="chart-${attribute}"
+        data-chart=${attribute}
+        @change=${(event: Event) => set(attribute, (event.target as HTMLSelectElement).value)}
+      >
+        ${options.map(
+          ([value, key, disabled]) =>
+            html`<option value=${value} ?selected=${value === (written[attribute] ?? '')} ?disabled=${disabled === true}>
+              ${this.t(key)}
+            </option>`,
+        )}
+      </select>
+    </div>`;
+    const input = (
+      attribute: EditorChartAttribute,
+      mode: 'decimal' | 'text',
+    ) => html`<div class="field" part="field">
+      <label for="chart-${attribute}" part="label">${this.t(`chart.${attribute}`)}</label>
+      <input
+        id="chart-${attribute}"
+        data-chart=${attribute}
+        inputmode=${mode}
+        .value=${written[attribute] ?? ''}
+        @change=${(event: Event) => set(attribute, (event.target as HTMLInputElement).value)}
+      />
+    </div>`;
+    const axis = type === 'bar' || type === 'line';
+    return html`<details open part="section" data-section="chart">
+      <summary>${this.t('chart.section')}</summary>
+      <div class="fields">
+        ${select(
+          'type',
+          CHART_TYPES.map((one) => [one === 'bar' ? '' : one, `chart.type.${one}`] as const),
+        )}
+        ${
+          type === 'bar'
+            ? select('orientation', [
+                ['', 'chart.orientation.auto'],
+                ['horizontal', 'chart.orientation.horizontal'],
+              ])
+            : nothing
+        }
+        ${axis ? html`${input('min', 'decimal')} ${input('max', 'decimal')} ${input('step', 'decimal')}` : nothing}
+        ${type === 'pie' ? nothing : input('unit', 'text')}
+        ${
+          type === 'pictogram'
+            ? html`${select(
+                'icon',
+                CHART_ICONS.map((one) => [one === 'circle' ? '' : one, `chart.icon.${one}`] as const),
+              )}
+              ${input('per', 'decimal')}`
+            : nothing
+        }
+        ${select('values', [
+          ['', 'chart.values.shown'],
+          ['none', 'chart.values.none'],
+        ])}
+        ${select('data', [
+          ['', 'chart.data.shown'],
+          ['toggle', 'chart.data.toggle', state.fields],
+          ['hidden', 'chart.data.hidden', state.fields],
+        ])}
+        ${select(
+          'variant',
+          CHART_VARIANTS.map((one) => [one === 'plain' ? '' : one, `chart.variant.${one}`] as const),
+        )}
+        <div class="layout wide field" role="group" aria-label=${this.t('chart.section')}>
+          ${
+            this.#askDelete
+              ? html`<span role="alert">${this.t('chart.confirm')}</span>
+                  <button type="button" @click=${() => this.#editChart('delete')}>${this.t('layout.confirmDelete')}</button>
+                  <button
+                    type="button"
+                    data-cancel
+                    @click=${() => {
+                      this.#askDelete = false;
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${this.t('layout.cancel')}
+                  </button>`
+              : html`<button
+                  type="button"
+                  data-edit="delete"
+                  @click=${() => {
+                    if (!state.fields) this.#editChart('delete');
+                    else {
+                      this.#askDelete = true;
+                      this.requestUpdate();
+                      void this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus(),
+                      );
+                    }
+                  }}
+                >
+                  ${this.t('chart.delete')}
+                </button>`
+          }
+        </div>
+      </div>
+    </details>`;
+  }
+
+  /**
    * The table's own commands, first in its form and open, at the cell with the cursor: a row above or below it or its
    * row deleted, likewise a column; its header row and header column; the cell merged with the one after it or below
    * it, or split; the table's caption; the table deleted, which asks first when it holds anything. A command that
@@ -1111,7 +1247,8 @@ export class AstlStyleForm extends AuthoringElement {
       element?.kind === 'layout' ||
       element?.kind === 'frame' ||
       element?.kind === 'table' ||
-      element?.kind === 'diagram';
+      element?.kind === 'diagram' ||
+      element?.kind === 'chart';
     return html`<div class="form" part="root" lang=${lang} dir=${dir} data-kind=${kind}>
       ${
         element?.kind === 'layout'
@@ -1122,7 +1259,9 @@ export class AstlStyleForm extends AuthoringElement {
               ? this.#table()
               : element?.kind === 'diagram'
                 ? this.#diagram()
-                : nothing
+                : element?.kind === 'chart'
+                  ? this.#chart()
+                  : nothing
       }
       ${sections.map(
         (

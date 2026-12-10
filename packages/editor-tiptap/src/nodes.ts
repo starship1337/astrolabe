@@ -26,6 +26,7 @@ import {
   BOX_TAG,
   BOX_TITLE_TAG,
   CAPTION_TAG,
+  CHART_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_LABEL_ATTRIBUTE,
   CHECK_TAG,
@@ -43,6 +44,7 @@ import {
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
   directionOf,
+  EDITOR_CHART_ATTRIBUTES,
   type EditorDescriptor,
   type EditorDiagramEdit,
   type EditorWrap,
@@ -142,6 +144,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import { CHART, chartsExtension } from './charts.js';
 import {
   arrowFromNode,
   DIAGRAM,
@@ -2495,6 +2498,100 @@ function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
   ];
 }
 
+/** The attributes a chart's drawing reads, set on the chart and its host; `data` stays off: the author edits its table. */
+const CHART_LOOK: readonly string[] = [
+  ...EDITOR_CHART_ATTRIBUTES.filter((name) => name !== 'data'),
+  'lang',
+  'dir',
+];
+
+/**
+ * A chart's view: the drawing as the player draws it (`@astl/player/chart`, imported with the first chart shown) above
+ * its table, which the author edits as any table; each change to the chart or its table draws it again, a field in a
+ * cell standing as the student's question mark. The drawing stands beside the chart, outside what ProseMirror owns, in
+ * a host that carries the chart's type and look for its stylesheet; its own writes are no edit.
+ */
+const chartView: NonNullable<NodeConfig['addNodeView']> =
+  () =>
+  ({ node }) => {
+    const dom = document.createElement('div');
+    dom.className = 'astl-chart-host';
+    const figure = document.createElement('div');
+    figure.className = 'astl-chart-figure';
+    figure.contentEditable = 'false';
+    figure.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'astl-chart-svg');
+    svg.setAttribute('focusable', 'false');
+    const legend = document.createElement('ul');
+    legend.className = 'astl-chart-legend';
+    legend.hidden = true;
+    figure.append(svg, legend);
+    const chart = document.createElement(CHART_TAG);
+    dom.append(figure, chart);
+    const paint = painter(chart, CHART_TAG);
+    const render = (attrs: Record<string, unknown>) => {
+      const attributes = attrs.attributes as Attributes;
+      paint(attributes);
+      for (const name of CHART_LOOK) {
+        const value = attributes[name];
+        for (const target of [chart, dom]) {
+          if (value === undefined) target.removeAttribute(name);
+          else target.setAttribute(name, value);
+        }
+      }
+    };
+    render(node.attrs);
+    let unwatch: (() => void) | null = null;
+    let gone = false;
+    const draw = () =>
+      void import('@astl/player/chart').then(({ redrawChart, watchChart }) => {
+        if (gone) return;
+        unwatch ??= watchChart(chart, figure);
+        redrawChart(chart);
+      });
+    queueMicrotask(draw);
+    return {
+      dom,
+      contentDOM: chart,
+      update(next) {
+        if (next.type.name !== CHART) return false;
+        render(next.attrs);
+        queueMicrotask(draw);
+        return true;
+      },
+      ignoreMutation(mutation) {
+        if (mutation.type === 'selection') return false;
+        if (figure.contains(mutation.target)) return true;
+        return (
+          mutation.type === 'attributes' &&
+          (mutation.target === chart || mutation.target === dom) &&
+          (mutation.attributeName === 'style' || (mutation.attributeName ?? '').startsWith('data-'))
+        );
+      },
+      destroy() {
+        gone = true;
+        unwatch?.();
+      },
+    };
+  };
+
+/**
+ * A chart (`<astl-chart>`), where a frame may stand: one table, its data, which the author edits as any table, drawn
+ * above it as the player draws it (`chartView`). No gap cursor in it: its table is all it holds.
+ */
+const chartNode = Node.create({
+  name: CHART,
+  group: 'block',
+  content: TABLE,
+  isolating: true,
+  allowGapCursor: false,
+  addAttributes: () => sourceAttributes,
+  parseHTML: () => [{ tag: CHART_TAG }],
+  renderHTML: ({ node }) => [CHART_TAG, { ...node.attrs.attributes }, 0],
+  addNodeView: chartView,
+});
+
 /**
  * A horizontal rule: an atom, selected whole, with its attributes as written. Its view holds the rule in a box with room
  * above and below it, so a pointer can take a line one pixel high; the rule itself shows the author's style and classes,
@@ -4503,6 +4600,8 @@ export function astrolabeExtensions(
     ...diagramNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     tablesExtension((node) => types.has(node.type.name)),
     diagramsExtension((node) => types.has(node.type.name)),
+    chartNode,
+    chartsExtension((node) => types.has(node.type.name)),
     badgeNode,
     ...formulaNodes,
     formulaEditing(

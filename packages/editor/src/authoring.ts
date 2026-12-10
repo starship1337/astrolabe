@@ -10,9 +10,11 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  CHART_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_LABEL_ATTRIBUTE,
   CHECK_TAG,
+  type ChartType,
   type CheckTree,
   COLUMN_TAG,
   COLUMNS_TAG,
@@ -305,6 +307,50 @@ export function insertTask(adapter: EditorAdapter): string | null {
   let n = 1;
   while (used.has(`task-${n}`)) n++;
   const html = taskHtml(`task-${n}`);
+  return adapter.style.insertLayout(html) ? html : null;
+}
+
+/** The numbers of a new chart's three rows, by type: a pie's shares, a pictogram's counts of two each. */
+const CHART_STARTER_VALUES: Readonly<Record<ChartType, readonly number[]>> = {
+  bar: [4, 7, 3],
+  line: [4, 7, 3],
+  pie: [5, 3, 2],
+  pictogram: [6, 4, 8],
+};
+
+/**
+ * The source of a new chart of `type` with this id (the insert menu's charts): a table of three categories and one
+ * series, its words from `words` (the insert menu's come from the kit's message `insert.chart.words`, split at "|": the
+ * title, the categories' header, the series' header, then the three categories), with numbers to change; a pictogram's
+ * icon stands for two.
+ */
+export function chartHtml(type: ChartType, id: string, words: readonly string[]): string {
+  const word = (i: number) => escapeHtml(words[i] ?? '');
+  const values = CHART_STARTER_VALUES[type];
+  const rows = values.map((value, i) => `<tr><th>${word(i + 3)}</th><td>${value}</td></tr>`).join('');
+  const per = type === 'pictogram' ? ' per="2"' : '';
+  return (
+    `<${CHART_TAG} id="${escapeHtml(id)}" type="${type}"${per}><table><caption>${word(0)}</caption>` +
+    `<tr><th>${word(1)}</th><th>${word(2)}</th></tr>${rows}</table></${CHART_TAG}>`
+  );
+}
+
+/**
+ * Inserts a chart (`astl-chart`) of `type` at the cursor, as the insert menu's charts do, for a host's own menu (their
+ * labels and lines: the kit's messages `insert.chart.<type>` and `insert.chart.<type>.description`): with a fresh id
+ * (`chart-<n>`) and its words (`words`, as `chartHtml` takes them), as `EditorStyles.insertLayout` puts a layout, the
+ * cursor at the end of its title. Returns its source HTML, or null with an editor that cannot (no `style`).
+ */
+export function insertChart(
+  adapter: EditorAdapter,
+  type: ChartType,
+  words: readonly string[],
+): string | null {
+  if (adapter.style === undefined) return null;
+  const used = usedIds(adapter.getSource());
+  let n = 1;
+  while (used.has(`chart-${n}`)) n++;
+  const html = chartHtml(type, `chart-${n}`, words);
   return adapter.style.insertLayout(html) ? html : null;
 }
 

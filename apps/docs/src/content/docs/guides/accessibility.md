@@ -41,6 +41,14 @@ each box an item in reading order with how it hangs on the others said after its
 hidden from assistive technology, and the Tab order follows the reading order. A shape that does not fit takes its
 narrow form, a column or an outline.
 
+**Charts.** A [chart](/reference/content-format/#charts) is drawn from its table, which is its text alternative: a
+screen reader hears a one-line summary in the UI language ("Bar chart, 4 categories, 1 series"), then the table with
+its caption and its fields; the drawing is hidden from it. Series differ by pattern (bars, slices) or marker shape
+(points) as well as colour, in high contrast and under forced colours too. A table behind "Show data" is a button
+with `aria-expanded` and `aria-controls`; `data="hidden"` keeps the table for assistive technology only, where its
+exact numbers stand for what others estimate from the drawing. A field in a value cell is the table's: it takes the
+keyboard as anywhere, and nothing in the drawing needs a pointer.
+
 **Labels.** Each gap has a name such as "Gap 3", in the UI language. A question's legend is its prompt plus a hint
 ("Choose one answer", "Choose all correct answers").
 

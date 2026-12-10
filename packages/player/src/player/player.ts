@@ -10,6 +10,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  CHART_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_TAG,
   type ChangeDetail,
@@ -1131,6 +1132,14 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for charts, their drawing, their look and their strings: without their module a chart is its table.
+    const charting =
+      fragment.querySelector(CHART_TAG) !== null
+        ? import('./chart.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for formulas, their cleaning and their look: without their module they go, as markup the player cannot check.
     const mathing =
       fragment.querySelector(MATH_TAG) !== null
@@ -1170,6 +1179,7 @@ export class AstlPlayer extends LitElement {
     const styled = await styling;
     const ink = await inking;
     const diagram = await diagramming;
+    const chart = await charting;
     const math = await mathing;
     const words = await wording;
     if (generation !== this.#generation) return;
@@ -1178,6 +1188,7 @@ export class AstlPlayer extends LitElement {
     styled?.adoptStyledSheet(this.renderRoot);
     ink?.adoptInkSheet(this.renderRoot);
     diagram?.adoptDiagramSheet(this.renderRoot);
+    chart?.adoptChartSheet(this.renderRoot);
     math?.adoptMathSheet(this.renderRoot);
     cleanView(
       fragment,
@@ -1198,6 +1209,7 @@ export class AstlPlayer extends LitElement {
     styled?.markPaper(content);
     ink?.markInk(content);
     diagram?.markDiagrams(content, locale);
+    chart?.markCharts(content, locale);
     const giveEnds = words?.markWords(content, runtime.elements, this.renderRoot);
     customElements.upgrade(content);
     giveEnds?.();
@@ -1370,6 +1382,7 @@ export class AstlPlayer extends LitElement {
         tag === SUBTASK_TAG ||
         tag === DIAGRAM_TAG ||
         tag === DIAGRAM_NODE_TAG ||
+        tag === CHART_TAG ||
         !tag.includes('-')
       ) {
         this.#collect(child, found, notice);

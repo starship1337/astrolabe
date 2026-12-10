@@ -16,9 +16,11 @@ export type {
   UploadedAsset,
 } from './authoring.js';
 export {
+  chartHtml,
   createAuthoring,
   diagramHtml,
   insertBadge,
+  insertChart,
   insertCheck,
   insertDiagram,
   insertTask,

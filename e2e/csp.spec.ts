@@ -135,11 +135,13 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
-  // A view with no style and no layout never asks for them, nor one without hand-drawn marks or diagrams for theirs.
+  // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams or charts for
+  // theirs.
   // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -346,6 +348,26 @@ test('Given the strict CSP, When a view has hand-drawn marks, Then the player dr
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(true);
   // Marks bring their own look: a view with nothing else styled never asks for the module of styles.
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test("Given the strict CSP, When a view has charts, Then the player draws a pie with its patterns and a pictogram with a cut icon, the student's stars follow what they type, with no policy violation, and asks for their module only then", async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-chart-pie-pictogram');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const [pie, pictogram] = await player(page).locator('astl-chart').all();
+  if (pie === undefined || pictogram === undefined) throw new Error('no charts');
+  await expect(pie.locator('svg.astl-chart-svg path.slice')).toHaveCount(6);
+  await expect(pie.locator('.astl-chart-legend li').first()).toHaveText('sleep: 9 h (37.5%)');
+  await expect(pictogram.locator('svg.astl-chart-svg clipPath')).toHaveCount(1);
+  await pictogram.locator('astl-gap input').fill('14');
+  await expect(pictogram.locator('svg.astl-chart-svg polygon.icon')).toHaveCount(22);
+  await expect(pie.locator('.astl-chart-summary')).toHaveText('Pie chart, 6 slices');
+  // Their module and their look (tokens' chart.ts, which the editor's surface takes too), with the numbers they read;
+  // their tables come with the module of styles, as any table.
+  expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(true);
   expect(await styleViolations(page)).toEqual([]);
 });
 

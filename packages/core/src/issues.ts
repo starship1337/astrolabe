@@ -132,6 +132,27 @@ export const EngineIssue = {
   DIAGRAM_TCHART_INVALID: 'DIAGRAM_TCHART_INVALID',
   /** A mind map's node with more than MAX_MINDMAP_TEXT characters of text: a map wants words (warning). */
   DIAGRAM_NODE_LONG: 'DIAGRAM_NODE_LONG',
+  /**
+   * A chart of the wrong shape: text, an element or a second table beside its table; a table whose first row is no row
+   * of header cells, with spans, with rows of other lengths or with no row of data. The content is still validated.
+   */
+  CHART_INVALID: 'CHART_INVALID',
+  /** A chart without a table: the table is its data. */
+  CHART_TABLE_MISSING: 'CHART_TABLE_MISSING',
+  /** A chart's value cell holding something other than a number, a number gap alone, or nothing. */
+  CHART_VALUE_INVALID: 'CHART_VALUE_INVALID',
+  /** A chart with more series than MAX_CHART_SERIES, or a pie or a pictogram with more than one (`max`). */
+  CHART_TOO_MANY_SERIES: 'CHART_TOO_MANY_SERIES',
+  /** A chart's `min` not below its `max`, or a `step` not above zero or that does not divide the range. */
+  CHART_RANGE_INVALID: 'CHART_RANGE_INVALID',
+  /** A chart's value outside the `min` and `max` written for its axis: its bar or point is cut there (warning). */
+  CHART_VALUE_OUT_OF_RANGE: 'CHART_VALUE_OUT_OF_RANGE',
+  /** A negative value in a pie or a pictogram. */
+  CHART_VALUE_NEGATIVE: 'CHART_VALUE_NEGATIVE',
+  /** A gap in a pie: its shares would give the answer away. */
+  CHART_GAP_IN_PIE: 'CHART_GAP_IN_PIE',
+  /** A chart with a gap whose table is behind a button or hidden (`data`): the student types in the table. */
+  CHART_GAP_HIDDEN: 'CHART_GAP_HIDDEN',
   /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
   CHECK_EMPTY: 'CHECK_EMPTY',
   /** A check names an id that is no element of the document: it is left out (warning). */

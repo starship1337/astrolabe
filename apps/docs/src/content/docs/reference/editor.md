@@ -216,7 +216,7 @@ view.
   "Page break";
   "Templates" one with every starter;
   "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task", "Horizontal line",
-  "Table" (a picker beside the list, in its place on a phone) and the six diagrams.
+  "Table" (a picker beside the list, in its place on a phone), the six diagrams and the four charts.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -866,6 +866,17 @@ keeps the cursor and undoes in one step.
   disabled. Its spacing and text sections follow, closed. A gap or another inline element goes into a box as into a
   paragraph; a question (a block element) goes into the empty box with the cursor, and from a box with text after the
   diagram. `insertDiagram(adapter, shape, words)` does the same for a host's menu.
+- **Charts.** The four charts, last in the toolbar's "Layout" ("Bar chart", "Line chart", "Pie chart", "Pictogram"),
+  put a [chart](/reference/content-format/#charts) after the block with the cursor, with a fresh id (`chart-<n>`) and
+  a table of three categories and one series, its words in the editor's language and numbers to change (a
+  pictogram's icon stands for two), the cursor at the end of its title, the caption. On the surface the chart is drawn
+  above its table as the player draws it, a field in a value cell the student's question mark, and the table is a
+  table as any other: each change to a cell draws it again. While the cursor is in its table, the chart carries
+  `data-astl-current`, and the style form starts with "Chart", open, then the table's section: its type (its table
+  and data kept), how its bars lie, its axis (from, to, step, unit) for bars and lines, a pictogram's icon and what
+  one stands for, its numbers shown or hidden, its table under it, behind a button or for screen readers only (shown
+  only while it holds a field), its look ("Plain" or "Sketch"), and "Delete the chart", which asks first when it holds
+  a field. `insertChart(adapter, type, words)` does the same for a host's menu.
 
 ### Ready styles
 

@@ -2,22 +2,22 @@
   "format": 1,
   "lang": "en",
   "dir": "ltr",
-  "viewHash": "92225e5db78c5df3b47b7d2df1c9dcafd41ce9160b002da2fa34777e32453cdf",
+  "viewHash": "cb855e048c2672ac570723e5363dbc00832f86e1c9fc73417b1de3d6f66b635a",
   "pages": [
     {
       "id": "kfsmxysojuu42fz3d",
       "label": null,
-      "slots": 1,
-      "maxScore": 1
+      "slots": 2,
+      "maxScore": 2
     }
   ],
   "elements": {
-    "astl-gap": 1
+    "astl-gap": 2
   },
-  "slots": 1,
+  "slots": 2,
   "open": [],
-  "groups": 1,
-  "maxScore": 1,
-  "words": 93,
+  "groups": 2,
+  "maxScore": 2,
+  "words": 123,
   "extra": {}
 }

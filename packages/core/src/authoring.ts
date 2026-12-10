@@ -309,7 +309,8 @@ export type EditorStyleTargetKind =
   | 'frame'
   | 'rule'
   | 'table'
-  | 'diagram';
+  | 'diagram'
+  | 'chart';
 
 /** An element at the cursor that takes a style (`EditorStyleState.targets`). */
 export interface EditorStyleTarget {
@@ -457,6 +458,46 @@ export interface EditorStyles {
    * without a diagram at the cursor or for an edit `EditorDiagramState.can` says no to.
    */
   editDiagram?(edit: EditorDiagramEdit): boolean;
+  /** The chart (`astl-chart`) the cursor is in, or null. Absent: the editor cannot change a chart once inserted. */
+  chart?(): EditorChartState | null;
+  /**
+   * Changes the chart the cursor is in, in one undo step: one of its attributes to a value, or to its default (null),
+   * its table and its data kept (a bar chart turned into a pie keeps its rows); `delete` removes the chart with its
+   * table. Returns false, changing nothing, without a chart at the cursor or for a value its attribute cannot take.
+   */
+  editChart?(edit: EditorChartEdit): boolean;
+}
+
+/** The attributes of a chart that `EditorStyles.editChart` changes: all but its id. */
+export const EDITOR_CHART_ATTRIBUTES = [
+  'type',
+  'orientation',
+  'values',
+  'data',
+  'icon',
+  'per',
+  'min',
+  'max',
+  'step',
+  'unit',
+  'variant',
+] as const;
+export type EditorChartAttribute = (typeof EDITOR_CHART_ATTRIBUTES)[number];
+
+/** What `EditorStyles.editChart` does to the chart at the cursor. */
+export type EditorChartEdit =
+  | 'delete'
+  | { readonly attribute: EditorChartAttribute; readonly value: string | null };
+
+/** The chart at the cursor (`EditorStyles.chart`). */
+export interface EditorChartState {
+  /** Its attributes as written; absent: the default. */
+  readonly attributes: Readonly<Partial<Record<EditorChartAttribute, string>>>;
+  /** Its table's categories and series. */
+  readonly categories: number;
+  readonly series: number;
+  /** Whether it holds a field (a number gap): its table stays shown, and it asks first before it goes. */
+  readonly fields: boolean;
 }
 
 /** A command on a diagram, at the node with the cursor (`EditorStyles.editDiagram`). */

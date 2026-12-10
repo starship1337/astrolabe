@@ -127,7 +127,9 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   content) on a page or in a column, never in a frame (`BOX_NESTED`), two layout levels at most. Diagrams:
   `astl-diagram` (`shape`, `variant`; its boxes `astl-node`, with `parent` and `palette`) where a frame goes, laid out
   from the shape by the player's lazy `player/diagram.ts`: the view holds the boxes in reading order with their
-  `level`, never an `id` or a `parent`. Named styles:
+  `level`, never an `id` or a `parent`. Charts: `astl-chart` (`type`, the axis, `values`, `data`, `variant`) around
+  one table, its data, where a diagram goes, drawn by the player's lazy `player/chart.ts` with core's `numbers` and
+  `chart` subpaths (shared with the engine); a number gap in a value cell is the student's bar. Named styles:
   `astl-style` first in `astl-doc`, applied by `class`, inlined by the engine: a view holds only `style`. Parse HTML
   with `style` through `inertStyles` (Chromium reports the attribute under a strict CSP from any parser, inert
   documents too).

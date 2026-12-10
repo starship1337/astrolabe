@@ -68,7 +68,7 @@ test('the gallery fixture gap-notebook-page is the exercise of the English page,
   expect(normal(fixture)).toBe(normal(english.source));
 });
 
-test('Given the notebook page at 1280 px, Then it shows squared paper, handwriting, frames, marks and a mind map, And its gap grades', async ({
+test("Given the notebook page at 1280 px, Then it shows squared paper, handwriting, frames, marks, a sketched chart and a mind map, And its gaps grade, the chart's bar drawn from its field", async ({
   page: tab,
 }) => {
   await open(tab, 1280);
@@ -80,7 +80,7 @@ test('Given the notebook page at 1280 px, Then it shows squared paper, handwriti
   await expect(page(tab).locator('astl-box[variant="sketch"]')).toHaveCount(3);
   await expect(page(tab).locator('astl-box[variant="note"]')).toHaveCount(1);
   await expect(page(tab).locator('astl-box[paper="lines"]')).toHaveCount(1);
-  await expect(page(tab).locator('astl-badge')).toHaveText(['1', '2', '3']);
+  await expect(page(tab).locator('astl-badge')).toHaveText(['1', '2', '3', '4']);
   // The wavy lines and the circle are pencil strokes; the highlight is marked text.
   for (const shape of ['wavy', 'circle']) {
     for (const mark of await page(tab).locator(`astl-ink[shape="${shape}"]`).all())
@@ -91,17 +91,31 @@ test('Given the notebook page at 1280 px, Then it shows squared paper, handwriti
   const map = page(tab).locator('astl-diagram[shape="mindmap"]');
   await expect(map).toHaveAttribute('data-layout', 'sides');
   await expect(map.locator('svg.astl-diagram-lines path').first()).toBeAttached();
+  // The chart is hatched by hand, its labels in the page's face; Ola's bar a question mark until it is typed.
+  const chart = page(tab).locator('astl-chart');
+  await expect(chart.locator('svg.astl-chart-svg path.hatch')).toHaveCount(2);
+  await expect(chart.locator('svg.astl-chart-svg text.category').first()).toHaveCSS(
+    'font-family',
+    /^"Patrick Hand"/,
+  );
+  await expect(chart.locator('svg.astl-chart-svg text.ask')).toHaveText('?');
   await expectNoSeriousViolations(tab);
 
-  await player(tab).getByRole('textbox').fill('57');
-  await player(tab)
+  await player(tab).getByRole('textbox').first().fill('57');
+  await chart.getByRole('textbox').fill('11');
+  await expect(chart.locator('svg.astl-chart-svg path.hatch')).toHaveCount(3);
+  // Each question has its Check in practice.
+  for (const check of await player(tab)
     .getByRole('button', { name: new RegExp(`^${LABELS.check}`) })
-    .click();
+    .all())
+    await check.click();
   await expectVerdict(tab, await english.resolve('your-turn'), 'correct');
+  await expectVerdict(tab, await english.resolve('ola'), 'correct');
+  await expect(chart.locator("svg.astl-chart-svg [data-verdict='correct'] rect.frame")).toBeAttached();
   await screenshots(tab, 'notebook');
 });
 
-test('Given the notebook page at 320 px, Then the worked example and the note stack, the note keeps its tape, the mind map is an outline and nothing scrolls sideways', async ({
+test("Given the notebook page at 320 px, Then the worked example and the note stack, the note keeps its tape, the mind map is an outline, the chart's bars lie across and nothing scrolls sideways", async ({
   page: tab,
 }) => {
   await open(tab, 320);
@@ -120,6 +134,9 @@ test('Given the notebook page at 320 px, Then the worked example and the note st
   expect(tape.height).toBeGreaterThan(0);
   // The mind map becomes an outline under its centre.
   await expect(page(tab).locator('astl-diagram[shape="mindmap"]')).toHaveAttribute('data-layout', 'outline');
+  // The chart fits its column: its three names stand under upright bars.
+  await expect(page(tab).locator('astl-chart')).toHaveAttribute('data-layout', 'columns');
+  await expect(page(tab).locator('astl-chart svg.astl-chart-svg path.hatch')).toHaveCount(2);
   await expectNoSidewaysScroll(tab, 320);
   await expectNoSeriousViolations(tab);
 });
@@ -164,9 +181,10 @@ test('Given the Polish twin at 1280 px, Then the same page shows in Polish and i
   await open(tab, 1280, 'light', `${PATH}pl.html`);
   await expect(page(tab).locator('h2')).toHaveText('Sprytne dodawanie');
   await expect(page(tab).locator('astl-box')).toHaveCount(5);
-  await player(tab).getByRole('textbox').fill('57');
+  await player(tab).getByRole('textbox').first().fill('57');
   await player(tab)
     .getByRole('button', { name: new RegExp(`^${labels('pl').check}`) })
+    .first()
     .click();
   await expectVerdict(tab, await polish.resolve('kolej'), 'correct', 'pl');
   await expectNoSeriousViolations(tab);

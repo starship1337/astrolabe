@@ -5,6 +5,7 @@
 import {
   badgeCss,
   boxCss,
+  chartCss,
   diagramCss,
   inkCss,
   mathCss,
@@ -1453,7 +1454,21 @@ const diagramStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}`;
+/**
+ * Charts as the player draws them (`chartCss`): the chart's view puts the drawing (and its legend) above the chart, in a
+ * host that carries the chart's type and look; the table under it is a table as any other.
+ */
+const chartStyles: CSSResult = css`
+  ${unsafeCSS(chartCss('.astl-surface', null))}
+  .astl-surface .astl-chart-host {
+    margin-block: 0 var(--astl-space-5);
+  }
+  .astl-surface .astl-chart-host > astl-chart {
+    margin-block-end: 0;
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}${chartStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

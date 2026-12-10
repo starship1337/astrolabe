@@ -652,6 +652,10 @@ describe('layouts from the menu', () => {
           'T-chart',
           'Radial diagram',
           'Mind map',
+          'Bar chart',
+          'Line chart',
+          'Pie chart',
+          'Pictogram',
         ],
       ],
       [
@@ -673,6 +677,10 @@ describe('layouts from the menu', () => {
           'Tabela T',
           'Diagram promienisty',
           'Mapa myśli',
+          'Diagram słupkowy',
+          'Wykres liniowy',
+          'Diagram kołowy',
+          'Piktogram',
         ],
       ],
     ] as const) {

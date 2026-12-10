@@ -64,6 +64,7 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   FRAME_SOURCE: 'frame insertion, for a surface of one own',
   taskHtml: 'task insertion, for a surface of one own',
   diagramHtml: 'diagram insertion, for a surface of one own',
+  chartHtml: 'chart insertion, for a surface of one own',
   TableShape: 'table insertion, for a surface of one own',
   tableHtml: 'table insertion, for a surface of one own',
   Placement: 'placing pictures and components, for a surface of one own',

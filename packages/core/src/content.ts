@@ -280,6 +280,60 @@ export const DIAGRAM_ATTRIBUTES: readonly string[] = ['shape', 'variant', 'seed'
 export const DIAGRAM_NODE_ATTRIBUTES: readonly string[] = ['palette', 'level'];
 
 /**
+ * A chart drawn from a table: a block where a diagram may stand, holding exactly one table and nothing else
+ * (`CHART_TABLE_MISSING` without one; text, another element or a second table in it, `CHART_INVALID`). The table is the
+ * chart's data and its text alternative at once: its caption is the chart's title; its first row heads the columns with
+ * header cells, the first naming the categories and each further one a series; each further row is a category, its
+ * first cell the category's name and each further cell the series' value there. A value is a number as the document's
+ * language writes it (`2,5` in Polish), or a number gap (`astl-gap type="number"`) alone, whose bar, point or row of
+ * icons the student draws by typing, or nothing at all. A span, a row of another length, a first row that is no row of
+ * headers or no row of data is `CHART_INVALID`; a value cell holding anything else `CHART_VALUE_INVALID`; more than
+ * MAX_CHART_SERIES series `CHART_TOO_MANY_SERIES`, and a pie or a pictogram takes one. Its `id` (required) is for
+ * editors and seeds the sketch's wobble: a view holds a number made from it with the host secret (`seed`), as a
+ * diagram's, never the id. Its attributes:
+ * - `type`: `bar` (the default; `orientation="horizontal"` lays the bars across, the names above them), `line`, `pie`,
+ *   `pictogram` (each `icon`, a circle, a square or a star, standing for `per` units, the last one cut for a remainder);
+ * - the value axis: `min` and `max` (from the data by default, rounded to the step), `step` (its ticks and grid lines),
+ *   each a number written with a dot, and `unit`, shown with the axis's title; `min` not below `max`, or a step that is
+ *   not above zero or does not divide the range, is `CHART_RANGE_INVALID`, and a value outside them a warning
+ *   (`CHART_VALUE_OUT_OF_RANGE`);
+ * - `values`: `shown` (the default: the numbers on the bars, points and rows of icons, a pie's shares) or `none`;
+ * - `data`: where the table stands: under the chart (`shown`, the default), behind a button (`toggle`) or for assistive
+ *   technology only (`hidden`); a chart with a gap shows its table (`CHART_GAP_HIDDEN`), where the student types;
+ * - `variant`: `plain` or `sketch` (drawn by hand, hatched).
+ * A pie's or a pictogram's value is never negative (`CHART_VALUE_NEGATIVE`), and a pie holds no gap (`CHART_GAP_IN_PIE`):
+ * its shares would show the answer.
+ */
+export const CHART_TAG = 'astl-chart';
+export const CHART_TYPES = ['bar', 'line', 'pie', 'pictogram'] as const;
+export type ChartType = (typeof CHART_TYPES)[number];
+export const CHART_ORIENTATIONS = ['vertical', 'horizontal'] as const;
+export type ChartOrientation = (typeof CHART_ORIENTATIONS)[number];
+export const CHART_VALUE_MODES = ['shown', 'none'] as const;
+export const CHART_DATA_MODES = ['shown', 'toggle', 'hidden'] as const;
+export type ChartDataMode = (typeof CHART_DATA_MODES)[number];
+export const CHART_ICONS = ['circle', 'square', 'star'] as const;
+export type ChartIcon = (typeof CHART_ICONS)[number];
+/** Drawn plain (the default) or by hand, hatched, each stroke with a little wobble from the chart's `seed`. */
+export const CHART_VARIANTS = ['plain', 'sketch'] as const;
+export const MAX_CHART_SERIES = 8;
+/** What a chart carries in a view besides `lang`, `dir` and `style`; a source writes all but `seed`, and `id`. */
+export const CHART_ATTRIBUTES: readonly string[] = [
+  'type',
+  'orientation',
+  'min',
+  'max',
+  'step',
+  'unit',
+  'values',
+  'data',
+  'icon',
+  'per',
+  'variant',
+  'seed',
+];
+
+/**
  * A formula in MathML: inline, wherever inline formatting may stand (text, captions, cells, a frame's or a task's head,
  * help, the inline children of components such as prompts and options), never in a text-only child, a badge or a
  * hand-drawn mark (`PLACEMENT_INVALID`: it goes with its content, as its text alone would read wrong). It holds the
@@ -310,6 +364,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   [INK_TAG]: INK_ATTRIBUTES,
   [DIAGRAM_TAG]: DIAGRAM_ATTRIBUTES,
   [DIAGRAM_NODE_TAG]: DIAGRAM_NODE_ATTRIBUTES,
+  [CHART_TAG]: CHART_ATTRIBUTES,
   [BOX_TAG]: BOX_ATTRIBUTES,
   [TASK_TAG]: TASK_ATTRIBUTES,
   [TASK_LABEL_TAG]: ['icon'],

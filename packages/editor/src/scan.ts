@@ -7,6 +7,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  CHART_TAG,
   COLUMN_TAG,
   COLUMNS_TAG,
   DIAGRAM_NODE_TAG,
@@ -306,9 +307,9 @@ export function scanRanges(source: string): ScannedElementRange[] {
   const walk = (ranges: readonly ElementRange[]) => {
     for (const range of ranges) {
       const { name } = range;
-      // Neither a named style nor a layout nor a frame nor a diagram is a component; what a layout, a frame or a
-      // diagram's box holds is on its page, and so is what follows a self-closed named style, which HTML reads as its
-      // content. Nor is a task's head or one of its sub-tasks: what they hold is in the task.
+      // Neither a named style nor a layout nor a frame nor a diagram nor a chart is a component; what a layout, a frame,
+      // a diagram's box or a chart's table holds is on its page, and so is what follows a self-closed named style, which
+      // HTML reads as its content. Nor is a task's head or one of its sub-tasks: what they hold is in the task.
       // Nor is help for students on a page: what it holds (a component, wrongly) is on the page too.
       if (
         name === STYLE_TAG ||
@@ -319,6 +320,7 @@ export function scanRanges(source: string): ScannedElementRange[] {
         name === BOX_LABEL_TAG ||
         name === DIAGRAM_TAG ||
         name === DIAGRAM_NODE_TAG ||
+        name === CHART_TAG ||
         name === INSTRUCTION_TAG ||
         name === TASK_LABEL_TAG ||
         name === SUBTASK_TAG ||
