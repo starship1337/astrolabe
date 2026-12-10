@@ -343,6 +343,20 @@ describe('chemistry: mhchem', () => {
     expect(d('2H2 + O2 -> 2H2O')).toContain('<mo>→</mo>');
   });
 
+  it('reads a plus glued to an arrow as the plus written apart, as its \\ce writes it: between substances, else a problem', () => {
+    // Found by the round trip of "both notations" (seed -686915477): `0 +->` had a problem its `\ce{0 + ->}` had not.
+    for (const typed of ['0 +->', 'A +->', '2H2 + O2 ->2H2O']) {
+      const first = readFormula(typed, chem);
+      expect(first.problems, typed).toEqual([]);
+      expect(readFormula(first.latex, chem).key, typed).toBe(first.key);
+    }
+    expect(readFormula('0 +->', chem).latex).toBe('\\ce{0 + ->}');
+    expect(readFormula('+->', chem).problems).toEqual([{ code: 'character', character: '+' }]);
+    expect(readFormula(readFormula('+->', chem).latex, chem).problems).toEqual([
+      { code: 'character', character: '+' },
+    ]);
+  });
+
   it('says what mhchem notation it does not read', () => {
     expect(readFormula('A ->[T] B', chem).problems).toContainEqual({ code: 'unsupported', command: '->[' });
     expect(readFormula('\\ce{^{14}C}', chem).problems.length).toBeGreaterThan(0);

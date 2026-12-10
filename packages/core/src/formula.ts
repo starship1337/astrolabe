@@ -900,9 +900,7 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
       continue;
     }
     if (word === '+' || word === '=') {
-      // Between two substances: one before it, as with a gas given off.
-      if (parts[parts.length - 1]?.kind !== 'species') problems.push({ code: 'character', character: word });
-      parts.push({ kind: 'op', mhchem: word, shown: word, key: word, node: op(word) });
+      parts.push(between(parts, word, problems));
       continue;
     }
     if (word === '^' || word === '↑' || (word === 'v' && w > 0) || word === '↓') {
@@ -931,6 +929,9 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
       const glued = ARROWS.find(([typed]) => typed === piece);
       if (glued !== undefined) {
         parts.push({ kind: 'op', mhchem: glued[1], shown: glued[2], key: glued[1], node: op(glued[2]) });
+      } else if (piece === '+' || piece === '=') {
+        // Glued to an arrow (`+->`), the same sign as written apart, which is how the formula writes it back.
+        parts.push(between(parts, piece, problems));
       } else if (piece === '^' || piece === 'v') {
         parts.push(after(parts, piece === '^', problems));
       } else if (piece.endsWith('↑') || piece.endsWith('↓')) {
@@ -943,6 +944,12 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
     }
   }
   return parts;
+}
+
+/** A plus or an equals sign between two substances: with none before it, it is a problem, as a gas given off is. */
+function between(parts: readonly ChemPart[], sign: '+' | '=', problems: FormulaProblem[]): ChemPart {
+  if (parts[parts.length - 1]?.kind !== 'species') problems.push({ code: 'character', character: sign });
+  return { kind: 'op', mhchem: sign, shown: sign, key: sign, node: op(sign) };
 }
 
 /**
