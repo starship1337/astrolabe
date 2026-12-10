@@ -115,6 +115,17 @@
               <li><span class="tick">✓</span> Najpierw łącz liczby w pełne dziesiątki.</li>
             </ul>
           </astl-box>
+          <astl-diagram id="mapa" shape="mindmap" variant="sketch">
+            <astl-node>Dodawanie</astl-node>
+            <astl-node id="nazwy">nazwy</astl-node>
+            <astl-node id="dziesiatki">pełne dziesiątki</astl-node>
+            <astl-node id="kolejnosc">kolejność</astl-node>
+            <astl-node parent="nazwy">składniki</astl-node>
+            <astl-node parent="nazwy">suma</astl-node>
+            <astl-node parent="dziesiatki">27 + 13 = 40</astl-node>
+            <astl-node parent="kolejnosc">zamieniam</astl-node>
+            <astl-node parent="kolejnosc">suma bez zmian</astl-node>
+          </astl-diagram>
         </astl-doc>
       </astl-player>
     </main>

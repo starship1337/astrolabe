@@ -215,8 +215,8 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
   "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task", "Horizontal line" and
-  "Table" (a picker beside the list, in its place on a phone).
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task", "Horizontal line",
+  "Table" (a picker beside the list, in its place on a phone) and the six diagrams.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -828,12 +828,12 @@ keeps the cursor and undoes in one step.
   the inspector shows its card: its text (written as it is typed), its shape, its fill and its colour (a theme colour,
   or the accent). On the surface a badge is drawn as the player draws it; selected, it keeps its shape and takes the
   selection's colours, so no ring covers the words beside it. `insertBadge(adapter)` does the same for a host's menu.
-- **Horizontal lines.** "Horizontal line", last in the toolbar's "Layout", puts an `<hr>` after the block with the
+- **Horizontal lines.** "Horizontal line", in the toolbar's "Layout", puts an `<hr>` after the block with the
   cursor (in the place of an empty line), one undo step, and the cursor at the start of the line after it, a new one
   when the rule ends its page or its column. On the surface a rule sits in a box a pointer can take, though its line is
   one pixel high; a press selects it, and its style form ("Line style": the line's colour, style and thickness, its
   width and the space before and after it) opens in the inspector, as a picture's does.
-- **Tables.** "Table", last in the toolbar's "Layout", shows a picker beside the list: a grid of squares to point at,
+- **Tables.** "Table", in the toolbar's "Layout", shows a picker beside the list: a grid of squares to point at,
   or to size with the arrow keys, its size read out as it changes ("4 columns × 3 rows"), "Header row" (ticked) and
   "Header column", then a click or Enter inserts an empty table after the block with the cursor (never into a table:
   from a cell, after it), the cursor in its first cell. In a toolbar narrower than 30rem (a phone) the picker takes the
@@ -848,6 +848,20 @@ keeps the cursor and undoes in one step.
   style sections follow, closed ("Table" in the toolbar's style menu). A gap or another inline element goes into a cell
   as into a paragraph; a question (a block element) goes into the empty data cell with the cursor, and from a cell
   with text after the table.
+- **Diagrams.** The six diagrams, last in the toolbar's "Layout" ("Chain", "Cycle", "Tree", "T-chart", "Radial
+  diagram", "Mind map"), put a [diagram](/reference/content-format/#diagrams) after the block with the cursor (from
+  inside a diagram, after it), with a fresh id (`diagram-<n>`) and its first words in the editor's language, the cursor
+  at the end of its first box; a T-chart's heads get ids made from the diagram's, a mind map is a sketch. On the
+  surface it is drawn as the player draws it, in the room the editor has, and the author writes in each box where it
+  stands. Enter adds a box after the one with the cursor, hanging where it hangs; Backspace in an empty box takes it
+  away. In a tree or a mind map Tab hangs the box on the one before it at its level (which gets an id, `node-<n>`, if
+  it has none) and Shift+Tab lifts it a level; in the other shapes Tab leaves the diagram, as elsewhere. Its style form
+  starts with "Diagram", open: its shape, its look ("Plain" or "Sketch"), the colour of the box with the cursor, "Add a
+  box after it", "Make it a branch", "Up a level", "Remove this box" (the boxes that hung on it hang where it hung) and
+  "Delete the diagram", which asks first when it holds anything; a command that would change nothing there is
+  disabled. Its spacing and text sections follow, closed. A gap or another inline element goes into a box as into a
+  paragraph; a question (a block element) goes into the empty box with the cursor, and from a box with text after the
+  diagram. `insertDiagram(adapter, shape, words)` does the same for a host's menu.
 
 ### Ready styles
 

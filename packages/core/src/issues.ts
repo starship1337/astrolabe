@@ -113,6 +113,25 @@ export const EngineIssue = {
   TABLE_INVALID: 'TABLE_INVALID',
   /** A table with more than MAX_TABLE_COLUMNS columns or MAX_TABLE_ROWS rows. */
   TABLE_TOO_LARGE: 'TABLE_TOO_LARGE',
+  /**
+   * A diagram of the wrong shape: text or an element other than a node in it, or a node outside a diagram. The content
+   * is still validated, where it stands.
+   */
+  DIAGRAM_INVALID: 'DIAGRAM_INVALID',
+  /** A diagram with fewer nodes than its shape takes (`min`, MIN_DIAGRAM_NODES). */
+  DIAGRAM_TOO_FEW_NODES: 'DIAGRAM_TOO_FEW_NODES',
+  /** A diagram with more than MAX_DIAGRAM_NODES nodes. */
+  DIAGRAM_TOO_MANY_NODES: 'DIAGRAM_TOO_MANY_NODES',
+  /** A node's `parent` names no other node of its diagram. */
+  DIAGRAM_PARENT_UNKNOWN: 'DIAGRAM_PARENT_UNKNOWN',
+  /** A node whose parents come round to it again; the root of a tree or a map has none. */
+  DIAGRAM_PARENT_LOOP: 'DIAGRAM_PARENT_LOOP',
+  /** A tree or a mind map with nodes more than MAX_DIAGRAM_DEPTH levels below its first node. */
+  DIAGRAM_TOO_DEEP: 'DIAGRAM_TOO_DEEP',
+  /** A T-chart without exactly two heads (nodes without `parent`), or with a node whose `parent` is no head. */
+  DIAGRAM_TCHART_INVALID: 'DIAGRAM_TCHART_INVALID',
+  /** A mind map's node with more than MAX_MINDMAP_TEXT characters of text: a map wants words (warning). */
+  DIAGRAM_NODE_LONG: 'DIAGRAM_NODE_LONG',
   /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
   CHECK_EMPTY: 'CHECK_EMPTY',
   /** A check names an id that is no element of the document: it is left out (warning). */

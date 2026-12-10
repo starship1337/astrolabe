@@ -1,4 +1,11 @@
-import { type EditorDescriptor, type EditorTemplate, MAX_TABLE_COLUMNS, RULE_TAG } from '@astl/core';
+import {
+  DIAGRAM_SHAPES,
+  type DiagramShape,
+  type EditorDescriptor,
+  type EditorTemplate,
+  MAX_TABLE_COLUMNS,
+  RULE_TAG,
+} from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -14,6 +21,7 @@ import {
   type Authoring,
   insertBadge,
   insertCheck,
+  insertDiagram,
   insertTask,
   type PictureFields,
   pictureHtml,
@@ -85,6 +93,19 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   [
     'table',
     svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M2.5 12h15M7.5 3.5v13M12.5 3.5v13"/>`,
+  ],
+  // The diagrams: boxes joined by arrows, round a circle, a tree, a T, spokes round a box, a map's branches.
+  ['diagram-chain', svg`<path d="M1.5 7.5h4v5h-4zM14.5 7.5h4v5h-4zM8 7.5h4v5H8zM5.5 10H8m4 0h2.5"/>`],
+  ['diagram-cycle', svg`<path d="M10 3a7 7 0 1 1-6.6 4.6M3.4 3.6v4h4"/>`],
+  [
+    'diagram-tree',
+    svg`<path d="M7.5 2.5h5v4h-5zM2.5 13.5h5v4h-5zM12.5 13.5h5v4h-5zM10 6.5v3.5M5 10h10M5 10v3.5M15 10v3.5"/>`,
+  ],
+  ['diagram-tchart', svg`<path d="M2.5 5.5h15M10 5.5v12M4.5 9h3.5M4.5 12.5h3.5M12 9h3.5M12 12.5h3.5"/>`],
+  ['diagram-radial', svg`<path d="M7.5 8h5v4h-5zM10 2.5V8m0 4v5.5M2.5 10h5m5 0h5"/>`],
+  [
+    'diagram-mindmap',
+    svg`<path d="M7.5 10a2.5 1.75 0 1 0 5 0a2.5 1.75 0 1 0-5 0M12.5 10c2 0 2-5 5-5m-5 5c2 0 2 5 5 5M7.5 10c-2 0-2-5-5-5m5 5c-2 0-2 5-5 5"/>`,
   ],
   // A frame: a box with its title on the top border, lines of text in it.
   [
@@ -565,6 +586,17 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts a diagram of `shape` at the cursor (`insertDiagram`), with a fresh id and its first words in the kit's
+   * language, the cursor at the end of its first node. Returns its HTML, or null without an editor or one that cannot.
+   */
+  insertDiagram(shape: DiagramShape): string | null {
+    if (this.adapter === null) return null;
+    const source = insertDiagram(this.adapter, shape, this.t(`insert.diagram.words.${shape}`).split('|'));
+    if (source !== null) this.#inserted(source);
+    return source;
+  }
+
+  /**
    * Shows the table picker (`picking`), its grid focused, or its first counter on a phone: a size, a header row (on by
    * default) and a header column, then Enter, a click on the grid or "Insert table" inserts it (`insertTable`).
    */
@@ -971,6 +1003,18 @@ export class AstlInsertMenu extends AuthoringElement {
                 else void this.pickTable();
               },
               this.picking,
+            ),
+            ...DIAGRAM_SHAPES.map((shape) =>
+              this.#button(
+                'block',
+                `diagram-${shape}`,
+                this.t(`insert.diagram.${shape}`),
+                this.t(`insert.diagram.${shape}.description`),
+                { content: `diagram-${shape}` },
+                () => {
+                  this.insertDiagram(shape);
+                },
+              ),
             ),
           ]
         : [];

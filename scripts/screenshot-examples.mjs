@@ -163,7 +163,8 @@ const SHOTS = [
       await player.getByRole('button', { name: /^Check/ }).click();
       await player.locator('span.astl-verdict[data-verdict="correct"]').waitFor();
     },
-    crop: 'main',
+    // The page whole, its mind map at the end: the player's card, without the example's heading and the result.
+    crop: 'astl-player .canvas',
   },
   {
     example: 'notebook',
@@ -172,7 +173,7 @@ const SHOTS = [
     path: '/examples/notebook/pl.html',
     viewport: PHONE,
     ready: playerReady,
-    crop: 'main',
+    // The first screen: the frames one under another.
   },
   {
     example: 'static-html',

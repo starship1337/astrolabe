@@ -1,6 +1,6 @@
 ---
 title: A notebook page
-description: One explanation page in the look of a school notebook - squared paper, handwriting, frames drawn by hand, a sticky note, marks around words and a gap that grades.
+description: One explanation page in the look of a school notebook - squared paper, handwriting, frames drawn by hand, a sticky note, marks around words, a gap that grades and a mind map.
 sidebar:
   label: Notebook page
 ---
@@ -11,7 +11,7 @@ import { notebookExercise } from '../../../lib/examples.ts';
 
 One page that explains and then asks, the way a teacher writes it in a notebook: the exercise of `examples/notebook`,
 compiled in this page and graded here. Type the sum in the gap and press "Check"; make the window narrow and the
-worked example and the sticky note stack.
+worked example and the sticky note stack, and the mind map at the end becomes an outline under its centre.
 
 <NotebookExample />
 
@@ -36,6 +36,8 @@ This is the `<astl-doc>` of `examples/notebook/index.html` (run it with `pnpm de
   a tinted frame with a border of its own on lines: [Frames](/reference/content-format/#frames). Its border is solid:
   dashed, dotted and double borders tell the verdicts apart.
 - **A gap** in a frame, with its own "Check".
+- **A mind map** drawn by hand that sums the page up: `<astl-diagram shape="mindmap" variant="sketch">`, its words in
+  the page's handwriting: [Diagrams](/reference/content-format/#diagrams).
 
 The page around the player bundles one handwriting face, so the page looks the same on every device and its digits
 cannot be misread: Patrick Hand (SIL Open Font License 1.1), in `examples/notebook/fonts/` with its licence, set as

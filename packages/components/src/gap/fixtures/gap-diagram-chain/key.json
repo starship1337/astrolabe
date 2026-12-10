@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "78d2aa00b561a8ea95f00c3a4671c8d13c33b1e218f75df4fe24b92fa1a44ced",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "k5p5dy64mqapufj26": {
+      "kind": "text",
+      "group": "k5p5dy64mqapufj26",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["farmland"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "k5p5dy64mqapufj26",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k5p5dy64mqapufj26"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

@@ -135,10 +135,11 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
-  // A view with no style and no layout never asks for them, nor one without hand-drawn marks for theirs. (The module of
-  // formulas comes with help, as help texts may hold formulas.)
+  // A view with no style and no layout never asks for them, nor one without hand-drawn marks or diagrams for theirs.
+  // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -344,6 +345,37 @@ test('Given the strict CSP, When a view has hand-drawn marks, Then the player dr
   // Their module and their look (tokens' ink.ts, a chunk of its own as the editor's surface takes it too).
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(true);
   // Marks bring their own look: a view with nothing else styled never asks for the module of styles.
+  expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a view has diagrams, Then the player lays each out for its width, its boxes placed through the CSSOM and its lines drawn, with no policy violation, and asks for their module only then', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-diagram-tchart-radial');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const tchart = player(page).locator('astl-diagram[shape="tchart"]');
+  const radial = player(page).locator('astl-diagram[shape="radial"]');
+  await expect(tchart).toHaveAttribute('data-layout', 'columns');
+  await expect(radial).toHaveAttribute('data-layout', 'ring');
+  for (const diagram of [tchart, radial]) {
+    await expect(diagram).toHaveAttribute('data-laid', '');
+    await expect(diagram.locator('svg.astl-diagram-lines path').first()).toBeAttached();
+  }
+  // The middle and a feature round it: placed apart by the layout, not one under the other in the flow.
+  const [middle, feature] = await radial
+    .locator(':scope > astl-node')
+    .evaluateAll((nodes) => nodes.slice(0, 2).map((node) => node.getBoundingClientRect().toJSON()));
+  await expect(radial.locator(':scope > astl-node').first()).toHaveCSS('position', 'absolute');
+  expect(feature.bottom).toBeLessThanOrEqual(middle.top + 1);
+  await expect(player(page).getByRole('list', { name: /^Radial diagram, 6 boxes$/ })).toHaveCount(1);
+  const input = tchart.locator('astl-gap input');
+  await input.fill('sen');
+  await expect(input).toHaveValue('sen');
+  // Their module and their look (tokens' diagram.ts, a chunk of its own as the editor's surface takes it too).
+  expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(true);
+  // Diagrams bring their own look: a view with nothing else styled never asks for the module of styles.
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(await styleViolations(page)).toEqual([]);
 });

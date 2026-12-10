@@ -1,0 +1,16 @@
+[
+  { "name": "empty", "answers": {}, "expect": { "score": 0, "max": 0, "correct": false } },
+  {
+    "name": "both written, handed in: stored for the teacher, never graded",
+    "answers": {
+      "la-air": "Leaves make oxygen and take in carbon dioxide.",
+      "la-life": "Squirrels, owls and woodpeckers live in trees."
+    },
+    "expect": { "score": 0, "max": 0, "correct": false }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "la-air": 1, "la-life": ["x"] },
+    "expect": { "score": 0, "max": 0, "correct": false }
+  }
+]

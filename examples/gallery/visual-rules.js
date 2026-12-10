@@ -802,11 +802,12 @@
         }
       }
 
-      // Parts alike across types: prompts, hints, options, fields, chips and plain buttons.
+      // Parts alike across types: prompts, hints, options, fields, chips and plain buttons. A diagram's boxes set their
+      // text smaller, and with it the parts of what they hold: those are alike among themselves.
       const push = (group, el, signature) =>
         alike.push({
           rule: 'alike',
-          group: `${group} ${templateOf(el)}`,
+          group: `${group} ${templateOf(el)}${closestFlat(el, (e) => e.localName === 'astl-diagram') ? ' in a diagram' : ''}`,
           signature,
           fail: () => fail('alike', el, `${group}: ${signature}`),
         });

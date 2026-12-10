@@ -2,7 +2,16 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
-import { badgeCss, boxCss, inkCss, mathCss, nativeSelectCss, tableCss, taskCss } from '@astl/tokens';
+import {
+  badgeCss,
+  boxCss,
+  diagramCss,
+  inkCss,
+  mathCss,
+  nativeSelectCss,
+  tableCss,
+  taskCss,
+} from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -1410,7 +1419,41 @@ const tableStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}`;
+/**
+ * Diagrams as the player draws them (`diagramCss`): the diagram's view holds the mark its layout watches the width by
+ * and the lines' SVG beside the diagram. The node the author writes in shows a ring in the accent colour, inside its box
+ * (a mind map's words have none of their own).
+ */
+const diagramStyles: CSSResult = css`
+  ${unsafeCSS(diagramCss('.astl-surface', null))}
+  .astl-surface .astl-diagram-host {
+    position: relative;
+    margin-block: 0 var(--astl-space-5);
+  }
+  .astl-surface .astl-diagram-host > .astl-diagram-width {
+    display: block;
+    block-size: 0;
+  }
+  .astl-surface .astl-diagram-host > astl-diagram {
+    margin-block-end: 0;
+  }
+  .astl-surface astl-diagram > astl-node:focus-within {
+    outline: var(--astl-outline-width) solid var(--astl-accent);
+    outline-offset: calc(-1 * var(--astl-outline-width));
+  }
+  .astl-surface astl-diagram > astl-node:empty::before {
+    content: '';
+    display: inline-block;
+    min-inline-size: 3em;
+  }
+  @media (forced-colors: active) {
+    .astl-surface astl-diagram > astl-node:focus-within {
+      outline-color: Highlight;
+    }
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

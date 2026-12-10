@@ -1,0 +1,32 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "d-skr": "empty", "d-opa": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "d-skr": "@etapy/skr", "d-opa": "@etapy/opa" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "d-skr": "correct", "d-opa": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "d-skr": "@etapy/opa", "d-opa": "@etapy/top" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "d-skr": "incorrect", "d-opa": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "d-skr": 5, "d-opa": ["@etapy/opa"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "d-skr": "empty", "d-opa": "empty" } }
+  }
+]

@@ -35,6 +35,12 @@ hidden but still in the accessibility tree and still takes the focus ([untitled 
 `aria-current="step"` and each page's state in words ("Page 2, partly answered"). The countdown is a labelled
 `role="timer"`. While loading, the player is `aria-busy`.
 
+**Diagrams.** A [diagram](/reference/content-format/#diagrams) is a list named by its shape and its number of boxes,
+each box an item in reading order with how it hangs on the others said after its words ("leads to: Condensation",
+"branch of: igneous"); those words are in the UI language and marked with it, as a verdict word is. Its lines are
+hidden from assistive technology, and the Tab order follows the reading order. A shape that does not fit takes its
+narrow form, a column or an outline.
+
 **Labels.** Each gap has a name such as "Gap 3", in the UI language. A question's legend is its prompt plus a hint
 ("Choose one answer", "Choose all correct answers").
 

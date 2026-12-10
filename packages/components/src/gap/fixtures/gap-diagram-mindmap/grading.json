@@ -1,0 +1,32 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "g-gaz": "empty", "g-pole": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "g-gaz": "para", "g-pole": "podlewanie" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "g-gaz": "correct", "g-pole": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "g-gaz": "zzz", "g-pole": "yyy" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "g-gaz": "incorrect", "g-pole": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "g-gaz": 2, "g-pole": ["podlewanie"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "g-gaz": "empty", "g-pole": "empty" } }
+  }
+]

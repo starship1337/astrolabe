@@ -124,7 +124,10 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 - Authors' styles: `style` on any element, checked by `cleanStyle` (`@astl/core/declarations`, never in the player's
   first load) in the engine, again in the player's chunk (`player/styled.ts`), and at parse on the surface. Layouts:
   `astl-columns` with 2-4 `astl-column` on a page or in a frame. Frames: `astl-box` (title, tag, then a page's
-  content) on a page or in a column, never in a frame (`BOX_NESTED`), two layout levels at most. Named styles:
+  content) on a page or in a column, never in a frame (`BOX_NESTED`), two layout levels at most. Diagrams:
+  `astl-diagram` (`shape`, `variant`; its boxes `astl-node`, with `parent` and `palette`) where a frame goes, laid out
+  from the shape by the player's lazy `player/diagram.ts`: the view holds the boxes in reading order with their
+  `level`, never an `id` or a `parent`. Named styles:
   `astl-style` first in `astl-doc`, applied by `class`, inlined by the engine: a view holds only `style`. Parse HTML
   with `style` through `inertStyles` (Chromium reports the attribute under a strict CSP from any parser, inert
   documents too).

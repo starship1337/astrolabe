@@ -32,6 +32,11 @@ import {
   checkNodes,
   checkParts,
   DEFAULT_DOC_KIND,
+  DIAGRAM_NODE_TAG,
+  DIAGRAM_SHAPES,
+  DIAGRAM_TAG,
+  DIAGRAM_VARIANTS,
+  type DiagramShape,
   type Direction,
   DOC_ATTRIBUTES,
   DOC_KINDS,
@@ -69,6 +74,9 @@ import {
   MAX_BADGE_LENGTH,
   MAX_BADGE_PALETTE,
   MAX_COLUMNS,
+  MAX_DIAGRAM_DEPTH,
+  MAX_DIAGRAM_NODES,
+  MAX_MINDMAP_TEXT,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
   MAX_TABLE_COLUMNS,
@@ -76,6 +84,7 @@ import {
   MAX_TASK_LABELS,
   MAX_TASK_LEVEL,
   MIN_COLUMNS,
+  MIN_DIAGRAM_NODES,
   type Node,
   type NormalisationProfile,
   PAGE_ATTRIBUTES,
@@ -134,8 +143,8 @@ import { mostAttributes } from './limits.js';
 import { round6 } from './round.js';
 
 /**
- * Where inline components may sit: text-holding blocks, captions, table cells and inline formatting, never inside a
- * link (and a rule, a line break or a picture holds nothing).
+ * Where inline components may sit: text-holding blocks, captions, table cells, diagram nodes and inline formatting,
+ * never inside a link (and a rule, a line break or a picture holds nothing).
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
   ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol' && t !== RULE_TAG),
@@ -144,6 +153,7 @@ const TEXT_PARENTS: ReadonlySet<string> = new Set([
   TABLE_CAPTION_TAG,
   TABLE_HEADER_CELL_TAG,
   TABLE_CELL_TAG,
+  DIAGRAM_NODE_TAG,
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
@@ -170,6 +180,8 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   // A formula's, MathML's and LaTeX's alike: both are `math` in the view.
   MATH_TAG,
   ...TABLE_TAGS,
+  DIAGRAM_TAG,
+  DIAGRAM_NODE_TAG,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
@@ -231,8 +243,11 @@ export interface DocRecord {
   readonly components: ReadonlyMap<ElementNode, ComponentRecord>;
   /** Check elements with an id by sanitised node identity, in document order. */
   readonly checks: ReadonlyMap<ElementNode, CheckRecord>;
-  /** Hand-drawn marks with an id by sanitised node identity, to that id: the compile seeds their wobble from it. */
-  readonly inks: ReadonlyMap<ElementNode, string>;
+  /**
+   * Hand-drawn marks and diagrams with an id by sanitised node identity, to that id: the compile seeds their wobble
+   * from it.
+   */
+  readonly seeded: ReadonlyMap<ElementNode, string>;
 }
 
 export interface Analysis {
@@ -320,7 +335,7 @@ interface Scope {
   readonly ink: StyleColor | null;
   /** The opaque colour text is seen on here; null as above. */
   readonly ground: StyleColor | null;
-  /** In a table's data cell: the block components it holds so far (at most one). */
+  /** In a table's data cell or a diagram's node: the block components it holds so far (at most one). */
   readonly cell?: { blocks: number };
 }
 
@@ -477,8 +492,9 @@ function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
     scope.parent === BOX_TAG ||
     scope.parent === TASK_TAG ||
     scope.parent === SUBTASK_TAG ||
-    // One in a table's data cell (visitComponent counts them).
-    scope.parent === TABLE_CELL_TAG
+    // One in a table's data cell or a diagram's node (visitComponent counts them).
+    scope.parent === TABLE_CELL_TAG ||
+    scope.parent === DIAGRAM_NODE_TAG
   );
 }
 
@@ -522,12 +538,27 @@ function coloursOf(attrs: Readonly<Record<string, string>>, around: Colours): Co
   return { ink, ground };
 }
 
+/** A diagram's node as read: its sanitised element, its own id and parent as written, where it stands, its text. */
+interface DiagramNode {
+  readonly node: ElementNode;
+  readonly id: string | undefined;
+  readonly parent: string | undefined;
+  readonly where: Where;
+  readonly text: string;
+}
+
+/** The text of sanitised content, components' content included. */
+function textIn(nodes: readonly Node[]): string {
+  return nodes.map((node) => (node.type === 'text' ? node.value : textIn(node.children))).join('');
+}
+
 class Analyser {
   private readonly options: AnalyseOptions;
   private readonly found: { readonly order: number; readonly issue: Issue }[] = [];
   private readonly ids = new Set<string>();
   private readonly components = new Map<ElementNode, ComponentRecord>();
-  private readonly inks = new Map<ElementNode, string>();
+  /** Marks and diagrams, to their ids: the compile seeds their wobble from them. */
+  private readonly seeded = new Map<ElementNode, string>();
   /** Components by source id (the first of duplicates), for `ValidateContext.find`. */
   private readonly bySource = new Map<string, ComponentRecord>();
   /** Definition checks, run once the whole document is read so `find` sees components that come later. */
@@ -733,7 +764,7 @@ class Analyser {
       pageNodes,
       components: this.components,
       checks,
-      inks: this.inks,
+      seeded: this.seeded,
     });
   }
 
@@ -1064,6 +1095,12 @@ class Analyser {
     }
     if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
     if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
+    if (tag === DIAGRAM_TAG) return this.visitDiagram(el, scope, place, where);
+    // A node outside a diagram: its content stays, to be validated.
+    if (tag === DIAGRAM_NODE_TAG) {
+      this.add(EngineIssue.DIAGRAM_INVALID, {}, where);
+      return this.visitNodes(el, scope, place.path);
+    }
     if (BLOCK_TAGS.has(tag) || INLINE_TAGS.has(tag)) {
       if (scope.mode === 'text' || (scope.mode === 'inline' && BLOCK_TAGS.has(tag))) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
@@ -1256,7 +1293,7 @@ class Analyser {
     }
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: INK_TAG, inMark: true };
     const mark = element(INK_TAG, attrs, this.visitNodes(el, inner, place.path));
-    if (id !== undefined) this.inks.set(mark, id);
+    if (id !== undefined) this.seeded.set(mark, id);
     return [mark];
   }
 
@@ -1606,6 +1643,208 @@ class Analyser {
   }
 
   /**
+   * A diagram: where a frame may stand (a page, the document without pages, a column, a frame, a task, a sub-task),
+   * outside components and help; elsewhere PLACEMENT_INVALID, and its content is validated where it stands. Its id is
+   * required, checked as any element's, and seeds its wobble: the view holds `seed`, a number made from it, never the
+   * id. `shape` is required and `variant` checked against their values. It holds nodes: anything else in it is
+   * DIAGRAM_INVALID, validated and left out. Then the nodes are counted for the shape and, where the shape has branches,
+   * their parents checked (`branches`); the view holds them in reading order with their levels, never an id or a parent.
+   */
+  private visitDiagram(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? where.element };
+    const placed =
+      scope.host === null &&
+      scope.help === null &&
+      scope.mode === 'flow' &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        scope.parent === BOX_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages));
+    if (!placed) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: DIAGRAM_TAG }, at);
+      return this.visitNodes(el, scope, place.path);
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: DIAGRAM_TAG }, at);
+    else this.sourceId(id, DIAGRAM_TAG, at);
+    const written = Object.entries(el.attrs).filter(([name]) => name !== 'id' && name !== 'seed');
+    const attrs = this.richAttributes(element(DIAGRAM_TAG, Object.fromEntries(written), []), at, scope);
+    const writtenShape = own(attrs, 'shape');
+    let shape: DiagramShape | null = null;
+    if (writtenShape === undefined) {
+      this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag: DIAGRAM_TAG, attribute: 'shape' }, at);
+    } else if ((DIAGRAM_SHAPES as readonly string[]).includes(writtenShape)) {
+      shape = writtenShape as DiagramShape;
+    } else {
+      this.invalid(DIAGRAM_TAG, 'shape', writtenShape, 'enum', DIAGRAM_SHAPES, at);
+      delete attrs.shape;
+    }
+    const variant = own(attrs, 'variant');
+    if (variant !== undefined && !(DIAGRAM_VARIANTS as readonly string[]).includes(variant)) {
+      this.invalid(DIAGRAM_TAG, 'variant', variant, 'enum', DIAGRAM_VARIANTS, at);
+      delete attrs.variant;
+    }
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: DIAGRAM_TAG };
+    const nodes: DiagramNode[] = [];
+    let stray = false;
+    const rest = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag === DIAGRAM_NODE_TAG)
+        nodes.push(this.visitDiagramNode(child, inner, childPlace, at.element));
+      else {
+        // Validated where the diagram stands, and left out: a diagram draws nodes only.
+        stray = true;
+        this.visitElement(child, scope, childPlace);
+      }
+      return [];
+    });
+    if (stray || rest.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) {
+      this.add(EngineIssue.DIAGRAM_INVALID, {}, at);
+    }
+    if (shape !== null && nodes.length < MIN_DIAGRAM_NODES[shape]) {
+      this.add(
+        EngineIssue.DIAGRAM_TOO_FEW_NODES,
+        { shape, min: MIN_DIAGRAM_NODES[shape], count: nodes.length },
+        at,
+      );
+    }
+    if (nodes.length > MAX_DIAGRAM_NODES) {
+      this.add(EngineIssue.DIAGRAM_TOO_MANY_NODES, { max: MAX_DIAGRAM_NODES, count: nodes.length }, at);
+    }
+    if (shape === 'mindmap') {
+      for (const node of nodes) {
+        if ([...node.text].length > MAX_MINDMAP_TEXT)
+          this.add(EngineIssue.DIAGRAM_NODE_LONG, { max: MAX_MINDMAP_TEXT }, node.where, 'warning');
+      }
+    }
+    const ordered =
+      shape === 'tree' || shape === 'mindmap' || shape === 'tchart'
+        ? this.branches(shape, nodes, at)
+        : nodes.map((node) => node.node);
+    const diagram = element(DIAGRAM_TAG, attrs, ordered);
+    if (id !== undefined) this.seeded.set(diagram, id);
+    return [diagram];
+  }
+
+  /**
+   * A diagram's node: its id checked as any element's (other nodes' `parent` names it), its `palette` 1 to 8, and its
+   * content as a table's data cell holds it (rich text, inline components, one block component). A `level` in a
+   * source goes: the view's levels come from the parents.
+   */
+  private visitDiagramNode(el: ElementNode, scope: Scope, place: Place, diagram: string | null): DiagramNode {
+    const id = own(el.attrs, 'id');
+    const parent = own(el.attrs, 'parent');
+    const at: Where = { ...this.where(scope, place, DIAGRAM_NODE_TAG), element: id ?? diagram };
+    if (id !== undefined) this.sourceId(id, DIAGRAM_NODE_TAG, at);
+    const written = Object.entries(el.attrs).filter(
+      ([name]) => name !== 'id' && name !== 'parent' && name !== 'level',
+    );
+    const attrs = this.richAttributes(element(DIAGRAM_NODE_TAG, Object.fromEntries(written), []), at, scope);
+    const palette = own(attrs, 'palette');
+    const slot = palette === undefined ? null : parseIntegerValue(palette);
+    if (palette !== undefined && !(slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE)) {
+      this.invalid(DIAGRAM_NODE_TAG, 'palette', palette, 'integer', [], at);
+      delete attrs.palette;
+    }
+    const content: Scope = {
+      ...scope,
+      ...this.below(attrs, scope),
+      parent: DIAGRAM_NODE_TAG,
+      mode: 'flow',
+      cell: { blocks: 0 },
+    };
+    const children = this.visitNodes(el, content, place.path);
+    return {
+      node: element(DIAGRAM_NODE_TAG, attrs, children),
+      id,
+      parent,
+      where: at,
+      text: textIn(children).trim(),
+    };
+  }
+
+  /**
+   * The nodes of a tree, a mind map or a T-chart in reading order, each with its `level`: a tree's and a map's from the
+   * first node, depth first, siblings in source order, a node without `parent` hanging on the first; a T-chart's two
+   * heads (the nodes without `parent`), each followed by the nodes that name it. A parent that names no other node is
+   * DIAGRAM_PARENT_UNKNOWN; parents that come round again DIAGRAM_PARENT_LOOP, once a loop; a tree or a map deeper
+   * than MAX_DIAGRAM_DEPTH is DIAGRAM_TOO_DEEP; a T-chart of other than two heads, or with a node hanging on a node
+   * that is no head, DIAGRAM_TCHART_INVALID. With such an error the nodes keep their source order: the view is never
+   * made.
+   */
+  private branches(
+    shape: 'tree' | 'mindmap' | 'tchart',
+    nodes: readonly DiagramNode[],
+    at: Where,
+  ): ElementNode[] {
+    const plain = nodes.map((node) => node.node);
+    const byId = new Map<string, number>();
+    nodes.forEach((node, i) => {
+      if (node.id !== undefined && !byId.has(node.id)) byId.set(node.id, i);
+    });
+    // Each node's parent by index: -1 for none, null for one that names no other node.
+    const named = nodes.map((node, i) => {
+      if (node.parent === undefined) return -1;
+      const found = byId.get(node.parent);
+      if (found !== undefined && found !== i) return found;
+      this.add(EngineIssue.DIAGRAM_PARENT_UNKNOWN, { parent: node.parent }, node.where);
+      return null;
+    });
+    if (named.includes(null)) return plain;
+    const up = named as number[];
+    const levelled = (i: number, level: number): ElementNode => {
+      const node = nodes[i] as DiagramNode;
+      return element(DIAGRAM_NODE_TAG, { ...node.node.attrs, level: String(level) }, node.node.children);
+    };
+    if (shape === 'tchart') {
+      const heads = up.flatMap((p, i) => (p === -1 ? [i] : []));
+      const valid = heads.length === 2 && up.every((p) => p === -1 || heads.includes(p));
+      if (!valid) {
+        this.add(EngineIssue.DIAGRAM_TCHART_INVALID, {}, at);
+        return plain;
+      }
+      return heads.flatMap((head) => [
+        levelled(head, 0),
+        ...up.flatMap((p, i) => (p === head ? [levelled(i, 1)] : [])),
+      ]);
+    }
+    // A tree or a map: a node without a parent hangs on the first, which has none (a parent of its own makes a loop).
+    const parentOf = up.map((p, i) => (i === 0 || p !== -1 ? p : 0));
+    const looped = new Set<number>();
+    for (let i = 0; i < nodes.length; i++) {
+      if (looped.has(i)) continue;
+      const path: number[] = [];
+      let step = i;
+      while (step !== -1 && !path.includes(step) && !looped.has(step)) {
+        path.push(step);
+        step = parentOf[step] as number;
+      }
+      if (step === -1 || looped.has(step)) continue;
+      // The walk met itself: the nodes from there on form a loop, reported once at its first node in source order.
+      const loop = path.slice(path.indexOf(step));
+      for (const member of loop) looped.add(member);
+      this.add(EngineIssue.DIAGRAM_PARENT_LOOP, {}, (nodes[Math.min(...loop)] as DiagramNode).where);
+    }
+    if (looped.size > 0) return plain;
+    const children = nodes.map((): number[] => []);
+    parentOf.forEach((p, i) => {
+      if (i > 0) children[p]?.push(i);
+    });
+    const out: ElementNode[] = [];
+    let deepest = 0;
+    const walk = (i: number, level: number): void => {
+      deepest = Math.max(deepest, level);
+      out.push(levelled(i, level));
+      for (const child of children[i] ?? []) walk(child, level + 1);
+    };
+    if (nodes.length > 0) walk(0, 0);
+    if (deepest > MAX_DIAGRAM_DEPTH)
+      this.add(EngineIssue.DIAGRAM_TOO_DEEP, { shape, max: MAX_DIAGRAM_DEPTH }, at);
+    return out;
+  }
+
+  /**
    * The attributes a rich-text element keeps: `lang`, `dir` and its `style` after the rules, plus its own
    * (TAG_ATTRIBUTES). A picture also needs a `src` the URL policy accepts (else an error: a picture without one cannot
    * be shown) and an `alt`.
@@ -1880,8 +2119,12 @@ class Analyser {
     const graded = manifest.graded && !isUngradedElement(manifest, raw.attrs);
     if (graded && definition.example?.(raw) !== true) this.gradedPages.add(scope.pageIndex);
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
-    else if (manifest.display === 'block' && scope.parent === TABLE_CELL_TAG && scope.cell !== undefined) {
-      // A second block component in one cell.
+    else if (
+      manifest.display === 'block' &&
+      (scope.parent === TABLE_CELL_TAG || scope.parent === DIAGRAM_NODE_TAG) &&
+      scope.cell !== undefined
+    ) {
+      // A second block component in one cell or node.
       scope.cell.blocks++;
       if (scope.cell.blocks > 1) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
     }

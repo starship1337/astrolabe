@@ -424,6 +424,79 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   size and their words whole, and scroll with it; a question in a cell keeps the width it works at (10em at least),
   its row as tall as it is.
 
+### Diagrams
+
+```html
+<astl-diagram id="water" shape="cycle" variant="sketch">
+  <astl-node palette="1"><strong>Evaporation</strong> The sun warms the water into vapour.</astl-node>
+  <astl-node><strong>Condensation</strong> The vapour cools into clouds.</astl-node>
+  <astl-node><strong>Precipitation</strong> <astl-gap id="rain" answer="rain"></astl-gap> or snow falls.</astl-node>
+  <astl-node><strong>Collection</strong> Rivers carry the water back to the sea.</astl-node>
+</astl-diagram>
+```
+
+- `<astl-diagram>` draws boxes (`<astl-node>`) joined by arrows or lines, laid out by the player from its `shape`,
+  never from coordinates, so it fits any screen. It goes directly on a page, in the document, in a column of a layout,
+  in a frame, a task or a sub-task, and nowhere else (`PLACEMENT_INVALID`: not in a component, help, a table, text or
+  another diagram). It holds nodes and nothing else (`DIAGRAM_INVALID`, as is a node outside a diagram). Its `id` is
+  required (editors keep each diagram apart by it, and it seeds a sketch's wobble: the view holds a number made from
+  it with the host secret, `seed`, never the id); at most 40 nodes (`DIAGRAM_TOO_MANY_NODES`).
+- `shape` (required): `chain` (in a row, each node joined to the next by an arrow), `cycle` (round a circle from the
+  top, clockwise, each node joined to the next and the last to the first), `tree` (the first node is the root, the
+  others its branches), `tchart` (two columns under two heads), `radial` (the first node in the middle, the others
+  round it, joined to it by lines) and `mindmap` (a tree drawn round its first node, the centre, the first half of its
+  main branches on the inline end side from the top, the rest on the start side from the bottom, each on curves that
+  taper from the centre, a node's words on its branch). A chain, a tree, a T-chart and a map take 2 nodes or more, a
+  cycle and a radial diagram 3 (`DIAGRAM_TOO_FEW_NODES`). Another value is `ATTRIBUTE_INVALID`.
+- A node's `parent` names the node it hangs on, by its `id`: in a tree and a map a node without one hangs on the first
+  node, with one on the node it names, at most 3 levels below the first (`DIAGRAM_TOO_DEEP`); a T-chart's two heads are
+  its nodes without a parent and every other node names one of them (`DIAGRAM_TCHART_INVALID`). A parent that names no
+  other node of the diagram is `DIAGRAM_PARENT_UNKNOWN`, parents that come round again (a root with a parent too)
+  `DIAGRAM_PARENT_LOOP`. A chain, a cycle and a radial diagram leave `parent` aside, so a tree that becomes a chain and
+  then a tree again keeps its branches. A map's node of more than 60 characters is a warning (`DIAGRAM_NODE_LONG`).
+- A node holds what a table's data cell holds: rich text and inline components (gaps, selects, words from a bank) and
+  one block component (a long answer); its questions grade exactly as on the page. Its opening bold words are its title,
+  on a line of their own. `palette`, 1 to 8: its border, tint and title in that slot of the author palette; in a map,
+  each main branch takes the next slot unless it has its own, and its sub-branches keep it.
+- `variant`: `plain` (the default) or `sketch`: boxes, arrows, branches and a map's ellipse drawn as if by hand, with a
+  wobble from `seed`, the same on every render, and no background of its own unless a palette slot tints a node, so
+  paper shows through. The font is the page's, so a named style reaches the nodes (`<astl-style for="astl-node"
+  style="font-family: var(--astl-font-hand), cursive">`), and the player lays the diagram out again when a face
+  finishes loading.
+- The view holds the nodes in reading order (a tree's and a map's from the first node, depth first, siblings in source
+  order; a T-chart's column by column), each with its `level` below the first where the shape has levels; no view holds
+  a node's `id` or `parent`. A screen reader hears a list named by its shape and count, each node with how it hangs on
+  the others after its words ("branch of: igneous", "leads to: Condensation", the last of a cycle "leads back to:
+  Evaporation"); the lines are hidden from it, and the Tab order follows the reading order.
+- Where a shape does not fit its width, it takes its narrow form: a chain and a cycle stand in a column with arrows
+  down (a cycle's way back beside it), a tree, a radial diagram and a map become an indented outline under the first
+  node (a map first tries narrower words, then all its branches on one side), a T-chart's columns stand one under the
+  other. The page never scrolls sideways.
+
+```html
+<astl-diagram id="rocks" shape="tree">
+  <astl-node>Rocks</astl-node>
+  <astl-node id="igneous" palette="1">igneous</astl-node>
+  <astl-node id="sedimentary" palette="2">sedimentary</astl-node>
+  <astl-node parent="igneous">granite</astl-node>
+  <astl-node parent="sedimentary"><astl-gap id="rock" answer="limestone"></astl-gap></astl-node>
+</astl-diagram>
+<astl-diagram id="phones" shape="tchart">
+  <astl-node id="pros" palette="5">Pros</astl-node>
+  <astl-node id="cons" palette="2">Cons</astl-node>
+  <astl-node parent="pros">a dictionary at hand</astl-node>
+  <astl-node parent="cons">a distraction in class</astl-node>
+</astl-diagram>
+<astl-diagram id="water-map" shape="mindmap" variant="sketch">
+  <astl-node>Water</astl-node>
+  <astl-node id="states">states</astl-node>
+  <astl-node id="uses">uses</astl-node>
+  <astl-node parent="states">ice</astl-node>
+  <astl-node parent="states">vapour</astl-node>
+  <astl-node parent="uses">drinking</astl-node>
+</astl-diagram>
+```
+
 ### Frames
 
 ```html

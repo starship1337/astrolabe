@@ -1,0 +1,16 @@
+<astl-doc lang="pl">
+  <h2>Rodzaje skał</h2>
+  <p>Uzupełnij po jednym przykładzie.</p>
+  <astl-diagram id="skaly" shape="tree">
+    <astl-node id="skala"><strong>Skały</strong></astl-node>
+    <astl-node id="mag" palette="1"><strong>magmowe</strong></astl-node>
+    <astl-node id="osa" palette="2"><strong>osadowe</strong></astl-node>
+    <astl-node id="prz" palette="3"><strong>przeobrażone</strong></astl-node>
+    <astl-node parent="mag">bazalt</astl-node>
+    <astl-node parent="mag"><astl-gap id="g-mag" answer="granit"></astl-gap></astl-node>
+    <astl-node parent="osa">wapień</astl-node>
+    <astl-node parent="osa">piaskowiec</astl-node>
+    <astl-node parent="prz">marmur</astl-node>
+    <astl-node parent="prz"><astl-gap id="g-prz" answer="łupek"></astl-gap></astl-node>
+  </astl-diagram>
+</astl-doc>

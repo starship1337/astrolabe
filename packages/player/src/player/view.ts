@@ -16,6 +16,10 @@ import {
   COLUMNS_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
+  DIAGRAM_ATTRIBUTES,
+  DIAGRAM_NODE_ATTRIBUTES,
+  DIAGRAM_NODE_TAG,
+  DIAGRAM_TAG,
   DOC_ATTRIBUTES,
   DOC_TAG,
   FIGURE_TAG,
@@ -265,6 +269,13 @@ export function cleanContent(
       cleanFigure(el, cleaning, components);
     } else if (tag === TABLE_TAG && !inline) {
       cleanTable(el, cleaning, components);
+    } else if (tag === DIAGRAM_TAG && components && !inline) {
+      // A diagram: its look and its nodes, each holding what a table's data cell holds; nothing else in it.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...DIAGRAM_ATTRIBUTES]);
+      keepChildren(el, [DIAGRAM_NODE_TAG], (node) => {
+        keepAttributes(node, [...CONTENT_ATTRIBUTES, ...DIAGRAM_NODE_ATTRIBUTES]);
+        cleanContent(node, cleaning, false, components);
+      });
     } else if (INLINE_TAGS.has(tag) || (BLOCK_TAGS.has(tag) && !inline)) {
       const url = URL_ATTRIBUTES[tag];
       const allowed = [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])];
@@ -353,6 +364,8 @@ export function readView(view: string): DocumentFragment {
 
 /** The custom elements of the format itself, which are no component and load no element. */
 const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
+  DIAGRAM_TAG,
+  DIAGRAM_NODE_TAG,
   COLUMNS_TAG,
   COLUMN_TAG,
   CHECK_TAG,

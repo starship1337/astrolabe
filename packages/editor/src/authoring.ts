@@ -21,6 +21,9 @@ import {
   checkNodes,
   checkParts,
   createI18n,
+  DIAGRAM_NODE_TAG,
+  DIAGRAM_TAG,
+  type DiagramShape,
   DOC_TAG,
   type EditorAdapter,
   type EditorDescriptor,
@@ -302,6 +305,48 @@ export function insertTask(adapter: EditorAdapter): string | null {
   let n = 1;
   while (used.has(`task-${n}`)) n++;
   const html = taskHtml(`task-${n}`);
+  return adapter.style.insertLayout(html) ? html : null;
+}
+
+/**
+ * The source of a new diagram of `shape` with this id (the insert menu's diagrams): its boxes with `words` (the insert
+ * menu's come from the kit's message `insert.diagram.words.<shape>`, split at "|"), a T-chart's two heads named by ids
+ * made from the diagram's, every other item under one of them; a mind map drawn as a sketch.
+ */
+export function diagramHtml(shape: DiagramShape, id: string, words: readonly string[]): string {
+  const text = (i: number) => escapeHtml(words[i] ?? '');
+  const node = (i: number, attributes = '') =>
+    `<${DIAGRAM_NODE_TAG}${attributes}>${text(i)}</${DIAGRAM_NODE_TAG}>`;
+  const nodes =
+    shape === 'tchart'
+      ? [
+          node(0, ` id="${escapeHtml(id)}-a"`),
+          node(1, ` id="${escapeHtml(id)}-b"`),
+          ...words
+            .slice(2)
+            .map((_, i) => node(i + 2, ` parent="${escapeHtml(id)}-${i % 2 === 0 ? 'a' : 'b'}"`)),
+        ]
+      : words.map((_, i) => node(i));
+  const variant = shape === 'mindmap' ? ' variant="sketch"' : '';
+  return `<${DIAGRAM_TAG} id="${escapeHtml(id)}" shape="${shape}"${variant}>${nodes.join('')}</${DIAGRAM_TAG}>`;
+}
+
+/**
+ * Inserts a diagram (`astl-diagram`) of `shape` at the cursor, as the insert menu's diagrams do, for a host's own menu
+ * (their labels and lines: the kit's messages `insert.diagram.<shape>` and `insert.diagram.<shape>.description`): with a
+ * fresh id (`diagram-<n>`) and its first words (`words`), as `EditorStyles.insertLayout` puts a layout, the cursor at
+ * the end of its first node. Returns its source HTML, or null with an editor that cannot (no `style`).
+ */
+export function insertDiagram(
+  adapter: EditorAdapter,
+  shape: DiagramShape,
+  words: readonly string[],
+): string | null {
+  if (adapter.style === undefined) return null;
+  const used = usedIds(adapter.getSource());
+  let n = 1;
+  while (used.has(`diagram-${n}`) || used.has(`diagram-${n}-a`) || used.has(`diagram-${n}-b`)) n++;
+  const html = diagramHtml(shape, `diagram-${n}`, words);
   return adapter.style.insertLayout(html) ? html : null;
 }
 

@@ -1,0 +1,9 @@
+{
+  "diagram.label": "{shape, select, chain {Chain} cycle {Cycle} tree {Tree} tchart {T-chart} radial {Radial diagram} mindmap {Mind map} other {Diagram}}, {count, plural, one {# box} other {# boxes}}",
+  "diagram.next": "leads to: {to}",
+  "diagram.back": "leads back to: {to}",
+  "diagram.branch": "branch of: {of}",
+  "diagram.column": "under: {head}",
+  "diagram.spoke": "joined to: {centre}",
+  "diagram.node": "box {n}"
+}

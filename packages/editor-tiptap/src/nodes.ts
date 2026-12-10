@@ -40,8 +40,11 @@ import {
   checkNodes,
   checkParts,
   childTagConflict,
+  DIAGRAM_NODE_TAG,
+  DIAGRAM_TAG,
   directionOf,
   type EditorDescriptor,
+  type EditorDiagramEdit,
   type EditorWrap,
   EXPLANATION_TAG,
   FEEDBACK_TAG,
@@ -139,6 +142,15 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import {
+  DIAGRAM,
+  DIAGRAM_BLOCK_NODE,
+  DIAGRAM_NODE,
+  diagramAt,
+  editDiagramIn,
+  emptyNodeAt,
+  takesTab,
+} from './diagrams.js';
 import { drawAnswer, formulaEditing, formulaNodes } from './formulas.js';
 import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
@@ -2267,6 +2279,191 @@ function tableNodes(blockTags: ReadonlySet<string>): Node[] {
 }
 
 /**
+ * A diagram's view: the diagram as the player draws it, with the player's own layout and lines (`@astl/player/diagram`,
+ * imported with the first diagram shown), its nodes where the author writes in them. The lines' SVG and the mark the
+ * layout watches the width by stand beside the diagram, outside what ProseMirror owns; the layout's own writes (the
+ * nodes' places and sizes, the diagram's height and form) are no edit, so the views ignore them.
+ */
+const diagramView: NonNullable<NodeConfig['addNodeView']> =
+  () =>
+  ({ node }) => {
+    const dom = document.createElement('div');
+    dom.className = 'astl-diagram-host';
+    const width = document.createElement('span');
+    width.className = 'astl-diagram-width';
+    width.contentEditable = 'false';
+    const lines = document.createElementNS(SVG_NS, 'svg');
+    lines.setAttribute('class', 'astl-diagram-lines');
+    lines.setAttribute('aria-hidden', 'true');
+    const diagram = document.createElement(DIAGRAM_TAG);
+    dom.append(width, lines, diagram);
+    const paint = painter(diagram, DIAGRAM_TAG);
+    const render = (attrs: Record<string, unknown>) => {
+      const attributes = attrs.attributes as Attributes;
+      paint(attributes);
+      for (const name of ['shape', 'variant', 'lang', 'dir']) {
+        const value = attributes[name];
+        if (value === undefined) diagram.removeAttribute(name);
+        else diagram.setAttribute(name, value);
+      }
+    };
+    render(node.attrs);
+    let unwatch: (() => void) | null = null;
+    let gone = false;
+    // Watched again after each change, once ProseMirror has put the nodes in: a new node is watched too.
+    const watch = () =>
+      void import('@astl/player/diagram').then(({ watchDiagram }) => {
+        if (gone) return;
+        unwatch?.();
+        unwatch = watchDiagram(diagram, lines, width);
+      });
+    queueMicrotask(watch);
+    return {
+      dom,
+      contentDOM: diagram,
+      update(next) {
+        if (next.type.name !== DIAGRAM) return false;
+        render(next.attrs);
+        queueMicrotask(watch);
+        return true;
+      },
+      ignoreMutation(mutation) {
+        if (mutation.type === 'selection') return false;
+        if (mutation.target === width || lines.contains(mutation.target)) return true;
+        return (
+          mutation.type === 'attributes' &&
+          mutation.target === diagram &&
+          (mutation.attributeName === 'style' || (mutation.attributeName ?? '').startsWith('data-'))
+        );
+      },
+      destroy() {
+        gone = true;
+        unwatch?.();
+      },
+    };
+  };
+
+/**
+ * A diagram's node: its look and its place, the id it is named by and the parent it hangs on (as data, for the layout,
+ * never as the page's ids); the layout's places and sizes on it are no edit.
+ */
+const diagramNodeView =
+  (type: string): NonNullable<NodeConfig['addNodeView']> =>
+  () =>
+  ({ node }) => {
+    const dom = document.createElement(DIAGRAM_NODE_TAG);
+    const paint = painter(dom, DIAGRAM_NODE_TAG);
+    const render = (attrs: Record<string, unknown>) => {
+      const attributes = attrs.attributes as Attributes;
+      paint(attributes);
+      for (const [name, target] of [
+        ['palette', 'palette'],
+        ['lang', 'lang'],
+        ['dir', 'dir'],
+        ['id', 'data-id'],
+        ['parent', 'data-parent'],
+      ] as const) {
+        const value = attributes[name];
+        if (value === undefined) dom.removeAttribute(target);
+        else dom.setAttribute(target, value);
+      }
+    };
+    render(node.attrs);
+    return {
+      dom,
+      contentDOM: dom,
+      update: updater(type, render),
+      ignoreMutation: (mutation) =>
+        mutation.type === 'attributes' &&
+        mutation.target === dom &&
+        (mutation.attributeName === 'style' ||
+          ((mutation.attributeName ?? '').startsWith('data-') &&
+            mutation.attributeName !== 'data-id' &&
+            mutation.attributeName !== 'data-parent')),
+    };
+  };
+
+/** Runs a command on the diagram at the cursor as one undo step; false where there is none or it cannot. */
+function editDiagramAt(editor: Editor, edit: EditorDiagramEdit): boolean {
+  const at = diagramAt(editor.state);
+  if (at === null) return false;
+  const tr = closeHistory(editor.state.tr);
+  if (!editDiagramIn(tr, at, edit)) return false;
+  editor.view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
+/**
+ * A diagram (`<astl-diagram>`), where a frame may stand, and its nodes (`<astl-node>`): drawn as the player draws it
+ * (`diagramView`), each node holding a line of inline content, or blocks with one question at most, as a table's data
+ * cell does. Enter adds a node after the one with the cursor; in a tree or a map Tab hangs it on the node before it and
+ * Shift+Tab lifts it a level; Backspace at the start of an empty node takes it away.
+ */
+function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
+  // A node with a block in it (a question, a paragraph) holds blocks: its loose text then goes in a paragraph.
+  const holdsBlocks = (el: HTMLElement) =>
+    [...el.children].some((child) => blockTags.has(child.localName) || CELL_BLOCK_TAGS.has(child.localName));
+  const nodeOf = (name: string, content: string, blocks: boolean) =>
+    Node.create({
+      name,
+      content,
+      isolating: true,
+      selectable: false,
+      addAttributes: () => sourceAttributes,
+      parseHTML: () => [
+        {
+          tag: DIAGRAM_NODE_TAG,
+          context: `${DIAGRAM}/`,
+          priority: 60,
+          getAttrs: (el) => (holdsBlocks(el) === blocks ? null : false),
+        },
+        // Out of place, its content stays where it is.
+        { tag: DIAGRAM_NODE_TAG, skip: true, priority: 50 },
+      ],
+      renderHTML: ({ node }) => [DIAGRAM_NODE_TAG, { ...node.attrs.attributes }, 0],
+      addNodeView: diagramNodeView(name),
+    });
+  return [
+    Node.create({
+      name: DIAGRAM,
+      content: `(${DIAGRAM_NODE} | ${DIAGRAM_BLOCK_NODE})+`,
+      isolating: true,
+      addAttributes: () => sourceAttributes,
+      parseHTML: () => [{ tag: DIAGRAM_TAG }],
+      renderHTML: ({ node }) => [DIAGRAM_TAG, { ...node.attrs.attributes }, 0],
+      addNodeView: diagramView,
+      addKeyboardShortcuts() {
+        return {
+          Enter: ({ editor }) => diagramAt(editor.state)?.item != null && editDiagramAt(editor, 'add'),
+          Tab: ({ editor }) => {
+            const at = diagramAt(editor.state);
+            if (at === null || !takesTab(at)) return false;
+            editDiagramAt(editor, 'branch');
+            return true;
+          },
+          'Shift-Tab': ({ editor }) => {
+            const at = diagramAt(editor.state);
+            if (at === null || !takesTab(at)) return false;
+            editDiagramAt(editor, 'lift');
+            return true;
+          },
+          Backspace: ({ editor }) => {
+            const at = diagramAt(editor.state);
+            return at !== null && emptyNodeAt(editor.state, at) && editDiagramAt(editor, 'remove');
+          },
+        };
+      },
+    }),
+    nodeOf(DIAGRAM_NODE, 'inline*', false),
+    nodeOf(
+      DIAGRAM_BLOCK_NODE,
+      blockTags.size > 0 ? `${CELL_BLOCKS}* ${QUESTION}? ${CELL_BLOCKS}*` : `${CELL_BLOCKS}*`,
+      true,
+    ),
+  ];
+}
+
+/**
  * A horizontal rule: an atom, selected whole, with its attributes as written. Its view holds the rule in a box with room
  * above and below it, so a pointer can take a line one pixel high; the rule itself shows the author's style and classes,
  * and the tag's rules reach it.
@@ -2347,7 +2544,7 @@ const badgeNode: Node = Node.create({
 const PAGE = 'astlPage';
 
 /** What a page or a document without pages holds: blocks, layouts, frames, help for students and Check elements. */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${TASK} | ${HELP} | ${CHECK})+`;
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${TASK} | ${DIAGRAM} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -2383,7 +2580,7 @@ const layoutNodes: readonly Node[] = [
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: `(block | ${BOX} | ${TASK} | ${CHECK})+`,
+    content: `(block | ${BOX} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -2450,7 +2647,7 @@ const frameStart = (box: PMNode, pos: number): number => {
 const boxNodes: readonly Node[] = [
   Node.create({
     name: BOX,
-    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${TASK} | ${CHECK})+`,
+    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     addKeyboardShortcuts() {
@@ -2607,7 +2804,7 @@ function mirror(dom: Element, attributes: Attributes, names: readonly string[]):
 const taskNodes: readonly Node[] = [
   Node.create({
     name: TASK,
-    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${CHECK} | ${SUBTASK})+`,
+    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${DIAGRAM} | ${CHECK} | ${SUBTASK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -2733,7 +2930,7 @@ const taskNodes: readonly Node[] = [
   }),
   Node.create({
     name: SUBTASK,
-    content: `(block | ${LAYOUT} | ${BOX} | ${CHECK})+`,
+    content: `(block | ${LAYOUT} | ${BOX} | ${DIAGRAM} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -4271,6 +4468,7 @@ export function astrolabeExtensions(
     currentFigureExtension,
     ruleNode,
     ...tableNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
+    ...diagramNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     tablesExtension((node) => types.has(node.type.name)),
     badgeNode,
     ...formulaNodes,

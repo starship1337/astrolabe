@@ -179,7 +179,10 @@ describe('generic issues', () => {
     'CHECK_TARGET_OTHER_PAGE',
     'CHECK_TARGET_TWICE',
     'BADGE_TOO_LONG',
+    'DIAGRAM_NODE_LONG',
   ]);
+  const diagram = (shape: string, nodes: string) =>
+    doc(`<astl-diagram id="d1" shape="${shape}">${nodes}</astl-diagram><p>${GAP}</p>`);
   const cases: [string, string, Partial<Issue['at']>, typeof engine?][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
     [
@@ -394,6 +397,53 @@ describe('generic issues', () => {
       EngineIssue.TABLE_TOO_LARGE,
       doc(`<table><tbody><tr>${'<td>a</td>'.repeat(12)}<td>${GAP}</td></tr></tbody></table>`),
       { tag: 'table', path: 'astl-doc > table[1]' },
+    ],
+    [
+      EngineIssue.DIAGRAM_INVALID,
+      diagram('chain', '<astl-node>A</astl-node><p>x</p><astl-node>B</astl-node>'),
+      { tag: 'astl-diagram', element: 'd1', path: 'astl-doc > astl-diagram#d1' },
+    ],
+    [
+      EngineIssue.DIAGRAM_TOO_FEW_NODES,
+      diagram('cycle', '<astl-node>A</astl-node><astl-node>B</astl-node>'),
+      { tag: 'astl-diagram', element: 'd1' },
+    ],
+    [
+      EngineIssue.DIAGRAM_TOO_MANY_NODES,
+      diagram('chain', '<astl-node>x</astl-node>'.repeat(41)),
+      { tag: 'astl-diagram', element: 'd1' },
+    ],
+    [
+      EngineIssue.DIAGRAM_PARENT_UNKNOWN,
+      diagram('tree', '<astl-node>A</astl-node><astl-node id="n2" parent="x">B</astl-node>'),
+      { tag: 'astl-node', element: 'n2', path: 'astl-doc > astl-diagram#d1 > astl-node#n2' },
+    ],
+    [
+      EngineIssue.DIAGRAM_PARENT_LOOP,
+      diagram(
+        'tree',
+        '<astl-node>A</astl-node><astl-node id="a" parent="b">B</astl-node><astl-node id="b" parent="a">C</astl-node>',
+      ),
+      { tag: 'astl-node', element: 'a' },
+    ],
+    [
+      EngineIssue.DIAGRAM_TOO_DEEP,
+      diagram(
+        'tree',
+        '<astl-node id="l0">0</astl-node><astl-node id="l1" parent="l0">1</astl-node><astl-node id="l2" parent="l1">2</astl-node>' +
+          '<astl-node id="l3" parent="l2">3</astl-node><astl-node parent="l3">4</astl-node>',
+      ),
+      { tag: 'astl-diagram', element: 'd1' },
+    ],
+    [
+      EngineIssue.DIAGRAM_TCHART_INVALID,
+      diagram('tchart', '<astl-node>A</astl-node><astl-node>B</astl-node><astl-node>C</astl-node>'),
+      { tag: 'astl-diagram', element: 'd1' },
+    ],
+    [
+      EngineIssue.DIAGRAM_NODE_LONG,
+      diagram('mindmap', `<astl-node>A</astl-node><astl-node id="n2">${'word '.repeat(13)}</astl-node>`),
+      { tag: 'astl-node', element: 'n2' },
     ],
     [
       EngineIssue.BADGE_TOO_LONG,

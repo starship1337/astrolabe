@@ -1,11 +1,11 @@
 # Notebook page
 
-![The notebook page at 1280 px: squared paper, the title in handwriting with a highlight, circled step numbers, sketched frames, a sticky note and a checked gap](screenshots/checked.png)
+![The notebook page at 1280 px: squared paper, the title in handwriting with a highlight, circled step numbers, sketched frames, a sticky note, a checked gap and a mind map drawn by hand](screenshots/checked.png)
 
 One page of explanation in the look of a school notebook, in HTML with answers: squared paper, every text in
 handwriting, step numbers in circles, words underlined with a wave, circled or highlighted, a worked example in a frame
-drawn by hand with a sticky note beside it, a gap to check in a frame, and a "Remember" frame on ruled lines. The same
-page in Polish is `pl.html`.
+drawn by hand with a sticky note beside it, a gap to check in a frame, a "Remember" frame on ruled lines, and a mind map
+drawn by hand that sums the page up. The same page in Polish is `pl.html`.
 
 For an explanation that comes before the questions, such as the first page of a lesson or a summary to keep, written
 the way a teacher writes on paper. Everything in it is the content format, so an editor can open it and change it.
@@ -25,9 +25,10 @@ Then open <http://localhost:4317/examples/notebook/> (English) or <http://localh
 
 - Type the sum of step 3 in the gap and press "Check".
 - Make the window narrower: the worked example and the sticky note stack, the note keeps its tape, the marks are drawn
-  again around the words where they now wrap. On a phone:
+  again around the words where they now wrap, and the mind map puts its branches on one side, then becomes an outline
+  under its centre. On a phone:
 
-<img src="screenshots/phone.png" alt="The Polish page on a 390 px wide phone: the frames one under another, the sticky note under the worked example" width="300">
+<img src="screenshots/phone.png" alt="The first screen of the Polish page on a 390 px wide phone: the frames one under another, the sticky note under the worked example" width="300">
 
 - Switch your system to dark mode: the paper, the frames, the note and the marks follow it.
 

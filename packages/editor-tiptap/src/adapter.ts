@@ -35,6 +35,7 @@ import {
   SUBTASK,
   TASK,
 } from './blocks.js';
+import { DIAGRAM_BLOCK_NODE, emptyDiagramNodeAt } from './diagrams.js';
 import {
   addPageIn,
   attributesOf,
@@ -336,13 +337,16 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
           at = current.$from.after(depth);
       }
       // A question goes into the empty data cell with the cursor, in the place of its empty lines: a data cell holds one.
-      const cell = at === null && first != null && isQuestion(first) ? emptyDataCellAt(editor.state) : null;
-      const rich = editor.schema.nodes[TABLE_BLOCK_CELL];
-      if (cell !== null && rich?.validContent(slice.content) === true) {
+      // So does a diagram's empty box with the cursor.
+      const question = at === null && first != null && isQuestion(first);
+      const cell = question ? emptyDataCellAt(editor.state) : null;
+      const place = cell ?? (question ? emptyDiagramNodeAt(editor.state) : null);
+      const rich = editor.schema.nodes[cell !== null ? TABLE_BLOCK_CELL : DIAGRAM_BLOCK_NODE];
+      if (place !== null && rich?.validContent(slice.content) === true) {
         const tr = editor.state.tr.replaceWith(
-          cell.pos,
-          cell.pos + cell.node.nodeSize,
-          rich.create(cell.node.attrs, slice.content),
+          place.pos,
+          place.pos + place.node.nodeSize,
+          rich.create(place.node.attrs, slice.content),
         );
         editor.view.dispatch(tr);
         const id = scanElements(html)[0]?.id;

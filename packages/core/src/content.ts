@@ -228,6 +228,58 @@ export type InkShape = (typeof INK_SHAPES)[number];
 export const INK_ATTRIBUTES: readonly string[] = ['shape', 'palette', 'seed'];
 
 /**
+ * A diagram: boxes (`astl-node`) joined by arrows or lines, laid out by the player from its `shape`, never from
+ * coordinates, so it fits any screen. A block where a frame may stand (directly on a page, in the document, a column, a
+ * frame, a task or a sub-task), outside components and help (`PLACEMENT_INVALID`); it holds nodes and nothing else
+ * (`DIAGRAM_INVALID`), at least its shape's MIN_DIAGRAM_NODES and at most MAX_DIAGRAM_NODES (`DIAGRAM_TOO_FEW_NODES`,
+ * `DIAGRAM_TOO_MANY_NODES`). Its `id` (required) is for editors and seeds the sketch's wobble: a view holds a number made
+ * from it with the host secret (`seed`), as a hand-drawn mark's, never the id. Its look: `variant`.
+ *
+ * A node holds what a table's data cell holds: rich text, inline components and at most one block component, whose
+ * questions grade as they would on the page. Its `id` (optional) is what other nodes' `parent` names; its look:
+ * `palette`, 1 to 8. The shapes:
+ * - `chain`: the nodes in a row, each joined to the next by an arrow (a column, arrows down, where the row does not fit);
+ * - `cycle`: the nodes round a circle from the top, clockwise, each joined to the next and the last to the first;
+ * - `tree`: the first node is the root; a node without `parent` hangs on the root, a node with one on the node it names,
+ *   at most MAX_DIAGRAM_DEPTH levels below the root (`DIAGRAM_TOO_DEEP`);
+ * - `tchart`: two columns, each headed by a node without `parent`; every other node names its head in `parent`
+ *   (`DIAGRAM_TCHART_INVALID`);
+ * - `radial`: the first node in the middle, the others round it, each joined to it by a line;
+ * - `mindmap`: a tree drawn round its first node, the centre, its branches on both sides; a node of more than
+ *   MAX_MINDMAP_TEXT characters is a warning (`DIAGRAM_NODE_LONG`): a map wants words.
+ * A `parent` that names no other node of the diagram is `DIAGRAM_PARENT_UNKNOWN`, parents that come round again (the
+ * root's included) `DIAGRAM_PARENT_LOOP`. The shapes without branches leave `parent` aside, so a tree that becomes a chain
+ * and a tree again keeps its branches. In a view the nodes stand in reading order (a tree's or a map's from its first
+ * node, depth first, siblings in source order; a T-chart's column by column), each with its `level` below the first
+ * where the shape has levels; no view holds a node's `id` or `parent`.
+ */
+export const DIAGRAM_TAG = 'astl-diagram';
+export const DIAGRAM_NODE_TAG = 'astl-node';
+export const DIAGRAM_SHAPES = ['chain', 'cycle', 'tree', 'tchart', 'radial', 'mindmap'] as const;
+export type DiagramShape = (typeof DIAGRAM_SHAPES)[number];
+/** Drawn plain (the default) or by hand, each stroke with a little wobble from the diagram's `seed`. */
+export const DIAGRAM_VARIANTS = ['plain', 'sketch'] as const;
+export type DiagramVariant = (typeof DIAGRAM_VARIANTS)[number];
+/** The fewest nodes each shape takes. */
+export const MIN_DIAGRAM_NODES: Readonly<Record<DiagramShape, number>> = {
+  chain: 2,
+  cycle: 3,
+  tree: 2,
+  tchart: 2,
+  radial: 3,
+  mindmap: 2,
+};
+export const MAX_DIAGRAM_NODES = 40;
+/** The most levels a tree or a mind map has below its first node. */
+export const MAX_DIAGRAM_DEPTH = 3;
+/** The most characters of text in a mind map's node before a warning. */
+export const MAX_MINDMAP_TEXT = 60;
+/** What a diagram carries in a view besides `lang`, `dir` and `style`; a source writes `id`, `shape` and `variant`. */
+export const DIAGRAM_ATTRIBUTES: readonly string[] = ['shape', 'variant', 'seed'];
+/** What a node carries in a view besides `lang`, `dir` and `style`; a source writes `id`, `parent` and `palette`. */
+export const DIAGRAM_NODE_ATTRIBUTES: readonly string[] = ['palette', 'level'];
+
+/**
  * A formula in MathML: inline, wherever inline formatting may stand (text, captions, cells, a frame's or a task's head,
  * help, the inline children of components such as prompts and options), never in a text-only child, a badge or a
  * hand-drawn mark (`PLACEMENT_INVALID`: it goes with its content, as its text alone would read wrong). It holds the
@@ -256,6 +308,8 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   img: ['src', 'alt', 'width', 'height'],
   [BADGE_TAG]: BADGE_ATTRIBUTES,
   [INK_TAG]: INK_ATTRIBUTES,
+  [DIAGRAM_TAG]: DIAGRAM_ATTRIBUTES,
+  [DIAGRAM_NODE_TAG]: DIAGRAM_NODE_ATTRIBUTES,
   [BOX_TAG]: BOX_ATTRIBUTES,
   [TASK_TAG]: TASK_ATTRIBUTES,
   [TASK_LABEL_TAG]: ['icon'],

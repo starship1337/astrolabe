@@ -2,6 +2,7 @@ export { badgeCss } from './badge.js';
 export { BOX_ICON_PATHS, boxCss } from './box.js';
 export { builtInStyleTemplates } from './built-in-templates.js';
 export { tokensCss } from './css.js';
+export { diagramCss } from './diagram.js';
 export { inkCss } from './ink.js';
 export { mathCss } from './math.js';
 export { type PaperSelectors, paperCss } from './paper.js';

@@ -21,6 +21,8 @@ import {
   type ComponentManifest,
   checkFor,
   createI18n,
+  DIAGRAM_NODE_TAG,
+  DIAGRAM_TAG,
   directionOf,
   type ErrorDetail,
   fitsAnswer,
@@ -1120,6 +1122,15 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for diagrams, their layout, their look and their lines: without their module their nodes stand one under the
+    // other.
+    const diagramming =
+      fragment.querySelector(DIAGRAM_TAG) !== null
+        ? import('./diagram.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for formulas, their cleaning and their look: without their module they go, as markup the player cannot check.
     const mathing =
       fragment.querySelector(MATH_TAG) !== null
@@ -1158,6 +1169,7 @@ export class AstlPlayer extends LitElement {
     }
     const styled = await styling;
     const ink = await inking;
+    const diagram = await diagramming;
     const math = await mathing;
     const words = await wording;
     if (generation !== this.#generation) return;
@@ -1165,6 +1177,7 @@ export class AstlPlayer extends LitElement {
     const styles = styled?.takeStyles(fragment);
     styled?.adoptStyledSheet(this.renderRoot);
     ink?.adoptInkSheet(this.renderRoot);
+    diagram?.adoptDiagramSheet(this.renderRoot);
     math?.adoptMathSheet(this.renderRoot);
     cleanView(
       fragment,
@@ -1184,6 +1197,7 @@ export class AstlPlayer extends LitElement {
     styled?.markTables(content, t);
     styled?.markPaper(content);
     ink?.markInk(content);
+    diagram?.markDiagrams(content, locale);
     const giveEnds = words?.markWords(content, runtime.elements, this.renderRoot);
     customElements.upgrade(content);
     giveEnds?.();
@@ -1354,6 +1368,8 @@ export class AstlPlayer extends LitElement {
         tag === BOX_TAG ||
         tag === TASK_TAG ||
         tag === SUBTASK_TAG ||
+        tag === DIAGRAM_TAG ||
+        tag === DIAGRAM_NODE_TAG ||
         !tag.includes('-')
       ) {
         this.#collect(child, found, notice);

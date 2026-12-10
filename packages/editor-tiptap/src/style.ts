@@ -19,6 +19,7 @@ import {
   CAPTION_TAG,
   COLUMN_TAG,
   COLUMNS_TAG,
+  DIAGRAM_TAG,
   FIGURE_TAG,
   INSTRUCTION_TAG,
   type InkShape,
@@ -52,6 +53,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import { DIAGRAM, diagramAt, diagramState, editDiagramIn } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
@@ -379,6 +381,14 @@ export function createStyles(
           node: selected,
           holder: 'attributes',
         });
+      else if (selected.type.name === DIAGRAM)
+        out.push({
+          kind: 'diagram',
+          tag: DIAGRAM_TAG,
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
     }
     if (selected === null && $from.parent.isTextblock)
       out.push(blockPlace($from.parent, $from.before($from.depth)));
@@ -411,6 +421,8 @@ export function createStyles(
         out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === TABLE)
         out.push({ kind: 'table', tag: TABLE_TAG, pos, node, holder: 'attributes' });
+      else if (node.type.name === DIAGRAM)
+        out.push({ kind: 'diagram', tag: DIAGRAM_TAG, pos, node, holder: 'attributes' });
     }
     return out;
   };
@@ -760,7 +772,9 @@ export function createStyles(
           ? TASK
           : /^\s*<table[\s>]/.test(html)
             ? TABLE
-            : LAYOUT;
+            : /^\s*<astl-diagram[\s>]/.test(html)
+              ? DIAGRAM
+              : LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
       for (let depth = $from.depth; at === null && depth > 0; depth--) {
@@ -781,6 +795,9 @@ export function createStyles(
         if (target === null && node.isTextblock && node.content.size === 0) target = start + 1 + pos + 1;
         return target === null;
       });
+      // A diagram's nodes come with their words: the cursor at the end of the first one's.
+      if (target === null && name === DIAGRAM && layout.firstChild !== null)
+        target = start + 1 + layout.firstChild.nodeSize - 1;
       const tr = editor.state.tr;
       if (target !== null) tr.setSelection(TextSelection.create(tr.doc, target));
       // A layout that ends its page leaves nowhere to go on writing: a line after it, in the same step.
@@ -822,6 +839,19 @@ export function createStyles(
       if (editor.isDestroyed) return null;
       const at = tableAt(editor.state);
       return at === null ? null : tableState(editor.state, at);
+    },
+    diagram() {
+      const at = diagramAt(editor.state);
+      return at === null ? null : diagramState(at);
+    },
+    editDiagram(edit) {
+      const at = diagramAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editDiagramIn(tr, at, edit));
+      // A node added takes the cursor, to be written in; the diagram gone, the text.
+      if (done && (edit === 'delete' || edit === 'add')) editor.view.focus();
+      else if (done) forgetPageSelection();
+      return done;
     },
     editTable(edit) {
       const at = tableAt(editor.state);

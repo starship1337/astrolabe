@@ -19,6 +19,7 @@ import {
   HELP_OPEN,
   insertBadge,
   insertCheck,
+  insertDiagram,
   insertTask,
   loadFormulaDialog,
   loadHelpForm,
@@ -78,8 +79,8 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
 // that places `<astl-help-form>` itself; `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` itself.
 // `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
-// `insertCheck`, `insertBadge` and `insertTask`: the insert menu's "Check button", "Badge" and "Task", for a host's own
-// menu.
+// `insertCheck`, `insertBadge`, `insertTask` and `insertDiagram`: the insert menu's "Check button", "Badge", "Task" and
+// diagrams, for a host's own menu.
 // `TOOLBAR_ITEMS` and `DEFAULT_TOOLBAR_LAYOUT`: the names and the default of `toolbarLayout`, to extend or restrict;
 // `PAGE_ACTIONS`: the default of `pageActions`. `AstlToolbar`: the type of `<astl-editor>`'s `toolbar`.
 // The types of the kit elements a host may place itself (`<astl-inspector>`, `<astl-issues>`, the forms) come along;
@@ -98,6 +99,7 @@ export {
   HELP_OPEN,
   insertBadge,
   insertCheck,
+  insertDiagram,
   insertTask,
   loadFormulaDialog,
   loadHelpForm,

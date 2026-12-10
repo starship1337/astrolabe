@@ -2,6 +2,9 @@ import {
   BOX_ICONS,
   BOX_TITLE_PLACES,
   BOX_VARIANTS,
+  DIAGRAM_SHAPES,
+  DIAGRAM_VARIANTS,
+  type EditorDiagramEdit,
   type EditorFrameAttribute,
   type EditorFrameEdit,
   type EditorLayoutEdit,
@@ -141,6 +144,9 @@ const sectionsOf = (
     case 'table':
       // Its rows, columns, cells and headers are its own commands; its style draws its border, corners and ground.
       return [box, spacing, text];
+    case 'diagram':
+      // Its shape, look and boxes are its own commands; its style spaces it and sets its text.
+      return [spacing, text];
     case 'component':
       // Placed as a picture is: an exercise can float with text beside it.
       return [text, box, spacing, place];
@@ -678,6 +684,12 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editDiagram(edit: EditorDiagramEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editDiagram?.(edit);
+    this.requestUpdate();
+  }
+
   #editTable(edit: EditorTableEdit): void {
     this.#askDelete = false;
     const root = this.renderRoot as ShadowRoot;
@@ -809,6 +821,118 @@ export class AstlStyleForm extends AuthoringElement {
           </label>
         </div>
         ${this.#removeRow('frame', state.empty, (edit) => this.#editFrame(edit))}
+      </div>
+    </details>`;
+  }
+
+  /**
+   * The diagram's own commands, first in its form and open: its shape, its look and the colour of the box with the cursor
+   * (each written value, or the default, which writes none); a box added after that one, hung on the box before it,
+   * lifted a level or removed (each disabled where it would change nothing); the diagram deleted, which asks first when
+   * it holds anything. Its style sections follow, closed.
+   */
+  #diagram(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.diagram?.() ?? null;
+    if (styles?.editDiagram === undefined || state === null) return nothing;
+    const select = (
+      id: string,
+      key: string,
+      value: string,
+      options: readonly { readonly value: string; readonly label: string }[],
+      change: (next: string) => void,
+      disabled = false,
+    ) => html`<div class="field" part="field">
+      <label for="diagram-${id}" part="label">${this.t(key)}</label>
+      <select
+        id="diagram-${id}"
+        data-diagram=${id}
+        ?disabled=${disabled}
+        @change=${(event: Event) => change((event.target as HTMLSelectElement).value)}
+      >
+        ${options.map(
+          (option) =>
+            html`<option value=${option.value} ?selected=${option.value === value}>${option.label}</option>`,
+        )}
+      </select>
+    </div>`;
+    const command = (edit: 'add' | 'branch' | 'lift' | 'remove', key: string) =>
+      html`<button type="button" data-edit=${edit} ?disabled=${!state.can[edit]} @click=${() => this.#editDiagram(edit)}>
+        ${this.t(key)}
+      </button>`;
+    const shape = state.shape ?? 'chain';
+    return html`<details open part="section" data-section="diagram">
+      <summary>${this.t('diagram.section')}</summary>
+      <div class="fields">
+        ${select(
+          'shape',
+          'diagram.shape',
+          shape,
+          DIAGRAM_SHAPES.map((one) => ({ value: one, label: this.t(`diagram.shape.${one}`) })),
+          (next) => this.#editDiagram({ attribute: 'shape', value: next }),
+        )}
+        ${select(
+          'variant',
+          'diagram.variant',
+          state.variant ?? '',
+          DIAGRAM_VARIANTS.map((one, i) => ({
+            value: i === 0 ? '' : one,
+            label: this.t(`diagram.variant.${one}`),
+          })),
+          (next) => this.#editDiagram({ attribute: 'variant', value: next === '' ? null : next }),
+        )}
+        ${select(
+          'palette',
+          'diagram.palette',
+          state.node?.palette === null || state.node === null ? '' : String(state.node.palette),
+          [
+            { value: '', label: this.t('diagram.palette.none') },
+            ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
+              value: String(i + 1),
+              label: this.t('style.color.swatch', { n: i + 1 }),
+            })),
+          ],
+          (next) => this.#editDiagram({ palette: next === '' ? null : Number(next) }),
+          state.node === null,
+        )}
+        <div class="layout wide field" role="group" aria-label=${this.t('diagram.nodes')}>
+          <span class="note">${this.t('diagram.note')}</span>
+          ${command('add', 'diagram.add')} ${command('branch', 'diagram.branch')} ${command('lift', 'diagram.lift')}
+          ${command('remove', 'diagram.remove')}
+        </div>
+        <div class="layout wide field" role="group" aria-label=${this.t('diagram.section')}>
+          ${
+            this.#askDelete
+              ? html`<span role="alert">${this.t('diagram.confirm')}</span>
+                  <button type="button" @click=${() => this.#editDiagram('delete')}>${this.t('layout.confirmDelete')}</button>
+                  <button
+                    type="button"
+                    data-cancel
+                    @click=${() => {
+                      this.#askDelete = false;
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${this.t('layout.cancel')}
+                  </button>`
+              : html`<button
+                  type="button"
+                  data-edit="delete"
+                  @click=${() => {
+                    if (state.empty) this.#editDiagram('delete');
+                    else {
+                      this.#askDelete = true;
+                      this.requestUpdate();
+                      void this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus(),
+                      );
+                    }
+                  }}
+                >
+                  ${this.t('diagram.delete')}
+                </button>`
+          }
+        </div>
       </div>
     </details>`;
   }
@@ -983,7 +1107,11 @@ export class AstlStyleForm extends AuthoringElement {
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
     // A layout's, a frame's or a table's form starts with its commands; then its style, closed.
-    const layout = element?.kind === 'layout' || element?.kind === 'frame' || element?.kind === 'table';
+    const layout =
+      element?.kind === 'layout' ||
+      element?.kind === 'frame' ||
+      element?.kind === 'table' ||
+      element?.kind === 'diagram';
     return html`<div class="form" part="root" lang=${lang} dir=${dir} data-kind=${kind}>
       ${
         element?.kind === 'layout'
@@ -992,7 +1120,9 @@ export class AstlStyleForm extends AuthoringElement {
             ? this.#frame()
             : element?.kind === 'table'
               ? this.#table()
-              : nothing
+              : element?.kind === 'diagram'
+                ? this.#diagram()
+                : nothing
       }
       ${sections.map(
         (

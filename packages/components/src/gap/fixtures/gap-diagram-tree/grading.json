@@ -1,0 +1,42 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "g-mag": "empty", "g-prz": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "g-mag": "granit", "g-prz": "łupek" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "g-mag": "correct", "g-prz": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "g-mag": "zzz", "g-prz": "yyy" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "g-mag": "incorrect", "g-prz": "incorrect" }
+    }
+  },
+  {
+    "name": "one of two",
+    "answers": { "g-mag": "granit", "g-prz": "yyy" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "g-mag": "correct", "g-prz": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "g-mag": 3, "g-prz": ["łupek"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "g-mag": "empty", "g-prz": "empty" } }
+  }
+]

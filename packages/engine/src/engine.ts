@@ -19,6 +19,8 @@ import {
   childTagConflict,
   createI18n,
   DEFAULT_PROFILE,
+  DIAGRAM_NODE_TAG,
+  DIAGRAM_TAG,
   DOC_TAG,
   ELEMENT_TAG_PATTERN,
   type Engine,
@@ -68,6 +70,8 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   INSTRUCTION_TAG,
   TASK_LABEL_TAG,
   SUBTASK_TAG,
+  DIAGRAM_TAG,
+  DIAGRAM_NODE_TAG,
 ]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {

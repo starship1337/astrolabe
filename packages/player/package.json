@@ -47,6 +47,11 @@
       "types": "./dist/player/formula-input.d.ts",
       "default": "./dist/player/formula-input.js"
     },
+    "./diagram": {
+      "@astl/source": "./src/player/diagram.ts",
+      "types": "./dist/player/diagram.d.ts",
+      "default": "./dist/player/diagram.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

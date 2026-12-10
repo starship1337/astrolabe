@@ -29,6 +29,9 @@
 // - The player's hand-drawn marks (their look and their drawing: player/ink.ts) are in its first load only behind a
 //   dynamic import: they come with the views that have marks. astrolabe-player.js must reach them, or the marker is
 //   stale.
+// - The player's diagrams and mind maps (their layout and drawing: player/diagram.ts) are in its first load only behind
+//   a dynamic import: they come with the views that have them. astrolabe-player.js must reach them, or the marker is
+//   stale.
 // - The player's words around fields in running text (player/words.ts) are in its first load only behind a dynamic
 //   import: they come with the views of components. astrolabe-player.js must reach them, or the marker is stale.
 // - The player's formulas (their cleaning and look: player/math.ts) are in its first load only behind a dynamic import:
@@ -38,8 +41,8 @@
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks, the words around
-//   fields and formulas add to it, and astrolabe.standalone.js.
+//   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks, diagrams, the words
+//   around fields and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -117,8 +120,10 @@ const BUDGETS = {
   // 116 / 39.5 until 2026-12-09: elements an attribute leaves ungraded (core's rule, read by the hand-in's count of
   // empty answers, which skips an opinion) came to 116.2 / 39.6. 116.5 / 39.75 until 2026-12-09: formulas (the
   // cleaning's place for them, whose module comes with the views that hold them, and the import of that module) came
-  // to 116.9 / 39.8. The rest of them comes with their views (`math` below).
-  firstLoad: { raw: 117 * KIB, gzip: 40 * KIB },
+  // to 116.9 / 39.8. The rest of them comes with their views (`math` below). 117 / 40 until 2026-12-10: diagrams and
+  // mind maps (keeping one and its boxes in the cleaning, their shapes and limits in the format, the import of their
+  // module) came to 118.2 / 40.3. The rest of them comes with their views (`diagram` below).
+  firstLoad: { raw: 118.5 * KIB, gzip: 40.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -258,8 +263,11 @@ const BUDGETS = {
   // tg α, log_2 8) in the reader, drawn and written as TeX does them, came to 823.9 / 256.4. 583 / 179.75 until
   // 2026-12-10: formulas in the editor ("Formula" in the insert menu and as a featured insert, the loaders of the formula
   // dialog and the formula field, which load on first use with their own words, the inspector's formula fields,
-  // `mathNotation`, the surface's hook to change a formula) came to 826.1 / 257.0.
-  editorFirstLoad: (types) => ({ raw: (587 + 11 * types) * KIB, gzip: (180.25 + 3.5 * types) * KIB }),
+  // `mathNotation`, the surface's hook to change a formula) came to 826.1 / 257.0. 587 / 180.25 until 2026-12-10:
+  // diagrams and mind maps (the engine's reading of one, its placing of the boxes in reading order and its eight issues
+  // in en and pl, the six shapes in the Layout menu with their glyphs, lines and starter words in en and pl, the kit's
+  // starters) came to 837.3 / 260.5. Their surface's nodes and keys and the style form's section load on first use.
+  editorFirstLoad: (types) => ({ raw: (597 + 11 * types) * KIB, gzip: (183.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -314,8 +322,15 @@ const BUDGETS = {
   // two pages side by side that need its room, and measuring the room it would take, came to 12.1 / 3.9.
   contents: { raw: 12.5 * KIB, gzip: 4 * KIB },
   // Everything a view with hand-drawn marks downloads after the first load: their module, which draws them, with their
-  // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07.
-  ink: { raw: 6 * KIB, gzip: 2.75 * KIB },
+  // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07. 6 / 2.75 until 2026-12-10: the pen it shares with
+  // diagrams (player/pen.ts: the random numbers of a seed, the smooth line through points), a chunk of its own, came to
+  // 6.1 / 2.8.
+  ink: { raw: 6.5 * KIB, gzip: 3 * KIB },
+  // Everything a view with diagrams or mind maps downloads after the first load: their module, which lays them out for
+  // the room they have (a row, a ring, a tree, two columns, two sides of a centre, or a column and an outline when
+  // narrow) and draws their lines, their words in en and pl for screen readers, the pen it shares with hand-drawn marks
+  // and their stylesheet (tokens' diagram.ts). Measured 23.1 / 9.3 on 2026-12-10.
+  diagram: { raw: 23.5 * KIB, gzip: 9.5 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
   words: { raw: 4 * KIB, gzip: 2 * KIB },
@@ -392,7 +407,10 @@ const BUDGETS = {
   // tabs with the periodic table (see `formulaField`) came to 2001.2 / 578.0. 2002 / 578.5 until 2026-12-10: formulas
   // in the editor (the formula dialog with its words, the field on its own with the author's tab, the inspector's
   // formula fields, the formula answers drawn on the surface; see `editorFirstLoad`) came to 2025.2 / 585.9.
-  standalone: { raw: 2026 * KIB, gzip: 586.5 * KIB },
+  // 2026 / 586.5 until 2026-12-10: diagrams and mind maps (the engine, the player's layouts and drawing, their look in
+  // the player and on the surface, the surface's nodes, keys and commands, the Layout menu's shapes, the style form's
+  // section, their messages; see `editorFirstLoad` and `diagram`) came to 2071.1 / 600.1.
+  standalone: { raw: 2072 * KIB, gzip: 600.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -405,6 +423,7 @@ const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
 const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]];
+const DIAGRAM_SOURCES = [['the diagrams', /\/player\/src\/player\/diagram\.ts$/]];
 const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
 const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
 /** The LaTeX converter: only where an engine is, and only behind a dynamic import (its first formula loads it). */
@@ -534,6 +553,12 @@ if (markers(closure(player, false), INK_SOURCES).length > 0) {
 if (markers(closure(player, true), INK_SOURCES).length !== INK_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the hand-drawn marks: update the check');
 }
+if (markers(closure(player, false), DIAGRAM_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the diagrams up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), DIAGRAM_SOURCES).length !== DIAGRAM_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the diagrams: update the check');
+}
 if (markers(closure(player, false), WORDS_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the words around fields up front, not behind a dynamic import');
 }
@@ -662,6 +687,15 @@ for (const key of inks) {
   const adding = adds(key, player);
   line('  + hand-drawn marks', adding.text);
   over('hand-drawn marks', adding, BUDGETS.ink);
+}
+const diagrams = [...closure(player, true)].filter((key) =>
+  manifest[key].src?.endsWith('/player/diagram.ts'),
+);
+if (diagrams.length === 0) problems.push('astrolabe-player.js has no chunk of diagrams');
+for (const key of diagrams) {
+  const adding = adds(key, player);
+  line('  + diagrams', adding.text);
+  over('diagrams', adding, BUDGETS.diagram);
 }
 const words = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/words.ts'));
 if (words.length === 0) problems.push('astrolabe-player.js has no chunk of words around fields');

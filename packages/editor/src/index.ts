@@ -17,8 +17,10 @@ export type {
 } from './authoring.js';
 export {
   createAuthoring,
+  diagramHtml,
   insertBadge,
   insertCheck,
+  insertDiagram,
   insertTask,
   pictureHtml,
   pictureSize,

@@ -91,10 +91,11 @@ export async function settle(mounted: Mounted): Promise<void> {
   // A table's box learns whether it scrolls (a stop of the keyboard then) from a ResizeObserver after a layout, and
   // updates a frame later; so does a timeline's axis, which fits its labels, fields and names to its width, a picture
   // to drag onto, whose fields stand on the picture or in a list (its buttons re-made under a Tab walk otherwise), and
-  // the elements laid out by their own width (a true or false, a picture with labels, a match with lines).
+  // the elements laid out by their own width (a true or false, a picture with labels, a match with lines), and a
+  // diagram, whose nodes the player places a frame after it learns its width.
   if (
     mounted.root.querySelector(
-      '.astl-table, astl-timeline, astl-image-drop, astl-true-false, astl-image-label, astl-match',
+      '.astl-table, astl-timeline, astl-image-drop, astl-true-false, astl-image-label, astl-match, astl-diagram',
     ) !== null
   ) {
     for (let frame = 0; frame < 3; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));

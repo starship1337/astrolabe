@@ -91,7 +91,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     for (const local of localsOf(rec)) paths.push(elementPath(rec.sourceId, local));
   }
   for (const check of doc.checks.values()) paths.push(elementPath(check.sourceId));
-  for (const id of doc.inks.values()) paths.push(elementPath(id));
+  for (const id of doc.seeded.values()) paths.push(elementPath(id));
   const digestList = await Promise.all(paths.map((p) => setup.hmac(idMessage(setup.salt, p))));
   const digests = new Map<string, Uint8Array>();
   const ids = new Map<string, string>();
@@ -106,9 +106,10 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     ids.set(path, id);
   });
   const idOf = (path: string): string => ids.get(path) as string;
-  // A mark's wobble: a number from its digest, as keyed as an opaque id, so no view holds anything made of its id alone.
+  // A mark's or a diagram's wobble: a number from its digest, as keyed as an opaque id, so no view holds anything made
+  // of its id alone.
   const seeds = new Map(
-    [...doc.inks].map(([mark, id]) => [
+    [...doc.seeded].map(([mark, id]) => [
       mark,
       String(seedWords(digests.get(elementPath(id)) as Uint8Array)[0]),
     ]),

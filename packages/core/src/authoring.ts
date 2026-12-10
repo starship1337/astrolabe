@@ -308,7 +308,8 @@ export type EditorStyleTargetKind =
   | 'layout'
   | 'frame'
   | 'rule'
-  | 'table';
+  | 'table'
+  | 'diagram';
 
 /** An element at the cursor that takes a style (`EditorStyleState.targets`). */
 export interface EditorStyleTarget {
@@ -407,9 +408,10 @@ export interface EditorStyles {
    */
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
   /**
-   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, or one table) as `insert` does, the
-   * cursor in its first empty block (a new frame's: its title; a table's: its first cell). A frame never goes into a
-   * frame, nor a layout into a frame in a column, nor a table into a table: from inside one, it goes after it.
+   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, one table or one diagram,
+   * `<astl-diagram>`) as `insert` does, the cursor in its first empty block (a new frame's: its title; a table's: its
+   * first cell; a diagram's: the end of its first node). A frame never goes into a frame, nor a layout into a frame in a
+   * column, nor a table into a table, nor a diagram into a diagram: from inside one, it goes after it.
    */
   insertLayout(html: string): boolean;
   /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
@@ -443,6 +445,41 @@ export interface EditorStyles {
    * nothing, without a table at the cursor or for an edit `EditorTableState.can` says no to.
    */
   editTable?(edit: EditorTableEdit): boolean;
+  /** The diagram (`astl-diagram`) the cursor is in, or null. Absent: the editor cannot change a diagram once inserted. */
+  diagram?(): EditorDiagramState | null;
+  /**
+   * Changes the diagram the cursor is in, in one undo step: its `shape` or `variant` to a value, or to its default
+   * (null); the colour of the node with the cursor (`palette`, null for none); `add` puts a node after the one with the
+   * cursor, hanging where that one hangs, the cursor in it; `branch` hangs the node with the cursor on the node before it
+   * at its level, `lift` on the node its parent hangs on (the shapes with branches: a tree, a T-chart's items, a mind
+   * map); `remove` takes the node with the cursor away, the nodes that hung on it hanging where it hung; `delete`
+   * removes the diagram with its content (a host asks first when it holds any). Returns false, changing nothing,
+   * without a diagram at the cursor or for an edit `EditorDiagramState.can` says no to.
+   */
+  editDiagram?(edit: EditorDiagramEdit): boolean;
+}
+
+/** A command on a diagram, at the node with the cursor (`EditorStyles.editDiagram`). */
+export type EditorDiagramCommand = 'add' | 'branch' | 'lift' | 'remove' | 'delete';
+
+/** What `EditorStyles.editDiagram` does to the diagram at the cursor. */
+export type EditorDiagramEdit =
+  | EditorDiagramCommand
+  | { readonly attribute: 'shape' | 'variant'; readonly value: string | null }
+  | { readonly palette: number | null };
+
+/** The diagram at the cursor (`EditorStyles.diagram`). */
+export interface EditorDiagramState {
+  /** Its shape and variant as written; absent: the default. */
+  readonly shape: string | null;
+  readonly variant: string | null;
+  readonly nodes: number;
+  /** The node with the cursor: its palette slot (null for none) and its level below the first node; null outside one. */
+  readonly node: { readonly palette: number | null; readonly level: number } | null;
+  /** Whether each command would change it now, at the node with the cursor. */
+  readonly can: Readonly<Record<EditorDiagramCommand, boolean>>;
+  /** Whether its nodes hold nothing: it can go without asking. */
+  readonly empty: boolean;
 }
 
 /** A command on a table, at the cell with the cursor (`EditorStyles.editTable`). */

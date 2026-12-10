@@ -1,0 +1,9 @@
+{
+  "diagram.label": "{shape, select, chain {Łańcuch} cycle {Cykl} tree {Drzewo} tchart {Tabela T} radial {Diagram promienisty} mindmap {Mapa myśli} other {Diagram}}, {count, plural, one {# pole} few {# pola} many {# pól} other {# pola}}",
+  "diagram.next": "prowadzi do: {to}",
+  "diagram.back": "wraca do: {to}",
+  "diagram.branch": "gałąź: {of}",
+  "diagram.column": "w kolumnie: {head}",
+  "diagram.spoke": "łączy się z: {centre}",
+  "diagram.node": "pole {n}"
+}

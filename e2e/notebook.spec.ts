@@ -1,8 +1,9 @@
 /**
  * examples/notebook: one page in the look of a school notebook. At 1280 px it shows squared paper, every text in the
- * bundled handwriting face, frames drawn by hand, a sticky note with its tape and marks drawn around words, and its gap
- * grades. At 320 px the worked example and the note stack, the note keeps its tape and nothing scrolls sideways. Dark
- * and high contrast at 768 px, and the Polish twin, which grades with "Sprawdź". Axe finds nothing serious in any.
+ * bundled handwriting face, frames drawn by hand, a sticky note with its tape, marks drawn around words and a mind map
+ * drawn by hand, and its gap grades. At 320 px the worked example and the note stack, the note keeps its tape, the mind
+ * map is an outline and nothing scrolls sideways. Dark and high contrast at 768 px, and the Polish twin, which grades
+ * with "Sprawdź". Axe finds nothing serious in any.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,11 +49,12 @@ async function expectNoSidewaysScroll(tab: Page, width: number) {
 }
 
 test('the English page and its Polish twin hold the same exercise: the same elements and looks, in another language', () => {
-  // Text, ids and labels aside, every tag and attribute is the same, in the same order.
+  // Text, ids (and the parents in the mind map that name them) and labels aside, every tag and attribute is the same,
+  // in the same order.
   const shape = (source: string) =>
     source
       .replace(/>[^<]*</g, '><')
-      .replace(/\s(id|label|lang)="[^"]*"/g, '')
+      .replace(/\s(id|parent|label|lang)="[^"]*"/g, '')
       .replace(/\s+/g, ' ');
   expect(shape(polish.source)).toBe(shape(english.source));
 });
@@ -66,7 +68,7 @@ test('the gallery fixture gap-notebook-page is the exercise of the English page,
   expect(normal(fixture)).toBe(normal(english.source));
 });
 
-test('Given the notebook page at 1280 px, Then it shows squared paper, handwriting, frames and marks, And its gap grades', async ({
+test('Given the notebook page at 1280 px, Then it shows squared paper, handwriting, frames, marks and a mind map, And its gap grades', async ({
   page: tab,
 }) => {
   await open(tab, 1280);
@@ -85,6 +87,10 @@ test('Given the notebook page at 1280 px, Then it shows squared paper, handwriti
       await expect(mark.locator('svg path').first()).toBeAttached();
   }
   await expect(page(tab).locator('astl-ink[shape="highlight"]')).toHaveAttribute('role', 'mark');
+  // The mind map that sums the page up has its branches on both sides of the centre, drawn in pencil.
+  const map = page(tab).locator('astl-diagram[shape="mindmap"]');
+  await expect(map).toHaveAttribute('data-layout', 'sides');
+  await expect(map.locator('svg.astl-diagram-lines path').first()).toBeAttached();
   await expectNoSeriousViolations(tab);
 
   await player(tab).getByRole('textbox').fill('57');
@@ -95,7 +101,7 @@ test('Given the notebook page at 1280 px, Then it shows squared paper, handwriti
   await screenshots(tab, 'notebook');
 });
 
-test('Given the notebook page at 320 px, Then the worked example and the note stack, the note keeps its tape and nothing scrolls sideways', async ({
+test('Given the notebook page at 320 px, Then the worked example and the note stack, the note keeps its tape, the mind map is an outline and nothing scrolls sideways', async ({
   page: tab,
 }) => {
   await open(tab, 320);
@@ -112,6 +118,8 @@ test('Given the notebook page at 320 px, Then the worked example and the note st
   expect(tape.content).not.toBe('none');
   expect(tape.background).not.toBe('rgba(0, 0, 0, 0)');
   expect(tape.height).toBeGreaterThan(0);
+  // The mind map becomes an outline under its centre.
+  await expect(page(tab).locator('astl-diagram[shape="mindmap"]')).toHaveAttribute('data-layout', 'outline');
   await expectNoSidewaysScroll(tab, 320);
   await expectNoSeriousViolations(tab);
 });
