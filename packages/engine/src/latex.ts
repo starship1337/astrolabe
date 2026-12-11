@@ -20,6 +20,14 @@ const UNSUPPORTED: readonly RegExp[] = [
   /No such environment: ([A-Za-z*]+)/,
 ];
 
+/**
+ * Commands Temml draws otherwise than LaTeX does, as macros of commands it draws right: `\overset` over an ordinary base
+ * comes out as a superscript (Temml 0.14.0 writes `\overset{IV}{C}` as an msup, C with IV beside it, where chemistry
+ * writes a valence over the symbol), while `\stackrel` stacks it (an mover). A macro keeps the positions of Temml's
+ * errors those of the source. A fresh copy for each formula: Temml writes `\gdef`s into it.
+ */
+const MACROS: Readonly<Record<string, string>> = { '\\overset': '\\stackrel' };
+
 /** Temml's classes for a table cell's alignment, as the attribute the player reads. */
 const ALIGNS: Readonly<Record<string, string>> = { 'tml-left': 'left', 'tml-right': 'right' };
 
@@ -77,7 +85,12 @@ export const latexConverter: LatexConverter = {
   convert(tex: string, display: boolean): LatexResult {
     let markup: string;
     try {
-      markup = temml.renderToString(tex, { displayMode: display, throwOnError: true, trust: false });
+      markup = temml.renderToString(tex, {
+        displayMode: display,
+        throwOnError: true,
+        trust: false,
+        macros: { ...MACROS },
+      });
     } catch (error) {
       return failure(error, tex);
     }

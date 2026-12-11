@@ -221,6 +221,18 @@ describe('a LaTeX formula', () => {
     );
   });
 
+  it('Given \\overset over a letter (a valence over an element), Then the view stacks it over the letter, as \\stackrel does', async () => {
+    const valence = await view(doc('<p><astl-latex>\\overset{IV}{C}\\overset{II}{O}_2</astl-latex></p>'));
+    expect(valence).toContain('<mover><mi>C</mi><mrow><mi>I</mi><mi>V</mi></mrow></mover>');
+    expect(valence).toContain('<mover><mi>O</mi><mrow><mi>I</mi><mi>I</mi></mrow></mover>');
+    expect(valence).not.toContain('<msup>');
+    // Over a relation as before, and an error still points into the source.
+    expect(await view(doc('<p><astl-latex>\\overset{!}{=}</astl-latex></p>'))).toContain('<mover><mo>=</mo>');
+    expect(issues(doc('<p><astl-latex>\\overset{a}{b} + \\frac{1}{</astl-latex></p>'))).toEqual([
+      `${EngineIssue.LATEX_INVALID} {"at":27}`,
+    ]);
+  });
+
   it('Given chemistry, Then the view holds subscripts, an arrow and a charge after the subscript', async () => {
     const reaction = await view(doc('<p><astl-latex>\\ce{2H2 + O2 -> 2H2O}</astl-latex></p>'));
     expect(reaction).toContain('<msub><mrow></mrow><mn>2</mn></msub>');
