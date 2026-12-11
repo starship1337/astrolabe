@@ -712,6 +712,8 @@ function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
       });
     } else
       nodes.push({ type: 'number', digits: coefficient.replace(',', '.'), comma: coefficient.includes(',') });
+    // A thin space between the coefficient and the formula, as mhchem sets it (2 H₂O): drawn only, never graded.
+    if (i < chars.length) nodes.push({ type: 'text', text: '\u2009' });
     keyParts.push(coefficient.replace(',', '.'));
   }
   const stack: { open: string; nodes: FormulaNode[]; key: string[] }[] = [];
