@@ -1,5 +1,12 @@
 # @astl/engine
 
+## 0.29.0
+
+### Patch Changes
+
+- Updated dependencies [7182fbb]
+  - @astl/core@0.29.0
+
 ## 0.28.0
 
 ### Patch Changes
