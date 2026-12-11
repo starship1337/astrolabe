@@ -263,6 +263,9 @@ export function findLeaks(
   const publicText = wordsOf(publicContent(source, manifest));
   const publicValues = freeTextValues(source, manifest, true);
   for (const { what, value } of secretValues(source, manifest)) {
+    // One character (a digit in a box, a letter) matches a short value or a word by chance: a gap of one box answered
+    // 1 writes boxes="1". It gives little away, so only longer secrets are looked for.
+    if ([...value].length < 2) continue;
     const inValues = viewValues.includes(value) && !publicValues.includes(value);
     const inText = containsToken(viewText, value) && !containsToken(publicText, value);
     if (inValues || inText) findings.push({ kind: 'value', what, value });

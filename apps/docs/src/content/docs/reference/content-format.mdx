@@ -967,9 +967,9 @@ The compiled view is what students download. For the example above (ids shortene
 - Every component's view is checked against its manifest before it is written: `id` and `v` first, only public and
   derived attributes, only declared public children, rich text inside `inline` children limited to the allow-list
   above, no event handler attributes, no `class` and no `<astl-style>`, no style the allow-list refuses, every URL
-  through the URL policy, and none of the element's private strings or private child texts (unless the author also
-  wrote them in public content). A violation fails the compile: it is a
-  bug in the component's definition.
+  through the URL policy, and none of the element's private strings or private child texts of two characters or
+  more (unless the author also wrote them in public content; one character, a digit in a box, matches a short value
+  by chance). A violation fails the compile: it is a bug in the component's definition.
 - The view is what a browser builds from it: when unwrapping leaves nesting the HTML parser would rebuild (a list
   item directly in a list item, once a table around it is gone), the compiler writes the rebuilt structure.
 - The view is deterministic for (source, secret, salt): the same input gives byte-identical output and the same
