@@ -42,7 +42,22 @@ export interface PaletteKey {
   readonly write: string;
   readonly wrap?: string;
   readonly plain?: boolean;
+  /** An element's kind (the periodic table's keys), which tints its key: the message `ui.element.<group>` names it. */
+  readonly group?: ElementGroup;
 }
+
+/** The kinds of element the periodic table tints, as school tables do (the message `ui.group.<kind>` names each). */
+export type ElementGroup =
+  | 'alkali'
+  | 'alkaline'
+  | 'transition'
+  | 'metal'
+  | 'metalloid'
+  | 'nonmetal'
+  | 'halogen'
+  | 'noble'
+  | 'lanthanoid'
+  | 'actinoid';
 
 /**
  * A tab of the palette: its name (the message `ui.tab.<id>`) and its signs, in a row that wraps (`keys`) or in a
@@ -142,6 +157,32 @@ const REACTIONS: readonly PaletteKey[] = [
   sign('aqueous', '(aq)'),
 ];
 
+/**
+ * The elements of each kind, in the legend's order, as school tables tint them: the superheavy elements take their
+ * group's kind (Rf to Cn transition metals, Nh to Lv other metals, Ts a halogen, Og a noble gas), zinc, cadmium and
+ * mercury are transition metals, and the metalloids are B, Si, Ge, As, Sb and Te (Po another metal, At a halogen).
+ */
+export const ELEMENT_GROUPS: Readonly<Record<ElementGroup, string>> = {
+  alkali: 'Li Na K Rb Cs Fr',
+  alkaline: 'Be Mg Ca Sr Ba Ra',
+  transition:
+    'Sc Ti V Cr Mn Fe Co Ni Cu Zn Y Zr Nb Mo Tc Ru Rh Pd Ag Cd Hf Ta W Re Os Ir Pt Au Hg Rf Db Sg Bh Hs Mt Ds Rg Cn',
+  metal: 'Al Ga In Sn Tl Pb Bi Po Nh Fl Mc Lv',
+  metalloid: 'B Si Ge As Sb Te',
+  nonmetal: 'H C N O P S Se',
+  halogen: 'F Cl Br I At Ts',
+  noble: 'He Ne Ar Kr Xe Rn Og',
+  lanthanoid: 'La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu',
+  actinoid: 'Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr',
+};
+
+/** An element's kind by its symbol. */
+const GROUP_OF: ReadonlyMap<string, ElementGroup> = new Map(
+  (Object.entries(ELEMENT_GROUPS) as [ElementGroup, string][]).flatMap(([group, symbols]) =>
+    symbols.split(' ').map((symbol) => [symbol, group] as const),
+  ),
+);
+
 /** The periodic table: 18 groups, periods 1 to 7, a break, then the lanthanoids and the actinoids. */
 const PERIODIC_TABLE = [
   'H . . . . . . . . . . . . . . . . He',
@@ -157,7 +198,13 @@ const PERIODIC_TABLE = [
 ].map((row) =>
   row === ''
     ? []
-    : row.split(' ').map((symbol) => (symbol === '.' ? null : plain(symbol, `element-${symbol}`))),
+    : row.split(' ').map((symbol): PaletteKey | null => {
+        if (symbol === '.') return null;
+        const group = GROUP_OF.get(symbol);
+        return group === undefined
+          ? plain(symbol, `element-${symbol}`)
+          : { ...plain(symbol, `element-${symbol}`), group };
+      }),
 );
 
 const MATHS_TABS = (polish: boolean): readonly PaletteTab[] => [
@@ -438,6 +485,71 @@ export const panelStyles: CSSResult = css`
     min-block-size: 2.25rem;
     padding: 0;
     font-size: 1em;
+  }
+  /*
+   * An element's kind tints its key and the legend's swatch: the kind's colour mixed into the surface, so the ink keeps
+   * its contrast in every theme. A host sets the ten colours with --astl-element-<kind>.
+   */
+  [data-group='alkali'] {
+    --astl-element: var(--astl-element-alkali, #e5484d);
+  }
+  [data-group='alkaline'] {
+    --astl-element: var(--astl-element-alkaline, #f76b15);
+  }
+  [data-group='transition'] {
+    --astl-element: var(--astl-element-transition, #e5b72d);
+  }
+  [data-group='metal'] {
+    --astl-element: var(--astl-element-metal, #8b8d98);
+  }
+  [data-group='metalloid'] {
+    --astl-element: var(--astl-element-metalloid, #a2a03b);
+  }
+  [data-group='nonmetal'] {
+    --astl-element: var(--astl-element-nonmetal, #46a758);
+  }
+  [data-group='halogen'] {
+    --astl-element: var(--astl-element-halogen, #05a2c2);
+  }
+  [data-group='noble'] {
+    --astl-element: var(--astl-element-noble, #8e4ec6);
+  }
+  [data-group='lanthanoid'] {
+    --astl-element: var(--astl-element-lanthanoid, #d6409f);
+  }
+  [data-group='actinoid'] {
+    --astl-element: var(--astl-element-actinoid, #a18072);
+  }
+  .palette.table .key[data-group],
+  .legend .swatch {
+    border-color: color-mix(in srgb, var(--astl-element) 55%, var(--astl-outline));
+    background: color-mix(in srgb, var(--astl-element) 24%, var(--astl-surface));
+  }
+  .palette.table .key[data-group]:hover {
+    background: color-mix(in srgb, var(--astl-element) 42%, var(--astl-surface));
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--astl-space-1) var(--astl-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--astl-ink);
+    font-size: max(var(--astl-size-small, 14px), 0.85em);
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--astl-space-1);
+  }
+  .legend .swatch {
+    box-sizing: border-box;
+    inline-size: 1em;
+    block-size: 1em;
+    border-width: var(--astl-outline-width);
+    border-style: solid;
+    border-radius: var(--astl-radius-s);
   }
   .table-break {
     grid-column: 1 / -1;
@@ -818,6 +930,8 @@ export class FormulaField implements ReactiveController {
       part="key"
       class="key"
       tabindex="-1"
+      data-group=${ifDefined(key.group)}
+      title=${ifDefined(key.group === undefined ? undefined : this.#t(`ui.element.${key.group}`))}
       @mousedown=${(event: Event) => event.preventDefault()}
       @click=${() => this.#press(key)}
       @keydown=${this.#onPaletteKey}
@@ -964,6 +1078,18 @@ export class FormulaField implements ReactiveController {
                 )
           }
         </div>
+        ${
+          tab.rows === undefined
+            ? nothing
+            : html`<ul class="legend" part="legend" aria-label=${this.#t('ui.legend')} lang=${lang} dir=${dir}>
+                ${(Object.keys(ELEMENT_GROUPS) as ElementGroup[]).map(
+                  (group) =>
+                    html`<li><span class="swatch" data-group=${group} aria-hidden="true"></span>${this.#t(
+                      `ui.group.${group}`,
+                    )}</li>`,
+                )}
+              </ul>`
+        }
       </div></span
     >`;
   }

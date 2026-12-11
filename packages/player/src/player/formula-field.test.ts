@@ -4,7 +4,7 @@ import en from '../messages/formula-field/en.json' with { type: 'json' };
 import pl from '../messages/formula-field/pl.json' with { type: 'json' };
 import authorEn from '../messages/formula-input/en.json' with { type: 'json' };
 import authorPl from '../messages/formula-input/pl.json' with { type: 'json' };
-import { glyphRuns, keysOf, paletteOf, press, shortcut } from './formula-field.js';
+import { ELEMENT_GROUPS, glyphRuns, keysOf, paletteOf, press, shortcut } from './formula-field.js';
 import { authorTabsOf } from './formula-input.js';
 
 const key = (notation: 'maths' | 'chemistry', id: string, lang = 'pl') => {
@@ -120,6 +120,52 @@ describe('the palette in tabs', () => {
       expect(read.problems, symbol).toEqual([]);
       expect(read.tree, symbol).toMatchObject({ type: 'name', text: symbol, upright: true });
     }
+  });
+
+  it('gives each of the 118 elements one kind of ten, the kind named in Polish and in English, as a kind and as one element', () => {
+    const table = paletteOf('chemistry', 'pl').find((tab) => tab.id === 'elements');
+    const keys = keysOf(table ?? { id: '' });
+    expect(keys.every((k) => k.group !== undefined)).toBe(true);
+    const listed = Object.values(ELEMENT_GROUPS).flatMap((symbols) => symbols.split(' '));
+    expect(listed).toHaveLength(118);
+    expect(new Set(listed)).toEqual(new Set(keys.map((k) => k.glyph)));
+    const of = (symbol: string) => keys.find((k) => k.glyph === symbol)?.group;
+    expect([
+      of('Na'),
+      of('Mg'),
+      of('Fe'),
+      of('Al'),
+      of('Si'),
+      of('O'),
+      of('Cl'),
+      of('He'),
+      of('La'),
+      of('U'),
+    ]).toEqual([
+      'alkali',
+      'alkaline',
+      'transition',
+      'metal',
+      'metalloid',
+      'nonmetal',
+      'halogen',
+      'noble',
+      'lanthanoid',
+      'actinoid',
+    ]);
+    for (const catalog of [pl, en]) {
+      expect(catalog).toHaveProperty(['ui.legend']);
+      for (const group of Object.keys(ELEMENT_GROUPS)) {
+        expect(catalog, group).toHaveProperty([`ui.group.${group}`]);
+        expect(catalog, group).toHaveProperty([`ui.element.${group}`]);
+      }
+    }
+    // Only the table's keys have a kind.
+    expect(
+      paletteOf('maths', 'pl')
+        .flatMap(keysOf)
+        .some((k) => k.group !== undefined),
+    ).toBe(false);
   });
 
   it('writes a function apart from what comes before it, its argument after it or a selection in brackets', () => {

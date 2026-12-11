@@ -285,6 +285,69 @@ describe('formula gap', () => {
       expect(key.textContent, key.textContent ?? '').not.toMatch(/[\u2070-\u209f]/u);
   });
 
+  it('Given chemistry, the periodic table tints each element by its kind, names the kind on the key and in a legend, and keeps the ink readable in every theme', async () => {
+    installTokens();
+    const channel = (value: string) => Number.parseFloat(value);
+    /** The colour as sRGB 0-1, from rgb() or color(srgb ...). */
+    const rgb = (css: string): [number, number, number] => {
+      const numbers = css.match(/-?[\d.]+/g)?.map(channel) ?? [];
+      const [r = 0, g = 0, b = 0] = css.startsWith('color(') ? numbers : numbers.map((n) => n / 255);
+      return [r, g, b];
+    };
+    const luminance = ([r, g, b]: [number, number, number]) => {
+      const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    };
+    const contrast = (a: string, b: string) => {
+      const [x, y] = [luminance(rgb(a)), luminance(rgb(b))].sort((m, n) => n - m) as [number, number];
+      return (x + 0.05) / (y + 0.05);
+    };
+    for (const theme of ['light', 'dark', 'hc']) {
+      const gap = await mount('<astl-gap id="g" type="chemistry" size="8"></astl-gap>');
+      const host = gap.parentElement as HTMLElement;
+      host.classList.add('astl-theme');
+      host.dataset.theme = theme;
+      field(gap).focus();
+      await gap.updateComplete;
+      await userEvent.click(
+        tabs(gap).find((tab) => tab.textContent?.includes('Pierwiastki')) as HTMLButtonElement,
+      );
+      await gap.updateComplete;
+      const sodium = keys(gap).find((key) => key.textContent?.trim() === 'Na') as HTMLButtonElement;
+      expect(sodium.dataset.group, theme).toBe('alkali');
+      expect(sodium.title, theme).toBe('metal alkaliczny');
+      const chlorine = keys(gap).find((key) => key.textContent?.trim() === 'Cl') as HTMLButtonElement;
+      const tint = (key: HTMLElement) => getComputedStyle(key).backgroundColor;
+      expect(tint(sodium), theme).not.toBe(tint(chlorine));
+      for (const key of keys(gap).filter((k) => k.dataset.group !== undefined)) {
+        const style = getComputedStyle(key);
+        expect(
+          contrast(style.color, style.backgroundColor),
+          `${theme} ${key.textContent}`,
+        ).toBeGreaterThanOrEqual(theme === 'hc' ? 7 : 4.5);
+      }
+      const legend = root(gap).querySelector('.legend') as HTMLElement;
+      expect(legend.getAttribute('aria-label'), theme).toBe('Rodzaje pierwiastków');
+      expect(
+        [...legend.querySelectorAll('li')].map((li) => li.textContent?.trim()),
+        theme,
+      ).toEqual([
+        'metale alkaliczne',
+        'metale ziem alkalicznych',
+        'metale przejściowe',
+        'pozostałe metale',
+        'półmetale',
+        'niemetale',
+        'halogeny',
+        'gazy szlachetne',
+        'lantanowce',
+        'aktynowce',
+      ]);
+      expect(await serious(document.body), theme).toEqual([]);
+      document.body.replaceChildren();
+    }
+  });
+
   it('Given chemistry, the periodic table keeps its groups: the arrows move by rows and groups, Enter writes the symbol', async () => {
     const gap = await mount('<astl-gap id="g" type="chemistry" size="12"></astl-gap>');
     const seen = changes(gap);
