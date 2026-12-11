@@ -554,7 +554,8 @@ export class GapElement extends InlineFieldElement {
     const width = whole ? smallest : Math.min(BOX.width * em, room / count);
     const keep = whole || width >= smallest;
     boxes.toggleAttribute('data-keep', keep);
-    if (width >= BOX.width * em) boxes.style.removeProperty('--astl-gap-box');
+    // At a small font (a carry's row) a box of its own size would be under the smallest a finger hits: it keeps that.
+    if (width >= BOX.width * em && BOX.width * em >= MIN_BOX_PX) boxes.style.removeProperty('--astl-gap-box');
     else boxes.style.setProperty('--astl-gap-box', `${Math.max(width, smallest)}px`);
     // Too long for a line, the boxes break between runs; a run too long for a line alone breaks between its boxes.
     const last = runs.length - 1;

@@ -566,6 +566,20 @@ describe('astl-gap boxes', () => {
     expect(seen).toEqual([]);
   });
 
+  it('keeps a box at least 24 px wide at a small font, as in a row of carries, a scratch field lighter', async () => {
+    const gap = await boxed('size="1" boxes="1" scratch');
+    (gap.parentElement as HTMLElement).style.fontSize = '13px';
+    gap.requestUpdate();
+    await settle(gap);
+    const box = boxesOf(gap)[0] as HTMLElement;
+    expect(box.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+    expect(box.getBoundingClientRect().height).toBeGreaterThanOrEqual(22);
+    expect(inputOf(gap).getAttribute('aria-label')).toBe('Pole brudnopisu');
+    expect(getComputedStyle(box).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(box).borderBlockStartStyle).toBe('solid');
+    expect(gap.units()).toEqual({ answered: 0, total: 0 });
+  });
+
   it('fits the line: full boxes while they fit, narrower down to 24 px, then breaking between boxes, never past the page', async () => {
     const width = (gap: GapElement) => (boxesOf(gap)[0] as HTMLElement).getBoundingClientRect().width;
     const rows = (gap: GapElement) =>
