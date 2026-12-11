@@ -70,7 +70,10 @@ export function expectNoKeyData(
         expect(body, at).not.toContain('{"correct":true}');
       }
     } else if (path === '/') {
-      for (const text of secrets.texts) expect(containsToken(body, text), `${at}: "${text}"`).toBe(false);
+      // One character (a digit in a box) is in the page by chance (its charset, the policy's numbers): only longer
+      // answers are looked for, as the engine's view guard does.
+      for (const text of secrets.texts.filter((t) => [...t.trim()].length > 1))
+        expect(containsToken(body, text), `${at}: "${text}"`).toBe(false);
       for (const id of secrets.correctOptions) expect(body, at).not.toContain(id);
       for (const html of secrets.help) expect(body, `${at}: help`).not.toContain(html);
     }
