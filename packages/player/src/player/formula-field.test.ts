@@ -125,6 +125,19 @@ describe('the palette', () => {
     expect(press(key('maths', 'power'), 'ab', 0, 2)).toEqual({ text: '(ab)^', caret: 5 });
   });
 
+  it('writes a root of any degree after the cube root, the caret in its degree, a selection under it', () => {
+    const basic = keysOf(paletteOf('maths', 'pl')[0] ?? { id: '' }).map((k) => k.id);
+    expect(basic.indexOf('nthRoot')).toBe(basic.indexOf('cubeRoot') + 1);
+    expect(press(key('maths', 'nthRoot'), '2·', 2, 2)).toEqual({ text: '2·\\sqrt[]{}', caret: 8 });
+    expect(press(key('maths', 'nthRoot'), '32', 0, 2)).toEqual({ text: '\\sqrt[]{32}', caret: 6 });
+    // Its degree and radicand typed in, the reader draws the root and grades it as the cube root key's.
+    const typed = (degree: string, radicand: string) =>
+      readFormula(`\\sqrt[${degree}]{${radicand}}`, { notation: 'maths', decimalComma: true });
+    expect(typed('4', '16').latex).toBe('\\sqrt[4]{16}');
+    expect(typed('3', '8').key).toBe(readFormula('∛8', { notation: 'maths', decimalComma: true }).key);
+    expect(typed('', '').problems.map((p) => p.code)).toContain('empty');
+  });
+
   it('leaves out a space next to one already there', () => {
     expect(press(key('chemistry', 'plus'), '2H2', 3, 3)).toEqual({ text: '2H2 + ', caret: 6 });
     expect(press(key('chemistry', 'plus'), '2H2 ', 4, 4)).toEqual({ text: '2H2 + ', caret: 6 });

@@ -29,6 +29,7 @@
   "ui.key.charge": "Ładunek jonu",
   "ui.key.hydrate": "Kropka w hydracie",
   "ui.key.cubeRoot": "Pierwiastek sześcienny",
+  "ui.key.nthRoot": "Pierwiastek n-tego stopnia",
   "ui.key.abs": "Wartość bezwzględna",
   "ui.key.pm": "Plus minus",
   "ui.key.percent": "Procent",

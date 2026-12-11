@@ -29,6 +29,7 @@
   "ui.key.charge": "Charge of an ion",
   "ui.key.hydrate": "Dot of a hydrate",
   "ui.key.cubeRoot": "Cube root",
+  "ui.key.nthRoot": "Nth root",
   "ui.key.abs": "Absolute value",
   "ui.key.pm": "Plus or minus",
   "ui.key.percent": "Percent",

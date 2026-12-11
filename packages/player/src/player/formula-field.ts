@@ -77,6 +77,7 @@ const BASIC: readonly PaletteKey[] = [
   sign('index', 'xₙ', '_', '($)_'),
   sign('root', '√', `√(${CARET})`, '√($)'),
   sign('cubeRoot', '∛', `∛(${CARET})`, '∛($)'),
+  sign('nthRoot', 'ⁿ√', `\\sqrt[${CARET}]{}`, `\\sqrt[${CARET}]{$}`),
   sign('brackets', '( )', `(${CARET})`, '($)'),
   sign('abs', '|x|', `|${CARET}|`, '|$|'),
   sign('times', '·'),
