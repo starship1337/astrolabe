@@ -898,6 +898,11 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
     );
   }
   const parts: ChemPart[] = [];
+  /** A piece's substances, and the plus signs typed with no spaces that join them. */
+  const substances = (piece: string) => {
+    for (const substance of splitJoins(piece))
+      parts.push(substance === '+' ? between(parts, '+', problems) : readSpecies(substance, problems));
+  };
   const words = text.split(/\s+/u).filter((w) => w !== '');
   for (let w = 0; w < words.length; w++) {
     const word = words[w] ?? '';
@@ -942,14 +947,12 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
       } else if (piece === '^' || piece === 'v') {
         parts.push(after(parts, piece === '^', problems));
       } else if (piece.endsWith('↑') || piece.endsWith('↓')) {
-        if (piece.length > 1) parts.push(readSpecies(piece.slice(0, -1), problems));
+        if (piece.length > 1) substances(piece.slice(0, -1));
         parts.push(after(parts, piece.endsWith('↑'), problems));
       } else if (/^\d+(?:[.,]\d+)?$|^\d+\/\d+$/.test(piece) && /^[A-Z([]/.test(words[w + 1] ?? '')) {
         // A coefficient written apart (`2 H2O`) belongs to the next substance.
         words[w + 1] = `${piece}${words[w + 1] ?? ''}`;
-      } else
-        for (const substance of splitJoins(piece))
-          parts.push(substance === '+' ? between(parts, '+', problems) : readSpecies(substance, problems));
+      } else substances(piece);
     }
   }
   return parts;

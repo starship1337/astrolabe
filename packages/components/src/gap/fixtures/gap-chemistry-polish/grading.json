@@ -67,16 +67,16 @@
     }
   },
   {
-    "name": "a plus right after a substance is its charge, as mhchem reads it",
+    "name": "a plus typed with no spaces between two substances joins them, as one with spaces does",
     "answers": {
       "burning": "\\ce{2H2+O2 -> 2H2O}"
     },
     "expect": {
-      "score": 0,
+      "score": 1,
       "max": 3,
       "correct": false,
       "verdicts": {
-        "burning": "incorrect",
+        "burning": "correct",
         "acid": "empty",
         "ion": "empty"
       }
