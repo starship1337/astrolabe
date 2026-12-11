@@ -275,13 +275,29 @@ describe('maths: MathML', () => {
     const thin = '<mspace width="0.1667em"></mspace>';
     expect(drawn('sin x')).toBe(`<math><mrow>${fn('sin')}${thin}<mi>x</mi></mrow></math>`);
     expect(drawn('2sin(x)')).toBe(
-      `<math><mrow><mn>2</mn>${thin}${fn('sin')}<mrow><mo fence="true">(</mo><mi>x</mi><mo fence="true">)</mo></mrow></mrow></math>`,
+      `<math><mrow><mn>2</mn>${thin}${fn('sin')}<mrow><mo fence="true" stretchy="false">(</mo><mi>x</mi><mo fence="true" stretchy="false">)</mo></mrow></mrow></math>`,
     );
     expect(drawn('log_2 8')).toBe(
       `<math><mrow><mrow><msub><mi>log</mi><mn>2</mn></msub><mo>\u2061</mo></mrow>${thin}<mn>8</mn></mrow></math>`,
     );
     expect(formulaText(readFormula('log_2 8', pl))).toBe('log₂ 8');
     expect(formulaText(readFormula('2tg α', pl))).toBe('2 tg α');
+  });
+
+  it('draws brackets the size of the line they hold, as LaTeX draws typed ones, and grows them around a fraction', () => {
+    const line = (ch: string) => `<mo fence="true" stretchy="false">${ch}</mo>`;
+    const grows = (ch: string) => `<mo fence="true">${ch}</mo>`;
+    expect(drawn('2(x+1)')).toBe(
+      `<math><mrow><mn>2</mn><mrow>${line('(')}<mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow>${line(')')}</mrow></mrow></math>`,
+    );
+    expect(drawn('|x|')).toBe(`<math><mrow>${line('|')}<mi>x</mi>${line('|')}</mrow></math>`);
+    // Still to be closed: the open bracket is drawn the same way.
+    expect(drawn('2(x+1')).toContain(`<mrow>${line('(')}<mrow><mi>x</mi>`);
+    // A fraction is taller than a line: its brackets grow with it, as `\left( \right)` would draw them.
+    expect(drawn('(1/2)^2')).toContain(`${grows('(')}<mfrac><mn>1</mn><mn>2</mn></mfrac>${grows(')')}`);
+    expect(drawn('2((1/2)+1)')).toBe(
+      `<math><mrow><mn>2</mn><mrow>${grows('(')}<mrow><mrow>${grows('(')}<mfrac><mn>1</mn><mn>2</mn></mfrac>${grows(')')}</mrow><mo>+</mo><mn>1</mn></mrow>${grows(')')}</mrow></mrow></math>`,
+    );
   });
 
   it('draws what is still to be typed as an empty box, and what is not known as an error', () => {
@@ -333,11 +349,12 @@ describe('chemistry: mhchem', () => {
     expect(d('Fe3+')).toBe(`<math><msubsup><mi>Fe</mi><mn>3</mn>${sign('+')}</msubsup></math>`);
     expect(d('Cl-')).toBe(`<math><msup><mi>Cl</mi>${sign('−')}</msup></math>`);
     expect(d('CH3-CH3')).toContain('</msub><mo>−</mo><msub><mi>CH</mi>');
-    expect(d('H2O(l)')).toContain(
-      '<mo fence="true">(</mo><mi mathvariant="normal">l</mi><mo fence="true">)</mo>',
-    );
-    expect(d('Ca(OH)2')).toContain(
-      '<msub><mrow><mo fence="true">(</mo><mi>OH</mi><mo fence="true">)</mo></mrow><mn>2</mn></msub>',
+    // Brackets the size of the letters, as mhchem draws them: Ca(OH)₂, not a size larger and wider.
+    const line = (ch: string) => `<mo fence="true" stretchy="false">${ch}</mo>`;
+    expect(d('H2O(l)')).toContain(`${line('(')}<mi mathvariant="normal">l</mi>${line(')')}`);
+    expect(d('Ca(OH)2')).toContain(`<msub><mrow>${line('(')}<mi>OH</mi>${line(')')}</mrow><mn>2</mn></msub>`);
+    expect(d('(NH4)2SO4')).toContain(
+      `<msub><mrow>${line('(')}<msub><mi>NH</mi><mn>4</mn></msub>${line(')')}`,
     );
     expect(d('2H2 + O2 -> 2H2O')).toContain('<mo>+</mo>');
     expect(d('2H2 + O2 -> 2H2O')).toContain('<mo>→</mo>');

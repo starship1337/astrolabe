@@ -304,7 +304,8 @@ signs; Escape goes back to the field and, there, closes the panel. A pointer on 
 the field. Screen readers hear the formula as a line of text (`3/4·x²`) and whether it is complete, and every sign by
 its name (a letter or an element by its symbol). The value a student sends is the LaTeX of what they typed
 (`\frac{3}{4}\cdot x^{2}`, `\ce{2H2 + O2 -> 2H2O}`), which any LaTeX renderer shows the same. The field, its words
-and the reader of the notation load with the first formula gap.
+and the reader of the notation load with the first formula gap. Brackets are drawn the size of the line they hold, as
+LaTeX draws typed ones (`Ca(OH)₂`, `2(x + 1)`), and grow only around a fraction.
 
 A formula is graded in one normal form: spaces, braces, the size of brackets, `\dfrac` for `\frac`, `×` for `·`, `÷`
 for `:`, `−` for `-`, `x²` for `x^2`, `tan` for `tg`, `cot` for `ctg` and a decimal point for a decimal comma do not

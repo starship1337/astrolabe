@@ -1403,6 +1403,23 @@ const el = (
   children,
 });
 
+/** Whether a part holds a fraction outside its scripts, which makes it taller than a line. */
+function holdsFraction(node: FormulaNode): boolean {
+  switch (node.type) {
+    case 'frac':
+      return true;
+    case 'row':
+      return node.items.some(holdsFraction);
+    case 'fence':
+    case 'root':
+      return holdsFraction(node.body);
+    case 'scripts':
+      return holdsFraction(node.base);
+    default:
+      return false;
+  }
+}
+
 /** One MathML element for a part: a row of several becomes `mrow`. */
 /** One MathML element for a part; in a script (`small`), operators take no room around them, as in TeX (Fe³⁺). */
 function mathOf(node: FormulaNode, small = false): MathNode {
@@ -1429,8 +1446,13 @@ function mathOf(node: FormulaNode, small = false): MathNode {
     case 'op':
       return el('mo', [MATHML_OPERATORS[node.text] ?? node.text], small ? { lspace: '0', rspace: '0' } : {});
     case 'fence': {
-      const parts: MathNode[] = [el('mo', [node.open], { fence: 'true' }), inner(node.body)];
-      if (node.close !== '') parts.push(el('mo', [node.close], { fence: 'true' }));
+      // Brackets the size of the line they hold, as LaTeX draws typed ones (and the same formula in an author's
+      // `\ce{}` or LaTeX): a browser stretches a fence to cover its row, and in faces whose plain bracket is shorter
+      // than a letter's box (Noto Sans Math) that takes the next, wider size, `Ca ( OH ) ₂`. Around a fraction they
+      // grow with it, as `\left( \right)` would draw them.
+      const attrs = holdsFraction(node.body) ? { fence: 'true' } : { fence: 'true', stretchy: 'false' };
+      const parts: MathNode[] = [el('mo', [node.open], attrs), inner(node.body)];
+      if (node.close !== '') parts.push(el('mo', [node.close], attrs));
       return el('mrow', parts);
     }
     case 'frac':
