@@ -276,8 +276,11 @@ const BUDGETS = {
   // 597 / 183.75 until 2026-12-10: charts (the engine's reading of one, its numbers in the chart's language and its
   // axis, its nine issues in en and pl, the four types in the Layout menu with their glyphs, lines and starter words in
   // en and pl, the style form's "Chart" section with its words, the kit's starter) came to 848.8 / 264.5. Their
-  // surface's node and drawing load on first use.
-  editorFirstLoad: (types) => ({ raw: (607.5 + 11 * types) * KIB, gzip: (187.75 + 3.5 * types) * KIB }),
+  // surface's node and drawing load on first use. 607.5 / 187.75 until 2026-12-11: help for a whole task (the engine's
+  // reading of it, its key and the warning in en and pl, the surface keeping it in a task) and scratch fields (the
+  // gap's attribute, its warning, its card's field with its words in en and pl, the chip's "Not graded") came to
+  // 851.8 / 265.3.
+  editorFirstLoad: (types) => ({ raw: (610.5 + 11 * types) * KIB, gzip: (188.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -323,8 +326,10 @@ const BUDGETS = {
   // module: the MathML subset that cleans them, their line of text and their stylesheet, see `math`) came to
   // 35.1 / 12.5. 35.5 / 12.75 until 2026-12-11: a field in a table's cell keeping its column's width (its buttons
   // after a space a line may break at, in a box of their own that wraps; its box of hints and explanation under the
-  // table) came to 35.7 / 12.7.
-  help: { raw: 36 * KIB, gzip: 12.75 * KIB },
+  // table) came to 35.7 / 12.7. 36 / 12.75 until 2026-12-11: a task's own help in its Check's row (the row with the
+  // Check, how its questions came out and the task's hints, feedback and explanation, what a check of the task says,
+  // its words in en and pl) came to 37.1 / 13.0.
+  help: { raw: 37.5 * KIB, gzip: 13.25 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -438,7 +443,9 @@ const BUDGETS = {
   // apart, their title and the surface drawing's face (see `chart`) came to 2117.8 / 614.4. 2118 / 614.5 until
   // 2026-12-11: a field in a table's cell keeping its column's width (its verdict and buttons going on under it,
   // letter boxes kept together there, its box of hints under the table; see `help`) came to 2118.7 / 614.6.
-  standalone: { raw: 2119 * KIB, gzip: 614.75 * KIB },
+  // 2119 / 614.75 until 2026-12-11: help for a whole task and scratch fields (see `editorFirstLoad` and `help`) came
+  // to 2123.7 / 616.1.
+  standalone: { raw: 2124.5 * KIB, gzip: 616.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
