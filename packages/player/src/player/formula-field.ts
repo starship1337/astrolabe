@@ -268,33 +268,31 @@ export function nearestAcross(
 }
 
 /**
- * The panel over a field while it has the focus: in the top layer (a manual popover), anchored to the field and kept
- * in the window, as wide as its palette needs and never wider than the window. Over the field, not under it: under it
- * the panel covered the next fields, which a student goes on to, and on a phone the keyboard covered the panel; under
- * it only where there is no room above. Pointers pass through it but for its buttons, so a click on what it covers
- * still lands there. A preview of the formula, larger than the text, on a soft ground; under it the palette's tabs,
- * the one shown marked in the accent, and its signs, whose buttons are at least the WCAG target and write in the math
- * face. The periodic table keeps its 18 groups: the panel widens for it, centred on the field and moved into the
- * window where it would stand out of it, and where the window is narrower than the table, the table scrolls across. In a
- * dialog (`inline`) the field is one column of the preview, the field, the tabs and the signs, the panel always open
- * with no frame of its own, and the periodic table keeps its 18 groups in the dialog's width with an editor's denser
- * keys. A part still to type shows as a box in the muted
- * ink; what the notation does not know, underlined in the danger colour (and named in the field's description: never
- * by colour alone).
+ * The panel over a field while it has the focus: in the top layer (a manual popover), anchored to the field, centred on
+ * it and moved into the window, as wide as its palette needs and never wider than the window, wherever the field
+ * stands (from the field's start it had only the room beside it: on a phone, a field in the right half of the line got
+ * a narrow panel with its tabs one under another). Over the field, not under it: under it the panel covered the next
+ * fields, which a student goes on to, and on a phone the keyboard covered the panel; under it only where there is no
+ * room above. Pointers pass through it but for its buttons, so a click on what it covers still lands there. A preview
+ * of the formula, larger than the text, on a soft ground; under it the palette's tabs, the one shown marked in the
+ * accent, and its signs, whose buttons are at least the WCAG target and write in the math face. The periodic table
+ * keeps its 18 groups: the panel widens for it, and where the window is narrower than the table, the table scrolls
+ * across. In a dialog (`inline`) the field is one column of the preview, the field, the tabs and the signs, the panel
+ * always open with no frame of its own, and the periodic table keeps its 18 groups in the dialog's width with an
+ * editor's denser keys. A part still to type shows as a box in the muted ink; what the notation does not know,
+ * underlined in the danger colour (and named in the field's description: never by colour alone).
  */
 export const panelStyles: CSSResult = css`
   .panel {
     position: fixed;
     position-anchor: --astl-formula;
-    position-area: block-start span-inline-end;
-    position-try-fallbacks:
-      flip-block,
-      flip-inline,
-      flip-block flip-inline;
+    position-area: block-start span-all;
+    position-try-fallbacks: flip-block;
+    justify-self: anchor-center;
     box-sizing: border-box;
     inset: auto;
     margin-block: 0 var(--astl-space-1);
-    margin-inline: 0 var(--astl-space-2);
+    margin-inline: var(--astl-space-2);
     pointer-events: none;
     max-inline-size: min(36rem, calc(100vw - 2 * var(--astl-space-2)));
     padding: var(--astl-space-2);
@@ -362,9 +360,6 @@ export const panelStyles: CSSResult = css`
     font-size: 1.5em;
   }
   .panel.wide {
-    position-area: block-start span-all;
-    justify-self: anchor-center;
-    margin-inline: var(--astl-space-2);
     max-inline-size: min(54rem, calc(100vw - 2 * var(--astl-space-2)));
   }
   .tabs {

@@ -6,8 +6,9 @@
 import { type ChangeDetail, createI18n, type ElementContext, PlayerEvent } from '@astl/core';
 import { playerMessages } from '@astl/player';
 import axe from 'axe-core';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { installTokens } from '../../../player/src/testing/index.js';
 import { GapElement } from './element.js';
 import { gapManifest } from './manifest.js';
 import { gapUiMessages } from './ui-messages.js';
@@ -160,6 +161,28 @@ describe('formula gap', () => {
     expect(panel(gap).querySelector('.preview math mfrac')).not.toBeNull();
     // The field's description reads the formula as a line of text.
     expect(root(gap).querySelector('#said')?.textContent).toContain('Podgląd: 3/4·x²');
+  });
+
+  it('Given a phone 390 px wide and a field in the right half of the line, When it takes the focus, Then its panel is as wide as the window allows, its tabs in a row or two', async () => {
+    await page.viewport(390, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    installTokens();
+    const gap = await mount('<astl-gap id="g" type="math" size="4"></astl-gap>');
+    // Its field starts a little past the middle: the room on either side of it is narrower than the palette.
+    (gap.parentElement as HTMLElement).style.paddingInlineStart = '120px';
+    field(gap).focus();
+    await gap.updateComplete;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const at = field(gap).getBoundingClientRect();
+    const box = panel(gap).getBoundingClientRect();
+    expect(at.left).toBeGreaterThan(390 / 2);
+    // Centred on the field and moved into the window: it used to take only the room from the field's start.
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(390);
+    expect(box.width).toBeGreaterThan(390 - 2 * 16);
+    expect(
+      new Set(tabs(gap).map((tab) => Math.round(tab.getBoundingClientRect().top))).size,
+    ).toBeLessThanOrEqual(2);
   });
 
   it('Given chemistry, When the student types "2H2 + O2 -> 2H2O", Then "->" is the arrow and the value is \\ce{...}', async () => {
