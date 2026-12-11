@@ -257,6 +257,20 @@ describe('gap view', () => {
     expect(plain).not.toContain('boxes=');
   });
 
+  it.each([
+    ['a digit', '1', ''],
+    ['a digit, as a number', '1', ' type="number"'],
+    ['a letter', 'a', ''],
+  ])('compiles one box answered %s, whatever its count of boxes says', async (_name, answer, attrs) => {
+    // A one-character answer equal to the box count by chance (boxes="1") is no leak: a digit of a written sum.
+    const { view } = await compile(
+      `<astl-gap id="g1" answer="${answer}" variant="boxes"${attrs}></astl-gap>`,
+      'pl',
+    );
+    expect(view).toMatch(/ variant="boxes"[^>]* boxes="1"><\/astl-gap>/);
+    expect(view).not.toContain(`answer=`);
+  });
+
   it('uses the width override and keeps only public attributes', async () => {
     const { view } = await compile(
       '<astl-gap id="g1" type="number" answer="12345678" width="3" tolerance="1" points="2" lang="pl"></astl-gap>',

@@ -70,8 +70,9 @@ from `slots()` for the elements that set it (a choice's `opinion` does this).
 
 The engine checks every `toView` result before it reaches a view: only the manifest's public and derived attributes
 and declared public children, rich text inside `inline` children limited to the content allow-list, no event handler
-attributes, URLs through the host's URL policy, and none of the element's private strings or private child texts. A
-violation fails the compile with an error naming your definition. Read attributes with the `kit` helpers
+attributes, URLs through the host's URL policy, and none of the element's private strings or private child texts of
+two characters or more (one character matches a short value by chance). A violation fails the compile with an error
+naming your definition. Read attributes with the `kit` helpers
 (`stringAttr`, `boolAttr`, `numberAttr`, `intAttr`, `enumAttr`, `urlAttr`); declare URL attributes with
 `type: 'url'` so the sanitiser applies the URL policy to them. `ctx.permute(items, { avoidOriginal: true })` is
 uniform over the orders that differ from the source order; for two items that is always the swap.
