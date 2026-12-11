@@ -1,8 +1,10 @@
 /**
  * The model of a gap with `variant="boxes"`: one box per character, in runs (a run per word). The answer stays one
  * text: the runs' characters joined by single spaces, an empty box a space, nothing after the last filled box. The
- * element keeps a caret, a box index from 0 to the number of boxes (after the last one), and edits through these pure
- * functions: typing fills the box at the caret and moves on, Backspace clears, the arrows move.
+ * element keeps a caret, the index of the box the next character goes into, and edits through these pure functions:
+ * typing fills the box at the caret and moves on, Backspace clears, the arrows move. The caret never leaves the boxes:
+ * typing into the last box keeps it there (another character replaces that one, as in a crossword's last square), so
+ * the field's focus ring always marks a box and a focused gap is never wider than an idle one.
  */
 
 /** Boxes and caret after an edit. */
@@ -101,9 +103,10 @@ export function accepts(ch: string, number: boolean, decimal: string): boolean {
 }
 
 /**
- * Typing (or pasting) `input` at the caret. Each character fills the box at the caret and moves on; past the last box
- * the rest is dropped. A space goes to the next run's first box, unless the caret is already at a run's start (the
- * last letter of a word took it there) or in the last run, where it is an empty box of its own if there is one run.
+ * Typing (or pasting) `input` at the caret. Each character fills the box at the caret and moves on; the last box keeps
+ * the caret, and what is left of the input is dropped. A space goes to the next run's first box, unless the caret is
+ * already at a run's start (the last letter of a word took it there) or in the last run, where it is an empty box of
+ * its own if there is one run, but at the last box, where it does nothing (a space after a full word empties nothing).
  */
 export function typeInto(
   edit: BoxEdit,
@@ -119,7 +122,7 @@ export function typeInto(
   for (const ch of input.normalize('NFC')) {
     if (/^\s$/u.test(ch)) {
       if (runs.length === 1) {
-        if (caret < count) cells[caret++] = '';
+        if (caret < count - 1) cells[caret++] = '';
         continue;
       }
       const next = starts.find((start) => start > caret);
@@ -130,7 +133,7 @@ export function typeInto(
     if (!accepts(ch, number, decimal)) continue;
     cells[caret++] = ch;
   }
-  return { cells, caret };
+  return { cells, caret: Math.max(0, Math.min(caret, count - 1)) };
 }
 
 /** Clears the boxes from `start` up to `end` (not included), the caret at `start`. */
@@ -151,8 +154,8 @@ export function deleteForward(edit: BoxEdit): BoxEdit {
   return { cells: clear(edit, edit.caret, edit.caret + 1).cells, caret: edit.caret };
 }
 
-/** End: after the last box that holds a character, or the first box when none does. */
+/** End: the box after the last that holds a character (the last box when all do), or the first box when none does. */
 export function endOf(cells: readonly string[]): number {
   const last = cells.findLastIndex((c) => c !== '');
-  return last + 1;
+  return Math.max(0, Math.min(last + 1, cells.length - 1));
 }

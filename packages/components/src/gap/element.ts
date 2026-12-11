@@ -174,8 +174,9 @@ export class GapElement extends InlineFieldElement {
     // table's cell (`--astl-inline-field-wrap: wrap`) a zero-width space after them is where the verdict may go on under
     // them.
     // The field screen readers use sits, transparent, over the box at the caret (its static position, kept with that
-    // box by .at), so its focus ring marks that box; after the last box it is a narrow caret, and the text after the gap
-    // makes room for it while it has the focus, so its ring never covers a comma.
+    // box by .at), so its focus ring marks that box. The caret never leaves the boxes (the last box keeps it), so the
+    // ring never covers the text after the gap and the focus never changes the gap's size: a table's columns, sized by
+    // their content, stay put while a student types.
     css`
       .field.has-boxes {
         position: relative;
@@ -187,9 +188,6 @@ export class GapElement extends InlineFieldElement {
       .run[data-break] {
         display: inline-block;
         max-inline-size: var(--astl-gap-run, none);
-      }
-      .field.has-boxes:has(.boxes-input[data-end]:focus) {
-        padding-inline-end: 0.4em;
       }
       .boxes[data-keep],
       .run,
@@ -259,10 +257,6 @@ export class GapElement extends InlineFieldElement {
         caret-color: transparent;
         font: inherit;
         cursor: text;
-      }
-      .boxes-input[data-end] {
-        inline-size: 0.3em;
-        margin-inline-start: 0.1em;
       }
       .boxes-input::selection {
         background: transparent;
@@ -418,7 +412,7 @@ export class GapElement extends InlineFieldElement {
   /** The answer the fraction boxes last made or were given: a new value from outside (restored) refills them. */
   #fractionValue = '';
 
-  /** `variant="boxes"`: the box at the caret, from 0 to the number of boxes (after the last). */
+  /** `variant="boxes"`: the box at the caret, the one the next character goes into; never past the last box. */
   #caret = 0;
   /** A box was pressed: the focus that follows keeps the caret there. */
   #pressed = false;
@@ -466,7 +460,10 @@ export class GapElement extends InlineFieldElement {
   get #edit(): BoxEdit {
     if (this.#preview !== null) return this.#preview;
     const runs = this.#runs;
-    return { cells: cellsOf(this.value, runs), caret: Math.min(this.#caret, boxCount(runs)) };
+    return {
+      cells: cellsOf(this.value, runs),
+      caret: Math.max(0, Math.min(this.#caret, boxCount(runs) - 1)),
+    };
   }
 
   get #input(): HTMLInputElement | null {
@@ -670,7 +667,7 @@ export class GapElement extends InlineFieldElement {
               : null;
     if (caret === null) return;
     event.preventDefault();
-    this.#caret = Math.max(0, Math.min(caret, boxCount(this.#runs)));
+    this.#caret = Math.max(0, Math.min(caret, boxCount(this.#runs) - 1));
     this.#selection = null;
     this.requestUpdate();
   };
@@ -689,7 +686,7 @@ export class GapElement extends InlineFieldElement {
     if (!this.disabled) this.#input?.focus();
   };
 
-  /** Focus from the keyboard: the caret after the last box that holds a character. */
+  /** Focus from the keyboard: the caret on the box after the last that holds a character (on the last box when all do). */
   #onFocus = (): void => {
     if (!this.#pressed) this.#caret = endOf(this.#edit.cells);
     this.#pressed = false;
@@ -793,9 +790,9 @@ export class GapElement extends InlineFieldElement {
         ?data-selected=${i >= from && i < to}
         >${cell}</span
       >`;
-    const caret = Math.min(edit.caret, count);
-    // The run the caret is in (the last one at the end) holds the field; the others are runs of boxes alone.
-    const here = caret < count ? starts.findLastIndex((start) => start <= caret) : runs.length - 1;
+    const caret = Math.max(0, Math.min(edit.caret, count - 1));
+    // The run the caret is in holds the field; the others are runs of boxes alone.
+    const here = starts.findLastIndex((start) => start <= caret);
     const boxesOf = (start: number, end: number) =>
       edit.cells.slice(start, end).map((cell, k) => box(cell, start + k));
     const run = (k: number) =>
@@ -806,7 +803,7 @@ export class GapElement extends InlineFieldElement {
     const after = runs.slice(here + 1).map((_, k) => run(here + 1 + k));
     const hereStart = starts[here] ?? 0;
     const hereEnd = hereStart + (runs[here] ?? 0);
-    const current = caret < count ? box(edit.cells[caret] ?? '', caret) : nothing;
+    const current = box(edit.cells[caret] ?? '', caret);
     const [inField, afterField] = this.#after(solution);
     return html`<span class="gap" part="gap"
         ><span class=${verdict === undefined ? 'field has-boxes' : 'field has-boxes verdict'}
@@ -824,7 +821,6 @@ export class GapElement extends InlineFieldElement {
                 autocapitalize="off"
                 autocorrect="off"
                 ?readonly=${this.disabled}
-                ?data-end=${caret === count}
                 aria-label=${label}
                 aria-invalid=${verdict === 'incorrect' ? 'true' : nothing}
                 aria-describedby=${described}

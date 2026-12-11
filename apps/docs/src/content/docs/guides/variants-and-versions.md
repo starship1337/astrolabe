@@ -70,7 +70,7 @@ attribute, an enum of `values` (`variantAttribute` in `@astl/core`), that author
 |---|---|---|
 | `<astl-gap>` | `inline` (default) | The field is `size` characters wide and grows with the answer up to 40 characters. |
 | `<astl-gap>` | `resizable` | It grows with the answer up to the whole line, for phrases and sentences. Neither variant gets narrower than `size`. |
-| `<astl-gap>` | `boxes` | One box per character, for a solution word, a code or a number written digit by digit: as many boxes as the longest accepted answer has characters (or `width`), each word a run of its own with room between runs. Typing fills the box at the caret and moves on, Backspace clears it, the arrow keys move; the answer stays one text, read by screen readers as one field. On a narrow line the boxes narrow down to 24 px, then break between boxes. |
+| `<astl-gap>` | `boxes` | One box per character, for a solution word, a code or a number written digit by digit: as many boxes as the longest accepted answer has characters (or `width`), each word a run of its own with room between runs. Typing fills the box at the caret and moves on, Backspace clears it, the arrow keys move; the last box keeps the caret, so another character replaces its own and a focused gap never grows. The answer stays one text, read by screen readers as one field. On a narrow line the boxes narrow down to 24 px, then break between boxes. |
 | `<astl-choice>` | `list` (default) | One option per row. |
 | `<astl-choice>` | `cards` | The options as a grid of tiles, as many columns as fit, with the same radios or checkboxes, keyboard and verdict cues. In one column (a phone) they keep the list's height. Best for short options: long texts wrap in narrow tiles. |
 

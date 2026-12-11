@@ -33,15 +33,30 @@ describe('boxes', () => {
   it('Given seven boxes, When the student types "merkury", Then each box holds one letter and the answer is the word', () => {
     const edit = typed('merkury', SEVEN);
     expect(edit.cells).toEqual(['m', 'e', 'r', 'k', 'u', 'r', 'y']);
-    expect(edit.caret).toBe(7);
+    // The last box keeps the caret: it never goes past the boxes.
+    expect(edit.caret).toBe(6);
     expect(answerOf(edit.cells, SEVEN)).toBe('merkury');
-    // Past the last box the rest is dropped.
-    expect(typed('merkuryy', SEVEN).cells.join('')).toBe('merkury');
+    // What one input leaves past the last box is dropped.
+    expect(typed('merkuryxz', SEVEN)).toEqual({ cells: ['m', 'e', 'r', 'k', 'u', 'r', 'y'], caret: 6 });
   });
 
-  it('Given "MERKUTY", When the student moves left twice, presses Backspace and types "R", Then the boxes hold "MERKURY"', () => {
+  it('Given a full gap, When the student types another character, Then it replaces the last box, and a space empties nothing', () => {
+    let edit = typed('merkury', SEVEN);
+    edit = typeInto(edit, 'x', SEVEN);
+    expect(edit).toEqual({ cells: ['m', 'e', 'r', 'k', 'u', 'r', 'x'], caret: 6 });
+    expect(typeInto(edit, ' ', SEVEN)).toEqual(edit);
+    expect(typeInto(edit, ' ', [3, 4])).toEqual(edit);
+    // One box (a digit of a written calculation): each digit typed replaces the one before.
+    let digit = typed('3', [1]);
+    expect(digit).toEqual({ cells: ['3'], caret: 0 });
+    digit = typeInto(digit, '4', [1], true);
+    expect(digit).toEqual({ cells: ['4'], caret: 0 });
+    expect(backspace(digit)).toEqual({ cells: [''], caret: 0 });
+  });
+
+  it('Given "MERKUTY", When the student moves left once, presses Backspace and types "R", Then the boxes hold "MERKURY"', () => {
     let edit = typed('MERKUTY', SEVEN);
-    edit = { ...edit, caret: edit.caret - 2 };
+    edit = { ...edit, caret: edit.caret - 1 };
     edit = backspace(edit);
     expect(edit).toEqual({ cells: ['M', 'E', 'R', 'K', 'U', '', 'Y'], caret: 5 });
     edit = typeInto(edit, 'R', SEVEN);
@@ -130,9 +145,10 @@ describe('boxes', () => {
     expect([0, 5, 6, 7, 9, 10].map((o) => indexAt(o, TWO_WORDS))).toEqual([0, 5, 6, 6, 8, 9]);
   });
 
-  it('puts End after the last box that holds a character', () => {
+  it('puts End on the box after the last that holds a character, on the last box when all do', () => {
     expect(endOf(typed('Mer', SEVEN).cells)).toBe(3);
     expect(endOf(empty(SEVEN).cells)).toBe(0);
-    expect(endOf(typed('Merkury', SEVEN).cells)).toBe(7);
+    expect(endOf(typed('Merkury', SEVEN).cells)).toBe(6);
+    expect(endOf(['7'])).toBe(0);
   });
 });

@@ -39,14 +39,14 @@ const letters = (page: Page, index = 0) =>
     .locator('.box')
     .evaluateAll((boxes) => boxes.map((box) => box.textContent?.trim() ?? ''));
 
-test('Given a gap with seven boxes, When a keyboard-only student types "MERKUTY", moves left twice, presses Backspace and types "R", Then the boxes hold "MERKURY" and Check grades the word as right', async ({
+test('Given a gap with seven boxes, When a keyboard-only student types "MERKUTY", moves left once, presses Backspace and types "R", Then the boxes hold "MERKURY" and Check grades the word as right', async ({
   page,
 }) => {
   await page.goto(exercise);
   await waitReady(page);
   await tabTo(page, isGap);
+  // The last box keeps the caret: one step left is the T.
   await page.keyboard.type('MERKUTY');
-  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Backspace');
   await page.keyboard.type('R');
@@ -106,3 +106,51 @@ for (const [width, text] of [
     }
   });
 }
+
+test('Given a written multiplication in a table, When a keyboard-only student types the carry and the digits, Then the focus ring stays on each box and the columns never move', async ({
+  page,
+}) => {
+  await page.goto(
+    `${FIXTURES_ORIGIN}/?${new URLSearchParams({ exercise: 'gap/gap-scratch-carry-polish', mode: 'practice' })}`,
+  );
+  await waitReady(page);
+  const table = player(page).locator('table').first();
+  /** Where each column and box is: a field that grows on focus moves a table sized by its content. */
+  const layout = () =>
+    table.evaluate((t) =>
+      [...t.querySelectorAll('tr:last-child > td'), ...t.querySelectorAll('astl-gap')].map((el) => {
+        const box = el.shadowRoot?.querySelector('.box') ?? el;
+        const r = box.getBoundingClientRect();
+        return `${r.left.toFixed(1)} ${r.width.toFixed(1)}`;
+      }),
+    );
+  /** The focused field's box against the box it marks. */
+  const ring = () =>
+    table.evaluate((t) => {
+      const gap = [...t.querySelectorAll('astl-gap')].find((g) => g.shadowRoot?.activeElement);
+      const input = gap?.shadowRoot?.querySelector('.boxes-input')?.getBoundingClientRect();
+      const box = gap?.shadowRoot?.querySelector('.at .box')?.getBoundingClientRect();
+      return input && box ? [input.left - box.left, input.width - box.width].map((n) => Math.round(n)) : null;
+    });
+  const idle = await layout();
+  // The carry over the tens, then the digits of 372, each followed by a second press that replaces it.
+  await tabTo(page, isGap);
+  await tabTo(page, isGap);
+  for (const [digit, again] of [
+    ['1', '1'],
+    ['3', '3'],
+    ['7', '8'],
+    ['2', '2'],
+  ]) {
+    await page.keyboard.type(digit);
+    expect(await layout(), digit).toEqual(idle);
+    expect(await ring(), digit).toEqual([0, 0]);
+    await page.keyboard.type(again);
+    expect(await layout(), again).toEqual(idle);
+    if (digit !== '2') await tabTo(page, isGap);
+  }
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('2');
+  expect(await layout()).toEqual(idle);
+  await expectNoSeriousViolations(page);
+});

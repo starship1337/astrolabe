@@ -408,17 +408,22 @@ describe('astl-gap boxes', () => {
     expect(letters(gap)).toEqual(['m', 'e', 'r', 'k', 'u', 'r', 'y']);
     expect(gap.getAnswers()).toEqual({ [ID]: 'merkury' });
     expect(seen.at(-1)).toEqual({ answers: { [ID]: 'merkury' } });
-    // The field holds the whole word for screen readers, the caret after the last box.
+    // The field holds the whole word for screen readers; the last box keeps the caret and the field over it.
     expect(inputOf(gap).value).toBe('merkury');
-    expect(inputOf(gap).hasAttribute('data-end')).toBe(true);
+    expect(caretBox(gap)).toBe(6);
+    const field = inputOf(gap).getBoundingClientRect();
+    const last = (boxesOf(gap)[6] as HTMLElement).getBoundingClientRect();
+    expect([field.left, field.width]).toEqual([last.left, last.width]);
+    // Another letter replaces the last one, as in a crossword's last square.
     await userEvent.keyboard('x');
-    expect(gap.getAnswers()).toEqual({ [ID]: 'merkury' });
+    expect(gap.getAnswers()).toEqual({ [ID]: 'merkurx' });
+    expect(caretBox(gap)).toBe(6);
   });
 
-  it('Given "MERKUTY", When the student moves left twice, presses Backspace and types "R", Then the boxes hold "MERKURY"', async () => {
+  it('Given "MERKUTY", When the student moves left once, presses Backspace and types "R", Then the boxes hold "MERKURY"', async () => {
     const gap = await boxed('size="8" boxes="7"');
     await focusIn(gap);
-    await userEvent.keyboard('MERKUTY{ArrowLeft}{ArrowLeft}{Backspace}R');
+    await userEvent.keyboard('MERKUTY{ArrowLeft}{Backspace}R');
     await gap.updateComplete;
     expect(letters(gap).join('')).toBe('MERKURY');
     expect(gap.getAnswers()).toEqual({ [ID]: 'MERKURY' });
@@ -650,6 +655,52 @@ describe('astl-gap boxes', () => {
     const input = inputOf(gap).getBoundingClientRect();
     const field = gap.shadowRoot?.querySelector('.field') as HTMLElement;
     expect(input.right).toBeLessThanOrEqual(field.getBoundingClientRect().right + 0.5);
+  });
+
+  it('Given one box in a table cell, When the student types a digit, another and Backspace, Then the ring stays on the box and the columns never move', async () => {
+    installTokens();
+    // A written multiplication: the table as wide as its page, its columns sized by their content.
+    const host = document.createElement('div');
+    host.lang = 'pl';
+    host.className = 'astl-test-canvas';
+    host.style.inlineSize = '420px';
+    host.innerHTML = `<table style="inline-size: 100%; border-collapse: collapse; text-align: center; font-size: 22px">
+      <tr><td></td><td>1</td><td>2</td><td>3</td></tr>
+      <tr><td>×</td><td></td><td>2</td><td>1</td></tr>
+      <tr><td></td><td>2</td><td>4</td><td><astl-gap id="${ID}" v="1" variant="boxes" type="number" size="1" boxes="1"></astl-gap></td></tr>
+    </table>`;
+    const gap = host.querySelector('astl-gap') as GapElement;
+    gap.attach(polish());
+    document.body.append(host);
+    await settle(gap);
+    const cells = [...host.querySelectorAll('tr:last-child > td')];
+    const layout = () =>
+      [...cells, ...boxesOf(gap)].map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.left, r.width].map((n) => Math.round(n * 100) / 100).join(' ');
+      });
+    const idle = layout();
+    const steps: [string, string][] = [
+      ['{Tab}', ''],
+      ['3', '3'],
+      ['4', '4'],
+      ['{Backspace}', ''],
+      ['7', '7'],
+    ];
+    inputOf(gap).focus();
+    for (const [keys, answer] of steps) {
+      if (keys !== '{Tab}') await userEvent.keyboard(keys);
+      await settle(gap);
+      expect(layout(), keys).toEqual(idle);
+      expect(gap.getAnswers()[ID] ?? '', keys).toBe(answer);
+      expect(caretBox(gap), keys).toBe(0);
+      const field = inputOf(gap).getBoundingClientRect();
+      const at = (boxesOf(gap)[0] as HTMLElement).getBoundingClientRect();
+      expect([field.left, field.width], keys).toEqual([at.left, at.width]);
+    }
+    inputOf(gap).blur();
+    await settle(gap);
+    expect(layout()).toEqual(idle);
   });
 
   it('has no serious accessibility violations, editing or checked, in every theme', async () => {
