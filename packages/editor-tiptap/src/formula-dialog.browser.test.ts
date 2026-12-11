@@ -155,6 +155,33 @@ describe('the formula dialog', () => {
     expect(editor.value).toContain('<astl-latex>\\int_{0}^{} x dx</astl-latex>');
   });
 
+  it('draws and writes LaTeX typed directly, beyond the palette: a fifth root, sums, matrices, cases, vectors, sets', async () => {
+    const typed = [
+      '\\sqrt[5]{32} = 2',
+      '\\sum_{k=1}^{n} k^2',
+      '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}',
+      '|x| = \\begin{cases} x & x \\ge 0 \\\\ -x & x < 0 \\end{cases}',
+      '\\overrightarrow{AB} + \\vec{v}',
+      'x \\in \\mathbb{R}',
+      '\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1',
+      '\\iint_D f\\,dA',
+      '\\underbrace{1 + 1 + \\dots + 1}_{n}',
+    ];
+    const escaped = (latex: string) =>
+      latex.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const { editor } = await mountEditor({ value: START });
+    for (const latex of typed) {
+      const dialog = await askFormula(editor);
+      const input = inputOf(dialog);
+      input.value = latex;
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+      await waitFor(() => root(fieldOf(dialog)).querySelector('.preview math') ?? null, 10000);
+      await userEvent.click(buttonOf(dialog, 'Insert'));
+      await waitFor(() => !nativeOf(dialog).open, 10000);
+      expect(editor.value, latex).toContain(escaped(latex.startsWith('\\sqrt[5]') ? '\\sqrt[5]{32}' : latex));
+    }
+  });
+
   it('inserts nothing while the formula is not complete, and says why', async () => {
     const { editor } = await mountEditor({ value: START });
     const dialog = await askFormula(editor);
