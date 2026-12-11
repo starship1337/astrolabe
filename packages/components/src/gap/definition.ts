@@ -68,8 +68,15 @@ function exampleOf(el: ElementNode): string | null {
   return example === null || example.trim() === '' ? null : example;
 }
 
-/** What the gap is sized by: the example it shows, else the answers it accepts. */
+/** A scratch field: the student's own working, never graded (`scratch`). */
+const isScratch = (el: ElementNode): boolean => kit.boolAttr(el, 'scratch');
+
+/**
+ * What the gap is sized by: the example it shows, else the answers it accepts; a scratch field by its `width` alone,
+ * so an answer kept beside it never shapes the view.
+ */
 function shown(el: ElementNode): string[] {
+  if (isScratch(el)) return [''];
   const example = exampleOf(el);
   return example === null ? accepted(el) : [example];
 }
@@ -167,6 +174,13 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
       ctx.report('GAP_FORMULA_INVALID', { id, value }, { ...(child && { child }) });
     return formula.problems.length === 0;
   };
+  if (isScratch(el)) {
+    // Never graded: what it would accept is never asked for, so an answer beside it is a mistake.
+    const answered =
+      (kit.stringAttr(el, 'answer') ?? '').trim() !== '' || kit.children(el, 'astl-alt').length > 0;
+    if (answered) ctx.report('GAP_SCRATCH_WITH_ANSWER', { id }, { severity: 'warning' });
+    return;
+  }
   const example = exampleOf(el);
   if (example !== null) {
     // Answered already: what it would accept is never asked for, so an answer beside it is a mistake.
@@ -259,6 +273,8 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
 function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
   const id = ctx.opaque();
+  // Kept with the answers, never graded: an open slot, in no scoring group.
+  if (isScratch(el)) return [{ id, kind: 'open', key: {} }];
   const answers = accepted(el);
   const type = typeOf(el);
   if (type === 'fraction') {

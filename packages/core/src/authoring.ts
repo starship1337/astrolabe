@@ -156,6 +156,8 @@ export type InspectorField =
       readonly help?: string;
       /** Each child in a text area that keeps its line breaks (a transcript), not on one line. */
       readonly multiline?: boolean;
+      /** Hidden while the element has this attribute (a scratch gap accepts no answers). */
+      readonly unless?: string;
     }
   | {
       readonly kind: 'child-flag' | 'child-text';

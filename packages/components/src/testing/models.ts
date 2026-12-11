@@ -4,7 +4,14 @@
  * that comes from its test driver (`<type>/testing/driver.ts`, see testing/driver.ts), found by glob. Framework-free:
  * no test runner, no DOM (the view is read with the engine's parser).
  */
-import type { Answers, Compilation, ElementNode, GroupVerdict, Node } from '@astl/core';
+import {
+  type Answers,
+  type Compilation,
+  type ElementNode,
+  type GroupVerdict,
+  isUngradedElement,
+  type Node,
+} from '@astl/core';
 import { parseHtml } from '@astl/engine';
 import type { ComponentDriver, ComponentModel } from './driver.js';
 import {
@@ -126,16 +133,19 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   for (const [id, slot] of Object.entries(compilation.key.slots)) {
     groups.set(slot.group, [...(groups.get(slot.group) ?? []), id]);
   }
-  const displays = new Map(conformanceEngine().manifests.map((m) => [m.tag, m.display]));
+  const manifests = new Map(conformanceEngine().manifests.map((m) => [m.tag, m]));
+  const displays = new Map([...manifests.values()].map((m) => [m.tag, m.display]));
   let inline = 0;
   const components: ComponentModel[] = [];
   const pages = pageNodes.map((page, index): PageModel => {
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const driver = driverOf(el.tag);
       const id = el.attrs.id ?? '';
-      // A worked example is no question: the player numbers the others only.
+      // A worked example is no question, nor is a scratch field: the player numbers the others only.
       const example = (el.attrs.example ?? '').trim() !== '';
-      const number = displays.get(el.tag) === 'inline' && !example ? ++inline : 0;
+      const manifest = manifests.get(el.tag);
+      const ungraded = manifest !== undefined && isUngradedElement(manifest, el.attrs);
+      const number = displays.get(el.tag) === 'inline' && !example && !ungraded ? ++inline : 0;
       const slots = groups.get(id) ?? [];
       // Graded in parts: the groups of its slots that do not carry its own id.
       const parts = compilation.key.groups.filter((g) => g.id !== id && slots.includes(g.slots[0] ?? ''));

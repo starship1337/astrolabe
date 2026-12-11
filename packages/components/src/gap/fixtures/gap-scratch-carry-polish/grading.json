@@ -1,0 +1,58 @@
+[
+  {
+    "name": "empty: the scratch fields add nothing to the maximum",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "setki": "empty", "dziesiatki": "empty", "jednosci": "empty" }
+    }
+  },
+  {
+    "name": "all correct, with every scratch field written and none graded",
+    "answers": {
+      "nad-setkami": "0",
+      "nad-dziesiatkami": "1",
+      "setki": "3",
+      "dziesiatki": "7",
+      "jednosci": "8"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "setki": "correct", "dziesiatki": "correct", "jednosci": "correct" }
+    }
+  },
+  {
+    "name": "all correct with the scratch fields left empty",
+    "answers": { "setki": "3", "dziesiatki": "7", "jednosci": "8" },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "setki": "correct", "dziesiatki": "correct", "jednosci": "correct" }
+    }
+  },
+  {
+    "name": "all wrong: whatever the scratch fields hold, they stay ungraded",
+    "answers": { "nad-dziesiatkami": "9", "setki": "2", "dziesiatki": "6", "jednosci": "9" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "setki": "incorrect", "dziesiatki": "incorrect", "jednosci": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "setki": ["3"], "dziesiatki": null, "nad-dziesiatkami": 1 },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "setki": "empty", "dziesiatki": "empty", "jednosci": "empty" }
+    }
+  }
+]

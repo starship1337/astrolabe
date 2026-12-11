@@ -1260,8 +1260,11 @@ export class AstlPlayer extends LitElement {
         locale,
         t: elementTranslator(i18n, locale, manifest.messages),
         announce: (message) => this.#announce(message),
-        // An example is answered already: no question, no number.
-        number: manifest.display === 'inline' && !isExample(element) ? ++inline : 0,
+        // An example is answered already, a scratch field never asked: no question, no number.
+        number:
+          manifest.display === 'inline' && !isExample(element) && !isUngradedElement(manifest, element)
+            ? ++inline
+            : 0,
         seed: this.policy.seed,
       });
       const page = pages.findIndex((p) => p.contains(element));

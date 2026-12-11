@@ -215,6 +215,7 @@
   "surface.addPrompt": "Dodaj polecenie",
   "surface.newWord": "słowo",
   "surface.chip.empty": "Brak odpowiedzi",
+  "surface.chip.ungraded": "Bez oceniania",
   "surface.chip.more": "+{n}",
   "surface.picture.alt": "Obrazek: {alt}",
   "surface.picture.decorative": "Obrazek ozdobny (bez tekstu alternatywnego)",

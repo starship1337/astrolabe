@@ -32,6 +32,8 @@ interface GapModel {
   readonly runs: readonly number[] | null;
   /** A worked example's answer; null for a question. */
   readonly example: string | null;
+  /** A scratch field (`scratch`): never graded, nothing to answer, no number. */
+  readonly scratch: boolean;
   /** `fraction`, `math`, `chemistry`, or `text` for the rest (numbers are typed as text). */
   readonly kind: 'text' | 'fraction' | 'math' | 'chemistry';
   /** A fraction gap with a box for the whole part. */
@@ -115,6 +117,7 @@ export const driver: ComponentDriver<GapModel, string> = {
       runs:
         kind === 'text' && element.attrs.variant === 'boxes' ? parseRuns(element.attrs.boxes ?? null) : null,
       example: exampleOf(element),
+      scratch: element.attrs.scratch !== undefined,
       kind,
       mixed: element.attrs.mixed !== undefined,
       decimalComma: usesDecimalComma(view.lang),
@@ -161,7 +164,7 @@ export const driver: ComponentDriver<GapModel, string> = {
       : { input: null, programmatic: sent, rejected: [], sent };
   },
   emptyUnits: (component, sent) =>
-    component.example === null && (sent[component.id] ?? '').trim() === '' ? 1 : 0,
+    component.example === null && !component.scratch && (sent[component.id] ?? '').trim() === '' ? 1 : 0,
   stops: (element, component) => {
     if (component.kind === 'fraction') return inputsOf(element).filter((input) => !input.disabled);
     const input = inputOf(element);
@@ -336,7 +339,11 @@ export const driver: ComponentDriver<GapModel, string> = {
     const key =
       component.kind === 'math' ? 'ui.formula' : component.kind === 'chemistry' ? 'ui.chemistry' : 'ui.label';
     return [
-      ['label', root?.querySelector('input')?.getAttribute('aria-label'), t(key, { n: component.number })],
+      [
+        'label',
+        root?.querySelector('input')?.getAttribute('aria-label'),
+        component.scratch ? t('ui.scratch') : t(key, { n: component.number }),
+      ],
     ];
   },
   contentControls: (element) => [...(element.shadowRoot?.querySelectorAll('[part~="input"]') ?? [])],

@@ -312,6 +312,55 @@ describe('gap examples', () => {
   });
 });
 
+describe('gap scratch fields', () => {
+  it('needs no answer and warns beside one or an alternative, which is never asked for', () => {
+    expect(found('<astl-gap id="g1" scratch></astl-gap>', 'pl')).toEqual([]);
+    expect(found('<astl-gap id="g1" variant="boxes" width="1" scratch answer=""></astl-gap>')).toEqual([]);
+    const warning = {
+      code: 'GAP_SCRATCH_WITH_ANSWER',
+      severity: 'warning',
+      tag: 'astl-gap',
+      params: { id: 'g1' },
+    };
+    expect(found('<astl-gap id="g1" scratch answer="7"></astl-gap>')).toEqual([warning]);
+    expect(found('<astl-gap id="g1" scratch><astl-alt>7</astl-alt></astl-gap>')).toEqual([warning]);
+  });
+
+  it('keeps an open slot in no group, adds nothing to the score, and is sized by its width alone', async () => {
+    const result = await engine.compile(
+      doc(
+        '<astl-gap id="carry" variant="boxes" width="1" scratch answer="12345"></astl-gap> ' +
+          '<astl-gap id="g1" answer="psy"></astl-gap> <astl-gap id="note" scratch></astl-gap>',
+        'pl',
+      ),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const kinds = Object.values(result.key.slots).map((slot) => slot.kind);
+    expect(kinds.sort()).toEqual(['open', 'open', 'text']);
+    expect(result.key.groups).toHaveLength(1);
+    expect(result.metadata.maxScore).toBe(1);
+    expect(result.metadata.open).toHaveLength(2);
+    // The answer kept beside it never reaches the view, nor shapes it: one box, and a field of the smallest size.
+    expect(result.view).not.toContain('12345');
+    expect(result.view).toMatch(
+      /<astl-gap id="k[a-z2-7]{16}" v="1" variant="boxes" scratch size="1" boxes="1">/,
+    );
+    expect(result.view).toMatch(/<astl-gap id="k[a-z2-7]{16}" v="1" scratch size="4"><\/astl-gap>/);
+  });
+
+  it("is left out of a task's Check and of the automatic one of its run of text", async () => {
+    const result = await engine.compile(
+      '<astl-doc lang="en"><astl-task id="t1" check><p><astl-gap id="carry" scratch></astl-gap> ' +
+        '<astl-gap id="a" answer="1"></astl-gap> <astl-gap id="b" answer="2"></astl-gap></p></astl-task></astl-doc>',
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const check = /<astl-check id="[^"]+" for="([^"]+)"/.exec(result.view)?.[1]?.split(' ') ?? [];
+    expect(check).toHaveLength(2);
+    const open = result.metadata.open[0] as string;
+    expect(check).not.toContain(open);
+  });
+});
+
 describe('gap messages', () => {
   const [en, pl] = gapMessages;
 

@@ -358,6 +358,7 @@ describe('inspect', () => {
       'Odpowiedź',
       'Akceptuj też',
       'Przykład',
+      'Brudnopis (bez oceniania)',
       'Typ odpowiedzi',
       'Wielkie litery',
       'Znaki diakrytyczne',
@@ -452,6 +453,18 @@ describe('inspect', () => {
     });
   });
 
+  it('hides what a scratch field never asks for: its answer, alternatives, example and scoring', () => {
+    const model = pl.inspect('<astl-gap id="g1" variant="boxes" width="1" scratch></astl-gap>');
+    expect(model?.ungraded).toBe(true);
+    expect(model?.fields.map((f) => f.label)).toEqual([
+      'Brudnopis (bez oceniania)',
+      'Typ odpowiedzi',
+      'Pole na całości',
+      'Szerokość w znakach',
+      'Pole',
+    ]);
+  });
+
   it('derives fields from the manifest when the descriptor has none', () => {
     const derived = createAuthoring({
       engine,
@@ -462,6 +475,7 @@ describe('inspect', () => {
     expect(gap?.fields.map((f) => ('tag' in f ? f.tag : f.name))).toEqual([
       'answer',
       'example',
+      'scratch',
       'type',
       'exact',
       'mixed',

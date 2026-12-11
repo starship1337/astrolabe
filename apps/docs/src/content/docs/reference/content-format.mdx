@@ -820,11 +820,29 @@ long answer) still has answers: its `open` slots are stored with the attempt for
 
 - Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it). The one
   exception is an element that a boolean attribute marked `ungraded` in its type's manifest leaves ungraded (a choice's
-  `opinion`): the type lists `open` beside its graded kinds, and such an element produces open slots only, the same
+  `opinion`, a gap's `scratch`): the type lists `open` beside its graded kinds, and such an element produces open slots only, the same
   answers as a question but with no verdict, no points, no Check of its own and no help (`HELP_UNGRADED`). Core's
   `isUngradedElement` and `isGradedQuestion` tell them apart, for the engine, the player and the editor alike.
 - An opinion is answered, not left for the teacher to mark: the hand-in confirmation never counts it as empty, and the
   result says nothing about it (only an ungraded type's open answers make the lines about the teacher).
+- A scratch field (`<astl-gap scratch>`) is the student's own working, such as the carry of a written multiplication
+  above its digits: it takes no answer (`GAP_SCRATCH_WITH_ANSWER` beside one), its `width` sets its length (with
+  `variant="boxes"`, that many boxes; one by default), and it has no number among the fields, counts for nothing in a
+  page's progress and looks lighter than an answer field. What a student writes in it is kept with the attempt.
+
+  ```html
+  <astl-task id="t1" check>
+    <astl-instruction>Multiply in writing.</astl-instruction>
+    <table>
+      <tbody>
+        <tr><td></td><td><astl-gap id="carry2" variant="boxes" width="1" scratch></astl-gap></td><td><astl-gap id="carry1" variant="boxes" width="1" scratch></astl-gap></td><td></td></tr>
+        <tr><td></td><td>1</td><td>2</td><td>6</td></tr>
+        <tr><td>×</td><td></td><td></td><td>3</td></tr>
+        <tr><td></td><td><astl-gap id="d2" variant="boxes" answer="3"></astl-gap></td><td><astl-gap id="d1" variant="boxes" answer="7"></astl-gap></td><td><astl-gap id="d0" variant="boxes" answer="8"></astl-gap></td></tr>
+      </tbody>
+    </table>
+  </astl-task>
+  ```
 - The key holds an open slot like any other (`{ "kind": "open", "group": "<the component's id>", "key": {} }`), but no
   scoring group does: it gets no verdict and no solution, and adds nothing to `maxScore`.
 - The metadata counts open slots in `slots` (as `astl-ready` does) and lists their ids in `open`, so a server or a

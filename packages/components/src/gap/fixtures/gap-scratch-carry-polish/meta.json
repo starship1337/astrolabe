@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "b3e57a36a8c2ad3d4024a2ac8b9efcda6b61a9e3d57d3ace7159fcd238c3ab47",
+  "pages": [
+    {
+      "id": "kqr6a3gmdua2dl7on",
+      "label": "Mnożenie z przeniesieniem",
+      "slots": 5,
+      "maxScore": 3
+    }
+  ],
+  "elements": {
+    "astl-gap": 5
+  },
+  "slots": 5,
+  "open": ["ku7fe5nk7gpwzye3k", "kguyiusok6jhbltri"],
+  "groups": 3,
+  "maxScore": 3,
+  "words": 15,
+  "extra": {}
+}

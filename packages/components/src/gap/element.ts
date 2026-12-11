@@ -1,4 +1,4 @@
-import type { ComponentManifest, MessageCatalog } from '@astl/core';
+import type { ComponentManifest, MessageCatalog, Units } from '@astl/core';
 import { type ElementRegistration, verdictIcon } from '@astl/player';
 import type * as FormulaField from '@astl/player/formula-field';
 import {
@@ -119,6 +119,18 @@ export class GapElement extends InlineFieldElement {
       }
       .field.verdict {
         --astl-gap-icon: calc(1.1em + var(--astl-space-1));
+      }
+    `,
+    // A scratch field (`scratch`): the student's own working, never graded, so it looks lighter than an answer field:
+    // no fill, its text muted. Its edge stays solid and as dark (dashed and dotted edges are the verdicts').
+    css`
+      :host([scratch]) {
+        --astl-field-fill: transparent;
+      }
+      :host([scratch]) .box,
+      :host([scratch]) .control {
+        color: var(--astl-ink-muted);
+        font-weight: 500;
       }
     `,
     // At rest: size characters, also next to a solution. Grows with the answer (field-sizing) up to 40, never past the
@@ -433,6 +445,16 @@ export class GapElement extends InlineFieldElement {
   /** Whether this gap shows boxes. */
   get #boxed(): boolean {
     return this.stringAttribute('variant') === 'boxes';
+  }
+
+  /** A scratch field (`scratch`): the student's own working, never graded. */
+  get #scratch(): boolean {
+    return this.booleanAttribute('scratch');
+  }
+
+  /** A scratch field counts for nothing: neither answered nor to answer, so a page is done without it. */
+  override units(): Units {
+    return this.#scratch ? { answered: 0, total: 0 } : super.units();
   }
 
   /** The runs of boxes: the view's `boxes`, else `size` boxes in one run. */
@@ -1056,7 +1078,11 @@ export class GapElement extends InlineFieldElement {
     // A correct answer needs no correction: the solution shows for wrong and empty slots only.
     const solution = verdict === 'correct' ? null : this.solutionValue;
     const { number } = this.context;
-    const label = number > 0 ? this.t('ui.label', { n: number }) : this.t('ui.labelPlain');
+    const label = this.#scratch
+      ? this.t('ui.scratch')
+      : number > 0
+        ? this.t('ui.label', { n: number })
+        : this.t('ui.labelPlain');
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
       .join(' ');

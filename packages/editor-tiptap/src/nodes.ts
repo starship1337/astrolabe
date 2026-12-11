@@ -527,6 +527,7 @@ export function chipText(
 
 const SVG_ICONS = {
   check: 'M4 10.5l4 4 8-9',
+  pencil: 'M13.5 3.5l3 3-9 9H4.5v-3zM11.5 5.5l3 3',
   warning: 'M10 3l8 14H2zM10 8v4M10 14.5v.5',
   add: 'M10 4v12M4 10h12',
   remove: 'M5 5l10 10M15 5L5 15',
@@ -595,17 +596,28 @@ function atomNode(
           return { dom, update: (next: NodeLike) => next.type.name === name };
         }
         if (place === 'inline') {
-          // A component in text: a chip with an icon, its answer and how many others count, or "no answer" (dashed).
+          // A component in text: a chip with an icon, its answer and how many others count, or "no answer" (dashed);
+          // one never graded (a scratch field) says so, with no answer to miss.
           const dom = document.createElement('span');
           dom.className = 'astl-chip';
           const paint = painter(dom, tag);
           const render = (attrs: Record<string, unknown>, reference: string | null) => {
             paint(attrs.attributes as Attributes);
-            const { answer, more } = chipText(manifest, descriptor, attrs, reference);
-            dom.replaceChildren(lineIcon(answer === '' ? 'warning' : 'check', 'astl-chip-icon'));
+            const ungraded = manifest !== null && isUngradedElement(manifest, attrs.attributes as Attributes);
+            const { answer, more } = ungraded
+              ? { answer: '', more: 0 }
+              : chipText(manifest, descriptor, attrs, reference);
+            const empty = answer === '' && !ungraded;
+            dom.replaceChildren(
+              lineIcon(ungraded ? 'pencil' : empty ? 'warning' : 'check', 'astl-chip-icon'),
+            );
             const text = dom.appendChild(document.createElement('span'));
             text.className = 'astl-chip-answer';
-            text.textContent = answer === '' ? t('surface.chip.empty') : answer;
+            text.textContent = ungraded
+              ? t('surface.chip.ungraded')
+              : empty
+                ? t('surface.chip.empty')
+                : answer;
             // A fraction or a formula as students see it, where the answer reads as one.
             const kind =
               answer === '' ? null : formulaKind(descriptor, attrs.attributes as Attributes, answer);
@@ -622,7 +634,8 @@ function atomNode(
               badge.className = 'astl-chip-more';
               badge.textContent = t('surface.chip.more', { n: more });
             }
-            dom.toggleAttribute('data-empty', answer === '');
+            dom.toggleAttribute('data-empty', empty);
+            dom.toggleAttribute('data-ungraded', ungraded);
             dom.title = t('label.text', { label, text: text.textContent });
           };
           render(node.attrs, referenceIn(decorations));
@@ -817,6 +830,14 @@ function helpNode(tag: string, authoring?: Authoring): Node {
   const name = nodeName(tag);
   const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
   /** Node names of the graded component types, to their tags: the questions page help can move into. */
+  const manifests = new Map((authoring?.engine.manifests ?? []).map((m) => [m.tag, m]));
+  /** An element of a graded type that is never graded (an opinion, a scratch field) takes no help. */
+  const asked = (question: { readonly node: PMNode; readonly tag: string }): boolean => {
+    const manifest = manifests.get(question.tag);
+    return (
+      manifest === undefined || !isUngradedElement(manifest, question.node.attrs.attributes as Attributes)
+    );
+  };
   const graded = new Map(
     (authoring?.engine.manifests ?? []).flatMap((m) => (m.graded ? [[nodeName(m.tag), m.tag] as const] : [])),
   );
@@ -898,7 +919,7 @@ function helpNode(tag: string, authoring?: Authoring): Node {
         move?.classList.add('astl-help-move');
         const questions = () => {
           const pos = getPos();
-          return typeof pos === 'number' ? pageQuestions(editor.state.doc, pos, graded) : [];
+          return typeof pos === 'number' ? pageQuestions(editor.state.doc, pos, graded).filter(asked) : [];
         };
         // Filled with the box, and again when it is about to be used: the page's questions change while the box stays.
         const fill = () => {

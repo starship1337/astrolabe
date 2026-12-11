@@ -11,7 +11,7 @@ export const gapManifest: ComponentManifest = {
      * The expected answer, shown as the solution. Numbers use `.` or the content language's decimal comma. Fractions:
      * `3/8`, a mixed number `1 1/2`. Formulas: the notation students type (`x^2+1`, `3/4`, `√2`) or LaTeX of its
      * subset (`\frac{3}{4}`); chemistry: mhchem's notation (`2H2 + O2 -> 2H2O`, with or without `\ce{}`). Required but
-     * in an example (GAP_ANSWER_MISSING).
+     * in an example and a scratch field (GAP_ANSWER_MISSING).
      */
     { name: 'answer', type: 'string', visibility: 'private' },
     /**
@@ -19,6 +19,13 @@ export const gapManifest: ComponentManifest = {
      * score, so it needs no `answer` (with one, GAP_EXAMPLE_WITH_ANSWER warns and the example wins).
      */
     { name: 'example', type: 'string', visibility: 'public' },
+    /**
+     * A scratch field: the student's own working, such as the carry of a written multiplication above its digits. It
+     * takes no answer (GAP_SCRATCH_WITH_ANSWER), gets no verdict, no points, no Check and no help, and never counts as
+     * unanswered; what the student writes is kept with the answers. `width` sets its length (one box or character by
+     * default); with `variant="boxes"` it is that many boxes.
+     */
+    { name: 'scratch', type: 'boolean', default: false, visibility: 'public', ungraded: true },
     /**
      * `number`: a number in the content language's notation, compared within `tolerance`. `fraction`: a numerator over
      * a denominator; any equal fraction counts unless `exact`. `math`: a formula, typed as on a calculator (`3/4` is a
@@ -72,7 +79,7 @@ export const gapManifest: ComponentManifest = {
    * it. Fraction and formula gaps draw their own fields and take no variant (GAP_VARIANT_IGNORED).
    */
   variants: { default: 'inline', values: ['inline', 'resizable', 'boxes'] },
-  slotKinds: ['text', 'number', 'fraction', 'math'],
+  slotKinds: ['text', 'number', 'fraction', 'math', 'open'],
   issues: [
     'GAP_ANSWER_MISSING',
     'GAP_ANSWER_TOO_LONG',
@@ -87,6 +94,7 @@ export const gapManifest: ComponentManifest = {
     'GAP_TOLERANCE_TEXT',
     'GAP_BOXES_MISFIT',
     'GAP_EXAMPLE_WITH_ANSWER',
+    'GAP_SCRATCH_WITH_ANSWER',
   ],
   messages: 'astl.gap',
   a11y: { pattern: 'textbox', keys: ['Tab'] },

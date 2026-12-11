@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "b3e57a36a8c2ad3d4024a2ac8b9efcda6b61a9e3d57d3ace7159fcd238c3ab47",
+  "pages": ["kqr6a3gmdua2dl7on"],
+  "slots": {
+    "ku7fe5nk7gpwzye3k": {
+      "kind": "open",
+      "group": "ku7fe5nk7gpwzye3k",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {}
+    },
+    "kguyiusok6jhbltri": {
+      "kind": "open",
+      "group": "kguyiusok6jhbltri",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {}
+    },
+    "kvxljkxqmleevhv7o": {
+      "kind": "text",
+      "group": "kvxljkxqmleevhv7o",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {
+        "accept": ["3"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k66icd5dk47kyfqbz": {
+      "kind": "text",
+      "group": "k66icd5dk47kyfqbz",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {
+        "accept": ["7"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kppt4ovzz5yw5oupe": {
+      "kind": "text",
+      "group": "kppt4ovzz5yw5oupe",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {
+        "accept": ["8"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kvxljkxqmleevhv7o",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kvxljkxqmleevhv7o"],
+      "page": "kqr6a3gmdua2dl7on"
+    },
+    {
+      "id": "k66icd5dk47kyfqbz",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k66icd5dk47kyfqbz"],
+      "page": "kqr6a3gmdua2dl7on"
+    },
+    {
+      "id": "kppt4ovzz5yw5oupe",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kppt4ovzz5yw5oupe"],
+      "page": "kqr6a3gmdua2dl7on"
+    }
+  ]
+}

@@ -522,7 +522,8 @@ export function mountHelp(host: HelpHost): Help {
   for (const mounted of host.mounted) {
     const { element, manifest } = mounted;
     const inline = manifest.display === 'inline';
-    if (inline) field++;
+    // The player numbers the fields in lines of text a student answers: a scratch field is never asked.
+    if (inline && !isUngradedElement(manifest, element)) field++;
     const graded = isGraded(mounted);
     const offer = manifest.graded ? (readHelp(element) ?? (each && graded ? NO_HELP : null)) : null;
     if (offer === null) continue;

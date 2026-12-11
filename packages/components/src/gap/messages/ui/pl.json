@@ -1,6 +1,7 @@
 {
   "ui.label": "Luka {n}",
   "ui.labelPlain": "Luka",
+  "ui.scratch": "Pole brudnopisu",
   "ui.solution": "Poprawna odpowiedź: {answer}",
   "ui.boxes": "Kratki: {runs}",
   "ui.fraction": "Luka {n}, ułamek",

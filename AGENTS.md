@@ -141,7 +141,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 - Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it,
   and the elements of a graded type that a boolean attribute marked `ungraded` in its manifest leaves ungraded (a
-  choice's `opinion`: no verdict, no points, no Check, no help; core's `isUngradedElement`).
+  choice's `opinion`, a gap's `scratch`: no verdict, no points, no Check, no help, no field number; core's
+  `isUngradedElement`).
 
 ## Definition of done
 

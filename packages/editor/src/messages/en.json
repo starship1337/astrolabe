@@ -215,6 +215,7 @@
   "surface.addPrompt": "Add prompt",
   "surface.newWord": "word",
   "surface.chip.empty": "No answer",
+  "surface.chip.ungraded": "Not graded",
   "surface.chip.more": "+{n}",
   "surface.picture.alt": "Picture: {alt}",
   "surface.picture.decorative": "Picture, decorative (no alt text)",

@@ -1,6 +1,7 @@
 {
   "ui.label": "Gap {n}",
   "ui.labelPlain": "Gap",
+  "ui.scratch": "Scratch field",
   "ui.solution": "Correct answer: {answer}",
   "ui.boxes": "Boxes: {runs}",
   "ui.fraction": "Gap {n}, fraction",
