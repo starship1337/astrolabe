@@ -374,7 +374,10 @@ const BUDGETS = {
   // smaller by them), came to 45.0 / 16.9. 46 / 17.25 until 2026-12-10: what the editor's field needs of it (the
   // panel always open in a dialog, a host's tabs and preview, a text set as written, another notation) came to
   // 46.8 / 17.5; the field on its own and the author's tab are a module of their own the player never loads.
-  formulaField: { raw: 47 * KIB, gzip: 17.75 * KIB },
+  // 47 / 17.75 until 2026-12-11: the periodic table tinted by element kind with its legend and the kinds' names in
+  // English and Polish, a root of any degree, signs' scripts drawn as raised and lowered letters, the panel centred on
+  // its field came to 51.7 / 18.9.
+  formulaField: { raw: 52.5 * KIB, gzip: 19.25 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -444,8 +447,10 @@ const BUDGETS = {
   // 2026-12-11: a field in a table's cell keeping its column's width (its verdict and buttons going on under it,
   // letter boxes kept together there, its box of hints under the table; see `help`) came to 2118.7 / 614.6.
   // 2119 / 614.75 until 2026-12-11: help for a whole task and scratch fields (see `editorFirstLoad` and `help`) came
-  // to 2123.7 / 616.1.
-  standalone: { raw: 2124.5 * KIB, gzip: 616.5 * KIB },
+  // to 2123.7 / 616.1. 2124.5 / 616.5 until 2026-12-11: the formula round (the periodic table tinted by element kind,
+  // a root of any degree, a plus joining substances, `\overset` taken as `\stackrel`; see `formulaField`) came to
+  // 2128.8 / 617.7.
+  standalone: { raw: 2129.5 * KIB, gzip: 618.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
