@@ -704,21 +704,31 @@ const FLOW_NODES: readonly string[] = [
 const FLOW = `(${FLOW_NODES.join(' | ')})+`;
 
 /**
- * The group of the help for students (`<astl-hint>`, `<astl-explanation>`, `<astl-feedback>`): rich content in a page
- * or in a block component, never in a column or in text (an inline component or an atom keeps its own as data). In
- * the editor, a page's is a labelled box; its select sets the verdict a feedback text is for. A block component's is
- * kept, not drawn (the frame's tags say it, the card edits it): it cannot be selected, so no key reaches it unseen.
+ * The group of the help for students (`<astl-hint>`, `<astl-explanation>`, `<astl-feedback>`): rich content in a page,
+ * in a task (the task's, shown with its own Check) or in a block component, never in a column or in text (an inline
+ * component or an atom keeps its own as data). In the editor, a page's or a task's is a labelled box; its select sets
+ * the verdict a feedback text is for. A block component's is kept, not drawn (the frame's tags say it, the card edits
+ * it): it cannot be selected, so no key reaches it unseen.
  */
 const HELP = 'help';
 
 /** Costs a question's hint offers, as written in `cost` ('0': free, no attribute); a cost besides them stays. */
 const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
 
-/** Whether help in `parent` is the page's: directly on a page, in a column, or in a document without pages. */
+/**
+ * Whether help in `parent` is the page's or a task's, not a question's: directly on a page, in a column, in a task, or
+ * in a document without pages.
+ */
 const pageLevel = (parent: PMNode, doc: PMNode): boolean =>
-  parent === doc || parent.type.name === PAGE || parent.type.name === LAYOUT_COLUMN;
+  parent === doc ||
+  parent.type.name === PAGE ||
+  parent.type.name === LAYOUT_COLUMN ||
+  parent.type.name === TASK;
 
-/** The graded questions on the page (or in the document without pages) that holds `pos`: position, node, tag. */
+/**
+ * The graded questions of the task that holds `pos`, else of its page (or of the document without pages): position,
+ * node, tag.
+ */
 function pageQuestions(
   doc: PMNode,
   pos: number,
@@ -726,7 +736,13 @@ function pageQuestions(
 ): { readonly pos: number; readonly node: PMNode; readonly tag: string }[] {
   const $pos = doc.resolve(pos);
   let depth = 0;
-  for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.name === PAGE) depth = d;
+  for (let d = $pos.depth; d > 0; d--) {
+    const name = $pos.node(d).type.name;
+    if (name === TASK || (name === PAGE && depth === 0)) {
+      depth = d;
+      if (name === TASK) break;
+    }
+  }
   const page = $pos.node(depth);
   const base = depth === 0 ? 0 : $pos.before(depth) + 1;
   const found: { pos: number; node: PMNode; tag: string }[] = [];
@@ -2933,7 +2949,7 @@ function mirror(dom: Element, attributes: Attributes, names: readonly string[]):
 const taskNodes: readonly Node[] = [
   Node.create({
     name: TASK,
-    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${DIAGRAM} | ${CHECK} | ${SUBTASK})+`,
+    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${DIAGRAM} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [

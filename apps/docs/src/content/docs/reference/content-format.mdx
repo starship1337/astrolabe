@@ -692,6 +692,9 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 - `check`: one Check for every graded question in the task, at its end ("Check the task"), as a [Check
   element](#checks-for-several-questions) for them would be; its questions have no Check of their own. The view holds
   it as a Check element at the end of the task. A task with nothing to check is `CHECK_EMPTY` (a warning).
+- Help for the whole task: hints, an explanation and feedback texts placed directly in a task with `check` are the
+  task's ([Help for students](#help-for-students)), offered in the row of its Check: one help for an exercise of many
+  small fields (the digits of a written calculation) instead of one on each.
 - It is a region named by its number ("Task 3" in the player's language), its instruction its description; the number
   itself is not read twice. On a phone the number stands beside the instruction, which runs under it.
 - `style` and `class` work on it and on its parts as on any element, and so does a tag's rule
@@ -854,7 +857,8 @@ whose id it holds as chosen.
 ## Help for students
 
 Three elements give a student help: hints on request, an explanation, and feedback texts by the verdict. They sit
-directly in a graded component (its help) or directly in a page, or in `<astl-doc>` without pages (the page's help).
+directly in a graded component (its help), directly in a page, or in `<astl-doc>` without pages (the page's help), or
+directly in a task with `check` (the task's help).
 
 ```html
 <astl-choice id="planet">
@@ -882,14 +886,21 @@ directly in a graded component (its help) or directly in a page, or in `<astl-do
 - **Costs.** A hint's cost is a share of the points of the element; the costs of the hints used add up, and a score
   never goes below 0. The verdict stays what the answer earned. Grading takes `hintsUsed` (`{ [element or page id]:
   count }`), which the checker that gave the hints keeps. A page's hints are free: the editor writes none with a cost.
-  One with a cost (a source written for 0.1) keeps costing that share of every group on its page.
+  One with a cost (a source written for 0.1) keeps costing that share of every group on its page. A task's hint costs
+  that share of every question its Check has; `hintsUsed` names it by the task's Check (its view id).
 - **A page's check.** `<astl-page check>` gives the page its own Check in practice ("Check this page"): one check of
   all its questions at once, after which the page's feedback and explanation show. A check of one question never
   brings a page's help. A page with help and without `check` gets the same Check from the player, and a warning,
   `PAGE_HELP_UNCHECKED`; "Check this page" in the editor's page head sets `check` in one click. In `<astl-doc>` without
   pages there is no page element to carry it: its page's help needs no `check` and gets no warning.
-- **Feedback.** By the element's verdict, a page's by its score (all, some or none of its points). `partial` falls
-  back to `incorrect`; an element with nothing answered gets `omitted`.
+- **A task's help** comes with its own Check: the hints in the Check's row, and after a check of all its questions
+  (the task's Check, the page's or everything's) the task's feedback, by their overall verdict, and its explanation.
+  A check of one question never brings it. Help in a task without `check` could never show: it goes, with the warning
+  `TASK_HELP_UNCHECKED`; in a sub-task or deeper it is `PLACEMENT_INVALID`. A task whose Check has nothing to check
+  (`CHECK_EMPTY`) drops its help with `HELP_UNGRADED`.
+- **Feedback.** By the element's verdict, a page's by its score (all, some or none of its points), a task's by the
+  overall verdict of its questions. `partial` falls back to `incorrect`; an element with nothing answered gets
+  `omitted`.
 - **When.** The attempt policy says when help comes (`hints`, `checkScope`, `feedback`, `explanations`; see
   [the protocol](/reference/protocol/#help-for-students)): in practice hints on request and feedback and explanations
   after each check, in a test nothing until the hand-in, and then only with `reveal: 'answers'`.
@@ -897,11 +908,13 @@ directly in a graded component (its help) or directly in a page, or in `<astl-do
   offered: `hints` (the costs, in order), `hint-points` (what each takes off in points, when one of them costs
   something), a bare `explanation`, and `feedback` (the verdicts with a text), as in
   `<astl-gap id="kbz4..." v="1" size="8" hints="0 0.5" feedback="correct incorrect" hint-points="0 0.5"></astl-gap>`.
-  A page keeps `check` as the source has it.
+  A page keeps `check` as the source has it. A task's help is offered on the Check element at its end, as in
+  `<astl-check id="k4ql..." for="kvxl... k66i..." hints="0 0.5" explanation></astl-check>`, and the key holds it by
+  that id with the questions it is for (`elements`).
 - **Issues.** `HINT_COST_INVALID`, `FEEDBACK_WHEN_INVALID`, `FEEDBACK_DUPLICATE` and `EXPLANATION_DUPLICATE` are
   errors; help in an ungraded component (`HELP_UNGRADED`) or empty (`HELP_EMPTY`) is a warning, and is dropped; help
-  on a page without `check` is the warning `PAGE_HELP_UNCHECKED`, and stays. Help anywhere else is
-  `PLACEMENT_INVALID`.
+  on a page without `check` is the warning `PAGE_HELP_UNCHECKED`, and stays; help in a task without `check` is the
+  warning `TASK_HELP_UNCHECKED`, and goes. Help anywhere else is `PLACEMENT_INVALID`.
 
 ## Checks for several questions
 
@@ -1001,5 +1014,7 @@ Keys are immutable once published: the normalisation profile is stored inside ea
 same way forever.
 
 A key whose source has help also holds `help`, by element or page id: `{ "hints": [{ "html", "cost" }], "explanation":
-html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the view's. Only the checker reads it, to
-send what the policy allows; the key of a source without help has no `help`.
+html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the view's; a task's, by the id of its Check
+element, also has `"elements"`: the view ids of the questions that Check has. Only the checker reads it, to send what
+the policy allows; the key of a source without help has no `help`. A grader older than 0.27 serves a task's hints
+for free and never sends its feedback or explanation: upgrade the grader before the views.

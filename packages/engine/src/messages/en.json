@@ -64,6 +64,7 @@
   "HELP_UNGRADED": "Element <{tag}> works only inside a graded interaction or on a page with one. Move it there: for now it is left out.",
   "HELP_EMPTY": "Element <{tag}> is empty, so it is left out. Write its text or remove it.",
   "PAGE_HELP_UNCHECKED": "Page {page}{titled, select, yes { (“{title}”)} other {}} has help for students but no Check of its own: turn on “Check this page”. Until then the player adds that Check by itself.",
+  "TASK_HELP_UNCHECKED": "Task {id} has help for students but no Check of its own: turn on “One Check for the whole task”. Until then the help does not show.",
   "HINT_COST_INVALID": "The cost of a hint is a fraction of the points from 0 to 1, such as 0.25, not “{value}”.",
   "FEEDBACK_WHEN_INVALID": "Feedback is for one verdict: when=\"correct\", \"incorrect\", \"partial\" or \"omitted\", not “{value}”.",
   "FEEDBACK_DUPLICATE": "There are two feedback texts for the verdict “{when}” here. Keep one.",

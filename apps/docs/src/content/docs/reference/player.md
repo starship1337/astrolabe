@@ -169,10 +169,10 @@ a grader that does not know `elements` (before 0.3) grades the whole exercise, a
 
 ## Help for students
 
-A view that offers help (`hints`, `explanation` or `feedback` on an element or a page, see
+A view that offers help (`hints`, `explanation` or `feedback` on an element, a page or a task's Check, see
 [the content format](/reference/content-format/#help-for-students)) loads the player's help module with it, and so
 does practice that checks one question at a time; other views never download it. The rows of the questions carry it,
-and a page's help sits at the page's foot:
+a page's help sits at the page's foot, and a task's in the row of its own Check, at the task's end:
 
 - **"Check"**: that question's check (above).
 - **"Hint 1 of 2"**: asks the checker for the next hint (`Checker.hint`); the hint shows in a list and is read out. A
@@ -218,6 +218,11 @@ given:
   button after the Check, the same round button as the "?" ("Hint 1 of 2", the hints given under the row's controls),
   and after a check an "i" after it ("Explanation for this page") that opens the explanation under them. With
   `hint-position="row"` every hint is a text button and every explanation a "Why?" in its row.
+- **A task's help** has one row with its Check: "Check the task", how its questions came out ("2 of 3 correct"), the
+  hint's round button, and after a check of the task an "i" ("Explanation for this task"); the hints given, its
+  feedback and its explanation under them. Its fields have no "?" or "i" of their own unless their own help gives them
+  one. Where questions are not checked one at a time (a test, `checkScope: 'exercise'`) the row has no Check: it offers
+  the hints, and the whole check or a revealing hand-in brings the rest.
 
 The "?" asks for the first hint and opens it; after that it opens and closes the hints given, asking for nothing: the
 next hint comes from a round button at the end of the last hint's note, the "?"'s look and icon, its cost before it

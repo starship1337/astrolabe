@@ -161,17 +161,26 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (costs.some((c) => c > 0)) costly.push({ attrs, id, costs });
     return attrs;
   };
-  /** A Check element: its opaque id, its questions' opaque ids in `for`; one with nothing to check is left out. */
+  /** The questions of each task's help (by its Check's opaque id), for what its hints take off. */
+  const owned = new Map<string, ReadonlySet<string>>();
+  /**
+   * A Check element: its opaque id, its questions' opaque ids in `for`; one with nothing to check is left out. A task's
+   * own Check offers the task's help, which the key holds by the Check's id with the questions it is for.
+   */
   const viewCheck = (node: ElementNode): Node[] => {
     const check = doc.checks.get(node);
     if (check === undefined || check.targets.length === 0) return [];
-    const attrs: Record<string, string> = {
-      id: idOf(elementPath(check.sourceId)),
-      [CHECK_FOR_ATTRIBUTE]: check.targets.map((target) => idOf(elementPath(target))).join(' '),
-    };
+    const id = idOf(elementPath(check.sourceId));
+    const elements = check.targets.map((target) => idOf(elementPath(target)));
+    const attrs: Record<string, string> = { id, [CHECK_FOR_ATTRIBUTE]: elements.join(' ') };
     for (const name of [CHECK_LABEL_ATTRIBUTE, 'lang', 'dir']) {
       const value = own(node.attrs, name);
       if (value !== undefined) attrs[name] = value;
+    }
+    if (check.help !== null) {
+      owned.set(id, new Set(elements));
+      offer(id, check.help, attrs);
+      help[id] = { ...(help[id] as KeyHelp), elements };
     }
     return [element(CHECK_TAG, attrs, [])];
   };
@@ -306,10 +315,15 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   }
 
   // What each costly hint takes off in points (`hint-points`, a view attribute of HELP_ATTRIBUTES): its cost times the
-  // points of its interaction, or of its page's questions, which each lose that share.
+  // points of its interaction, or of the questions of its page or task, which each lose that share.
   const pointsOf = (id: string): number =>
     groups
-      .filter((g) => g.page === id || slots[g.slots[0] ?? '']?.group === id)
+      .filter((g) => {
+        const element = slots[g.slots[0] ?? '']?.group;
+        return (
+          g.page === id || element === id || (element !== undefined && (owned.get(id)?.has(element) ?? false))
+        );
+      })
       .reduce((sum, g) => sum + groupMax(g.rule, g.points, g.slots.length), 0);
   for (const { attrs, id, costs } of costly) {
     const points = pointsOf(id);

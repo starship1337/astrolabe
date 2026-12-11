@@ -665,3 +665,39 @@ describe('the card for each element', () => {
     expect(text(other.querySelector('[part~="help-summary"]'))).toBe('brak');
   });
 });
+
+describe("a task's help", () => {
+  const TASK = `<astl-doc lang="pl"><astl-page id="p1">
+  <astl-task id="t1" check>
+    <astl-instruction>Uzupełnij wynik.</astl-instruction>
+    <p>2 · 3 = <astl-gap id="a" variant="boxes" answer="6"></astl-gap></p>
+    <p>Tekst w zadaniu.</p>
+  </astl-task>
+</astl-page></astl-doc>`;
+
+  it('goes into the task from the menu, is kept through a round trip, and moves only into its questions', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: TASK });
+    await caretAfter(editor, 'Tekst w');
+    await (await openMenu(editor)).addHelp('hint');
+    await settled(editor);
+    const hint = editor.value.indexOf('<astl-hint');
+    expect(hint).toBeGreaterThan(editor.value.indexOf('<astl-task'));
+    expect(hint).toBeLessThan(editor.value.indexOf('</astl-task>'));
+    const box = surface(editor)?.querySelector<HTMLElement>('.astl-help-box[data-help="astl-hint"]');
+    expect(box).not.toBeNull();
+    await type(box?.querySelector<HTMLElement>('.astl-help-content p') ?? null, 'Pomnóż 2 · 3.');
+    await settled(editor);
+    expect(editor.value).toMatch(/<astl-hint><p>Pomnóż 2 · 3\.<\/p><\/astl-hint>\s*<\/astl-task>/);
+    expect(codes(editor)).not.toContain('TASK_HELP_UNCHECKED');
+    // The task's questions are where it can move to.
+    const move = box?.querySelector<HTMLSelectElement>('.astl-help-move');
+    move?.dispatchEvent(new FocusEvent('focus'));
+    const options = [...(move?.options ?? [])].filter((o) => o.value !== '').map(text);
+    expect(options).toHaveLength(1);
+    // Without the task's own Check its help could never show, and the editor says so.
+    expect(editor.value).toMatch(/<astl-task id="t1" check(="")?>/);
+    editor.value = editor.value.replace(/<astl-task id="t1" check(="")?>/, '<astl-task id="t1">');
+    await settled(editor);
+    expect(codes(editor)).toContain('TASK_HELP_UNCHECKED');
+  });
+});

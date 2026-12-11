@@ -90,6 +90,8 @@ export const EngineIssue = {
   HELP_EMPTY: 'HELP_EMPTY',
   /** Help on a page without `check`: the player gives the page its Check all the same (warning). */
   PAGE_HELP_UNCHECKED: 'PAGE_HELP_UNCHECKED',
+  /** Help directly in a task without `check`: nothing could show it, so it goes (warning). */
+  TASK_HELP_UNCHECKED: 'TASK_HELP_UNCHECKED',
   /** A hint `cost` that is not a number from 0 to 1. */
   HINT_COST_INVALID: 'HINT_COST_INVALID',
   /** A feedback `when` that is not one of `correct`, `incorrect`, `partial`, `omitted`. */

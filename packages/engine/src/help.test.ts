@@ -436,3 +436,131 @@ describe('policy and view attributes', () => {
     expect(helpAttributes({ hints: [], explanation: false, feedback: [] })).toEqual({});
   });
 });
+
+describe("a task's own help", () => {
+  /** A task with its own Check and help placed directly in it; a word outside it on the same page. */
+  const TASK = `<astl-doc lang="en"><astl-page id="p1">
+  <astl-task id="t1" check>
+    <astl-instruction>Name the pets.</astl-instruction>
+    <p>A <x-word id="w1" answer="cat"></x-word> and a <x-word id="w2" answer="dog"></x-word>.</p>
+    <astl-hint><p>Both are pets.</p></astl-hint>
+    <astl-hint cost="0.5"><p>Cat and dog.</p></astl-hint>
+    <astl-feedback when="correct"><p>Both right.</p></astl-feedback>
+    <astl-feedback when="incorrect"><p>Not yet.</p></astl-feedback>
+    <astl-explanation><p>Cats and dogs live with people.</p></astl-explanation>
+  </astl-task>
+  <p>Moo: <x-word id="w3" answer="cow"></x-word></p>
+</astl-page></astl-doc>`;
+  const texts = [
+    'Both are pets.',
+    'Cat and dog.',
+    'Both right.',
+    'Not yet.',
+    'Cats and dogs live with people.',
+  ];
+
+  const setup = async () => {
+    const { key, view, issues } = await compiled(TASK);
+    const [w1, w2, w3] = idsOf(view).words as [string, string, string];
+    const check = /<astl-check id="([^"]+)"/.exec(view)?.[1] as string;
+    return { key, view, issues, w1, w2, w3, check };
+  };
+
+  it("puts the task's help on its Check in the view, by the Check's id in the key with its questions", async () => {
+    const { key, view, issues, w1, w2, check } = await setup();
+    expect(issues).toEqual([]);
+    for (const text of texts) expect(view).not.toContain(text);
+    const tag = /<astl-check [^>]*>/.exec(view)?.[0] ?? '';
+    expect(tag).toContain(`for="${w1} ${w2}"`);
+    expect(tag).toContain('hints="0 0.5"');
+    expect(tag).toContain('hint-points="0 1"');
+    expect(tag).toMatch(/ explanation[ >]/);
+    expect(tag).toContain('feedback="correct incorrect"');
+    expect(key.help?.[check]).toEqual({
+      hints: [
+        { html: '<p>Both are pets.</p>', cost: 0 },
+        { html: '<p>Cat and dog.</p>', cost: 0.5 },
+      ],
+      explanation: '<p>Cats and dogs live with people.</p>',
+      feedback: { correct: '<p>Both right.</p>', incorrect: '<p>Not yet.</p>' },
+      elements: [w1, w2],
+    });
+  });
+
+  it('warns of help in a task without a Check of its own, and drops it; help in a sub-task is misplaced', async () => {
+    const unchecked = await engine.compile(TASK.replace('<astl-task id="t1" check>', '<astl-task id="t1">'));
+    expect(unchecked.issues.map((i) => [i.code, i.severity, i.params])).toEqual([
+      ['TASK_HELP_UNCHECKED', 'warning', { id: 't1' }],
+    ]);
+    expect(unchecked.ok && unchecked.key.help).toBeUndefined();
+    const inPart = await engine.compile(
+      TASK.replace(
+        '<astl-hint><p>Both are pets.</p></astl-hint>',
+        '<astl-subtask><astl-hint><p>Both are pets.</p></astl-hint></astl-subtask>',
+      ),
+    );
+    expect(inPart.issues.map((i) => i.code)).toContain('PLACEMENT_INVALID');
+  });
+
+  it("takes a task's hints off its questions only", async () => {
+    const { key, w1, w2, w3, check } = await setup();
+    const right = { [w1]: 'cat', [w2]: 'dog', [w3]: 'cow' };
+    const scores = (hintsUsed: Record<string, number>) =>
+      engine.grade(key, right, { hintsUsed }).groups.map((g) => g.score);
+    expect(scores({ [check]: 1 })).toEqual([1, 1, 1]);
+    expect(scores({ [check]: 2 })).toEqual([0.5, 0.5, 1]);
+  });
+
+  it("brings the task's feedback and explanation with a check of its questions, never of one of them", async () => {
+    const { key, w1, w2, w3, check } = await setup();
+    const all = { feedback: true, explanations: true };
+    const checked = (answers: Record<string, string>, element?: string | readonly string[]) =>
+      resultHelp(
+        key,
+        engine.grade(
+          key,
+          answers,
+          typeof element === 'string' ? { element } : element === undefined ? {} : { elements: element },
+        ),
+        all,
+        element,
+      );
+    expect(checked({ [w1]: 'cat', [w2]: 'dog' }, [w1, w2])).toEqual({
+      feedback: { [check]: { variant: 'correct', html: '<p>Both right.</p>' } },
+      explanations: { [check]: '<p>Cats and dogs live with people.</p>' },
+    });
+    // Partial falls back to the incorrect text; the whole check gives it too.
+    expect(checked({ [w1]: 'cat' }).feedback?.[check]).toEqual({
+      variant: 'partial',
+      html: '<p>Not yet.</p>',
+    });
+    expect(checked({ [w1]: 'cat' }, w1)).toEqual({});
+    expect(checked({ [w1]: 'cat' }, [w1])).toEqual({});
+    expect(checked({ [w3]: 'cow' }, [w3, w1, w2]).feedback?.[check]).toBeUndefined();
+  });
+
+  it('serves the hints of the task by its Check, and counts them', async () => {
+    const { key, w1, w2, check } = await setup();
+    const checker = localChecker(engine, key, PRACTICE_POLICY);
+    expect(await checker.hint({ element: check })).toEqual({
+      html: '<p>Both are pets.</p>',
+      index: 0,
+      left: 1,
+      cost: 0,
+    });
+    expect((await checker.hint({ element: check })).cost).toBe(0.5);
+    expect(checker.hintsUsed).toEqual({ [check]: 2 });
+    const response = await checker.check({ answers: { [w1]: 'cat', [w2]: 'dog' }, elements: [w1, w2] });
+    expect(response.result.groups.map((g) => g.score)).toEqual([0.5, 0.5]);
+    expect(response.feedback?.[check]?.variant).toBe('correct');
+  });
+
+  it('refuses a key whose task help names its questions wrongly', async () => {
+    const { key, w1, check } = await setup();
+    const help = key.help as Record<string, object>;
+    const broken = { ...key, help: { ...help, [check]: { ...help[check], elements: 'all' } } };
+    expect(() => engine.grade(broken as typeof key, { [w1]: 'cat' }, { hintsUsed: { [check]: 1 } })).toThrow(
+      TypeError,
+    );
+  });
+});

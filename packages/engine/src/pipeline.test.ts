@@ -173,6 +173,7 @@ describe('generic issues', () => {
     'HELP_UNGRADED',
     'HELP_EMPTY',
     'PAGE_HELP_UNCHECKED',
+    'TASK_HELP_UNCHECKED',
     'CHECK_EMPTY',
     'CHECK_TARGET_UNKNOWN',
     'CHECK_TARGET_NOT_GRADED',
@@ -497,6 +498,11 @@ describe('generic issues', () => {
       EngineIssue.PAGE_HELP_UNCHECKED,
       doc(`<astl-page id="p1"><p>${GAP}</p><astl-hint><p>Look again.</p></astl-hint></astl-page>`),
       { page: 'p1', element: null, tag: 'astl-page', path: 'astl-doc > astl-page#p1' },
+    ],
+    [
+      EngineIssue.TASK_HELP_UNCHECKED,
+      doc(`<astl-task id="t1"><p>${GAP}</p><astl-hint><p>Look again.</p></astl-hint></astl-task>`),
+      { element: 't1', tag: 'astl-task', path: 'astl-doc > astl-task#t1' },
     ],
     [
       EngineIssue.HINT_COST_INVALID,

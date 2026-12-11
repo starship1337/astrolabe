@@ -267,6 +267,42 @@ describe('a task in the player', () => {
     for (const gap of first.querySelectorAll('astl-gap')) expect(gap.getAttribute('data-verdict')).toBeNull();
   });
 
+  it("has one row for the task's own help with its Check: the hints, then its explanation after the check", async () => {
+    const player = await playable('gap/gap-task-help-polish');
+    player.setAttribute('hint-position', 'top');
+    const task = tasks(player)[0] as HTMLElement;
+    const row = () => task.querySelector<HTMLElement>('.astl-help[data-task]');
+    await vi.waitFor(() => expect(row()).not.toBeNull());
+    const buttons = () =>
+      [...(row()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].map(
+        (b) => b.getAttribute('aria-label') ?? text(b),
+      );
+    expect(row()?.getAttribute('aria-label')).toBe('Help with this task');
+    expect(buttons()).toEqual(['Check the task 3 questions', expect.stringMatching(/Hint 1 of 2$/)]);
+    // One Check for the task: its boxes have no Check, no "?" and no "i" of their own.
+    expect(task.querySelectorAll('button[part~="check-button"]')).toHaveLength(1);
+    expect(task.querySelector('.astl-help-mark:not([hidden])')).toBeNull();
+    await userEvent.click(row()?.querySelector('[part~="hint-offer"] button') as HTMLButtonElement);
+    await vi.waitFor(() => expect(text(row()?.querySelector('[part~="hints"]'))).toContain('najpierw 3 · 3'));
+    const boxes = [...task.querySelectorAll<HTMLElement>('astl-gap')];
+    for (const [i, digit] of ['6', '3', '9'].entries()) {
+      const input = boxes[i]?.shadowRoot?.querySelector('input') as HTMLInputElement;
+      await userEvent.click(input);
+      await userEvent.keyboard(digit);
+    }
+    await userEvent.click(row()?.querySelector('button[part~="check-button"]') as HTMLButtonElement);
+    await vi.waitFor(() => expect(text(row()?.querySelector('.help-summary'))).toBe('3 of 3 correct'));
+    await vi.waitFor(() => expect(text(row()?.querySelector('[part~="help-feedback"]'))).toContain('Brawo'));
+    const why = () =>
+      [...(row()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((b) =>
+        (b.getAttribute('aria-label') ?? text(b)).endsWith('Explanation for this task'),
+      );
+    await vi.waitFor(() => expect(why()).toBeDefined());
+    await userEvent.click(why() as HTMLButtonElement);
+    await vi.waitFor(() => expect(text(row()?.querySelector('[part~="why"]'))).toContain('213 · 3 = 639'));
+    await expectNoSeriousViolations(player);
+  });
+
   for (const theme of ['light', 'dark', 'hc'] as const) {
     it(`passes axe (${theme})`, async () => {
       await expectNoSeriousViolations(await mount(viewOf('gap-task-parts'), 1024, theme));

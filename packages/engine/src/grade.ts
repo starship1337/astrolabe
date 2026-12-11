@@ -21,6 +21,7 @@ import {
   type SlotVerdict,
   type Solution,
 } from '@astl/core';
+import { taskHelpOwners } from './help.js';
 import { round6 } from './round.js';
 
 export type SlotKinds = ReadonlyMap<string, SlotKind>;
@@ -88,7 +89,8 @@ function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup
 
 /**
  * The fraction of its maximum each group loses for the hints used (`GradeOptions.hintsUsed`): the costs of the first
- * n hints of its element and of its page. Counts that are not positive integers use nothing.
+ * n hints of its element, of its page and of each task whose help is for its element. Counts that are not positive
+ * integers use nothing.
  */
 function hintCosts(key: AnswerKey, used: Readonly<Record<string, number>>): (group: ScoringGroup) => number {
   const spent = (id: string | undefined): number => {
@@ -102,7 +104,18 @@ function hintCosts(key: AnswerKey, used: Readonly<Record<string, number>>): (gro
     }
     return hints.slice(0, n).reduce((sum, h) => sum + h.cost, 0);
   };
-  return (group) => spent(elementOf(key, group)) + spent(group.page);
+  const tasks = new Map<string, string[]>();
+  for (const [task, elements] of taskHelpOwners(key)) {
+    for (const element of elements) tasks.set(element, [...(tasks.get(element) ?? []), task]);
+  }
+  return (group) => {
+    const element = elementOf(key, group);
+    const ofTasks = (element === undefined ? [] : (tasks.get(element) ?? [])).reduce(
+      (sum, t) => sum + spent(t),
+      0,
+    );
+    return spent(element) + spent(group.page) + ofTasks;
+  };
 }
 
 const isCost = (x: unknown): x is number => typeof x === 'number' && x >= 0 && x <= 1;

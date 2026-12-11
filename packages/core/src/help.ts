@@ -21,8 +21,8 @@ export interface ElementHelp {
   /** The cost of each hint, in order (0: free). */
   readonly hints: readonly number[];
   /**
-   * What each hint can take off in points (its cost times the points of the interaction, or of the page's questions),
-   * in order; absent in views compiled before 0.2.
+   * What each hint can take off in points (its cost times the points of the interaction, or of the questions of the
+   * page or the task), in order; absent in views compiled before 0.2.
    */
   readonly hintPoints?: readonly number[];
   readonly explanation: boolean;
@@ -31,7 +31,8 @@ export interface ElementHelp {
 }
 
 /**
- * The view attributes of `ElementHelp`, on a graded component or a page: `hints="0 0.25"` (the costs, space
+ * The view attributes of `ElementHelp`, on a graded component, a page or a task's Check element (`astl-check` at the
+ * end of a task with `check`, for the task's own help): `hints="0 0.25"` (the costs, space
  * separated), `hint-points="0 0.5"` (what each takes off in points), `explanation` (present when there is one) and
  * `feedback="correct incorrect"` (the variants with a text, in `FEEDBACK_VARIANTS` order). Only those with something
  * to say are written; sources never carry them. The engine writes them (compile), the player reads them.

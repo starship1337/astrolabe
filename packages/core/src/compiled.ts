@@ -30,13 +30,19 @@ export interface KeyHint {
   readonly cost: number;
 }
 
-/** The help of one interaction or page (see help.ts): key-side, as it may give the answer away. */
+/** The help of one interaction, page or task (see help.ts): key-side, as it may give the answer away. */
 export interface KeyHelp {
   readonly hints: readonly KeyHint[];
   /** HTML; null when there is none. */
   readonly explanation: string | null;
   /** HTML by variant, only the variants written. */
   readonly feedback: Readonly<Partial<Record<FeedbackVariant, string>>>;
+  /**
+   * A task's help, keyed by its Check element's view id: the view ids of the questions that Check has. Its hints cost
+   * on their groups, and a check of all of them brings its feedback (by their overall verdict) and explanation.
+   * Absent for an interaction's or a page's help.
+   */
+  readonly elements?: readonly string[];
 }
 
 export interface AnswerKey {
@@ -49,7 +55,7 @@ export interface AnswerKey {
   readonly groups: readonly ScoringGroup[];
   /** View page ids in order. */
   readonly pages: readonly string[];
-  /** Help by view element id and view page id; absent when the source has none. */
+  /** Help by view element id, view page id and a task's Check element id; absent when the source has none. */
   readonly help?: Readonly<Record<string, KeyHelp>>;
 }
 

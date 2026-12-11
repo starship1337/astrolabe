@@ -239,6 +239,11 @@ interface Row {
   readonly groups: readonly string[];
   /** The slots whose change makes its feedback stale. */
   readonly slots: ReadonlySet<string>;
+  /**
+   * A task's help, on its own Check element: the questions that Check has, which the row's Check checks at once (its
+   * id is the Check's); null for a question's row or a page's.
+   */
+  readonly targets: readonly string[] | null;
   /** The language and direction of its element: its help is content in that language, the row's labels UI text. */
   readonly lang: string;
   readonly dir: string;
@@ -424,7 +429,16 @@ export function mountHelp(host: HelpHost): Help {
     offer: ElementHelp,
     extra: Pick<
       Row,
-      'top' | 'label' | 'topLabel' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots' | 'field'
+      | 'top'
+      | 'label'
+      | 'topLabel'
+      | 'check'
+      | 'named'
+      | 'ownVerdict'
+      | 'groups'
+      | 'slots'
+      | 'field'
+      | 'targets'
     >,
   ) => {
     const box = document.createElement('div');
@@ -532,6 +546,7 @@ export function mountHelp(host: HelpHost): Help {
       groups: [element.id, ...(element.groupIds ?? [])],
       slots: new Set(element.slotIds),
       field: inline ? n : 0,
+      targets: null,
     });
     (after.get(anchor) ?? anchor).after(entry.box);
     after.set(anchor, entry.box);
@@ -553,10 +568,43 @@ export function mountHelp(host: HelpHost): Help {
       groups: [],
       slots: new Set(controller.pages[index]?.slotIds ?? []),
       field: 0,
+      targets: null,
     });
     entry.box.dataset.page = '';
     page.append(entry.box);
   });
+  // A task's help is on its own Check element: one row for both, in it, its Check first where practice checks a
+  // question at a time, then the help as a page's row has it; elsewhere the row offers the hints, and a whole check or
+  // the hand-in brings the rest.
+  const mountedById = new Map(host.mounted.map(({ element }) => [element.id, element]));
+  const tasks = new Set<Element>();
+  for (const page of host.pages) {
+    for (const element of page.querySelectorAll<HTMLElement>(CHECK_TAG)) {
+      const offer = readHelp(element);
+      if (offer === null) continue;
+      const mounted = checkFor(element.getAttribute(CHECK_FOR_ATTRIBUTE)).flatMap((id) => {
+        const question = questionIds.has(id) ? mountedById.get(id) : undefined;
+        return question === undefined ? [] : [question];
+      });
+      if (mounted.length === 0) continue;
+      const entry = row(element, offer, {
+        top: null,
+        label: t('help.labelTask'),
+        topLabel: null,
+        check: each ? '' : null,
+        named: false,
+        ownVerdict: false,
+        groups: mounted.flatMap((question) => [question.id, ...(question.groupIds ?? [])]),
+        slots: new Set(mounted.flatMap((question) => question.slotIds)),
+        field: 0,
+        targets: mounted.map((question) => question.id),
+      });
+      entry.box.dataset.task = '';
+      element.dataset.shown = '';
+      element.append(entry.box);
+      tasks.add(element);
+    }
+  }
 
   const checkRows: CheckRow[] = [];
   const checkRow = (
@@ -581,6 +629,7 @@ export function mountHelp(host: HelpHost): Help {
     });
   };
   for (const { element, targets } of explicit) {
+    if (tasks.has(element)) continue;
     const box = document.createElement('div');
     element.dataset.shown = '';
     element.append(box);
@@ -804,8 +853,8 @@ export function mountHelp(host: HelpHost): Help {
     busy ? html`<span class="astl-vh">${t(key)}</span>` : nothing;
 
   /** How a check's questions came out ("2 of 3 correct"), once each has a result; null while one has none. */
-  const summaryOf = (check: CheckRow): string | null => {
-    const results = check.targets.map((id) => {
+  const summaryOf = (targets: readonly string[]): string | null => {
+    const results = targets.map((id) => {
       const entry = rows.find((r) => r.id === id);
       return entry === undefined ? undefined : latest.get(entry);
     });
@@ -813,13 +862,13 @@ export function mountHelp(host: HelpHost): Help {
     const correct = results.filter(
       (groups) => overall((groups ?? []).map((g) => g.verdict)) === 'correct',
     ).length;
-    return t('help.checkSummary', { correct, total: check.targets.length });
+    return t('help.checkSummary', { correct, total: targets.length });
   };
 
   const checkView = (check: CheckRow): TemplateResult | typeof nothing => {
     check.box.hidden = controller.readOnly;
     if (controller.readOnly) return nothing;
-    const summary = summaryOf(check);
+    const summary = summaryOf(check.targets);
     return html`<div class="help-actions" part="help-actions">
       <button
         type="button"
@@ -1148,11 +1197,13 @@ export function mountHelp(host: HelpHost): Help {
       trigger(
         'why',
         true,
-        entry.groups.length === 0
-          ? t('help.whyPage')
-          : entry.field > 0
-            ? t('help.whyField', { n: entry.field })
-            : t('help.whyQuestion'),
+        entry.targets !== null
+          ? t('help.whyTask')
+          : entry.groups.length === 0
+            ? t('help.whyPage')
+            : entry.field > 0
+              ? t('help.whyField', { n: entry.field })
+              : t('help.whyQuestion'),
         { expanded: entry.whyOpen, controls: whyId, tip: t('help.explanation') },
         () => {
           entry.whyOpen = !entry.whyOpen;
@@ -1255,6 +1306,9 @@ export function mountHelp(host: HelpHost): Help {
         ? nothing
         : html`<span class="help-hint" part="hint-offer">${button(round)}${costView}</span>`;
     const rowWhy = entry.explanation !== null && !why;
+    // A task's row: how its questions came out, after its Check, as a Check element's row says it.
+    const summary = check && entry.targets !== null ? summaryOf(entry.targets) : null;
+    const summaryId = `astl-help-summary-${rows.indexOf(entry)}`;
     const shows =
       check ||
       entry.feedback !== null ||
@@ -1272,26 +1326,36 @@ export function mountHelp(host: HelpHost): Help {
                     type="button"
                     class="button"
                     part="check-button"
+                    aria-describedby=${summary === null ? nothing : summaryId}
                     aria-disabled=${controller.canCheck() ? nothing : 'true'}
                     ?data-busy=${entry.checkBusy}
                     @click=${() => {
                       if (!controller.canCheck()) return;
+                      const targets = entry.targets;
                       void waiting(
                         (on) => {
                           entry.checkBusy = on;
                         },
-                        () => host.check(entry.id),
+                        () => (targets === null ? host.check(entry.id) : host.checkMany(targets)),
                       );
                     }}
                   >
                     ${
-                      entry.groups.length === 0
-                        ? t('help.checkPage')
-                        : entry.named
-                          ? `${t('action.check')} ${entry.check}`
-                          : html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
+                      entry.targets !== null
+                        ? html`${t('help.checkTask')}<span class="astl-vh">
+                            ${t('help.checkMany', { count: entry.targets.length })}</span
+                          >`
+                        : entry.groups.length === 0
+                          ? t('help.checkPage')
+                          : entry.named
+                            ? `${t('action.check')} ${entry.check}`
+                            : html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
                     }${working(entry.checkBusy, 'action.checking')}
-                  </button>`
+                  </button>${
+                    summary === null
+                      ? nothing
+                      : html`<span class="help-summary" part="check-summary" id=${summaryId}>${summary}</span>`
+                  }`
                 : nothing
             }${top !== null ? nothing : offerView}${
               rowWhy && round
@@ -1327,7 +1391,7 @@ export function mountHelp(host: HelpHost): Help {
    * question's stale.
    */
   const latest = new Map<Row, readonly GroupResult[]>();
-  const questions = each ? rows.filter((r) => r.groups.length > 0) : [];
+  const questions = each ? rows.filter((r) => r.groups.length > 0 && r.targets === null) : [];
   let composed = false;
   const take = (response: CheckResponse | SubmitResponse, only: ReadonlySet<string> | null = null): void => {
     for (const entry of questions) {
@@ -1386,12 +1450,15 @@ export function mountHelp(host: HelpHost): Help {
     } else if (change.type === 'elements') {
       // Only its questions: a server that does not know `elements` grades everything, and the rest is not asked.
       const ids = new Set(change.ids);
-      apply(change.response, ids);
+      const same = (targets: readonly string[]) =>
+        targets.length === ids.size && targets.every((id) => ids.has(id));
+      // A task's help comes with a check of its questions, all of them: its row is told what it brings.
+      const task = rows.find((r) => r.targets !== null && same(r.targets));
+      apply(change.response, task === undefined ? ids : new Set([...ids, task.id]));
       take(change.response, ids);
-      const check = checkRows.find(
-        (c) => c.targets.length === ids.size && c.targets.every((id) => ids.has(id)),
-      );
-      say(check === undefined ? null : summaryOf(check), compose());
+      const check = checkRows.find((c) => same(c.targets));
+      const targets = check?.targets ?? task?.targets ?? null;
+      say(targets === null ? null : summaryOf(targets), task?.feedback?.textContent?.trim(), compose());
     } else if (change.type === 'page-check') {
       apply(change.response, null);
       take(change.response);

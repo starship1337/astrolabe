@@ -134,7 +134,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   with `style` through `inertStyles` (Chromium reports the attribute under a strict CSP from any parser, inert
   documents too).
 - Help for students: `astl-hint` (`cost` 0-1), `astl-explanation`, `astl-feedback` (`when`) directly in a graded
-  component or on a page. Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
+  component, on a page, or in a task with `check` (the task's, on its Check element: keyed by the Check's view id with
+  `KeyHelp.elements`, its questions; shown in that Check's row). Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
 - Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored

@@ -1,6 +1,6 @@
 /**
- * Help over an answer key: the feedback texts and explanations a result brings, and the next hint of an interaction
- * or a page. Pure functions, shared by `localChecker` and the grading endpoint, so both answer the same.
+ * Help over an answer key: the feedback texts and explanations a result brings, and the next hint of an interaction,
+ * a page or a task. Pure functions, shared by `localChecker` and the grading endpoint, so both answer the same.
  */
 import {
   type AnswerKey,
@@ -47,6 +47,23 @@ const feedbackVariant = (verdict: GroupVerdict): FeedbackVariant =>
 const own = (key: AnswerKey, id: string): KeyHelp | undefined =>
   key.help !== undefined && Object.hasOwn(key.help, id) ? key.help[id] : undefined;
 
+/**
+ * The tasks' help: the key's help entries that name the questions they are for (`KeyHelp.elements`, a task's Check
+ * element id), with those questions. A key whose `elements` is not a list of strings is invalid.
+ */
+export function taskHelpOwners(key: AnswerKey): Map<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
+  for (const [id, help] of Object.entries(key.help ?? {})) {
+    const elements = (help as { elements?: unknown }).elements;
+    if (elements === undefined) continue;
+    if (!Array.isArray(elements) || elements.length === 0 || !elements.every((e) => typeof e === 'string')) {
+      throw new TypeError(`Invalid answer key: the help of ${id} names its questions wrongly`);
+    }
+    out.set(id, elements);
+  }
+  return out;
+}
+
 /** The view element of every group (the component of its slots), by group id. */
 function elementsOf(key: AnswerKey): Map<string, string> {
   const out = new Map<string, string>();
@@ -92,10 +109,11 @@ function feedbackFor(help: KeyHelp, verdict: GroupVerdict): Feedback | null {
 }
 
 /**
- * The help a result brings, for what it graded: each graded element's feedback for its verdict and its explanation,
- * and, unless one element or a Check element's questions were checked (`element`), each graded page's own, its
- * feedback picked by the page's overall verdict. `shown` says which of the two the policy gives now (`helpShown`).
- * Empty parts are left out.
+ * The help a result brings, for what it graded: each graded element's feedback for its verdict and its explanation;
+ * each task's whose questions were all graded, by their overall verdict, unless one element was checked or a Check
+ * element's questions other than the task's own (`element`); and, unless either was checked, each graded page's own,
+ * its feedback picked by the page's overall verdict. `shown` says which of the two the policy gives now
+ * (`helpShown`). Empty parts are left out.
  */
 export function resultHelp(
   key: AnswerKey,
@@ -125,6 +143,15 @@ export function resultHelp(
     if (shown.explanations && typeof help.explanation === 'string') explanations[id] = help.explanation;
   };
   for (const [id, verdicts] of byElement) give(id, verdicts);
+  if (typeof element !== 'string') {
+    const checked = element === undefined ? null : new Set(element);
+    for (const [id, owned] of taskHelpOwners(key)) {
+      if (checked !== null && (checked.size !== owned.length || !owned.every((e) => checked.has(e))))
+        continue;
+      const verdicts = owned.map((e) => byElement.get(e));
+      if (verdicts.every((v) => v !== undefined)) give(id, verdicts.flat());
+    }
+  }
   if (element === undefined) {
     for (const page of Object.keys(result.pages)) {
       const verdicts = byPage.get(page);
@@ -137,13 +164,13 @@ export function resultHelp(
   };
 }
 
-/** How many hints an element or a page has. */
+/** How many hints an element, a page or a task (by its Check element's id) has. */
 export function hintCount(key: AnswerKey, id: string): number {
   const hints = own(key, id)?.hints;
   return Array.isArray(hints) ? hints.length : 0;
 }
 
-/** The hint after the first `used` ones of an element or a page; null when there is none. */
+/** The hint after the first `used` ones of an element, a page or a task; null when there is none. */
 export function nextHint(key: AnswerKey, id: string, used: number): HintResponse | null {
   const hints = own(key, id)?.hints ?? [];
   const hint = Number.isInteger(used) && used >= 0 ? hints[used] : undefined;

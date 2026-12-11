@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "0d826dfbb814e2fc6c23270748178a645fc801b2d586c22963103d1014e00839",
+  "pages": ["kqr6a3gmdua2dl7on"],
+  "slots": {
+    "kvxljkxqmleevhv7o": {
+      "kind": "text",
+      "group": "kvxljkxqmleevhv7o",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {
+        "accept": ["6"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k66icd5dk47kyfqbz": {
+      "kind": "text",
+      "group": "k66icd5dk47kyfqbz",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {
+        "accept": ["3"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kppt4ovzz5yw5oupe": {
+      "kind": "text",
+      "group": "kppt4ovzz5yw5oupe",
+      "page": "kqr6a3gmdua2dl7on",
+      "key": {
+        "accept": ["9"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kvxljkxqmleevhv7o",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kvxljkxqmleevhv7o"],
+      "page": "kqr6a3gmdua2dl7on"
+    },
+    {
+      "id": "k66icd5dk47kyfqbz",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k66icd5dk47kyfqbz"],
+      "page": "kqr6a3gmdua2dl7on"
+    },
+    {
+      "id": "kppt4ovzz5yw5oupe",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kppt4ovzz5yw5oupe"],
+      "page": "kqr6a3gmdua2dl7on"
+    }
+  ],
+  "help": {
+    "k4qly4ocpkxc4j2rc": {
+      "hints": [
+        {
+          "html": "<p>Mnóż od prawej strony: najpierw 3 · 3.</p>",
+          "cost": 0
+        },
+        {
+          "html": "<p>3 · 3 = 9, 1 · 3 = 3, 2 · 3 = 6.</p>",
+          "cost": 0.5
+        }
+      ],
+      "explanation": "<p>213 · 3 = 639: najpierw 3 · 3 = 9, potem 1 · 3 = 3, na końcu 2 · 3 = 6.</p>",
+      "feedback": {
+        "correct": "<p>Brawo, wyszło 639.</p>",
+        "incorrect": "<p>Sprawdź jeszcze raz każdą kolumnę.</p>"
+      },
+      "elements": ["kvxljkxqmleevhv7o", "k66icd5dk47kyfqbz", "kppt4ovzz5yw5oupe"]
+    }
+  }
+}

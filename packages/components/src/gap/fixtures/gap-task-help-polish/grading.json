@@ -1,0 +1,53 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "setki": "empty", "dziesiatki": "empty", "jednosci": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "setki": "6", "dziesiatki": "3", "jednosci": "9" },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "setki": "correct", "dziesiatki": "correct", "jednosci": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "setki": "5", "dziesiatki": "2", "jednosci": "8" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "setki": "incorrect", "dziesiatki": "incorrect", "jednosci": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "setki": ["6"], "dziesiatki": null },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "setki": "empty", "dziesiatki": "empty", "jednosci": "empty" }
+    }
+  },
+  {
+    "name": "the task's dear hint costs each of its questions half its point",
+    "hintsUsed": { "slupek": 2 },
+    "answers": { "setki": "6", "dziesiatki": "3", "jednosci": "9" },
+    "expect": {
+      "score": 1.5,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "setki": "correct", "dziesiatki": "correct", "jednosci": "correct" }
+    }
+  }
+]

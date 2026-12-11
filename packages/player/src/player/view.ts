@@ -251,8 +251,9 @@ export function cleanContent(
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])]);
       cleanContent(el, cleaning, false);
     } else if (tag === CHECK_TAG && components && !inline) {
-      // A Check element: its attributes only; the help module draws it where practice checks a question at a time.
-      keepAttributes(el, [...CHECK_ATTRIBUTES, 'lang', 'dir']);
+      // A Check element: its attributes only, and what it offers of help (a task's own); the help module draws it
+      // where practice checks a question at a time, and a task's help in any mode.
+      keepAttributes(el, [...CHECK_ATTRIBUTES, 'lang', 'dir', ...HELP_ATTRIBUTES]);
       el.replaceChildren();
     } else if (tag === 'img') {
       cleanPicture(el, urlPolicy);

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "0d826dfbb814e2fc6c23270748178a645fc801b2d586c22963103d1014e00839",
+  "pages": [
+    {
+      "id": "kqr6a3gmdua2dl7on",
+      "label": "Mnożenie pisemne",
+      "slots": 3,
+      "maxScore": 3
+    }
+  ],
+  "elements": {
+    "astl-gap": 3
+  },
+  "slots": 3,
+  "open": [],
+  "groups": 3,
+  "maxScore": 3,
+  "words": 11,
+  "extra": {}
+}

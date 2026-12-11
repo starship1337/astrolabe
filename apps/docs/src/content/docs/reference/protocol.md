@@ -70,7 +70,7 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
 // SubmitResponse (feedback and explanations as in CheckResponse, when the policy shows them at the hand-in)
 { "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
 
-// HintRequest: a view element id, or a view page id for the page's own hints
+// HintRequest: a view element id, a view page id for the page's own hints, or a task's Check id for the task's
 { "element": "kd3f..." }
 
 // HintResponse: index is 0-based, left counts the hints still to come, cost is the fraction 0..1 it takes off
@@ -121,9 +121,9 @@ The server grades with `engine.grade(key, answers, { page, element, elements, hi
 passes the conformance fixtures). Rules: see [Scoring](/reference/content-format/#scoring). Deadlines are enforced by
 the server; the player only shows a countdown.
 
-`hintsUsed` counts the hints given by view element or page id. Each hint has a `cost`, a fraction 0..1 of the points:
-the first `n` hints of an interaction take their costs off each group of it, a page's hints off each group on that
-page. A score never goes below 0 and the verdict stays as it was, so a student who needed every hint still sees that
+`hintsUsed` counts the hints given by view element, page or task Check id. Each hint has a `cost`, a fraction 0..1 of
+the points: the first `n` hints of an interaction take their costs off each group of it, a page's hints off each group
+on that page, a task's off each group of the questions its Check has. A score never goes below 0 and the verdict stays as it was, so a student who needed every hint still sees that
 the answer is right.
 
 ## Help for students
@@ -146,9 +146,10 @@ reveals answers (`reveal: "answers"`), since a feedback text names the right ans
 `helpPolicy(policy)` from `@astl/core` and `helpShown(policy, "check" | "submit")` from `@astl/engine` apply these
 rules.
 
-What a response carries is for what it graded: each graded interaction's feedback for its verdict and its explanation,
-and, unless the check named `element` or `elements`, each graded page's own, its feedback picked by the page's overall
-verdict.
+What a response carries is for what it graded: each graded interaction's feedback for its verdict and its explanation;
+each task's (by its Check id) whose questions were all graded, unless the check named one `element` or `elements` that
+are not exactly the task's, its feedback picked by their overall verdict; and, unless the check named `element` or
+`elements`, each graded page's own, its feedback picked by the page's overall verdict.
 The variants are `correct`, `incorrect`, `partial` (an interaction or page partly right; without its own text it gets
 the `incorrect` one) and `omitted` (nothing answered). `resultHelp(key, result, helpShown(policy, moment), element)`
 (`element`: the one id, or the list of `elements`)

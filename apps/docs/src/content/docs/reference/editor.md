@@ -439,8 +439,10 @@ formatting says so under it before the first change. Parts: `help` (the section)
 `inspector-help-toggle` and so on.
 
 "Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they open its card's help at a
-new hint (a draft), at its explanation or at the next feedback text it lacks, focused and writing nothing yet;
-elsewhere they go on the page. On the surface a question's help is not drawn: the editor shows the exercise as close
+new hint (a draft), at its explanation or at the next feedback text it lacks, focused and writing nothing yet; in a
+task, outside its questions, they go into the task (the task's help, which its own Check shows: "One Check for the
+whole task" must be on, or the warning `TASK_HELP_UNCHECKED` says so); elsewhere they go on the page. A task's help is
+a labelled box like a page's, whose "Move to" offers the task's questions. On the surface a question's help is not drawn: the editor shows the exercise as close
 to the students' view as it can. Its frame's tab says what it has with tags after its summary ("Closed question · 3
 items · 2 pts", then "2 hints", "Explanation", "Feedback"); a tag puts the cursor in the question and opens that part
 of its help in the card, focused. The tags are out of the Tab order, as the frame's position line is: the card is the

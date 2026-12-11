@@ -235,6 +235,8 @@ export interface CheckRecord {
   /** Index into DocRecord.pages. */
   readonly page: number;
   readonly targets: readonly string[];
+  /** A task's own Check: the help placed directly in the task, taken out of it; null for none. */
+  readonly help: HelpRecord | null;
 }
 
 export interface DocRecord {
@@ -335,6 +337,8 @@ interface Scope {
   readonly column: boolean;
   /** In a task: no task in it. */
   readonly task: boolean;
+  /** Directly in a task (`parent` is the task): where the task's own help goes. */
+  readonly taskHelp?: HelpParts;
   /** Inside help: its tag and the id of the interaction it belongs to (null for a page's). */
   readonly help: { readonly tag: string; readonly element: string | null } | null;
   readonly page: string | null;
@@ -599,11 +603,13 @@ class Analyser {
   private readonly bySource = new Map<string, ComponentRecord>();
   /** Definition checks, run once the whole document is read so `find` sees components that come later. */
   private readonly checks: (() => void)[] = [];
-  /** The Check elements met (`astl-check`), resolved once the whole document is read. */
+  /** The Check elements met (`astl-check`), and the tasks with `check`, resolved once the whole document is read. */
   private readonly checkNodes: {
     readonly node: ElementNode;
     readonly page: number;
     readonly where: Where;
+    /** A task's own help. */
+    readonly help?: HelpParts;
   }[] = [];
   private order = 0;
   private errors = 0;
@@ -873,7 +879,13 @@ class Analyser {
         }
         const targets = plan.targets[k] ?? [];
         if (targets.length === 0) this.add(EngineIssue.CHECK_EMPTY, { check: id }, check.where, 'warning');
-        if (id !== '') records.set(node, { sourceId: id, page: index, targets });
+        // A task's help shows with its Check: with nothing to check, nothing could show it.
+        const parts = check.help ?? noHelp();
+        if (targets.length === 0) {
+          for (const { tag, at } of parts.where) this.add(EngineIssue.HELP_UNGRADED, { tag }, at, 'warning');
+        }
+        const help = targets.length === 0 ? null : helpRecord(parts);
+        if (id !== '') records.set(node, { sourceId: id, page: index, targets, help });
       });
     });
     return records;
@@ -1101,8 +1113,11 @@ class Analyser {
         host === null &&
         scope.help === null &&
         (scope.parent === PAGE_TAG || (scope.parent === DOC_TAG && !this.explicitPages));
+      const task =
+        host === null && scope.help === null && scope.parent === TASK_TAG ? scope.taskHelp : undefined;
       if (own) this.visitHelp(el, scope, place, where, host.help, host);
       else if (onPage) this.visitHelp(el, scope, place, where, this.pageHelpParts(scope.pageIndex), null);
+      else if (task !== undefined) this.visitHelp(el, scope, place, where, task, null);
       // Misplaced help goes with its content: it may hold the answer, and must not reach the view.
       else this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
       return [];
@@ -1539,7 +1554,8 @@ class Analyser {
    * lead it; out of place, each is `PLACEMENT_INVALID` and its text stays. Then a page's content, its sub-tasks among
    * it. The view has its number: its own `number`, after which the next ones count on, else the next of its page or of
    * the document (`task-numbering`), none with `none`. A task with `check` has a Check of its own for all its graded
-   * questions, which the view holds as a Check element at its end.
+   * questions, which the view holds as a Check element at its end; help placed directly in it is that Check's (the
+   * task's), and without `check` nothing could show it: `TASK_HELP_UNCHECKED`, and it goes.
    */
   private visitTask(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
     const id = own(el.attrs, 'id');
@@ -1592,7 +1608,14 @@ class Analyser {
     if (written !== null) this.taskNumber = written;
     else if (this.taskNumbering !== 'none') this.taskNumber += 1;
     if (written !== null || this.taskNumbering !== 'none') attrs.number = String(this.taskNumber);
-    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: TASK_TAG, task: true };
+    const help = noHelp();
+    const inner: Scope = {
+      ...scope,
+      ...this.below(attrs, scope),
+      parent: TASK_TAG,
+      task: true,
+      taskHelp: help,
+    };
     // The instruction, then the tags, may only lead: before the first content (text or any other element).
     const content = el.children.findIndex((n) =>
       n.type === 'text' ? !isHtmlWhitespace(n.value) : n.tag !== INSTRUCTION_TAG && n.tag !== TASK_LABEL_TAG,
@@ -1621,8 +1644,10 @@ class Analyser {
     });
     const node = element(TASK_TAG, attrs, children);
     if (check) {
-      this.checkNodes.push({ node, page: scope.pageIndex, where: at });
+      this.checkNodes.push({ node, page: scope.pageIndex, where: at, help });
       this.checkedTasks.set(node, id ?? '');
+    } else if (help.where.length > 0) {
+      this.add(EngineIssue.TASK_HELP_UNCHECKED, { id: id ?? '' }, at, 'warning');
     }
     return [node];
   }

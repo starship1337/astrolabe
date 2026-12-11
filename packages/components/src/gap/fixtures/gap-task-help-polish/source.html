@@ -1,0 +1,20 @@
+<astl-doc lang="pl">
+  <astl-page id="mnozenie" label="Mnożenie pisemne">
+    <astl-task id="slupek" check>
+      <astl-instruction><strong>Pomnóż</strong> pisemnie. Zacznij od jedności.</astl-instruction>
+      <table>
+        <caption>213 · 3</caption>
+        <tbody>
+          <tr><td></td><td>2</td><td>1</td><td>3</td></tr>
+          <tr><td>×</td><td></td><td></td><td>3</td></tr>
+          <tr><td></td><td><astl-gap id="setki" variant="boxes" answer="6"></astl-gap></td><td><astl-gap id="dziesiatki" variant="boxes" answer="3"></astl-gap></td><td><astl-gap id="jednosci" variant="boxes" answer="9"></astl-gap></td></tr>
+        </tbody>
+      </table>
+      <astl-hint><p>Mnóż od prawej strony: najpierw 3 · 3.</p></astl-hint>
+      <astl-hint cost="0.5"><p>3 · 3 = 9, 1 · 3 = 3, 2 · 3 = 6.</p></astl-hint>
+      <astl-feedback when="correct"><p>Brawo, wyszło 639.</p></astl-feedback>
+      <astl-feedback when="incorrect"><p>Sprawdź jeszcze raz każdą kolumnę.</p></astl-feedback>
+      <astl-explanation><p>213 · 3 = 639: najpierw 3 · 3 = 9, potem 1 · 3 = 3, na końcu 2 · 3 = 6.</p></astl-explanation>
+    </astl-task>
+  </astl-page>
+</astl-doc>
