@@ -604,9 +604,19 @@ describe("a field in a table's cell", () => {
     }
   });
 
-  it('once checked keeps the table of a gap with a hint and an explanation as wide as before: its buttons go under it when the column has no room', async () => {
-    for (const width of [480, 390]) {
+  it('once checked keeps the table of a gap with a hint and an explanation as wide as before: its verdict and buttons go under it when the column has no room', async () => {
+    // A wider face too, as a runner's fallback is: there the column has no room for the verdict beside the field.
+    for (const [width, face] of [
+      [480, ''],
+      [390, ''],
+      [390, 'Verdana, sans-serif'],
+    ] as const) {
       const player = await play(GAP_IN_TABLE, width);
+      if (face !== '') {
+        player.style.fontFamily = face;
+        await frames();
+        await frames();
+      }
       const [box] = tableBoxes(player);
       const before = tableWidth(box as HTMLElement);
       expectTableFits(box as HTMLElement, `${width} px`);
@@ -616,18 +626,18 @@ describe("a field in a table's cell", () => {
       await player.updateComplete;
       await frames();
       await frames();
-      const at = `${width} px, checked`;
+      const at = `${width} px${face === '' ? '' : `, ${face}`}, checked`;
       expectTableFits(box as HTMLElement, at);
       expect(tableWidth(box as HTMLElement), at).toBeLessThanOrEqual(before + 1);
       const field = control(gap);
       const [verdict] = drawn(gap.closest('td') as HTMLElement, 'verdict');
       const icon = (verdict as HTMLElement).getBoundingClientRect();
-      expect(Math.abs(middle(icon) - middle(field)), at).toBeLessThan(field.height / 2);
       const buttons = [...markOf(gap).querySelectorAll<HTMLElement>('[part~="help-button"]')].map((b) =>
         b.getBoundingClientRect(),
       );
       expectSideBySide(buttons, at);
       expectInCell(gap, [field, icon, ...buttons], at);
+      expectApart([field, icon, ...buttons], at);
       await expectNoSeriousViolations(player);
       document.body.replaceChildren();
     }
