@@ -260,6 +260,25 @@ describe('a gap with a formula answer', () => {
     await userEvent.keyboard('{End}+x');
     await waitFor(() => editor.value.includes('answer="x^2+1+x"'));
   });
+
+  it('Given a maths gap selected, When the author selects a chemistry gap, Then its card shows its own answer and neither answer changes', async () => {
+    const source =
+      '<astl-doc lang="en"><p>Shorter: <astl-gap id="m" type="math" answer="x^2+1"></astl-gap></p>' +
+      '<p>Water: <astl-gap id="c" type="chemistry" answer="H2O"></astl-gap></p></astl-doc>';
+    const { editor } = await mountEditor({ value: source });
+    const inspector = kit(editor).inspector;
+    const answer = () => root(inspector).querySelector<AstlFormulaInput>('astl-formula-input');
+    selectNode(editor, 'astl-gap');
+    await settled(editor);
+    await waitFor(() => answer()?.value === 'x^2+1');
+    editor.adapter?.select('c');
+    await settled(editor);
+    await waitFor(() => answer()?.notation === 'chemistry');
+    await answer()?.updateComplete;
+    expect(answer()?.value).toBe('H2O');
+    expect(editor.value).toContain('id="m" type="math" answer="x^2+1"');
+    expect(editor.value).toContain('id="c" type="chemistry" answer="H2O"');
+  });
 });
 
 describe('mathNotation', () => {

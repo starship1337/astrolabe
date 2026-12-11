@@ -133,10 +133,10 @@ const inputStyles = css`
  * `<astl-formula-input>`: a formula field on its own, for a host outside a gap (an editor's inspector, a formula
  * dialog): the text in the notation students type, a live preview and the palette in tabs, over the field while it has
  * the focus or, with `inline`, always open under it. `value` is the text as typed (set it to show one), `latex` the
- * LaTeX it makes and `problems` what keeps it from being complete; an `input` event says each change. `notation` is
- * `maths` or `chemistry`, `label` names the field, `lang` is the content's language (a decimal comma, tg or tan) and
- * the UI speaks the document's language. Hosts give `extraTabs` and `preview` as `FieldOptions` say; defined by
- * `defineFormulaInput`.
+ * LaTeX it makes and `problems` what keeps it from being complete; an `input` event says each change the author makes
+ * (none for a `notation` or a `value` the host sets). `notation` is `maths` or `chemistry`, `label` names the field,
+ * `lang` is the content's language (a decimal comma, tg or tan) and the UI speaks the document's language. Hosts give
+ * `extraTabs` and `preview` as `FieldOptions` say; defined by `defineFormulaInput`.
  */
 export class AstlFormulaInput extends LitElement implements FormulaHost {
   /** The field's look comes with its module: defined only once it has loaded (`defineFormulaInput`). */
@@ -165,6 +165,8 @@ export class AstlFormulaInput extends LitElement implements FormulaHost {
   /** What keeps the text from being a complete formula; empty when it is one (or empty). */
   problems: readonly Formula['problems'][number][] = [];
   #field: FormulaField | null = null;
+  /** While the host's own notation applies: the field reads its text again, and the author changed nothing. */
+  #quiet = false;
 
   constructor() {
     super();
@@ -187,8 +189,11 @@ export class AstlFormulaInput extends LitElement implements FormulaHost {
 
   report(value: string, text: string): void {
     this.latex = value;
-    this.value = text;
     this.problems = text.trim() === '' ? [] : (this.#field?.read(text).problems ?? []);
+    // The host's notation, read again: no change of the author's to tell, and the host's value, set in the same update,
+    // stays (a host showing another element's formula sets both, and the text read again is the old one).
+    if (this.#quiet) return;
+    this.value = text;
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   }
 
@@ -209,7 +214,14 @@ export class AstlFormulaInput extends LitElement implements FormulaHost {
         extraTabs: (notation) => this.extraTabs?.(notation) ?? [],
         preview: (text, formula) => this.preview?.(text, formula) ?? null,
       });
-    } else if (changed.has('notation')) this.#field.notation = this.notation;
+    } else if (changed.has('notation')) {
+      this.#quiet = true;
+      try {
+        this.#field.notation = this.notation;
+      } finally {
+        this.#quiet = false;
+      }
+    }
     if (changed.has('value') && this.value !== this.#field.text) {
       this.#field.setText(this.value);
       this.latex = this.value.trim() === '' ? '' : this.#field.read(this.value).latex;
