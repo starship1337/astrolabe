@@ -272,6 +272,19 @@ describe('formula gap', () => {
     expect(await serious(gap.shadowRoot as unknown as Node)).toEqual([]);
   });
 
+  it('Given chemistry, Then the charge sign draws its n+ raised, in the math face, never as Unicode script characters', async () => {
+    const gap = await mount('<astl-gap id="g" type="chemistry" size="8"></astl-gap>');
+    field(gap).focus();
+    await gap.updateComplete;
+    const charge = named(gap, 'Ładunek jonu');
+    expect(charge.querySelector('sup')?.textContent).toBe('n+');
+    expect(getComputedStyle(charge.querySelector('sup') as HTMLElement).fontFamily).toBe(
+      getComputedStyle(charge).fontFamily,
+    );
+    for (const key of keys(gap))
+      expect(key.textContent, key.textContent ?? '').not.toMatch(/[\u2070-\u209f]/u);
+  });
+
   it('Given chemistry, the periodic table keeps its groups: the arrows move by rows and groups, Enter writes the symbol', async () => {
     const gap = await mount('<astl-gap id="g" type="chemistry" size="12"></astl-gap>');
     const seen = changes(gap);

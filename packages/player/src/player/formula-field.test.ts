@@ -4,7 +4,7 @@ import en from '../messages/formula-field/en.json' with { type: 'json' };
 import pl from '../messages/formula-field/pl.json' with { type: 'json' };
 import authorEn from '../messages/formula-input/en.json' with { type: 'json' };
 import authorPl from '../messages/formula-input/pl.json' with { type: 'json' };
-import { keysOf, paletteOf, press, shortcut } from './formula-field.js';
+import { glyphRuns, keysOf, paletteOf, press, shortcut } from './formula-field.js';
 import { authorTabsOf } from './formula-input.js';
 
 const key = (notation: 'maths' | 'chemistry', id: string, lang = 'pl') => {
@@ -81,6 +81,30 @@ describe('the palette in tabs', () => {
         }
       }
     }
+  });
+
+  it('draws the scripts of every glyph as raised or lowered letters, never as Unicode script characters', () => {
+    const glyphs = [
+      ...paletteOf('maths', 'pl').flatMap(keysOf),
+      ...paletteOf('chemistry', 'pl').flatMap(keysOf),
+      ...authorTabsOf('maths').flatMap(keysOf),
+    ].map((k) => k.glyph);
+    for (const glyph of glyphs) {
+      const plain = glyphRuns(glyph)
+        .filter((run) => run.place === 'text')
+        .map((run) => run.text)
+        .join('');
+      expect(plain, glyph).not.toMatch(/[\u2070-\u209f]/u);
+    }
+    expect(glyphRuns('xⁿ')).toEqual([
+      { place: 'text', text: 'x' },
+      { place: 'sup', text: 'n' },
+    ]);
+    expect(glyphRuns('ⁿ⁺')).toEqual([{ place: 'sup', text: 'n+' }]);
+    expect(glyphRuns('logₐ')).toEqual([
+      { place: 'text', text: 'log' },
+      { place: 'sub', text: 'a' },
+    ]);
   });
 
   it('lays out the periodic table in its 18 groups, each of the 118 elements once, each read as one element', () => {

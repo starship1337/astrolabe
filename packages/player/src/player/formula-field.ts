@@ -178,6 +178,34 @@ export function paletteOf(notation: FormulaNotation, lang = ''): readonly Palett
   return notation === 'chemistry' ? CHEMISTRY_TABS : MATHS_TABS(lang.split('-')[0]?.toLowerCase() === 'pl');
 }
 
+/** The super- and subscript characters of signs' glyphs, by where they stand and what they are. */
+const GLYPH_SCRIPTS: Readonly<Record<string, readonly ['sup' | 'sub', string]>> = {
+  ⁿ: ['sup', 'n'],
+  '⁺': ['sup', '+'],
+  '⁻': ['sup', '−'],
+  ₙ: ['sub', 'n'],
+  ₐ: ['sub', 'a'],
+  ₖ: ['sub', 'k'],
+};
+
+/**
+ * A sign's glyph in runs of plain text and scripts (`xⁿ` is x and a raised n), for its button to draw the scripts as
+ * raised or lowered letters of the math face: the Unicode super- and subscript characters lie outside the math face of
+ * many hosts (a subset of it), and a fallback face drew them.
+ */
+export function glyphRuns(
+  glyph: string,
+): readonly { readonly place: 'text' | 'sup' | 'sub'; readonly text: string }[] {
+  const runs: { place: 'text' | 'sup' | 'sub'; text: string }[] = [];
+  for (const ch of glyph) {
+    const [place, text]: readonly ['text' | 'sup' | 'sub', string] = GLYPH_SCRIPTS[ch] ?? ['text', ch];
+    const last = runs.at(-1);
+    if (last?.place === place) last.text += text;
+    else runs.push({ place, text });
+  }
+  return runs;
+}
+
 /** Every sign of a tab, in order. */
 export const keysOf = (tab: PaletteTab): readonly PaletteKey[] =>
   tab.keys ?? (tab.rows ?? []).flatMap((row) => row.filter((cell): cell is PaletteKey => cell !== null));
@@ -439,6 +467,11 @@ export const panelStyles: CSSResult = css`
   .key:focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: 2px;
+  }
+  .key sup,
+  .key sub {
+    font-size: 0.7em;
+    line-height: 0;
   }
   .key-frac {
     display: inline-flex;
@@ -771,7 +804,15 @@ export class FormulaField implements ReactiveController {
         ? html`<span class="key-frac" aria-hidden="true"><span>a</span><span></span><span>b</span></span>`
         : key.plain === true
           ? key.glyph
-          : html`<span aria-hidden="true">${key.glyph}</span>`;
+          : html`<span aria-hidden="true"
+              >${glyphRuns(key.glyph).map((run) =>
+                run.place === 'sup'
+                  ? html`<sup>${run.text}</sup>`
+                  : run.place === 'sub'
+                    ? html`<sub>${run.text}</sub>`
+                    : run.text,
+              )}</span
+            >`;
     return html`<button
       type="button"
       part="key"
