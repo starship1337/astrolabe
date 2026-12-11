@@ -1,5 +1,17 @@
 # @astl/core
 
+## 0.28.0
+
+### Patch Changes
+
+- bfb020f: A chemistry field draws a thin space between a coefficient and its formula (2 H₂O), as mhchem sets an author's `\ce{}`;
+  what is graded does not change.
+- 5b715e4: A chemistry answer typed with no spaces around the plus between two substances (`2Mg+O2->2MgO`, `NaCl->Na++Cl-`,
+  `H++OH-->H2O`) reads as the equation it is: the plus joins them, as one with spaces does, and the value writes its
+  spaces (`\ce{2Mg + O2 -> 2MgO}`), so it grades as the author's spaced answer. It used to read as a charge, a sign the
+  field did not know, and grade wrong. A plus at the end of a substance stays its charge, before a state of matter too
+  (`Na+(aq)`, which used to be a sign the field did not know).
+
 ## 0.27.1
 
 No changes in this release.

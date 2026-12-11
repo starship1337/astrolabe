@@ -1,5 +1,32 @@
 # @astl/player
 
+## 0.28.0
+
+### Minor Changes
+
+- 28cbf01: The maths palette of a formula field (a student's `type="math"` gap and the editor's formula dialog) gets a root of
+  any degree, "ⁿ√" after the cube root ("Nth root", "Pierwiastek n-tego stopnia"): it writes `\sqrt[]{}` with the caret
+  in the degree, and around a selection the selection under the root. The reader already took `\sqrt[n]{x}`, and a third
+  root grades as the cube root key's.
+- 1877a51: The chemistry palette's periodic table tints each element by its kind, as school tables do: alkali metals, alkaline
+  earth metals, transition metals, other metals, metalloids, nonmetals, halogens, noble gases, lanthanoids and
+  actinoids. Each key's tooltip names its kind ("metal alkaliczny"), a legend under the table names the ten with their
+  swatches, and the tints are the kind's colour mixed into the theme's surface, so the ink keeps its contrast in every
+  theme (7:1 in high contrast). A host sets the colours with `--astl-element-alkali` and its nine siblings.
+
+### Patch Changes
+
+- f6c2d71: The formula palette's signs draw their scripts as raised and lowered letters of the math face: the power's and the
+  index's n, the charge's n+, logₐ's a, the root of any degree's n and the binomial's n and k. They were Unicode super-
+  and subscript characters, which a host's math face may lack (a subset of it): the charge key showed in a fallback face.
+- 84c08d6: A formula field's panel stands centred on its field and moved into the window, as wide as its palette needs, wherever
+  the field is. It used to take only the room from the field's start to the window's end: on a phone, a field in the
+  right half of the line got a panel 216 px wide with its tabs one under another and four signs to a row.
+- Updated dependencies [bfb020f]
+- Updated dependencies [5b715e4]
+  - @astl/core@0.28.0
+  - @astl/tokens@0.28.0
+
 ## 0.27.1
 
 ### Patch Changes

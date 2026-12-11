@@ -1,5 +1,17 @@
 # @astl/engine
 
+## 0.28.0
+
+### Patch Changes
+
+- 4e2e170: `\overset` in an `<astl-latex>` stacks its mark over an ordinary base, as LaTeX does: `\overset{IV}{C}`, a valence over
+  an element, and `\overset{\frown}{AB}`, an arc over a segment, came out beside the base as a superscript (Temml 0.14.0
+  writes them as an msup). The converter takes `\overset` as `\stackrel`, which Temml stacks; an error still points at its
+  character in the source.
+- Updated dependencies [bfb020f]
+- Updated dependencies [5b715e4]
+  - @astl/core@0.28.0
+
 ## 0.27.1
 
 ### Patch Changes
