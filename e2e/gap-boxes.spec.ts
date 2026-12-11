@@ -141,7 +141,7 @@ test('Given a written multiplication in a table, When a keyboard-only student ty
     ['3', '3'],
     ['7', '8'],
     ['2', '2'],
-  ]) {
+  ] as const) {
     await page.keyboard.type(digit);
     expect(await layout(), digit).toEqual(idle);
     expect(await ring(), digit).toEqual([0, 0]);
