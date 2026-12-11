@@ -12,7 +12,8 @@
  *
  * Chemistry: mhchem's notation, as `\ce{...}` takes it (`2H2 + O2 -> 2H2O`, `Fe^3+`, `SO4^2-`, `CuSO4*5H2O`, `H2O(l)`,
  * `CO2 ^`), read the way mhchem reads it: digits after an element are its index, a `+` with spaces around it joins two
- * substances and right after one is its charge. The value is `\ce{...}`.
+ * substances and at the end of one is its charge. Students leave the spaces out: a `+` with another substance right
+ * after it joins the two as well (`2Mg+O2`, `Na++Cl-`). The value is `\ce{...}`, a joining `+` with its spaces.
  *
  * `@astl/core/formula`, not in the main entry: only formula answers need it (the engine's grading, and the player's
  * formula field, which loads on first use).
@@ -756,9 +757,13 @@ function readSpecies(text: string, problems: FormulaProblem[]): ChemPart {
     }
     if (
       c === '^' ||
-      ((c === '+' || c === '-') && hasBase() && (i === chars.length - 1 || /[)\]^]/.test(chars[i + 1] ?? '')))
+      ((c === '+' || c === '-') &&
+        hasBase() &&
+        (i === chars.length - 1 ||
+          /[)\]^]/.test(chars[i + 1] ?? '') ||
+          /^\((?:s|l|g|aq)\)/.test(chars.slice(i + 1).join(''))))
     ) {
-      // A charge: `^3+`, `^{3+}`, `^+`, or a sign at the end (`Na+`, `Cl-`).
+      // A charge: `^3+`, `^{3+}`, `^+`, or a sign at the end (`Na+`, `Cl-`), before a state too (`Na+(aq)`).
       let spec: string;
       if (c === '^') {
         if (chars[i + 1] === '{') {
@@ -940,10 +945,37 @@ function readChemistry(source: string, problems: FormulaProblem[]): ChemPart[] {
       } else if (/^\d+(?:[.,]\d+)?$|^\d+\/\d+$/.test(piece) && /^[A-Z([]/.test(words[w + 1] ?? '')) {
         // A coefficient written apart (`2 H2O`) belongs to the next substance.
         words[w + 1] = `${piece}${words[w + 1] ?? ''}`;
-      } else parts.push(readSpecies(piece, problems));
+      } else
+        for (const substance of splitJoins(piece))
+          parts.push(substance === '+' ? between(parts, '+', problems) : readSpecies(substance, problems));
     }
   }
   return parts;
+}
+
+/**
+ * A word's substances around the `+` signs that join them with no spaces (`2Mg+O2`, `Na++Cl-`, `Ca2++2Cl-`): a `+` with
+ * something before it and a substance starting right after it (a capital letter, a digit, a bracket that is not a state
+ * of matter, an electron `e-`). A `+` at the end, before another `+`, a closing bracket or a state (`Na+(aq)`) is the
+ * charge it is in mhchem.
+ */
+function splitJoins(word: string): string[] {
+  const chars = [...word];
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 1; i < chars.length - 1; i++) {
+    if (chars[i] !== '+') continue;
+    const rest = chars.slice(i + 1).join('');
+    const substance =
+      /^[A-Z0-9[]/.test(rest) ||
+      (rest.startsWith('(') && !/^\((?:s|l|g|aq)\)/.test(rest)) ||
+      /^e(?:-|\^|$)/.test(rest);
+    if (!substance) continue;
+    out.push(chars.slice(start, i).join(''), '+');
+    start = i + 1;
+  }
+  out.push(chars.slice(start).join(''));
+  return out;
 }
 
 /** A plus or an equals sign between two substances: with none before it, it is a problem, as a gas given off is. */

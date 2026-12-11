@@ -357,6 +357,28 @@ describe('chemistry: mhchem', () => {
     ]);
   });
 
+  it('reads a plus typed with no spaces between two substances as joining them, as its \\ce writes it', () => {
+    const k = (s: string) => readFormula(s, chem).key;
+    expect(readFormula('2Mg+O2->2MgO', chem)).toMatchObject({
+      latex: '\\ce{2Mg + O2 -> 2MgO}',
+      shown: '2Mg + O2 → 2MgO',
+      problems: [],
+    });
+    expect(k('2Mg+O2->2MgO')).toBe(k('2Mg + O2 -> 2MgO'));
+    expect(k('H2+O2')).toBe(k('H2 + O2'));
+    expect(k('NaCl->Na++Cl-')).toBe(k('NaCl -> Na+ + Cl-'));
+    expect(k('H++OH-->H2O')).toBe(k('H+ + OH- -> H2O'));
+    expect(k('Fe3++e-->Fe2+')).toBe(k('Fe3+ + e- -> Fe2+'));
+    expect(k('BaCl2+(NH4)2SO4')).toBe(k('BaCl2 + (NH4)2SO4'));
+    expect(k('2Na+2H2O->2NaOH+H2')).toBe(k('2Na + 2H2O -> 2NaOH + H2'));
+    // At the end of a substance, before another sign, a bracket or a state, a plus is its charge.
+    expect(k('Na+')).toBe(k('Na^+'));
+    expect(k('Na+(aq)')).toBe(k('Na^+(aq)'));
+    expect(k('Na+(aq)+Cl-(aq)')).toBe(k('Na^+(aq) + Cl^-(aq)'));
+    expect(readFormula('Na+(aq)', chem).problems).toEqual([]);
+    expect(readFormula('Na+++Cl', chem).problems).toContainEqual({ code: 'character', character: '+' });
+  });
+
   it('says what mhchem notation it does not read', () => {
     expect(readFormula('A ->[T] B', chem).problems).toContainEqual({ code: 'unsupported', command: '->[' });
     expect(readFormula('\\ce{^{14}C}', chem).problems.length).toBeGreaterThan(0);

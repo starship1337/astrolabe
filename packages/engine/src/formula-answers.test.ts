@@ -165,6 +165,11 @@ describe('a formula field draws what Temml draws of its value', () => {
     'C6H12O6',
     '2H+ + 2e- -> H2',
     '(NH4)2SO4',
+    '2Mg+O2->2MgO',
+    'NaCl->Na++Cl-',
+    'H++OH-->H2O',
+    'Na+(aq) + Cl-(aq)',
+    'BaCl2+(NH4)2SO4',
   ])('chemistry: %s', (source) => {
     const { ours, temml, ok } = compare(source, chemistry);
     expect(ok, `Temml refused ${readFormula(source, chemistry).latex}`).toBe(true);
