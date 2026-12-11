@@ -354,7 +354,9 @@ export function nearestAcross(
  * keeps its 18 groups: the panel widens for it, and where the window is narrower than the table, the table scrolls
  * across. In a dialog (`inline`) the field is one column of the preview, the field, the tabs and the signs, the panel
  * always open with no frame of its own, and the periodic table keeps its 18 groups in the dialog's width with an
- * editor's denser keys. A part still to type shows as a box in the muted ink; what the notation does not know,
+ * editor's denser keys. An element's kind tints its key and the legend's swatch under the table: the kind's colour
+ * mixed into the surface, so the ink keeps its contrast in every theme; a host sets the ten colours with
+ * --astl-element-<kind>. A part still to type shows as a box in the muted ink; what the notation does not know,
  * underlined in the danger colour (and named in the field's description: never by colour alone).
  */
 export const panelStyles: CSSResult = css`
@@ -486,10 +488,6 @@ export const panelStyles: CSSResult = css`
     padding: 0;
     font-size: 1em;
   }
-  /*
-   * An element's kind tints its key and the legend's swatch: the kind's colour mixed into the surface, so the ink keeps
-   * its contrast in every theme. A host sets the ten colours with --astl-element-<kind>.
-   */
   [data-group='alkali'] {
     --astl-element: var(--astl-element-alkali, #e5484d);
   }
