@@ -1,5 +1,13 @@
 # @astl/server
 
+## 0.26.2
+
+### Patch Changes
+
+- Updated dependencies [190cea0]
+  - @astl/engine@0.26.2
+  - @astl/core@0.26.2
+
 ## 0.26.1
 
 ### Patch Changes
