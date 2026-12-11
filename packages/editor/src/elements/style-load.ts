@@ -100,17 +100,19 @@ export function loadFormulaInput(): Promise<void> {
 let formulas: Promise<void> | null = null;
 
 /**
- * Defines `<astl-formula-dialog>` and the formula field it holds (`<astl-formula-input>`) where the kit is defined,
- * and resolves once they are: a module of its own, outside the editor's first load, with the formula field formula
- * gaps load too. The insert menu calls this before it asks for a formula, `<astl-editor>` before a formula on its
- * surface is changed; a host that places the dialog itself calls it first.
+ * Defines `<astl-formula-dialog>`, `<astl-formula-form>` and the formula field they hold (`<astl-formula-input>`)
+ * where the kit is defined, and resolves once they are: a module of its own, outside the editor's first load, with the
+ * formula field formula gaps load too. The insert menu calls this before it asks for a formula, `<astl-editor>` before
+ * a formula on its surface is changed, the inspector when a formula is selected; a host that places either element
+ * itself calls it first.
  */
 export function loadFormulaDialog(): Promise<void> {
   formulas ??= Promise.all([import('./formula-dialog.js'), loadFormulaInput()]).then(
-    ([{ AstlFormulaDialog }]) => {
+    ([{ AstlFormulaDialog, AstlFormulaForm }]) => {
       const target = registry ?? customElements;
       if (target.get('astl-formula-dialog') === undefined)
         target.define('astl-formula-dialog', AstlFormulaDialog);
+      if (target.get('astl-formula-form') === undefined) target.define('astl-formula-form', AstlFormulaForm);
     },
     (error: unknown) => {
       formulas = null;

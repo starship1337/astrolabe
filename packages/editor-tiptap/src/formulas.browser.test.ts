@@ -5,6 +5,7 @@
  */
 import { createAuthoring } from '@astl/editor';
 import { Editor } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
 import { CONFORMANCE_SALT, conformanceEngine } from '../../components/src/testing/fixtures.js';
@@ -94,5 +95,68 @@ describe('formulas on the surface', () => {
     for (let i = 0; i < 100 && box.dataset.tex === 'loading'; i++) await frames(1);
     expect(box.dataset.tex).toBe('invalid');
     expect(box.querySelector('code')?.textContent).toBe('\\frac{1}{');
+  });
+});
+
+/** Selects the `n`th formula of the document as a whole, as a click on it does. */
+function selectFormula(editor: Editor, n: number): void {
+  const found: number[] = [];
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'astlLatex' || node.type.name === 'astlMath') found.push(pos);
+  });
+  const at = found[n];
+  if (at === undefined) throw new Error(`no formula ${n}`);
+  editor.commands.setNodeSelection(at);
+}
+
+describe('the selected formula, read and changed through the adapter', () => {
+  it('Given a selected formula, Then formula() gives its LaTeX or its MathML and whether it is on a line of its own; in text, null', () => {
+    const { editor, adapter } = open(SOURCE);
+    expect(adapter.formula?.()).toBeNull();
+    selectFormula(editor, 1);
+    expect(adapter.formula?.()).toEqual({ latex: '\\frac{1}{2} + x^2', block: false });
+    selectFormula(editor, 3);
+    expect(adapter.formula?.()).toEqual({ latex: 'x^2 + y^2 = r^2', block: true });
+    selectFormula(editor, 0);
+    expect(adapter.formula?.()).toEqual({
+      mathml: '<math><mfrac><mn>3</mn><mn>8</mn></mfrac></math>',
+      block: false,
+    });
+  });
+
+  it('puts a formula in the place of the selected one, which stays selected, without taking the focus; another kind of formula too', () => {
+    const { editor, adapter } = open(SOURCE);
+    const outside = document.body.appendChild(document.createElement('input'));
+    outside.focus();
+    selectFormula(editor, 2);
+    expect(adapter.setFormula?.('<astl-latex>\\ce{CaO}</astl-latex>')).toBe(true);
+    expect(adapter.getSource()).toContain('and <astl-latex>\\ce{CaO}</astl-latex>.</p>');
+    expect(adapter.formula?.()).toEqual({ latex: '\\ce{CaO}', block: false });
+    expect(document.activeElement).toBe(outside);
+    // MathML in the place of LaTeX, on a line of its own.
+    expect(adapter.setFormula?.('<math display="block"><mn>7</mn></math>')).toBe(true);
+    expect(adapter.getSource()).toContain('and <math display="block"><mn>7</mn></math>.</p>');
+    expect(adapter.formula?.()).toEqual({ mathml: '<math display="block"><mn>7</mn></math>', block: true });
+  });
+
+  it('changes nothing for the same formula, a source without a formula, or no formula selected', () => {
+    const { editor, adapter } = open(SOURCE);
+    const before = adapter.getSource();
+    expect(adapter.setFormula?.('<astl-latex>x</astl-latex>')).toBe(false);
+    selectFormula(editor, 1);
+    expect(adapter.setFormula?.('<astl-latex>\\frac{1}{2} + x^2</astl-latex>')).toBe(false);
+    expect(adapter.setFormula?.('<p>no formula</p>')).toBe(false);
+    expect(adapter.getSource()).toBe(before);
+  });
+
+  it('undoes changes of one formula written one after another in one step, as typing does', () => {
+    const { editor, adapter } = open(SOURCE);
+    // The source set is a step of its own, long before the author types.
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    selectFormula(editor, 1);
+    for (const tex of ['3', '3/', '\\frac{3}{4}']) adapter.setFormula?.(`<astl-latex>${tex}</astl-latex>`);
+    expect(adapter.getSource()).toContain('<astl-latex>\\frac{3}{4}</astl-latex>');
+    adapter.undo?.();
+    expect(adapter.getSource()).toContain('<astl-latex>\\frac{1}{2} + x^2</astl-latex>');
   });
 });

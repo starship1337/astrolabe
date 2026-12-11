@@ -235,6 +235,16 @@ export interface EditorSelection {
 }
 
 /**
+ * A formula in content (`EditorAdapter.formula`): the LaTeX of an `<astl-latex>` or the source of a `<math>`, and
+ * whether it stands on a line of its own (`display="block"`).
+ */
+export interface EditorFormula {
+  readonly latex?: string;
+  readonly mathml?: string;
+  readonly block: boolean;
+}
+
+/**
  * A text format a toolbar toggles (`EditorAdapter.format`), each one of content format 1: the marks `bold`
  * (`<strong>` or `<b>`), `italic` (`<em>` or `<i>`), `underline` (`<u>`) and `link` (`<a href>`); the text styles
  * `paragraph` (`<p>`), `heading` (`<h3>`, below the page title the player shows as `<h2>`) and `subheading` (`<h4>`);
@@ -728,6 +738,18 @@ export interface EditorAdapter {
    * `{{selection}}` takes it, and `insert` with `replaceSelection` puts the snippet in its place. Absent: `''`.
    */
   selectedText?(): string;
+  /**
+   * The formula selected as a whole (an `<astl-latex>` or a `<math>`, as a click on one selects it), or null.
+   * `onCursorChange` reports each change of it. Absent: the editor does not select formulas.
+   */
+  formula?(): EditorFormula | null;
+  /**
+   * Puts a formula, as source (an `<astl-latex>` or a `<math>` element), in the place of the selected one, which
+   * stays selected, and leaves the focus where it is (a form beside the editor keeps it); returns whether the document
+   * changed (false, changing nothing, without a selected formula or a formula in `source`). Changes of one formula
+   * written one after another undo together, as typing does. Present with `formula`.
+   */
+  setFormula?(source: string): boolean;
   /**
    * Focuses the editor, its cursor where it was (after a toolbar press from the keyboard). An editor that has the focus
    * is left as it is, so a click there a moment before keeps its cursor.

@@ -23,6 +23,7 @@ export type {
   EditorDiagramState,
   EditorFormat,
   EditorFormatState,
+  EditorFormula,
   EditorFrameAttribute,
   EditorFrameEdit,
   EditorFrameState,

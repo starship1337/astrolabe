@@ -9,6 +9,7 @@ import {
   type EditorAdapter,
   type EditorFormat,
   type EditorFormatState,
+  type EditorFormula,
   type EditorSelection,
   inertStyles,
   STYLE_TAG,
@@ -36,6 +37,7 @@ import {
   TASK,
 } from './blocks.js';
 import { DIAGRAM_BLOCK_NODE, emptyDiagramNodeAt } from './diagrams.js';
+import { LATEX, MATH } from './formulas.js';
 import {
   addPageIn,
   attributesOf,
@@ -47,7 +49,7 @@ import {
   splitPageIn,
 } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
-import { createStyles } from './style.js';
+import { createStyles, forgetPageSelection } from './style.js';
 import { emptyDataCellAt, isQuestion, TABLE_BLOCK_CELL } from './tables.js';
 
 const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
@@ -232,6 +234,43 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       return plain;
     });
     return plain ? doc.textBetween(current.from, current.to).trim() : '';
+  };
+
+  /** The formula selected as a whole (an `<astl-latex>` or a `<math>`), with its position. */
+  const selectedFormula = (): { node: PMNode; pos: number } | null => {
+    const current = editor.state.selection;
+    if (!(current instanceof NodeSelection)) return null;
+    const name = current.node.type.name;
+    return name === LATEX || name === MATH ? { node: current.node, pos: current.from } : null;
+  };
+
+  const formula = (): EditorFormula | null => {
+    const hit = selectedFormula();
+    if (hit === null) return null;
+    const block = (hit.node.attrs.attributes as Record<string, string>).display === 'block';
+    return hit.node.type.name === LATEX
+      ? { latex: hit.node.attrs.tex as string, block }
+      : { mathml: toHtml(serializer.serializeNode(hit.node, { document: inert })), block };
+  };
+
+  /** The selected formula changed in place: no focus taken, the formula still selected, merged with the edits before. */
+  const setFormula = (source: string): boolean => {
+    const hit = selectedFormula();
+    if (hit === null) return false;
+    const box = inert.createElement('div');
+    box.innerHTML = inertStyles(source);
+    let next: PMNode | null = null;
+    parser.parseSlice(box).content.descendants((node) => {
+      if (next === null && (node.type.name === LATEX || node.type.name === MATH)) next = node;
+      return next === null;
+    });
+    if (next === null) return false;
+    const made = (next as PMNode).mark(hit.node.marks);
+    if (made.eq(hit.node)) return false;
+    const tr = editor.state.tr.replaceWith(hit.pos, hit.pos + hit.node.nodeSize, made);
+    editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, hit.pos)));
+    forgetPageSelection(editor);
+    return true;
   };
 
   /** Where formats apply: nowhere on a selected component, marks only in a component's children. */
@@ -511,6 +550,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       return () => editor.off('transaction', run);
     },
     selectedText,
+    formula,
+    setFormula,
     focus() {
       // A surface that has the focus keeps it: focusing again writes the last known cursor over a click's new one.
       if (!editor.view.hasFocus()) editor.view.focus();

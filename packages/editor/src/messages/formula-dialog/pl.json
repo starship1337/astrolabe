@@ -18,5 +18,7 @@
   "formula.unknown": "Tego nie da się narysować: {command}.",
   "formula.loading": "Rysowanie wzorów jeszcze się wczytuje. Spróbuj za chwilę.",
   "formula.mathmlRefused": "Ten edytor zapisuje wzory w LaTeX-u: wpisz wzór zamiast wklejać MathML.",
-  "formula.mathmlInvalid": "Tu nie ma wzoru w MathML do zachowania."
+  "formula.mathmlInvalid": "Tu nie ma wzoru w MathML do zachowania.",
+  "formula.formEmpty": "Wpisz wzór: do tego czasu na stronie zostaje poprzedni.",
+  "formula.formIncomplete": "Wzór jest jeszcze niepełny: do czasu, aż go dokończysz, na stronie zostaje poprzedni."
 }

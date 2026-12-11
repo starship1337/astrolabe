@@ -294,6 +294,19 @@ function freshInkId(taken: Set<string>): string {
   return `ink-${n}`;
 }
 
+/**
+ * Drops the page's selection where it is in the surface while the surface has no focus. A command from a form beside it
+ * re-made the nodes that selection was in (a merge, a header, a formula), and ProseMirror leaves the page's selection
+ * alone without the focus: at the next change it reads from the page (another script's, an extension's) it would take
+ * the one left behind for the cursor's. Focused again, the surface writes its own.
+ */
+export function forgetPageSelection(editor: Editor): void {
+  if (editor.view.hasFocus()) return;
+  const page = document.getSelection();
+  if (page !== null && page.rangeCount > 0 && editor.view.dom.contains(page.anchorNode))
+    page.removeAllRanges();
+}
+
 export function createStyles(
   editor: Editor,
   isComponent: (node: PMNode) => boolean,
@@ -882,7 +895,7 @@ export function createStyles(
       const done = step((tr) => editDiagramIn(tr, at, edit));
       // A node added takes the cursor, to be written in; the diagram gone, the text.
       if (done && (edit === 'delete' || edit === 'add')) editor.view.focus();
-      else if (done) forgetPageSelection();
+      else if (done) forgetPageSelection(editor);
       return done;
     },
     chart() {
@@ -896,7 +909,7 @@ export function createStyles(
       const done = step((tr) => editChartIn(tr, at, edit));
       // The look keeps the focus in the form; the chart gone, the text.
       if (done && edit === 'delete') editor.view.focus();
-      else if (done) forgetPageSelection();
+      else if (done) forgetPageSelection(editor);
       return done;
     },
     editTable(edit) {
@@ -907,23 +920,10 @@ export function createStyles(
       // gone, the text.
       if (done && (edit === 'delete' || (typeof edit === 'object' && 'caption' in edit && edit.caption)))
         editor.view.focus();
-      else if (done) forgetPageSelection();
+      else if (done) forgetPageSelection(editor);
       return done;
     },
   };
-
-  /**
-   * Drops the page's selection where it is in the surface while the surface has no focus. A command from a form beside
-   * it re-made the cells that selection was in (a merge, a header), and ProseMirror leaves the page's selection alone
-   * without the focus: at the next change it reads from the page (another script's, an extension's) it would take the
-   * one left behind for the cursor's. Focused again, the surface writes its own.
-   */
-  function forgetPageSelection(): void {
-    if (editor.view.hasFocus()) return;
-    const page = document.getSelection();
-    if (page !== null && page.rangeCount > 0 && editor.view.dom.contains(page.anchorNode))
-      page.removeAllRanges();
-  }
 
   /** Starts a new undo step for a command that goes through `insert`. */
   function closeHistoryNow(): void {

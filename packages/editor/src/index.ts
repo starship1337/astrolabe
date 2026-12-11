@@ -31,7 +31,7 @@ export {
 } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
-export type { AstlFormulaDialog, FormulaRequest } from './elements/formula-dialog.js';
+export type { AstlFormulaDialog, AstlFormulaForm, FormulaRequest } from './elements/formula-dialog.js';
 export type { AstlHelpForm, HelpKind } from './elements/help-form.js';
 export type { InsertGroup } from './elements/insert-menu.js';
 export { AstlInsertMenu, GLYPHS, INSERTED, TYPE_GLYPHS } from './elements/insert-menu.js';

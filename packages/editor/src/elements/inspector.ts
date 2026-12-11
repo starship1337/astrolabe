@@ -33,6 +33,7 @@ import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import {
   type HelpPart,
+  loadFormulaDialog,
   loadFormulaInput,
   loadHelpForm,
   loadStyleElements,
@@ -77,7 +78,9 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 /**
  * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, whether each
  * statement is true, the category of each card, scoring, points, variant, look), or, with the cursor outside every
- * component, the document's own settings (its look). Every edit goes through `authoring.update` and the adapter
+ * component, the document's own settings (its look). While a formula is selected (`EditorAdapter.formula`), it shows
+ * `<astl-formula-form>` instead, under the heading "Formula", which changes that formula on the page as the author
+ * types. Every edit goes through `authoring.update` and the adapter
  * (`replaceElement`, or `setSource` for the document), so the editor stays the source of truth. A block component's
  * head has "Move up", "Move down" and "Delete" (`EditorAdapter.moveBlock`, `removeBlock`, at `getCursor`), each left
  * out when the adapter cannot do it; at its page's start or end, a move is unavailable (`aria-disabled`). The head
@@ -91,7 +94,7 @@ export class AstlInspector extends AuthoringElement {
     narrowCard,
     compactButtons,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
-    inheritTokens('astl-picture-field, astl-style-form, astl-help-form'),
+    inheritTokens('astl-picture-field, astl-style-form, astl-help-form, astl-formula-form'),
     css`
       .style {
         display: flex;
@@ -982,11 +985,21 @@ export class AstlInspector extends AuthoringElement {
   #head(model: InspectorModel): TemplateResult {
     const display = this.authoring?.descriptor(model.tag)?.manifest.display;
     const glyph = TYPE_GLYPHS.get(model.icon ?? '') ?? GLYPHS[display === 'inline' ? 'inline' : 'block'];
+    return this.#heading(glyph, model.label, model.id, this.#actions(model.tag));
+  }
+
+  /** A head: an icon, the heading, the element's id in a chip (none for a formula) and its actions. */
+  #heading(
+    glyph: SVGTemplateResult | undefined,
+    label: string,
+    id: string | null,
+    actions: TemplateResult | typeof nothing,
+  ): TemplateResult {
     return html`<div class="head" part="head header">
       <svg class="icon glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${glyph}</svg>
-      <h2 class="title" id="title" part="title" data-id=${model.id ?? nothing}>${model.label}</h2>
-      ${model.id === null ? nothing : html`<code class="id" part="id">${model.id}</code>`}
-      ${this.#actions(model.tag)}
+      <h2 class="title" id="title" part="title" data-id=${id ?? nothing}>${label}</h2>
+      ${id === null ? nothing : html`<code class="id" part="id">${id}</code>`}
+      ${actions}
     </div>`;
   }
 
@@ -994,8 +1007,17 @@ export class AstlInspector extends AuthoringElement {
   #styleKinds = '';
   /** The target whose form is open here, while it is at the cursor. */
   #styleOpen: EditorStyleTargetKind | null = null;
+  /** Whether a formula is selected: the formula's form shows instead of the component's. */
+  #formula = false;
+  /** Whether `<astl-formula-form>` is defined: it loads with the first formula selected. */
+  #formulaForm = false;
 
   protected override cursorChanged(): void {
+    const formula = (this.adapter?.formula?.() ?? null) !== null;
+    if (formula !== this.#formula) {
+      this.#formula = formula;
+      this.requestUpdate();
+    }
     const targets = this.adapter?.style?.state().targets ?? [];
     const kinds = targets.map((target) => target.kind).join(' ');
     if (kinds === this.#styleKinds) return;
@@ -1067,22 +1089,45 @@ export class AstlInspector extends AuthoringElement {
     </div>`;
   }
 
+  /** The formula's form under its heading; the form loads on first use. */
+  #formulaBody(): TemplateResult {
+    if (!this.#formulaForm) {
+      void loadFormulaDialog().then(
+        () => {
+          this.#formulaForm = true;
+          this.requestUpdate();
+        },
+        () => undefined,
+      );
+    }
+    return html`${this.#heading(TYPE_GLYPHS.get('formula'), this.t('insert.formula'), null, nothing)}
+      ${
+        this.#formulaForm
+          ? html`<astl-formula-form .authoring=${this.authoring} .adapter=${this.adapter} exportparts="label"></astl-formula-form>`
+          : nothing
+      }`;
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const { authoring, adapter } = this;
     if (authoring === null) return nothing;
-    const selection = adapter?.getSelection() ?? null;
+    const { lang, dir } = this.ui;
+    this.#formula = (adapter?.formula?.() ?? null) !== null;
+    const selection = this.#formula ? null : (adapter?.getSelection() ?? null);
     const source = selection === null || adapter === null ? null : adapter.getElement(selection.id);
     // With the document: a field may list what another element holds (the words of a drop's bank).
     const model = source === null ? null : authoring.inspect(source, adapter?.getSource());
     // Outside every component: the document's own settings, under the hint.
     const document =
-      selection === null && adapter !== null ? authoring.inspectDocument(adapter.getSource()) : null;
+      selection === null && adapter !== null && !this.#formula
+        ? authoring.inspectDocument(adapter.getSource())
+        : null;
     this.#shown = model === null ? null : (selection?.id ?? null);
     this.#document = model === null && document !== null;
     this.#model = model ?? document;
-    const { lang, dir } = this.ui;
     let body: TemplateResult;
-    if (model === null) {
+    if (this.#formula) body = this.#formulaBody();
+    else if (model === null) {
       const note =
         source !== null && selection !== null
           ? this.t('inspector.unsupported', { tag: selection.tag })
@@ -1117,6 +1162,6 @@ export class AstlInspector extends AuthoringElement {
       dir=${dir}
       aria-labelledby="title"
       data-narrow=${this.#narrow.step || nothing}
-    >${body}${this.#styleSection()}</section>`;
+    >${body}${this.#formula ? nothing : this.#styleSection()}</section>`;
   }
 }

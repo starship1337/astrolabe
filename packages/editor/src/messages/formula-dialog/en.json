@@ -18,5 +18,7 @@
   "formula.unknown": "This cannot be drawn: {command}.",
   "formula.loading": "The formulas' drawing is still loading. Try again in a moment.",
   "formula.mathmlRefused": "This editor writes formulas in LaTeX: type the formula instead of pasting MathML.",
-  "formula.mathmlInvalid": "This holds no MathML formula to keep."
+  "formula.mathmlInvalid": "This holds no MathML formula to keep.",
+  "formula.formEmpty": "Type a formula: until then the page keeps the previous one.",
+  "formula.formIncomplete": "The formula is not complete yet: until you finish it, the page keeps the previous one."
 }
