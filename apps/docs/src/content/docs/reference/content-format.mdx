@@ -279,16 +279,17 @@ A gap takes a fraction or a formula as its answer with `type`:
   integral) is `GAP_FORMULA_UNSUPPORTED`, and a formula with a part still to type (`x^`, `3/`) or a bracket left
   open is `GAP_FORMULA_INVALID`.
 - `chemistry`: a formula or an equation in mhchem's notation, read the way mhchem reads it: digits after an element
-  are its index (`H2O`), a charge follows `^` or ends a substance (`Fe^3+`, `SO4^2-`, `Na+`), a `+` with spaces around
-  it joins two substances (`2H2 + O2`, while `H2+O2` gives H₂ a charge), `->`, `<-`, `<->` and `<=>` are arrows,
-  `*` the dot of a hydrate, `(s)`, `(l)`, `(g)` and `(aq)` states, ` ^` and ` v` a gas given off and a precipitate. The
-  answer may be written with or without `\ce{}`. Arrows with conditions over them and isotopes are not typed by
-  students (`GAP_FORMULA_UNSUPPORTED`).
+  are its index (`H2O`), a charge follows `^` or ends a substance (`Fe^3+`, `SO4^2-`, `Na+`, `Na+(aq)`), a `+` joins
+  two substances with or without spaces around it (`2H2 + O2`, `2H2+O2`, `Na++Cl-`; the value writes its spaces),
+  `->`, `<-`, `<->` and `<=>` are arrows, `*` the dot of a hydrate, `(s)`, `(l)`, `(g)` and `(aq)` states,
+  ` ^` and ` v` a gas given off and a precipitate. The answer may be written with or without `\ce{}`. Arrows with
+  conditions over them and isotopes are not typed by students (`GAP_FORMULA_UNSUPPORTED`).
 
 The field shows the formula drawn at rest; while it has the focus, its text, and over it a panel with the formula's
-preview and a palette of signs in tabs: Basic (fraction, power, index, square and cube root, brackets, absolute value,
-·, :, ±, π, %, °), Relations (= ≠ ≈ < > ≤ ≥ ∈ ∉ ⊂ ∪ ∩ ∅ ∞), Geometry (∠ △ ⊥ ∥ ° ′), Greek letters, and Functions (sin,
-cos, tg and ctg in Polish content, tan and cot in other languages, log, logₐ, ln); for chemistry, Reactions (→, ⇌, +,
+preview and a palette of signs in tabs: Basic (fraction, power, index, square and cube root, a root of any degree
+(`\sqrt[n]{x}`, the caret in its degree), brackets, absolute value, ·, :, ±, π, %, °), Relations (= ≠ ≈ < > ≤ ≥ ∈ ∉ ⊂
+∪ ∩ ∅ ∞), Geometry (∠ △ ⊥ ∥ ° ′), Greek letters, and Functions (sin, cos, tg and ctg in Polish content, tan and cot in
+other languages, log, logₐ, ln); for chemistry, Reactions (→, ⇌, +,
 ↑, ↓, a charge, the hydrate's dot, brackets, the states (s), (l), (g), (aq)) and Elements, the periodic table in its
 18 groups (the panel widens for it, and on a narrow screen the table scrolls across). The down arrow goes from the
 field to the signs of the tab shown and the arrows move among them, up and down by rows; Enter writes a sign at the
