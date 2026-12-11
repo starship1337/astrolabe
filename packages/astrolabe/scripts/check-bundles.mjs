@@ -279,8 +279,9 @@ const BUDGETS = {
   // surface's node and drawing load on first use. 607.5 / 187.75 until 2026-12-11: help for a whole task (the engine's
   // reading of it, its key and the warning in en and pl, the surface keeping it in a task) and scratch fields (the
   // gap's attribute, its warning, its card's field with its words in en and pl, the chip's "Not graded") came to
-  // 851.8 / 265.3.
-  editorFirstLoad: (types) => ({ raw: (610.5 + 11 * types) * KIB, gzip: (188.75 + 3.5 * types) * KIB }),
+  // 851.8 / 265.3. 610.5 / 188.75 until 2026-12-11: a selected formula changed in the inspector (its heading, the
+  // loader of its form, which loads on first use, and the selected formula followed) came to 852.8 / 265.7.
+  editorFirstLoad: (types) => ({ raw: (611 + 11 * types) * KIB, gzip: (188.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -449,8 +450,10 @@ const BUDGETS = {
   // 2119 / 614.75 until 2026-12-11: help for a whole task and scratch fields (see `editorFirstLoad` and `help`) came
   // to 2123.7 / 616.1. 2124.5 / 616.5 until 2026-12-11: the formula round (the periodic table tinted by element kind,
   // a root of any degree, a plus joining substances, `\overset` taken as `\stackrel`; see `formulaField`) came to
-  // 2128.8 / 617.7.
-  standalone: { raw: 2129.5 * KIB, gzip: 618.25 * KIB },
+  // 2128.8 / 617.7. 2129.5 / 618.25 until 2026-12-11: the formula form (`<astl-formula-form>`, which shares the formula
+  // dialog's field, kinds and source line, the inspector's formula view, the adapter's `formula` and `setFormula`; see
+  // `editorFirstLoad`) came to 2132.6 / 618.6.
+  standalone: { raw: 2133.5 * KIB, gzip: 619 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
