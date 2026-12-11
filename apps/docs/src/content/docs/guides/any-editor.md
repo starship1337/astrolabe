@@ -66,6 +66,8 @@ interface EditorAdapter {
   getCursor?(): EditorBlockPlace | null;       // the block with the cursor: the page being edited
   onCursorChange?(listener: () => void): () => void;
   selectedText?(): string;                     // plain text selected in one block, for {{selection}}
+  formula?(): EditorFormula | null;            // the formula selected as a whole: { latex?, mathml?, block }
+  setFormula?(source: string): boolean;        // a formula's source in its place, the focus left where it is
   focus?(): void;                              // back to the editor, the cursor where it was
 }
 ```

@@ -392,13 +392,14 @@ adapter?.removeBlock?.({ page: 'animals', index: 0 });
 
 ## The inspector
 
-With the cursor in a component, the inspector's header (`part="header"`, also `part="head"`; `<astl-editor>` exports it
-as `inspector-header`, and the other parts below as `inspector-id`, `inspector-actions`, `inspector-issue`,
-`inspector-field` and `inspector-label`) shows its icon (the
-descriptor's), its type as the heading and its `id` in a small monospace chip (`part="id"`) when it has one. For a
-block component the header goes on with icon buttons, in `part="actions"`: "Move up", "Move down" and "Delete". Their
-texts are their accessible names and tooltips. They act on the cursor's block through the adapter's `moveBlock` and
-`removeBlock`; an adapter without one of them, or without `getCursor`, gets no button for it.
+With a formula selected, the inspector shows the formula's form instead ([Formulas](#formulas)), under its own header
+with the heading "Formula". With the cursor in a component, the inspector's header (`part="header"`, also `part="head"`;
+`<astl-editor>` exports it as `inspector-header`, and the other parts below as `inspector-id`, `inspector-actions`,
+`inspector-issue`, `inspector-field` and `inspector-label`) shows its icon (the descriptor's), its type as the heading
+and its `id` in a small monospace chip (`part="id"`) when it has one. For a block component the header goes on with icon
+buttons, in `part="actions"`: "Move up", "Move down" and "Delete". Their texts are their accessible names and tooltips.
+They act on the cursor's block through the adapter's `moveBlock` and `removeBlock`; an adapter without one of them, or
+without `getCursor`, gets no button for it.
 
 Under the header come the element's own issues, the sentences its frame shows, each a banner (`part="issue"`) in its
 severity's colour with an icon and the severity word for a screen reader: never colour alone. Below them, the form:
@@ -740,12 +741,20 @@ the formula, which takes their place.
 
 - How it writes formulas is `mathNotation` (above): by default what is typed as `<astl-latex>` (`\frac{3}{4}+x^{2}`,
   `\ce{2H2 + O2 -> 2H2O}`), and MathML pasted into the field as `<math>`, cleaned to the subset the format keeps.
-- To change a formula, double-click it on the surface, or select it and press Enter: the dialog opens with it (a LaTeX
-  formula as students type it where the notation reads all of it, else its LaTeX; a MathML one as its source), and
-  "Save" puts the new one in its place, one step to undo.
-- The dialog and its formula field load on first use, outside the editor's first load. A host that places
+- To change a formula, select it with a click: the inspector shows it under the heading "Formula", in the same field
+  with its preview and palette, maths or chemistry, and "On a line of its own" (`<astl-formula-form>`). What the author
+  types there goes onto the page at once, each change that makes a whole formula, written as `mathNotation` says; the
+  formula stays selected and the focus stays in the field, and typing one formula is one step to undo, as typing on
+  the page is. While the field holds no whole formula (`3/`, nothing) the page keeps the last one and the form says so.
+  A host that shows the inspector in a panel of its own shows it while a formula is selected (`adapter.formula()`,
+  followed through `onCursorChange`).
+- Or double-click it on the surface, or select it and press Enter: the dialog opens with it (a LaTeX formula as
+  students type it where the notation reads all of it, else its LaTeX; a MathML one as its source), and "Save" puts the
+  new one in its place, one step to undo.
+- The dialog, the form and their formula field load on first use, outside the editor's first load. A host that places
   `<astl-formula-dialog>` itself calls `loadFormulaDialog()` first, sets its `authoring` and calls
-  `ask({ current?, text?, lang? })`, which resolves with the source to insert, or `null` when the author cancels.
+  `ask({ current?, text?, lang? })`, which resolves with the source to insert, or `null` when the author cancels; one
+  that places `<astl-formula-form>` calls it first too and sets `authoring` and `adapter`.
 - A fraction or formula gap's chip on the surface shows its answer drawn, and its card takes the answer (and the
   worked example) in the formula field students type in, with its palette and preview.
 
