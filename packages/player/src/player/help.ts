@@ -266,10 +266,10 @@ interface Row {
 /**
  * A question's hint and explanation with the question (`hintPosition` `top`). A field in a line of text: its "?" and its
  * "i" right after it (`mark`), the hints given and the explanation in a box under its line (after a paragraph or a
- * heading, at the end of a list item or a cell). A block: one box right before it, the hints given and the explanation
- * in it, its "?" and its "i" out of the flow at the end of the block's first line, whose `prompt` part keeps room for
- * them (`corner`; a block without one has them at the end of the box, above it). The boxes are made the first time they
- * are needed.
+ * heading, at the end of a list item, under its table for a cell). A block: one box right before it, the hints given
+ * and the explanation in it, its "?" and its "i" out of the flow at the end of the block's first line, whose `prompt`
+ * part keeps room for them (`corner`; a block without one has them at the end of the box, above it). The boxes are made
+ * the first time they are needed.
  */
 interface Top {
   readonly element: Element;
@@ -908,7 +908,7 @@ export function mountHelp(host: HelpHost): Help {
    * before it, its "?" and "i" at the end of its first line where that line is a part of its own (`prompt`, as every
    * built-in's is); a field's "?" and "i" right after it, or where letters follow it in its word after the word's end
    * that the field draws its verdict in (`wordEnd`), so in the word that never breaks around it (`words.ts`); its box
-   * under its line, after the boxes of the fields before it there.
+   * under its line (under its table for a cell), after the boxes of the fields before it there.
    */
   const build = (entry: Row, top: Top): void => {
     const box = document.createElement('div');
@@ -944,11 +944,17 @@ export function mountHelp(host: HelpHost): Help {
     ((top.element as { wordEnd?: HTMLElement | null }).wordEnd ?? top.element).after(mark);
     const word = mark.closest<HTMLElement>('.astl-word');
     if (word !== null) marked.add(word);
-    const last = under.get(top.line);
+    // A field in a table's cell has its box under the table (after the box the player scrolls it in): a note open in
+    // the cell would widen its column, and a table too wide for its column scrolls its fields out of sight.
+    const table = CELLS.has(top.line.localName) ? top.line.closest('table') : null;
+    const below = table === null ? null : (table.closest('.astl-table') ?? table);
+    const line = below ?? top.line;
+    const last = under.get(line);
     if (last !== undefined) last.after(box);
+    else if (below !== null) below.after(box);
     else if (top.into) top.line.append(box);
     else top.line.after(box);
-    under.set(top.line, box);
+    under.set(line, box);
   };
 
   /**
@@ -1205,11 +1211,19 @@ export function mountHelp(host: HelpHost): Help {
         mark.hidden = offer.hidden && whyOffer.hidden;
         // A field never takes its buttons' room in its line (`--astl-inline-line`, which inline components read), one
         // room each (`--astl-help-marks`), but in a table's cell, whose fields keep their size and make the table
-        // scroll instead: there it keeps its whole width (`--astl-inline-min`, which a select's buttons read), so its
-        // column takes it with its buttons.
+        // scroll instead: there it keeps its whole width (`--astl-inline-min`, which a select's buttons read) and no
+        // room at its end (`data-loose`): its buttons follow it, and go on under it where the column has no room for
+        // them beside it (under each other where it is narrower than both), so neither they nor a check (its verdict,
+        // its "i") make the column wider than the field itself.
         const field = entry.top.element as HTMLElement;
         const inCell = CELLS.has(entry.top.line.localName);
         const buttons = Number(!offer.hidden) + Number(!whyOffer.hidden);
+        const loose = inCell && !mark.hidden;
+        // Letter boxes measure the room at the field's end: told when it goes or comes back.
+        if (mark.hasAttribute('data-loose') !== loose) {
+          mark.toggleAttribute('data-loose', loose);
+          (field as { requestUpdate?: () => void }).requestUpdate?.();
+        }
         for (const el of [field, mark]) {
           if (buttons > 0) el.style.setProperty('--astl-help-marks', String(buttons));
           else el.style.removeProperty('--astl-help-marks');
@@ -1448,7 +1462,11 @@ export function mountHelp(host: HelpHost): Help {
 // in a word wider than its line with them, `data-wrap`); the hints given go in a box under that line. A field's "i" (its
 // explanation, after a check) stands right after its "?", in the same span (`astl-help-mark`), alike, and opens its
 // note in that box. The field keeps a room for each of its buttons shown (`--astl-help-marks`) and is never wider than
-// its line less those rooms (`--astl-inline-line`). A hint given and an explanation shown are framed alike
+// its line less those rooms (`--astl-inline-line`). In a table's cell the field keeps no room (`data-loose`): its
+// buttons follow it after a space, where the line may break, as one box that goes on to the next line whole where the
+// column has no room for it beside the field (its verdict too, which may go under the field there) and puts its buttons
+// under each other where the column is narrower than both, so neither they nor a check widen the column. A hint given
+// and an explanation shown are framed alike
 // (`help-note`); the next hint's round button stands at the end of the last hint's note, under its "×", what it costs
 // before it. A block's box takes no room until it holds something (the hints given, a problem, the explanation, what
 // the first hint costs, above the block); its "?" and its "i" stand out of the flow at the end of the block's first line
@@ -1564,7 +1582,7 @@ const helpSheet = css`
   .help-note:has(> .help-close) > .help-next {
     margin-inline-end: calc(var(--astl-space-1) - var(--astl-help-close) - var(--astl-space-2));
   }
-  .canvas :not(.astl-word-end):has(+ .astl-help-mark:not([hidden])) {
+  .canvas :not(.astl-word-end):has(+ .astl-help-mark:not([hidden], [data-loose])) {
     margin-inline-end: calc(var(--astl-help-marks, 1) * var(--astl-help-room));
   }
   .canvas .astl-help-mark {
@@ -1580,6 +1598,21 @@ const helpSheet = css`
   }
   .canvas .astl-word-end + .astl-help-mark {
     margin-inline-start: var(--astl-space-1);
+  }
+  .canvas :has(+ .astl-help-mark[data-loose]:not([hidden]))::after {
+    content: ' ';
+    text-wrap-mode: wrap;
+  }
+  .canvas .astl-help-mark[data-loose] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--astl-space-1);
+    margin-inline-start: 0;
+    vertical-align: middle;
+  }
+  .canvas .astl-help-mark[data-loose] > .astl-help-offer {
+    margin-inline-start: 0;
   }
   .astl-help-offer > * {
     vertical-align: middle;

@@ -8,7 +8,7 @@
  */
 import { PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { dropElement } from '../../../components/src/drop/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
@@ -69,6 +69,48 @@ const table = (field: string) => `<astl-doc lang="pl"><astl-page id="p1">
 </astl-page></astl-doc>`;
 const YES_NO = (variant: string) =>
   `<astl-select id="t1" variant="${variant}"><astl-option id="y" correct>tak</astl-option><astl-option id="n">nie</astl-option><astl-hint>Pomyśl, jak porusza się żaba.</astl-hint></astl-select>`;
+
+/** The same yes or no beside short sentences, which leave its column room for its "?". */
+const shortTable = (field: string) => `<astl-doc lang="pl"><astl-page id="p1">
+<table><thead><tr><th scope="col">Zdanie</th><th scope="col">Prawda?</th></tr></thead>
+<tbody><tr><td>Żaba skacze.</td><td>${field}</td></tr></tbody></table>
+</astl-page></astl-doc>`;
+
+/**
+ * A written multiplication in two tables side by side, as a lesson lays it out: the digits in narrow cells in large
+ * type, a letter box for each digit of the result with a hint and an explanation, each table at most 230 px wide.
+ */
+const DIGIT = 'text-align: center; font-size: 22px';
+const MULTIPLY = `<astl-doc lang="pl"><astl-page id="p1">
+<astl-task id="t1" check><astl-instruction>Uzupełnij cyfry wyniku. Zacznij od jedności.</astl-instruction>
+<astl-columns style="gap: 24px; align-items: start">${(
+  [
+    ['a', ['2', '3', '1'], '3', ['6', '9', '3']],
+    ['b', ['1', '5', '6'], '4', ['6', '2', '4']],
+  ] as const
+)
+  .map(
+    ([id, top, by, result]) =>
+      `<astl-column><table style="max-width: 230px"><caption>Słupek ${id}</caption><tbody>
+<tr><td></td>${top.map((d) => `<td style="${DIGIT}">${d}</td>`).join('')}</tr>
+<tr><td style="${DIGIT}">×</td><td></td><td></td><td style="${DIGIT}">${by}</td></tr>
+<tr><td></td>${result
+        .map(
+          (d, i) =>
+            `<td style="${DIGIT}"><astl-gap id="${id}${i}" variant="boxes" answer="${d}"><astl-hint>Pomnóż tę cyfrę.</astl-hint><astl-explanation>Iloczyn tej cyfry.</astl-explanation></astl-gap></td>`,
+        )
+        .join('')}</tr>
+</tbody></table></astl-column>`,
+  )
+  .join('')}</astl-columns>
+</astl-task>
+</astl-page></astl-doc>`;
+
+/** A gap with a hint and an explanation in the narrow column of a table of sentences. */
+const GAP_IN_TABLE = `<astl-doc lang="pl"><astl-page id="p1">
+<table><thead><tr><th scope="col">Zdanie</th><th scope="col">Co robi?</th></tr></thead>
+<tbody><tr><td>Żaba skacze po łące.</td><td><astl-gap id="g1" answer="skacze" size="5"><astl-hint>Spójrz na drugi wyraz.</astl-hint><astl-explanation>Żaba skacze po łące.</astl-explanation></astl-gap></td></tr></tbody></table>
+</astl-page></astl-doc>`;
 
 async function play(source: string, width: number): Promise<AstlPlayer> {
   const compiled = await engine.compile(source, { salt: CONFORMANCE_SALT });
@@ -202,6 +244,52 @@ function drawn(block: Element, part: 'verdict' | 'solution'): HTMLElement[] {
   };
   walk(block);
   return out;
+}
+
+/** The boxes the player puts tables in (`.astl-table`). */
+const tableBoxes = (player: AstlPlayer) => [...canvas(player).querySelectorAll<HTMLElement>('.astl-table')];
+const tableWidth = (box: HTMLElement) =>
+  (box.querySelector('table') as HTMLElement).getBoundingClientRect().width;
+
+/** A table that fits its column: it got no more room than the column (`data-wide`) and nothing of it scrolls away. */
+function expectTableFits(box: HTMLElement, at: string): void {
+  const scroller = box.querySelector(':scope > .astl-table-scroll') as HTMLElement;
+  expect(box.hasAttribute('data-wide'), at).toBe(false);
+  expect(scroller.scrollWidth, at).toBeLessThanOrEqual(scroller.clientWidth + 1);
+}
+
+/** The first letter box of a gap of boxes. */
+const boxOf = (gap: HTMLElement) =>
+  ((gap.shadowRoot as ShadowRoot).querySelector('[part~="box"]') as HTMLElement).getBoundingClientRect();
+
+/** A field's "?" and "i": both there, side by side in one line, the "i" after the "?". */
+function expectSideBySide(buttons: readonly DOMRect[], at: string): void {
+  expect(buttons, at).toHaveLength(2);
+  const [hint, why] = buttons as [DOMRect, DOMRect];
+  expect(Math.abs(middle(why) - middle(hint)), at).toBeLessThan(hint.height / 2);
+  expect(why.left, at).toBeGreaterThanOrEqual(hint.right);
+}
+
+/** No two of these parts cover one another (a pixel of their rounding aside). */
+function expectApart(parts: readonly DOMRect[], at: string): void {
+  for (const [i, a] of parts.entries())
+    for (const [j, b] of parts.entries()) {
+      if (j <= i) continue;
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      expect(across > 1 && down > 1, `${at}: parts ${i} and ${j} overlap`).toBe(false);
+    }
+}
+
+/** Every part of a field (its control, its verdict, its buttons) shows inside the cell it stands in. */
+function expectInCell(field: HTMLElement, parts: readonly DOMRect[], at: string): void {
+  const cell = (field.closest('td, th') as HTMLElement).getBoundingClientRect();
+  for (const [i, part] of parts.entries()) {
+    expect(part.left, `${at}, part ${i}`).toBeGreaterThanOrEqual(cell.left - 0.5);
+    expect(part.right, `${at}, part ${i}`).toBeLessThanOrEqual(cell.right + 0.5);
+    expect(part.top, `${at}, part ${i}`).toBeGreaterThanOrEqual(cell.top - 0.5);
+    expect(part.bottom, `${at}, part ${i}`).toBeLessThanOrEqual(cell.bottom + 0.5);
+  }
 }
 
 /** Writes `text` into every gap, as typing does. */
@@ -367,28 +455,180 @@ describe('a field in a word', () => {
 });
 
 describe("a field in a table's cell", () => {
-  it('keeps its "?" in its cell and line at 390 and 320 px, buttons and a list alike: its column takes the field with its "?"', async () => {
+  it('keeps its "?" in its cell: beside the field where the column has room for both, under it where it has none, buttons and a list alike', async () => {
     for (const [variant, width] of [
+      ['buttons', 1280],
+      ['dropdown', 1280],
       ['buttons', 390],
       ['buttons', 320],
       ['dropdown', 390],
       ['dropdown', 320],
     ] as const) {
-      const player = await play(table(YES_NO(variant)), width);
+      const player = await play((width === 1280 ? shortTable : table)(YES_NO(variant)), width);
       for (const field of fields(player)) {
         const at = `${width} px, ${variant}`;
-        const cell = (field.closest('td') as HTMLElement).getBoundingClientRect();
         const box = (
           (field.shadowRoot as ShadowRoot).querySelector('[part~="control"]') as HTMLElement
         ).getBoundingClientRect();
         const button = (
           markOf(field).querySelector('[part~="hint-button"]') as HTMLElement
         ).getBoundingClientRect();
-        expect(Math.abs(middle(button) - middle(box)), at).toBeLessThan(box.height / 2);
-        expect(button.left, at).toBeGreaterThanOrEqual(box.right);
-        expect(button.left, at).toBeGreaterThanOrEqual(cell.left);
-        expect(button.right, at).toBeLessThanOrEqual(cell.right + 0.5);
+        const beside = Math.abs(middle(button) - middle(box)) < box.height / 2 && button.left >= box.right;
+        if (width === 1280) expect(beside, at).toBe(true);
+        else expect(beside || button.top >= box.bottom - 0.5, at).toBe(true);
+        expectInCell(field, [box, button], at);
       }
+      document.body.replaceChildren();
+    }
+  });
+
+  it('once checked keeps a table that fitted as wide as before, every field in sight: its verdict and buttons under it where the column has no room (a written multiplication)', async () => {
+    for (const width of [760, 390, 320]) {
+      const player = await play(MULTIPLY, width);
+      const tables = tableBoxes(player);
+      expect(tables, `${width} px`).toHaveLength(2);
+      const before = tables.map(tableWidth);
+      const gaps = fields(player);
+      // The first table right, the second left empty: every field gets its verdict and its "i".
+      player.setAnswers(
+        Object.fromEntries(gaps.slice(0, 3).map((gap, i) => [gap.id, ['6', '9', '3'][i] as string])),
+      );
+      await player.check();
+      await player.updateComplete;
+      await frames();
+      await frames();
+      expect(
+        canvas(player).querySelectorAll('.astl-help-mark [part~="why-button"]'),
+        `${width} px`,
+      ).toHaveLength(6);
+      for (const [i, box] of tables.entries()) {
+        const at = `${width} px, table ${i + 1}, checked`;
+        expectTableFits(box, at);
+        expect(tableWidth(box), at).toBeLessThanOrEqual((before[i] as number) + 1);
+      }
+      for (const gap of gaps) {
+        const at = `${width} px, ${gap.id}, checked`;
+        const box = boxOf(gap);
+        const [verdict] = drawn(gap.closest('td') as HTMLElement, 'verdict');
+        const icon = (verdict as HTMLElement).getBoundingClientRect();
+        const buttons = [...markOf(gap).querySelectorAll<HTMLElement>('[part~="help-button"]')].map((b) =>
+          b.getBoundingClientRect(),
+        );
+        expect(buttons, at).toHaveLength(2);
+        expectInCell(gap, [box, icon, ...buttons], at);
+        expectApart([box, icon, ...buttons], at);
+      }
+      // A changed answer takes its verdict away, its "i" stays: the table keeps its width.
+      player.setAnswers({ [(gaps[0] as HTMLElement).id]: '5' });
+      await player.updateComplete;
+      await frames();
+      await frames();
+      for (const [i, box] of tables.entries()) {
+        const at = `${width} px, table ${i + 1}, answer changed`;
+        expectTableFits(box, at);
+        expect(tableWidth(box), at).toBeLessThanOrEqual((before[i] as number) + 1);
+      }
+      document.body.replaceChildren();
+    }
+  });
+
+  it('once checked keeps a field and its verdict on one line and its "?" and "i" side by side where the column has room (the multiplication tables one under the other, no width given)', async () => {
+    const roomy = MULTIPLY.replace(/<astl-columns[^>]*>|<\/astl-columns>|<\/?astl-column>/g, '').replaceAll(
+      ' style="max-width: 230px"',
+      '',
+    );
+    for (const width of [760, 390]) {
+      const player = await play(roomy, width);
+      const gaps = fields(player);
+      player.setAnswers(
+        Object.fromEntries(gaps.slice(0, 3).map((gap, i) => [gap.id, ['6', '9', '3'][i] as string])),
+      );
+      await player.check();
+      await player.updateComplete;
+      await frames();
+      await frames();
+      for (const box of tableBoxes(player)) expectTableFits(box, `${width} px`);
+      for (const gap of gaps) {
+        const at = `${width} px, ${gap.id}, checked`;
+        const box = boxOf(gap);
+        const [verdict] = drawn(gap.closest('td') as HTMLElement, 'verdict');
+        const icon = (verdict as HTMLElement).getBoundingClientRect();
+        expect(Math.abs(middle(icon) - middle(box)), at).toBeLessThan(box.height / 2);
+        expect(icon.left, at).toBeGreaterThanOrEqual(box.right - 0.5);
+        const buttons = [...markOf(gap).querySelectorAll<HTMLElement>('[part~="help-button"]')].map((b) =>
+          b.getBoundingClientRect(),
+        );
+        expectSideBySide(buttons, at);
+        expectInCell(gap, [box, icon, ...buttons], at);
+      }
+      document.body.replaceChildren();
+    }
+  });
+
+  it('opens the hints and the explanation of a field in a cell under its table, which keeps its width', async () => {
+    for (const width of [760, 390, 320]) {
+      const player = await play(MULTIPLY, width);
+      const tables = tableBoxes(player);
+      const before = tables.map(tableWidth);
+      const [first, , , , fifth] = fields(player) as HTMLElement[];
+      const note = (part: string) =>
+        [...canvas(player).querySelectorAll<HTMLElement>(`[part~="${part}"]`)].find(
+          (el) => el.closest('[hidden]') === null,
+        );
+      const expectUnder = (el: HTMLElement | undefined, table: HTMLElement, at: string) => {
+        expect(el, at).toBeDefined();
+        expect((el as HTMLElement).closest('table'), at).toBeNull();
+        expect((el as HTMLElement).getBoundingClientRect().top, at).toBeGreaterThanOrEqual(
+          table.getBoundingClientRect().bottom - 0.5,
+        );
+      };
+      (markOf(first as HTMLElement).querySelector('[part~="hint-button"]') as HTMLElement).click();
+      await vi.waitFor(() => expect(note('hint')).toBeDefined());
+      await frames();
+      expectUnder(note('hint'), tables[0] as HTMLElement, `${width} px, a hint given`);
+      player.setAnswers({ [(fifth as HTMLElement).id]: '2' });
+      await player.check();
+      await player.updateComplete;
+      await frames();
+      (markOf(fifth as HTMLElement).querySelector('[part~="why-button"]') as HTMLElement).click();
+      await player.updateComplete;
+      await frames();
+      expectUnder(note('why'), tables[1] as HTMLElement, `${width} px, an explanation open`);
+      for (const [i, box] of tables.entries()) {
+        const at = `${width} px, table ${i + 1}, notes open`;
+        expectTableFits(box, at);
+        expect(tableWidth(box), at).toBeLessThanOrEqual((before[i] as number) + 1);
+      }
+      await expectNoSeriousViolations(player);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('once checked keeps the table of a gap with a hint and an explanation as wide as before: its buttons go under it when the column has no room', async () => {
+    for (const width of [480, 390]) {
+      const player = await play(GAP_IN_TABLE, width);
+      const [box] = tableBoxes(player);
+      const before = tableWidth(box as HTMLElement);
+      expectTableFits(box as HTMLElement, `${width} px`);
+      const [gap] = fields(player) as [HTMLElement];
+      player.setAnswers({ [gap.id]: 'pływa' });
+      await player.check();
+      await player.updateComplete;
+      await frames();
+      await frames();
+      const at = `${width} px, checked`;
+      expectTableFits(box as HTMLElement, at);
+      expect(tableWidth(box as HTMLElement), at).toBeLessThanOrEqual(before + 1);
+      const field = control(gap);
+      const [verdict] = drawn(gap.closest('td') as HTMLElement, 'verdict');
+      const icon = (verdict as HTMLElement).getBoundingClientRect();
+      expect(Math.abs(middle(icon) - middle(field)), at).toBeLessThan(field.height / 2);
+      const buttons = [...markOf(gap).querySelectorAll<HTMLElement>('[part~="help-button"]')].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      expectSideBySide(buttons, at);
+      expectInCell(gap, [field, icon, ...buttons], at);
+      await expectNoSeriousViolations(player);
       document.body.replaceChildren();
     }
   });

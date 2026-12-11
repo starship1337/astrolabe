@@ -321,8 +321,10 @@ const BUDGETS = {
   // popover per player anchored to its button, its pointer, focus and Escape handling, its look, the new names in en and
   // pl), a page's row round too, came to 30.0 / 9.9. 30.5 / 10 until 2026-12-09: formulas in help texts (their
   // module: the MathML subset that cleans them, their line of text and their stylesheet, see `math`) came to
-  // 35.1 / 12.5.
-  help: { raw: 35.5 * KIB, gzip: 12.75 * KIB },
+  // 35.1 / 12.5. 35.5 / 12.75 until 2026-12-11: a field in a table's cell keeping its column's width (its buttons
+  // after a space a line may break at, in a box of their own that wraps; its box of hints and explanation under the
+  // table) came to 35.7 / 12.7.
+  help: { raw: 36 * KIB, gzip: 12.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -433,8 +435,10 @@ const BUDGETS = {
   // 2074 / 601 until 2026-12-10: charts (the engine, the player's drawing, their look in the player and on the
   // surface, the surface's node, the Layout menu's types, the style form's section, their messages; see
   // `editorFirstLoad` and `chart`) came to 2116.0 / 613.9. 2116.5 / 614 until 2026-12-10: the charts' numbers placed
-  // apart, their title and the surface drawing's face (see `chart`) came to 2117.8 / 614.4.
-  standalone: { raw: 2118 * KIB, gzip: 614.5 * KIB },
+  // apart, their title and the surface drawing's face (see `chart`) came to 2117.8 / 614.4. 2118 / 614.5 until
+  // 2026-12-11: a field in a table's cell keeping its column's width (its verdict and buttons going on under it,
+  // letter boxes kept together there, its box of hints under the table; see `help`) came to 2118.7 / 614.6.
+  standalone: { raw: 2119 * KIB, gzip: 614.75 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

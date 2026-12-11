@@ -37,9 +37,10 @@ export function tableCss(scope: string, hc: string | null): string {
     `${t}>caption,${scope} .astl-table>.astl-table-caption{caption-side:top;padding-block:0 var(--astl-space-2);` +
     'text-align:start;font-weight:600}' +
     // Fields in a cell (a gap, a select, a drop, a solution) keep their size, at most the screen's rather than the
-    // line's, and wrap between whole words: a table too wide for its column scrolls instead of squeezing them.
+    // line's, and wrap between whole words: a table too wide for its column scrolls instead of squeezing them. What
+    // follows a field there (its verdict, a player's buttons) goes under it where the column has no room for it.
     `${t} :is(caption,th,td){--astl-inline-line:100vw;--astl-inline-min:min-content;--astl-inline-wrap:normal;` +
-    '--astl-inline-hyphens:manual;overflow-wrap:normal}' +
+    '--astl-inline-field-wrap:wrap;--astl-inline-hyphens:manual;overflow-wrap:normal}' +
     `${t} :is(th,td){padding:var(--astl-space-2) var(--astl-space-3);text-align:start;vertical-align:middle;` +
     'border-block-end:1px solid var(--astl-line);border-inline-end:1px solid var(--astl-line)}' +
     `${t} tr>:last-child{border-inline-end:0}` +

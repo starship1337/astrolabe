@@ -67,8 +67,9 @@ export const gapManifest: ComponentManifest = {
   scoring: { default: 'all', modes: { all: 'all-correct' } },
   /**
    * `inline`: grows with the answer up to 40 characters. `resizable`: grows up to the whole line, for long answers.
-   * `boxes`: one box per character, a gap between the boxes of two words; the answer is still one text. Fraction and
-   * formula gaps draw their own fields and take no variant (GAP_VARIANT_IGNORED).
+   * `boxes`: one box per character, a gap between the boxes of two words; the answer is still one text. In a table's
+   * cell the boxes keep together at their smallest, and the verdict goes under them where the column has no room for
+   * it. Fraction and formula gaps draw their own fields and take no variant (GAP_VARIANT_IGNORED).
    */
   variants: { default: 'inline', values: ['inline', 'resizable', 'boxes'] },
   slotKinds: ['text', 'number', 'fraction', 'math'],

@@ -158,7 +158,9 @@ export class GapElement extends InlineFieldElement {
     // stay together on a line (data-keep, from the width the element measures); too long for one, they break between
     // runs, and a run too long for a line alone between its boxes (data-break), starting a line if it is the first. A
     // run that breaks is a block in the line that shares its boxes evenly between its lines (--astl-gap-run, the most
-    // a line takes, set by the element), so it never leaves a box alone on a line, which read as a word of its own.
+    // a line takes, set by the element), so it never leaves a box alone on a line, which read as a word of its own. In a
+    // table's cell (`--astl-inline-field-wrap: wrap`) a zero-width space after them is where the verdict may go on under
+    // them.
     // The field screen readers use sits, transparent, over the box at the caret (its static position, kept with that
     // box by .at), so its focus ring marks that box; after the last box it is a narrow caret, and the text after the gap
     // makes room for it while it has the focus, so its ring never covers a comma.
@@ -181,6 +183,10 @@ export class GapElement extends InlineFieldElement {
       .run,
       .at {
         white-space: nowrap;
+      }
+      .boxes::after {
+        content: '\\200b';
+        text-wrap-mode: var(--astl-inline-field-wrap, nowrap);
       }
       .run:not(:last-child) {
         margin-inline-end: ${BOX.run}em;
@@ -482,7 +488,9 @@ export class GapElement extends InlineFieldElement {
    * Sizes the boxes to the line: as wide as BOX.width while they fit, narrower down to the smallest box, and past that
    * they break between boxes. The line is the content width of the nearest block; the text after the gap keeps room,
    * and so does the gap's own end margin on its last line (the room a player keeps after a field for its "?", with a
-   * pixel to spare: the boxes took it, and nine boxes on a phone's line sent the "?" alone onto the next one).
+   * pixel to spare: the boxes took it, and nine boxes on a phone's line sent the "?" alone onto the next one). Where
+   * lines break between whole words only (`--astl-inline-wrap: normal`: a table's cell, whose width comes from what it
+   * holds, so a fit to it would feed on itself), the boxes are the smallest and keep together, as a word.
    */
   #fit(): void {
     const boxes = this.renderRoot.querySelector<HTMLElement>('.boxes');
@@ -515,13 +523,14 @@ export class GapElement extends InlineFieldElement {
       end -
       (count - 1) * BOX.gap * em -
       (runs.length - 1) * (BOX.run - BOX.gap) * em;
-    const key = [line, end, em, icon, runs.join(' ')].join(',');
+    const whole = own.getPropertyValue('--astl-inline-wrap').trim() === 'normal';
+    const key = [line, end, em, icon, whole, runs.join(' ')].join(',');
     if (key === this.#fitted && boxes.dataset.fit === key) return;
     this.#fitted = key;
     boxes.dataset.fit = key;
-    const width = Math.min(BOX.width * em, room / count);
     const smallest = Math.max(MIN_BOX_PX, 1.1 * em);
-    const keep = width >= smallest;
+    const width = whole ? smallest : Math.min(BOX.width * em, room / count);
+    const keep = whole || width >= smallest;
     boxes.toggleAttribute('data-keep', keep);
     if (width >= BOX.width * em) boxes.style.removeProperty('--astl-gap-box');
     else boxes.style.setProperty('--astl-gap-box', `${Math.max(width, smallest)}px`);

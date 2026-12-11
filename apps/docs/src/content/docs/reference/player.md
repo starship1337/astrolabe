@@ -196,10 +196,12 @@ given:
 - **A field in a line of text** (a gap, a select): a small round "?" after the field, in its line, at the end of its
   word when letters follow it (["Fields in a word"](#fields-in-a-word)); the next hint's cost, when it has one, after
   the "?". The "?" never goes on to the next line without its field, and the field is never wider than its line less
-  the "?"'s room (`--astl-inline-line`, which inline components read: a field of your own should too); in a table's
-  cell the field keeps its size, its column takes it with its "?" and the table scrolls. A hint given shows in a box
-  under the field's line: after its paragraph or heading, at the end of its list item or table cell, after the boxes of
-  the fields before it there.
+  the "?"'s room (`--astl-inline-line`, which inline components read: a field of your own should too). In a table's
+  cell the field keeps its size and its "?" follows it, going on under it where the column has no room for it beside,
+  and so do its verdict and its "i" after a check: neither a hint nor a check makes the column wider than the field
+  itself, and the table scrolls only when its fields do not fit. A hint given shows in a box under the field's line:
+  after its paragraph or heading, at the end of its list item, under the table for a field in a cell, after the boxes
+  of the fields before it there.
 - **A block question** (a choice, true or false, matching, ...): the "?" at the end of the question's first line (its
   prompt, or the line that says what to do), which keeps room for it while it shows (the question's `prompt` part,
   which every built-in has); a question of your own without that part gets its "?" at the end of a line above it. The

@@ -25,7 +25,9 @@ export const inlineStyles: CSSResultGroup = [
       outline-offset: calc(-1px - var(--astl-focus-width));
     }
   `,
-  // The field and its verdict icon never part. The control looks like a text field, on the text's baseline, a little
+  // The field and its verdict icon never part, but in a table's cell (`--astl-inline-field-wrap: wrap`): there the
+  // verdict goes under the field where the column has no room for it beside, so a check never widens the column. The
+  // control looks like a text field, on the text's baseline, a little
   // taller than the text (at least 24 px: the WCAG 2.5.8 inline exception) and a little apart from the lines above and
   // below, so fields on two lines never touch. Its frame comes from the field look (`--astl-field-*`, which a player's
   // `field-look="line"` sets to a line under the field, as in a notebook): its top and sides, its line under it, its
@@ -38,6 +40,7 @@ export const inlineStyles: CSSResultGroup = [
     .field {
       margin-inline-end: 0.2em;
       white-space: nowrap;
+      text-wrap-mode: var(--astl-inline-field-wrap, nowrap);
     }
     .control {
       box-sizing: border-box;
