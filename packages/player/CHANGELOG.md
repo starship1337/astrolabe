@@ -1,5 +1,12 @@
 # @astl/player
 
+## 0.27.1
+
+### Patch Changes
+
+- @astl/core@0.27.1
+  - @astl/tokens@0.27.1
+
 ## 0.27.0
 
 ### Minor Changes

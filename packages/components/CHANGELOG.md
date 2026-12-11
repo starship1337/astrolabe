@@ -1,5 +1,20 @@
 # @astl/components
 
+## 0.27.1
+
+### Patch Changes
+
+- 6116148: A gap with letter boxes (`variant="boxes"`) keeps the caret on its last box once that box is filled: the focus ring
+  stays on the box, and another character typed there replaces its own, as in a crossword's last square (a space there
+  empties nothing). The caret used to move past the boxes, where the gap made room for it while it had the focus, so a
+  table sized by its content (a written calculation with a gap per digit) shared its columns out again at every digit
+  typed and jumped back when the focus moved on. Now the focus never changes the gap's size, and the text after the gap
+  stays in view. From a full gap, one step to the left is the last box but one.
+- @astl/core@0.27.1
+  - @astl/engine@0.27.1
+  - @astl/player@0.27.1
+  - @astl/tokens@0.27.1
+
 ## 0.27.0
 
 ### Minor Changes
