@@ -1,6 +1,6 @@
 {
   "name": "@astl/player",
-  "version": "0.29.0",
+  "version": "0.29.1",
   "description": "<astl-player> runtime, element base classes, attempt controller, checkers and a11y helpers. Contains no answer logic.",
   "keywords": [
     "astrolabe",
