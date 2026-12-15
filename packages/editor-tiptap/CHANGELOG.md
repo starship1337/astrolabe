@@ -1,5 +1,15 @@
 # @astl/editor-tiptap
 
+## 0.29.2
+
+### Patch Changes
+
+- @astl/core@0.29.2
+  - @astl/editor@0.29.2
+  - @astl/engine@0.29.2
+  - @astl/player@0.29.2
+  - @astl/tokens@0.29.2
+
 ## 0.29.1
 
 ### Patch Changes

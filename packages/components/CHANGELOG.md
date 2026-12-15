@@ -1,5 +1,17 @@
 # @astl/components
 
+## 0.29.2
+
+### Patch Changes
+
+- afd58c7: The focus ring of a gap with letter boxes (`variant="boxes"`) sits on the box at the caret wherever the gap stands. It
+  was placed from the top of the gap's line, so beside a picture or larger text, or with lines far apart, it rose above
+  the box it marks. The ring also takes the box's corners: with `field-look="line"` it is square, as on the other fields.
+- @astl/core@0.29.2
+  - @astl/engine@0.29.2
+  - @astl/player@0.29.2
+  - @astl/tokens@0.29.2
+
 ## 0.29.1
 
 ### Patch Changes
