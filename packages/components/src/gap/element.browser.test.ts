@@ -378,6 +378,11 @@ describe('astl-gap boxes', () => {
     inputOf(gap).focus();
     await gap.updateComplete;
   }
+  /** Where an element is, to a tenth of a pixel: the field carries the focus ring, so it must cover its box. */
+  const edges = (el: HTMLElement) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect();
+    return [left, top, right, bottom].map((n) => Math.round(n * 10) / 10);
+  };
   // A resize reaches the boxes a frame after the observer reports it: two frames.
   const settle = async (gap: GapElement) => {
     await gap.updateComplete;
@@ -503,17 +508,46 @@ describe('astl-gap boxes', () => {
     await settle(gap);
     expect(gap.shadowRoot?.activeElement).toBe(inputOf(gap));
     expect(caretBox(gap)).toBe(2);
-    const field = inputOf(gap).getBoundingClientRect();
-    const box = (boxesOf(gap)[2] as HTMLElement).getBoundingClientRect();
-    expect([Math.round(field.left), Math.round(field.width), Math.round(field.height)]).toEqual([
-      Math.round(box.left),
-      Math.round(box.width),
-      Math.round(box.height),
-    ]);
+    expect(edges(inputOf(gap))).toEqual(edges(boxesOf(gap)[2] as HTMLElement));
     expect(Number.parseFloat(getComputedStyle(inputOf(gap)).outlineWidth)).toBeGreaterThanOrEqual(2);
     await userEvent.keyboard('X');
     expect(gap.getAnswers()).toEqual({ [ID]: 'MeXkury' });
   });
+
+  it.each([
+    ['a picture before the gap', '<svg width="60" height="60" style="vertical-align: middle"></svg> '],
+    ["a picture on the text's line", '<svg width="60" height="60"></svg> '],
+    ['larger text before the gap', '<span style="font-size: 3em">1.</span> '],
+    ['lines far apart', '', 'line-height: 4'],
+    ['text from right to left', '<svg width="60" height="60"></svg> ', 'direction: rtl'],
+  ])(
+    'Given %s, When the student types a letter into each box, Then the focus ring stays on the box at the caret',
+    async (_, before, style = '') => {
+      // Seven boxes on a line, two runs, and nine that must break between boxes.
+      for (const [attributes, width] of [
+        ['size="8" boxes="7"', 600],
+        ['size="12" boxes="6 3"', 600],
+        ['size="10" boxes="9"', 160],
+      ] as const) {
+        const gap = await boxed(attributes, width);
+        const host = gap.parentElement as HTMLElement;
+        gap.insertAdjacentHTML('beforebegin', before);
+        host.style.cssText += `;${style}`;
+        await settle(gap);
+        const boxes = boxesOf(gap).length;
+        await focusIn(gap);
+        for (let i = 0; i < boxes; i++) {
+          await settle(gap);
+          expect(caretBox(gap)).toBe(i);
+          expect(edges(inputOf(gap)), `${attributes}, box ${i + 1}`).toEqual(
+            edges(boxesOf(gap)[i] as HTMLElement),
+          );
+          await userEvent.keyboard('a');
+        }
+        document.body.replaceChildren();
+      }
+    },
+  );
 
   it('shows what an input method composes in the boxes, and keeps it when the composition ends', async () => {
     const gap = await boxed('size="8" boxes="7"');

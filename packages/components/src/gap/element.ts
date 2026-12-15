@@ -173,10 +173,11 @@ export class GapElement extends InlineFieldElement {
     // a line takes, set by the element), so it never leaves a box alone on a line, which read as a word of its own. In a
     // table's cell (`--astl-inline-field-wrap: wrap`) a zero-width space after them is where the verdict may go on under
     // them.
-    // The field screen readers use sits, transparent, over the box at the caret (its static position, kept with that
-    // box by .at), so its focus ring marks that box. The caret never leaves the boxes (the last box keeps it), so the
-    // ring never covers the text after the gap and the focus never changes the gap's size: a table's columns, sized by
-    // their content, stay put while a student types.
+    // The field screen readers use sits, transparent, over the box at the caret, so its focus ring marks that box: .at
+    // wraps the two, as tall as the box alone, and the field is placed from its corner (from the line's top, the ring
+    // rose off the box wherever a picture or larger text makes the line taller). The caret never leaves the boxes (the
+    // last box keeps it), so the ring never covers the text after the gap and the focus never changes the gap's size: a
+    // table's columns, sized by their content, stay put while a student types.
     css`
       .field.has-boxes {
         position: relative;
@@ -190,9 +191,12 @@ export class GapElement extends InlineFieldElement {
         max-inline-size: var(--astl-gap-run, none);
       }
       .boxes[data-keep],
-      .run,
-      .at {
+      .run {
         white-space: nowrap;
+      }
+      .at {
+        display: inline-flex;
+        position: relative;
       }
       .boxes::after {
         content: '\\200b';
@@ -211,7 +215,7 @@ export class GapElement extends InlineFieldElement {
         inline-size: var(--astl-gap-box, ${BOX.width}em);
         block-size: 1.75em;
         margin-block: 0.125em;
-        border-radius: var(--astl-radius-s);
+        border-radius: var(--astl-field-radius, var(--astl-radius-s));
       }
       .box {
         display: inline-flex;
@@ -221,7 +225,6 @@ export class GapElement extends InlineFieldElement {
         border: var(--astl-outline-width) solid var(--astl-outline);
         border-block-width: var(--astl-field-edge, var(--astl-outline-width)) var(--astl-field-line, var(--astl-outline-width));
         border-inline-width: var(--astl-field-edge, var(--astl-outline-width));
-        border-radius: var(--astl-field-radius, var(--astl-radius-s));
         background: var(--astl-field-fill, var(--astl-surface));
         color: var(--astl-ink);
         font-weight: 600;
@@ -249,6 +252,8 @@ export class GapElement extends InlineFieldElement {
       }
       .boxes-input {
         position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
         margin-inline: 0;
         padding: 0;
         border: 0;

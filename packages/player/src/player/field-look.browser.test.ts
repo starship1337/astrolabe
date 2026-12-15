@@ -147,6 +147,18 @@ describe('the look of fields in running text', () => {
     expect(style.outlineStyle).toBe('solid');
   });
 
+  it('gives the focus ring on a letter box the corners of the box: round in a frame, square on a line', async () => {
+    for (const look of [null, 'line'] as const) {
+      const box = drawn(await play(look)).box as HTMLElement;
+      const input = (box.getRootNode() as ShadowRoot).querySelector('input') as HTMLInputElement;
+      input.focus({ focusVisible: true } as FocusOptions);
+      const ring = getComputedStyle(input);
+      expect(px(ring.outlineWidth), `${look}`).toBeGreaterThan(0);
+      expect(ring.borderTopLeftRadius, `${look}`).toBe(getComputedStyle(box).borderTopLeftRadius);
+      document.body.replaceChildren();
+    }
+  });
+
   it('lets a host set the look’s properties on the player itself', async () => {
     const player = await play(null);
     player.style.setProperty('--astl-field-edge', '0px');
