@@ -16,9 +16,10 @@ export const matchManifest: ComponentManifest = {
     /** The task. */
     { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
     /**
-     * A row to match: `id` is local to the task, `column` (private) is the id of its one correct column. The view
-     * shows the rows in a keyed shuffle, never in the authored order (pairs written side by side would show the
-     * answer). At most 12, so the task stays workable on a phone.
+     * A row to match, words or a picture (one alone is named by its `alt`): `id` is local to the task, `column`
+     * (private) is the id of its one correct column. The view shows the rows in a keyed shuffle, never in the
+     * authored order (pairs written side by side would show the answer). At most 12, so the task stays workable on a
+     * phone.
      */
     {
       tag: 'astl-row',
@@ -31,7 +32,10 @@ export const matchManifest: ComponentManifest = {
         { name: 'column', type: 'string', visibility: 'private', required: true },
       ],
     },
-    /** A partner rows are matched to, kept in the authored order. At most 8, so a grid row still fits a phone. */
+    /**
+     * A partner rows are matched to, words or a picture (one alone is named by its `alt`), kept in the authored order.
+     * At most 8, so a grid row still fits a phone.
+     */
     {
       tag: 'astl-column',
       visibility: 'public',
@@ -50,10 +54,12 @@ export const matchManifest: ComponentManifest = {
   slotKinds: ['choice'],
   issues: [
     'MATCH_ROW_EMPTY',
+    'MATCH_ROW_ALT_EMPTY',
     'MATCH_ROW_DUPLICATE',
     'MATCH_ROW_AMBIGUOUS',
     'MATCH_ROW_COLUMN_UNKNOWN',
     'MATCH_COLUMN_EMPTY',
+    'MATCH_COLUMN_ALT_EMPTY',
     'MATCH_COLUMN_DUPLICATE',
     'MATCH_LINK',
     'MATCH_PROMPT_EMPTY',

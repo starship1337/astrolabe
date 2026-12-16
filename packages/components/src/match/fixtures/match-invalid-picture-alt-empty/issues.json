@@ -1,0 +1,12 @@
+[
+  {
+    "code": "MATCH_ROW_ALT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-match#bez-opisu > astl-row#pies"
+  },
+  {
+    "code": "MATCH_COLUMN_ALT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-match#bez-opisu > astl-column#gniazdo"
+  }
+]

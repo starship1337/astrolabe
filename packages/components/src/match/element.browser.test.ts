@@ -587,6 +587,181 @@ describe('lines: the select fallback', () => {
   });
 });
 
+describe('pictures', () => {
+  /** The dataset with a square picture that loads in place of each of its files, named by that file. */
+  const drawn = (name: string): FixtureModel => {
+    const model = byName(name);
+    const square = encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="96" height="96"><path d="M0 0H9V9H0z"/></svg>',
+    );
+    const view = model.view.replace(
+      /https:\/\/assets[^"]+\/([a-z]+\.svg)/g,
+      (_, file) => `data:image/svg+xml,${square}#/${file}`,
+    );
+    return { ...model, view };
+  };
+  /** The pictures shown in `el`: loaded, laid out and with room on screen, by their file names. */
+  const shown = (el: Element) =>
+    [...el.querySelectorAll('slot')]
+      .flatMap((slot) => slot.assignedElements({ flatten: true }))
+      .concat(el)
+      .flatMap((holder) => [...holder.querySelectorAll('img')])
+      .filter((img) => img.naturalWidth > 0 && img.checkVisibility() && img.getBoundingClientRect().width > 0)
+      .map((img) => img.src.split('/').at(-1));
+  const loaded = (m: Mounted) =>
+    Promise.all(
+      [...m.root.querySelectorAll('img'), ...m.element.querySelectorAll('img')].map((i) => i.decode()),
+    );
+  const named = (m: Mounted, alt: string) =>
+    [...m.element.children].find((child) => child.querySelector('img')?.alt === alt)?.id ?? '';
+  /** The accessible names of the radios, in document order. */
+  const radios = (m: Mounted) =>
+    [...m.root.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.ariaLabel);
+
+  it('[screen-reader student] grid: a picture names its row, its column and the radios by its alt text', async () => {
+    const m = await mount(byName('match-picture-columns'), { locale: 'en' });
+    const rows = [
+      'It has three corners.',
+      'A wall clock',
+      'All four of its sides are equal.',
+      'A warning sign',
+    ];
+    expect(radios(m).toSorted()).toEqual(
+      rows.flatMap((row) => ['A triangle', 'A square', 'A circle'].map((c) => `${row}: ${c}`)).toSorted(),
+    );
+    for (const row of rows)
+      expect(page.getByRole('radiogroup', { name: row, exact: true }).elements(), row).toHaveLength(1);
+    for (const column of ['A triangle', 'A square', 'A circle'])
+      expect(page.getByRole('columnheader', { name: column, exact: true }).elements(), column).toHaveLength(
+        1,
+      );
+    await userEvent.click(page.getByRole('radio', { name: 'A wall clock: A circle', exact: true }));
+    expect(m.element.getAnswers()).toEqual({ [named(m, 'A wall clock')]: named(m, 'A circle') });
+    // The solution under a row says the column's picture in words.
+    m.element.setAnswers({ [named(m, 'A wall clock')]: named(m, 'A square') });
+    m.element.solution = { [named(m, 'A wall clock')]: named(m, 'A circle') };
+    await settled(m);
+    expect(m.root.querySelector('.astl-solution bdi')?.textContent).toBe('A circle');
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('[student, phone] grid: every option shows the picture of its column, as the head of a wide table does', async () => {
+    const m = await mount(drawn('match-picture-columns'), { locale: 'en', width: 1000 });
+    await loaded(m);
+    const files = ['triangle.svg', 'square.svg', 'circle.svg'];
+    expect([...m.root.querySelectorAll('.column')].flatMap(shown)).toEqual(files);
+    expect([...m.root.querySelectorAll('.option')].flatMap(shown)).toEqual([]);
+    for (const width of [390, 320]) {
+      m.container.style.inlineSize = `${width}px`;
+      await settled(m);
+      expect([...m.root.querySelectorAll('.column')].flatMap(shown)).toEqual([]);
+      const rows = [...m.root.querySelectorAll('.row')];
+      expect(rows).toHaveLength(4);
+      for (const row of rows) expect([...row.querySelectorAll('.option')].flatMap(shown)).toEqual(files);
+      for (const option of m.root.querySelectorAll('.option')) {
+        const picture = (option.querySelector('img') as HTMLImageElement).getBoundingClientRect();
+        expect([picture.width, picture.height]).toEqual([56, 56]);
+        // The picture stands for the column's name: no words of its alt text beside it.
+        expect(option.textContent?.trim()).toBe('');
+      }
+      expectNoOverflow(m.container);
+    }
+    // A pick leaves the pictures as they are: drawn again, they would load again.
+    const before = [...m.root.querySelectorAll('.option img')];
+    await userEvent.click(m.root.querySelector('.option') as HTMLElement);
+    await settled(m);
+    expect(m.changes).toHaveLength(1);
+    expect([...m.root.querySelectorAll('.option img')]).toEqual(before);
+    expect([...m.root.querySelectorAll('.option img')].every((img, i) => img === before[i])).toBe(true);
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('[student, phone] grid: a picture wider than its option shrinks with it', async () => {
+    const model = drawn('match-picture-columns');
+    const view = model.view.replaceAll('width="56" height="56"', 'width="900" height="900"');
+    const m = await mount({ ...model, view }, { locale: 'en', width: 320 });
+    await loaded(m);
+    const options = [...m.root.querySelectorAll('.option')];
+    expect(options).toHaveLength(12);
+    for (const option of options) {
+      const picture = (option.querySelector('img') as HTMLImageElement).getBoundingClientRect();
+      expect(picture.width).toBeGreaterThan(100);
+      expect(picture.right).toBeLessThanOrEqual(option.getBoundingClientRect().right);
+      expect(Math.abs(picture.width - picture.height)).toBeLessThanOrEqual(1);
+    }
+    expectNoOverflow(m.container);
+  });
+
+  it('[screen-reader student] lines: tiles, announcements, the lists and the solution say the alt text', async () => {
+    const m = await mount(byName('match-pictures-polish'));
+    const [pies, ptak, buda, gniazdo] = ['Pies', 'Ptak', 'Buda', 'Gniazdo'].map((alt) => named(m, alt)) as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    const tileOf = (id: string) =>
+      [...m.root.querySelectorAll<HTMLElement>('.tile')].find((t) => t.dataset.item === id) as HTMLElement;
+    const join2 = async (from: string, to: string) => {
+      await userEvent.click(tileOf(from).querySelector('button') as HTMLElement);
+      await userEvent.click(tileOf(to).querySelector('button') as HTMLElement);
+      await settled(m);
+    };
+    await join2(pies, buda);
+    expect(m.announced.at(-1)).toBe('Połączono „Pies” z „Buda”, 1 z 3');
+    expect(tileOf(pies).querySelector('button')?.textContent).toContain('połączono z: Buda');
+    expect(tileOf(buda).querySelector('button')?.textContent).toContain('połączono z: Pies');
+    expect(page.getByRole('button', { name: /^Pies\s*, połączono z: Buda$/ }).elements()).toHaveLength(1);
+    // The lists: a label per row, an option per column.
+    (m.root.querySelector('summary') as HTMLElement).click();
+    const picks = [...m.root.querySelectorAll('label.pick')];
+    expect(picks.map((pick) => pick.querySelector('span')?.textContent).toSorted()).toEqual([
+      'Pies',
+      'Pszczoła',
+      'Ptak',
+    ]);
+    for (const pick of picks)
+      expect([...pick.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+        'Wybierz',
+        'Ul',
+        'Nora w ziemi',
+        'Buda',
+        'Gniazdo',
+      ]);
+    await join2(ptak, named(m, 'Ul'));
+    m.element.solution = { [pies]: buda, [ptak]: gniazdo };
+    await settled(m);
+    expect(tileOf(ptak).querySelector('.astl-solution bdi')?.textContent).toBe('Gniazdo');
+    expect(tileOf(pies).querySelector('.astl-solution')).toBeNull();
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('[student, phone] lines: pictures on both sides keep the room between them and shrink where they must', async () => {
+    const m = await mount(drawn('match-pictures-polish'), { width: 390 });
+    // The player's rule for the pictures in the content.
+    const content = document.createElement('style');
+    content.textContent = 'img { max-inline-size: 100%; block-size: auto; vertical-align: middle; }';
+    m.container.append(content);
+    await loaded(m);
+    const sides = () => [...m.root.querySelectorAll('.side')].map((side) => side.getBoundingClientRect());
+    for (const width of [390, 320, 236]) {
+      m.container.style.inlineSize = `${width}px`;
+      await resized(m);
+      const [rows, columns] = sides() as [DOMRect, DOMRect];
+      expect(Math.round(columns.left - rows.right), `${width} px`).toBeGreaterThanOrEqual(32);
+      expect([...m.root.querySelectorAll('.tile')].flatMap(shown).toSorted()).toEqual([
+        'buda.svg',
+        'gniazdo.svg',
+        'pies.svg',
+        'pszczola.svg',
+        'ptak.svg',
+        'ul.svg',
+      ]);
+      expectNoOverflow(m.container);
+    }
+  });
+});
+
 describe('grid', () => {
   it('is a table: column headers, one radio group per row named by the row, radios named "row: column"', async () => {
     const m = await mount(byName('match-capitals'), { locale: 'en' });

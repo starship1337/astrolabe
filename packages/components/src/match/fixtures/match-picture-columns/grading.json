@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "shapes": "empty" } }
+  },
+  {
+    "name": "every row with its shape",
+    "answers": {
+      "shapes/corners": "@shapes/triangle",
+      "shapes/clock": "@shapes/circle",
+      "shapes/sides": "@shapes/square",
+      "shapes/sign": "@shapes/triangle"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "shapes": "correct" } }
+  },
+  {
+    "name": "every row with another shape",
+    "answers": {
+      "shapes/corners": "@shapes/circle",
+      "shapes/clock": "@shapes/square",
+      "shapes/sides": "@shapes/triangle",
+      "shapes/sign": "@shapes/circle"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "shapes": "incorrect" } }
+  },
+  {
+    "name": "only the picture right",
+    "answers": { "shapes/clock": "@shapes/circle", "shapes/sides": "@shapes/circle" },
+    "expect": { "score": 0.25, "max": 1, "correct": false, "verdicts": { "shapes": "partial" } }
+  },
+  {
+    "name": "the alt text is not an answer",
+    "answers": { "shapes/clock": "A circle" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "shapes": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "shapes/clock": ["@shapes/circle"], "shapes/sides": 4 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "shapes": "empty" } }
+  }
+]

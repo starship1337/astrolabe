@@ -13,6 +13,7 @@ import {
   type TemplateResult,
   unsafeCSS,
 } from 'lit';
+import { guard } from 'lit/directives/guard.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { optionStyles } from '../option-styles.js';
@@ -31,6 +32,9 @@ const NARROW = 30;
 
 /** The boxes of the names: a row's label, a column's head, a tile's text. */
 const NAMES = '.label, .column, .text';
+
+/** What a row or a column says: its text, with each picture by its alt text. */
+const spoken = (el: Element | undefined): string => textOf(el, true);
 
 /**
  * The box a name's words have for a line: the nearest box around it that is no inline (a tile's button, a row's
@@ -82,9 +86,11 @@ const slotOf = (index: number): number => (index % 8) + 1;
 /**
  * `<astl-match>`: every row gets one partner from the columns. Slots: one per row (its id), answered with the id of
  * a column. The light-DOM `<astl-prompt>`, `<astl-row>` and `<astl-column>` children are slotted manually and never
- * moved or changed; where a name repeats (option buttons, lists, announcements) it is the child's text.
+ * moved or changed; where a name repeats (option buttons, lists, announcements) it is the child's text, a picture by
+ * its alt text.
  * - `grid`: a table whose rows each hold a native radio group named by the row, one radio per column, each named
- *   "row: column"; the browser gives the keyboard. Narrower than 34rem, each row is a card of option buttons.
+ *   "row: column"; the browser gives the keyboard. Narrower than 34rem, each row is a card of option buttons, each
+ *   with its column's name, or with a copy of it when it holds a picture.
  * - `lines`: rows and columns as two sides of toggle buttons with dots. Press an item, then its partner (either side
  *   first), or choose the partner with the arrow keys and press Enter; or drag from one to the other (a touch after
  *   a long press). Tapping a line, pressing a picked row again, or Delete and Backspace on a row remove its line.
@@ -183,6 +189,11 @@ export class MatchElement extends AstlElement {
       }
       .option:has(input:disabled) {
         cursor: default;
+      }
+      .name img {
+        max-inline-size: 100%;
+        block-size: auto;
+        vertical-align: middle;
       }
       .option[data-selected],
       .tile[data-picked] {
@@ -573,7 +584,7 @@ export class MatchElement extends AstlElement {
 
   #renderGrid(): TemplateResult {
     const columns = this.columns;
-    const names = columns.map((el) => textOf(el));
+    const names = columns.map(spoken);
     const content = this.contentLang || undefined;
     return html`<div class="fit"><div class="table" role="table">
       <div class="head" role="row">
@@ -586,7 +597,7 @@ export class MatchElement extends AstlElement {
       ${this.rows.map((row, i) => {
         const picked = this.joined.get(row.id);
         const { verdict, refs, notes } = this.#feedback(row.id, i);
-        const label = textOf(row);
+        const label = spoken(row);
         return html`<div class="row astl-box" part="row" role="row" data-verdict=${ifDefined(verdict)}>
           <span class="label" role="rowheader" id="row-${i}"><slot data-item=${row.id}></slot></span>
           <div class="cell" role="cell" aria-colspan=${columns.length}>
@@ -606,7 +617,9 @@ export class MatchElement extends AstlElement {
                     aria-label=${this.t('ui.option', { row: label, column: names[j] ?? '' })}
                     aria-describedby=${refs || nothing}
                     @change=${() => this.#join(row.id, column.id)}
-                  /><span class="name" lang=${ifDefined(content)} aria-hidden="true">${names[j]}</span>
+                  /><span class="name" lang=${ifDefined(content)} aria-hidden="true">${
+                    column.querySelector('img') === null ? names[j] : this.#copyOf(column)
+                  }</span>
                 </label>`,
               )}
               ${notes}
@@ -615,6 +628,14 @@ export class MatchElement extends AstlElement {
         </div>`;
       })}
     </div></div>`;
+  }
+
+  /**
+   * What a column holds, copied into an option button: a light-DOM node is slotted once, in the column's head, which a
+   * card hides. Copied once for each button: a picture put in anew at every answer would load again.
+   */
+  #copyOf(column: HTMLElement) {
+    return guard([column], () => Array.from(column.childNodes, (node) => node.cloneNode(true)));
   }
 
   #renderLines(): TemplateResult {
@@ -644,7 +665,7 @@ export class MatchElement extends AstlElement {
         ${rows.map((row, i) => {
           const picked = this.joined.get(row.id) ?? NONE;
           return html`<label class="pick">
-            <span lang=${ifDefined(content)}>${textOf(row)}</span>
+            <span lang=${ifDefined(content)}>${spoken(row)}</span>
             <select
               part="control"
               lang=${ifDefined(content)}
@@ -655,7 +676,7 @@ export class MatchElement extends AstlElement {
               <option value="" lang=${ui.lang} .selected=${picked === NONE}>${this.t('ui.choose')}</option>
               ${columns.map(
                 (column) =>
-                  html`<option value=${column.id} .selected=${picked === column.id}>${textOf(column)}</option>`,
+                  html`<option value=${column.id} .selected=${picked === column.id}>${spoken(column)}</option>`,
               )}
             </select>
           </label>`;
@@ -675,7 +696,7 @@ export class MatchElement extends AstlElement {
       ? this.#feedback(id, i)
       : { verdict: undefined, refs: '', notes: nothing };
     const ui = this.uiLanguage;
-    const names = new Intl.ListFormat(ui.lang).format(partners.map((el) => textOf(el)));
+    const names = new Intl.ListFormat(ui.lang).format(partners.map(spoken));
     return html`<div
       class="tile astl-box astl-ring"
       part=${row ? 'row' : 'column'}
@@ -739,7 +760,7 @@ export class MatchElement extends AstlElement {
         : // A UI sentence around a content name: it reads in the UI's direction, the name keeps its language.
           html`<p class="astl-solution" part="solution" id="solution-${i}" data-column=${answer.id} lang=${ui.lang} dir=${ui.dir}>
             ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
-            <bdi lang=${ifDefined(content)}>${textOf(answer)}</bdi>
+            <bdi lang=${ifDefined(content)}>${spoken(answer)}</bdi>
           </p>`
     }`;
     return { verdict, refs, notes };
@@ -896,7 +917,7 @@ export class MatchElement extends AstlElement {
 
   /** `ui.announce.pick`, `target` (or `none`), `cancel`, and for a put `join` (or `unjoin`: no partner). */
   #message(moment: PickMoment, item: string, to: string): string {
-    const name = (id: string) => textOf([...this.rows, ...this.columns].find((el) => el.id === id));
+    const name = (id: string) => spoken([...this.rows, ...this.columns].find((el) => el.id === id));
     const [row, column] = this.#isRow(item) ? [item, to] : [to, item];
     const key =
       moment === 'put'

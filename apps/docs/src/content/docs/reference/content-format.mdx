@@ -103,7 +103,8 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   be shown. The default policy accepts absolute `http:` and `https:` addresses; relative paths need a
   [wider policy](/guides/security/#urls-links-and-pictures).
 - `alt` is required (`IMG_ALT_MISSING`): describe what the picture shows, without giving an answer away. `alt=""`
-  marks a decorative picture, which screen readers skip.
+  marks a decorative picture, which screen readers skip. An option, a card, a label on a picture and a row or a column
+  of a match may be a picture alone: its `alt` is then the name of the whole item, and it may not be empty.
 - `width` and `height` are optional positive integers (`ATTRIBUTE_INVALID` otherwise): the space in pixels the
   picture takes while it loads. It scales down to the width of the column and keeps its aspect ratio.
 - Besides `style` and `class`, as on any element, nothing else stays: `srcset`, `loading`, `title` and event handlers

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56">
+  <title>Pszczoła</title>
+  <rect width="56" height="56" rx="8" fill="#eef2f7"/>
+  <ellipse cx="23" cy="18" rx="8" ry="11" fill="#c9dcec"/>
+  <ellipse cx="35" cy="18" rx="8" ry="11" fill="#c9dcec"/>
+  <ellipse cx="29" cy="33" rx="18" ry="12" fill="#f2b632"/>
+  <path d="M22 22 V44 M30 21 V45 M38 23 V43" stroke="#2a2118" stroke-width="4"/>
+</svg>

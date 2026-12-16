@@ -142,6 +142,73 @@ describe('match validation', () => {
   });
 });
 
+describe('match pictures', () => {
+  const picture = (alt: string) => `<img src="https://assets.example.org/ball.svg" alt="${alt}">`;
+  const codes = (body: string) => found('', body).map((i) => i.code);
+  const THINGS = column('ball', 'a ball') + column('cube', 'a cube');
+
+  it.each(['', ' variant="lines"'])(
+    'takes a picture with alt text as a whole row or a whole column (%s)',
+    (attrs) => {
+      // Rows alone, columns alone, both sides, and pictures beside words.
+      const rows = row('a', 'ball', picture('Round and blue')) + row('b', 'cube', picture('Square and red'));
+      const columns = column('ball', picture('A ball')) + column('cube', picture('A cube'));
+      expect(found(attrs, THINGS + rows)).toEqual([]);
+      expect(found(attrs, columns + row('a', 'ball', 'It is round.'))).toEqual([]);
+      expect(found(attrs, columns + rows)).toEqual([]);
+      expect(found(attrs, THINGS + row('a', 'ball', `${picture('')} round`))).toEqual([]);
+    },
+  );
+
+  it('needs alt text on a picture that is the whole row or the whole column', () => {
+    expect(found('', THINGS + row('a', 'ball', picture('')))).toEqual([
+      { code: 'MATCH_ROW_ALT_EMPTY', severity: 'error', tag: 'astl-row', params: { id: 'm1', row: 'a' } },
+    ]);
+    expect(
+      found('', column('ball', 'a ball') + column('cube', picture(' ')) + row('a', 'ball', 'It is round.')),
+    ).toEqual([
+      {
+        code: 'MATCH_COLUMN_ALT_EMPTY',
+        severity: 'error',
+        tag: 'astl-column',
+        params: { id: 'm1', column: 'cube' },
+      },
+    ]);
+  });
+
+  it('compares rows and columns as students perceive them: a picture by its alt text', () => {
+    // Two pictures alike, and a picture named "Ball" beside the word "ball".
+    for (const twin of [picture('Ball'), 'ball']) {
+      const pair = (to: string) => THINGS + row('a', 'ball', picture('Ball')) + row('b', to, twin);
+      expect(codes(pair('cube')), twin).toEqual(['MATCH_ROW_AMBIGUOUS']);
+      expect(codes(pair('ball')), twin).toEqual(['MATCH_ROW_DUPLICATE']);
+      expect(
+        codes(column('ball', picture('Ball')) + column('cube', twin) + row('a', 'ball', 'It is round.')),
+        twin,
+      ).toEqual(['MATCH_COLUMN_DUPLICATE']);
+    }
+  });
+
+  it('says in English and in Polish what a picture without alt text needs', () => {
+    const texts = (body: string, locale: string) =>
+      engine.validate(task('', body)).issues.map((issue) => engine.describe(issue, locale));
+    const bare = THINGS + row('a', 'ball', picture(''));
+    const columns = column('ball', 'a ball') + column('cube', picture('')) + row('a', 'ball', 'round');
+    expect(texts(bare, 'en')).toEqual([
+      'Matching task m1: row a shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the row shows.',
+    ]);
+    expect(texts(bare, 'pl')).toEqual([
+      'Dopasowywanie m1: wiersz a to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń wiedział, co jest w wierszu.',
+    ]);
+    expect(texts(columns, 'en')).toEqual([
+      'Matching task m1: column cube shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the column shows.',
+    ]);
+    expect(texts(columns, 'pl')).toEqual([
+      'Dopasowywanie m1: kolumna cube to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń wiedział, co jest w kolumnie.',
+    ]);
+  });
+});
+
 describe('match slots and view', () => {
   const CITIES =
     column('pl', 'Poland') +

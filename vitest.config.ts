@@ -27,6 +27,7 @@ export default defineConfig({
     include: [
       'lit',
       'lit/directive.js',
+      'lit/directives/guard.js',
       'lit/directives/if-defined.js',
       'lit/directives/keyed.js',
       'lit/directives/live.js',

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>A warning sign</title>
+  <rect width="48" height="48" rx="8" fill="#eef2f7"/>
+  <path d="M24 7 L43 41 H5 Z" fill="#f7d154" stroke="#a52a1d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M24 19 V29 M24 34 V35" stroke="#1c1a17" stroke-width="4" stroke-linecap="round"/>
+</svg>

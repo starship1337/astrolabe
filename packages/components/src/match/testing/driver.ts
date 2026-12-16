@@ -40,6 +40,8 @@ interface MatchShown {
 }
 
 const rootOf = (element: Element) => element.shadowRoot as ShadowRoot;
+/** What a name shows: its text, then its pictures. */
+const nameOf = (el: Element) => [text(el), ...[...el.querySelectorAll('img')].map((img) => img.src)];
 /** The enabled radios of one row: its group is named by the row's slot id. */
 const radiosOf = (element: Element, row: string) =>
   [...rootOf(element).querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
@@ -203,7 +205,7 @@ export const driver: ComponentDriver<MatchModel, Readonly<Record<string, string>
         : []),
       ...shownChildren(element, 'astl-row'),
     ];
-    const columns = [...element.querySelectorAll(':scope > astl-column')].map(text);
+    const columns = [...element.querySelectorAll(':scope > astl-column')].map(nameOf);
     if (component.lines) {
       checks.push(...shownChildren(element, 'astl-column'), [
         'disclosure',
@@ -213,9 +215,9 @@ export const driver: ComponentDriver<MatchModel, Readonly<Record<string, string>
     } else if (isVisible(root.querySelector('.head'))) {
       checks.push(...shownChildren(element, 'astl-column'));
     } else {
-      // Cards: the headers are hidden, every row names its options.
+      // Cards: the headers are hidden, every row names its options, a column's picture included.
       const names = [...root.querySelectorAll('[part~="row"]')].map((row) =>
-        [...row.querySelectorAll('.name')].filter(isVisible).map(text),
+        [...row.querySelectorAll('.name')].filter(isVisible).map(nameOf),
       );
       checks.push(['option names', names, component.slots.map(() => columns)]);
     }

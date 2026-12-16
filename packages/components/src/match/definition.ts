@@ -15,7 +15,6 @@ const SHUFFLE = 'rows';
 
 const localId = (child: ElementNode): string => kit.stringAttr(child, 'id') ?? '';
 const columnOf = (row: ElementNode): string => kit.stringAttr(row, 'column') ?? '';
-const label = (child: ElementNode): string => kit.text(child).replace(/\s+/gu, ' ').trim();
 const hasLink = (node: ElementNode): boolean =>
   node.children.some((n) => isElement(n) && (n.tag === 'a' || hasLink(n)));
 
@@ -36,14 +35,17 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
   // Students press rows and columns (a radio's label, a button): a link inside one is nested interactive content.
   for (const child of [...rows, ...columns]) {
-    if (hasLink(child)) ctx.report('MATCH_LINK', { id, text: label(child) || localId(child) }, { child });
+    if (hasLink(child)) ctx.report('MATCH_LINK', { id, text: kit.label(child) || localId(child) }, { child });
   }
 
   const names = new Set<string>();
   for (const column of columns) {
-    const name = label(column);
+    const name = kit.label(column);
     if (name === '') {
-      ctx.report('MATCH_COLUMN_EMPTY', { id, column: localId(column) }, { child: column });
+      // A picture alone is named by its alt text: it needs one. Literal codes, for the docs' severity.
+      if (kit.hasPicture(column))
+        ctx.report('MATCH_COLUMN_ALT_EMPTY', { id, column: localId(column) }, { child: column });
+      else ctx.report('MATCH_COLUMN_EMPTY', { id, column: localId(column) }, { child: column });
       continue;
     }
     if (names.has(comparable(name)))
@@ -55,13 +57,14 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   /** Row texts seen so far, to the column of the first row with that text. */
   const texts = new Map<string, string>();
   for (const row of rows) {
-    const text = label(row);
+    const text = kit.label(row);
     const column = columnOf(row);
     if (!known.has(column)) {
       ctx.report('MATCH_ROW_COLUMN_UNKNOWN', { id, row: text || localId(row), column }, { child: row });
     }
     if (text === '') {
-      ctx.report('MATCH_ROW_EMPTY', { id, row: localId(row) }, { child: row });
+      if (kit.hasPicture(row)) ctx.report('MATCH_ROW_ALT_EMPTY', { id, row: localId(row) }, { child: row });
+      else ctx.report('MATCH_ROW_EMPTY', { id, row: localId(row) }, { child: row });
       continue;
     }
     const first = texts.get(comparable(text));

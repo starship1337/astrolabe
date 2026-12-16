@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <title>A wall clock</title>
+  <rect width="72" height="72" rx="10" fill="#f6efe2"/>
+  <circle cx="36" cy="36" r="27" fill="#ffffff" stroke="#4a3b2a" stroke-width="4"/>
+  <path d="M36 18 V36 L48 43" fill="none" stroke="#4a3b2a" stroke-width="4" stroke-linecap="round"/>
+</svg>

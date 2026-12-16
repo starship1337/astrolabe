@@ -1,0 +1,27 @@
+[
+  {
+    "name": "nothing joined",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "domy": "empty" } }
+  },
+  {
+    "name": "every animal with its home",
+    "answers": { "domy/pies": "@domy/buda", "domy/ptak": "@domy/gniazdo", "domy/pszczola": "@domy/ul" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "domy": "correct" } }
+  },
+  {
+    "name": "every animal in another home",
+    "answers": { "domy/pies": "@domy/nora", "domy/ptak": "@domy/ul", "domy/pszczola": "@domy/gniazdo" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "domy": "incorrect" } }
+  },
+  {
+    "name": "the dog joined, the others not yet",
+    "answers": { "domy/pies": "@domy/buda" },
+    "expect": { "score": 0.333333, "max": 1, "correct": false, "verdicts": { "domy": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "domy/pies": { "id": "buda" }, "domy/ptak": null },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "domy": "empty" } }
+  }
+]

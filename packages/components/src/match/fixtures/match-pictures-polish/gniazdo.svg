@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Gniazdo</title>
+  <rect width="96" height="96" rx="14" fill="#f1f6ea"/>
+  <ellipse cx="36" cy="46" rx="9" ry="12" fill="#e7eef5"/>
+  <ellipse cx="50" cy="44" rx="9" ry="12" fill="#d5e3ee"/>
+  <ellipse cx="63" cy="46" rx="9" ry="12" fill="#e7eef5"/>
+  <path d="M14 50 H82 A34 28 0 0 1 14 50 Z" fill="#7a5230"/>
+  <path d="M20 58 L74 66 M76 57 L26 69" stroke="#4f3219" stroke-width="3" stroke-linecap="round"/>
+</svg>

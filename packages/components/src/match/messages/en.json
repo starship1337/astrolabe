@@ -1,9 +1,11 @@
 {
   "MATCH_ROW_EMPTY": "Matching task {id}: row {row} is empty.",
+  "MATCH_ROW_ALT_EMPTY": "Matching task {id}: row {row} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the row shows.",
   "MATCH_ROW_DUPLICATE": "Matching task {id}: two rows say “{text}”.",
   "MATCH_ROW_AMBIGUOUS": "Matching task {id}: two rows say “{text}” but match different columns, so students cannot tell which is which.",
   "MATCH_ROW_COLUMN_UNKNOWN": "Matching task {id}: the row “{row}” matches “{column}”, but no column has that id.",
   "MATCH_COLUMN_EMPTY": "Matching task {id}: column {column} is empty.",
+  "MATCH_COLUMN_ALT_EMPTY": "Matching task {id}: column {column} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the column shows.",
   "MATCH_COLUMN_DUPLICATE": "Matching task {id}: two columns say “{text}”, so students cannot tell them apart.",
   "MATCH_LINK": "Matching task {id}: “{text}” contains a link. Students press rows and columns, so remove the link.",
   "MATCH_PROMPT_EMPTY": "Matching task {id} has an empty task text.",
