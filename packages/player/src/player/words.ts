@@ -12,6 +12,11 @@
  * line, but never right before a box: Chromium takes a break before a box from the letter before it, so the letters
  * next to a box stay out of the runs.
  *
+ * A word cuts no box an author drew (a speech bubble, a label: `EDGES`), as the cut would show: two boxes for one. It
+ * stays inside a box that holds all of it. One that holds only a part of it goes in whole, with what in it is no part
+ * of the word in a run, which breaks as the line does; a box with lines of its own (`OWN_LINES`) is as wide as they
+ * ask, so the word ends at its edge instead, as at a picture's.
+ *
  * Where letters follow a field in its word ("bia[ł]e"), or punctuation closes the word after it ("wielbłą[d].",
  * "[pole]),"), the word gets a span at its end for each of its fields, in their order (`astl-word-end`, the field's
  * `wordEnd`), after that punctuation: a field draws its verdict and its solution there, not inside the word, and the
@@ -34,6 +39,12 @@ const LETTER = /[\p{L}\p{M}\p{N}]/u;
 /** Inside a word between two of its letters (or fields): an apostrophe or a hyphen ("rock'n'roll", "biało-[gap]y"). */
 const JOINER = /['’‐-]/u;
 
+/** The styles that show at a cut through an element: room around it, edges, corners, a shadow, lines of its own. */
+const EDGES = /(?:^|; )(?:display: (?:inline-)?block|float|margin|padding|border|box-shadow)/;
+
+/** The styles of a box with lines of its own: the line around has it whole, or not at all. */
+const OWN_LINES = /(?:^|; )(?:display: (?:inline-)?block|float)/;
+
 const WORD = 'astl-word';
 const RUN = 'astl-word-run';
 const END = 'astl-word-end';
@@ -44,6 +55,9 @@ type Point = readonly [node: Node, offset: number];
 type Atom =
   | { readonly text: Text; readonly from: number; readonly to: number; readonly char: string }
   | { readonly box: Element };
+
+const looks = (node: Node, styles: RegExp): boolean =>
+  node.nodeType === Node.ELEMENT_NODE && styles.test((node as Element).getAttribute('style') ?? '');
 
 /** Formatting, whose content flows on in the line; the word's own spans are boxes. */
 function isFormat(node: Node | null): node is Element {
@@ -111,20 +125,44 @@ function edge(field: Element, line: Node, isField: (el: Element) => boolean, bac
 
 /**
  * A word's start at the very beginning of formatting (or its end at the very end) moves out of it, so the word takes
- * the element itself and no empty copy of it stays behind.
+ * the element itself and no empty copy of it stays behind; but not out of a box that holds the word's `other` end too.
  */
-function outward(point: Point, line: Node, back: boolean): Point {
+function outward(point: Point, other: Point, line: Node, back: boolean): Point {
   let [node, offset] = point;
   for (;;) {
     const length = node.nodeType === Node.TEXT_NODE ? (node as Text).length : node.childNodes.length;
     const atEdge = back ? offset === 0 : offset === length;
     if (!atEdge || node === line || (node.nodeType !== Node.TEXT_NODE && !isFormat(node)))
       return [node, offset];
+    if (looks(node, EDGES) && node.contains(other[0])) return [node, offset];
     [node, offset] = back ? pointBefore(node) : pointAfter(node);
   }
 }
 
-/** The word's letters and boxes in reading order, formatting entered. */
+/** The ends of the word of `field`, moved off the boxes it would cut, each of which holds one of them (see above). */
+function uncut(ends: [start: Point, end: Point], field: Element, line: Node): void {
+  for (const at of [0, 1] as const) {
+    const back = at === 0;
+    const other = back ? 1 : 0;
+    for (let box: Node = ends[at][0]; box !== line; box = box.parentNode as Node) {
+      if (!looks(box, EDGES) || box.contains(ends[other][0])) continue;
+      if (!looks(box, OWN_LINES)) {
+        const rest = field.ownerDocument.createRange();
+        rest.selectNodeContents(box);
+        if (back) rest.setEnd(...ends[at]);
+        else rest.setStart(...ends[at]);
+        const run = field.ownerDocument.createElement('span');
+        run.className = RUN;
+        run.append(rest.extractContents());
+        rest.insertNode(run);
+        ends[at] = back ? pointBefore(box) : pointAfter(box);
+      } else if (box.contains(field)) ends[other] = [box, back ? box.childNodes.length : 0];
+      else ends[at] = back ? pointAfter(box) : pointBefore(box);
+    }
+  }
+}
+
+/** The word's letters and boxes in reading order, formatting entered, what is no part of it left out (`uncut`). */
 function atoms(parent: Node, out: Atom[] = []): Atom[] {
   for (const child of parent.childNodes) {
     if (child.nodeType === Node.TEXT_NODE) {
@@ -135,7 +173,8 @@ function atoms(parent: Node, out: Atom[] = []): Atom[] {
         from += char.length;
       }
     } else if (isFormat(child)) atoms(child, out);
-    else if (child.nodeType === Node.ELEMENT_NODE) out.push({ box: child as Element });
+    else if (child.nodeType === Node.ELEMENT_NODE && (child as Element).className !== RUN)
+      out.push({ box: child as Element });
   }
   return out;
 }
@@ -256,27 +295,29 @@ export function markWords(
   if (wordsSheet !== undefined && root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(wordsSheet))
     root.adoptedStyleSheets = [wordsSheet, ...root.adoptedStyleSheets];
   const isField = (el: Element) => elements.get(el.localName)?.manifest.display === 'inline';
-  const ends = new Map<Element, HTMLElement>();
+  const wordEnds = new Map<Element, HTMLElement>();
   const done = new Set<Element>();
   for (const field of content.querySelectorAll('*')) {
     if (done.has(field) || !isField(field)) continue;
     let line: Node = field.parentNode as Node;
     while (isFormat(line) && line.parentNode !== null) line = line.parentNode;
-    const start = outward(edge(field, line, isField, true), line, true);
-    const end = outward(edge(field, line, isField, false), line, false);
+    const last = edge(field, line, isField, false);
+    const start = outward(edge(field, line, isField, true), last, line, true);
+    const ends: [Point, Point] = [start, outward(last, start, line, false)];
+    uncut(ends, field, line);
     const doc = field.ownerDocument;
     const range = doc.createRange();
-    range.setStart(...start);
-    range.setEnd(...end);
+    range.setStart(...ends[0]);
+    range.setEnd(...ends[1]);
     const word = doc.createElement('span');
     word.className = WORD;
     word.append(range.extractContents());
     range.insertNode(word);
-    for (const inner of word.querySelectorAll('*')) if (isField(inner)) done.add(inner);
-    arrange(word, isField, ends);
+    for (const atom of atoms(word)) if ('box' in atom) done.add(atom.box);
+    arrange(word, isField, wordEnds);
   }
   return () => {
-    for (const [field, end] of ends) {
+    for (const [field, end] of wordEnds) {
       if ('wordEnd' in field) (field as { wordEnd: HTMLElement | null }).wordEnd = end;
       else end.remove();
     }

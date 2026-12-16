@@ -395,7 +395,7 @@ const GLYPHS = {
 /** The block a word's line is in: its nearest container that is no inline box (a paragraph, a list item, a cell). */
 function blockOf(word: Element): Element {
   let at = word.parentElement;
-  while (at?.parentElement && /^(?:inline|contents)/.test(getComputedStyle(at).display))
+  while (at?.parentElement && /^(?:inline|contents)$/.test(getComputedStyle(at).display))
     at = at.parentElement;
   return at ?? word;
 }

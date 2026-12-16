@@ -181,7 +181,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
     const control = element.shadowRoot?.querySelector('[part~="control"]');
     if (component.example !== null) return [['no control', control ?? null, null]];
     // A dropdown's "Choose..." (the list's placeholder, a native select's empty option) is UI text inside the content:
-    // in the UI locale, and saying so.
+    // in the UI locale, and saying so. With short options it shows "…" and keeps the words for screen readers.
     const placeholder = control?.querySelector('.placeholder, option[value=""]');
     return [
       ['label', control?.getAttribute('aria-label'), t('ui.label', { n: component.number })],
@@ -189,7 +189,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
         ? [
             [
               'placeholder',
-              [text(placeholder), placeholder.getAttribute('lang')],
+              [text(placeholder.querySelector('.astl-vh') ?? placeholder), placeholder.getAttribute('lang')],
               [t('ui.choose'), locale],
             ] as const,
           ]

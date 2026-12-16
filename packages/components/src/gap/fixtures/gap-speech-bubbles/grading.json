@@ -1,0 +1,84 @@
+[
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "size": "empty",
+        "guide": "empty",
+        "question": "empty",
+        "answer": "empty",
+        "depth": "empty",
+        "blood": "empty"
+      }
+    }
+  },
+  {
+    "name": "everything right",
+    "answers": {
+      "size": "short",
+      "guide": "Ana",
+      "question": "@question/is-it",
+      "answer": "@answer/isnt",
+      "depth": "7",
+      "blood": "blue"
+    },
+    "expect": {
+      "score": 6,
+      "max": 6,
+      "correct": true,
+      "verdicts": {
+        "size": "correct",
+        "guide": "correct",
+        "question": "correct",
+        "answer": "correct",
+        "depth": "correct",
+        "blood": "correct"
+      }
+    }
+  },
+  {
+    "name": "everything wrong",
+    "answers": {
+      "size": "long",
+      "guide": "Tom",
+      "question": "@question/are-it",
+      "answer": "@answer/arent",
+      "depth": "nine",
+      "blood": "red"
+    },
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "size": "incorrect",
+        "guide": "incorrect",
+        "question": "incorrect",
+        "answer": "incorrect",
+        "depth": "incorrect",
+        "blood": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "size": ["short"], "question": 1, "depth": { "value": "seven" } },
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "size": "empty",
+        "guide": "empty",
+        "question": "empty",
+        "answer": "empty",
+        "depth": "empty",
+        "blood": "empty"
+      }
+    }
+  }
+]

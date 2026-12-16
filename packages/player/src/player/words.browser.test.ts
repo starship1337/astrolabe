@@ -454,6 +454,193 @@ describe('a field in a word', () => {
   });
 });
 
+/** The look of a box in a line: a speech bubble, with lines of its own, or a label, whose lines are the line's. */
+const BUBBLE =
+  'display: inline-block; max-width: 70%; padding: 4px 8px; border: 2px solid #64748b; border-radius: 12px; background-color: #e0f2fe';
+const LABEL = 'padding: 2px 8px; border: 1px solid #64748b; border-radius: 8px; background-color: #fef3c7';
+const gapHere = (id: string, answer = 'x') => `<astl-gap id="${id}" answer="${answer}"></astl-gap>`;
+const selectHere = (id: string) =>
+  `<astl-select id="${id}"><astl-option id="${id}-a" correct>is</astl-option><astl-option id="${id}-b">are</astl-option></astl-select>`;
+const lesson = (rows: readonly string[]) =>
+  `<astl-doc lang="en"><astl-page id="p1">${rows.map((row) => `<p>${row}</p>`).join('\n')}</astl-page></astl-doc>`;
+
+describe('a field in a box', () => {
+  /** Where a field may stand in a box, the text glued to it in the box with it. */
+  const inside = (look: string, prefix: string): Readonly<Record<string, string>> => ({
+    'the field last, with a full stop': `<span style="${look}">This fish is very long and not ${gapHere(`${prefix}1`)}.</span>`,
+    'the field last, alone': `<span style="${look}">This fish is very long and not ${gapHere(`${prefix}2`)}</span>`,
+    'the field first': `<span style="${look}">${gapHere(`${prefix}3`)} comes from Brazil and lives here</span>`,
+    'the field alone': `<span style="${look}">${gapHere(`${prefix}4`)}</span> and text after it`,
+    'the field inside': `<span style="${look}">This fish is ${gapHere(`${prefix}5`)} and blue</span>`,
+    'a select first, a gap last': `<span style="${look}"><strong>${selectHere(`${prefix}6`)} this a cat?</strong><br>No, it ${gapHere(`${prefix}7`)}</span>`,
+    'letters before and after it': `<span style="${look}">The bia${gapHere(`${prefix}8`)}e</span> łapki`,
+    'a box in a box': `<span style="${look}">One <span style="${look}">two ${gapHere(`${prefix}9`)}.</span></span>`,
+  });
+  const boxesOf = (block: Element) => [...block.querySelectorAll<HTMLElement>('span[style]')];
+
+  it.each([
+    ['a speech bubble', BUBBLE],
+    ['a label', LABEL],
+  ])('Given %s, Then it stays one box wherever the field stands in it, at any width', async (_, look) => {
+    const rows = inside(look, 'f');
+    const player = await play(lesson(Object.values(rows)), 1280);
+    for (const width of [1280, 848, 390, 320, 260]) {
+      player.style.inlineSize = `${width}px`;
+      await frames();
+      await frames();
+      const blocks = [...canvas(player).querySelectorAll('p')];
+      Object.keys(rows).forEach((where, i) => {
+        const block = blocks[i] as HTMLElement;
+        const boxes = boxesOf(block);
+        expect(boxes, `${where} at ${width} px`).toHaveLength(where === 'a box in a box' ? 2 : 1);
+        for (const field of block.querySelectorAll('astl-gap, astl-select'))
+          expect(field.closest('span[style]'), `${where} at ${width} px`).toBe(boxes.at(-1));
+        // A bubble is drawn once, whatever its text does; a label once a line.
+        if (look === BUBBLE)
+          for (const box of boxes) expect(box.getClientRects(), `${where} at ${width} px`).toHaveLength(1);
+      });
+      expectWordsWhole(player, `a player ${width} px wide`);
+      expect(canvas(player).scrollWidth, `${width} px`).toBeLessThanOrEqual(canvas(player).clientWidth);
+    }
+  });
+
+  it('Given text glued to the box from outside, Then the box is whole too, and what is glued to a label never leaves it', async () => {
+    const rows = {
+      'a full stop after a label with words': `Read the sign: <span style="${LABEL}">the octopus has got three hearts and its blood is ${gapHere('g1')}</span>.`,
+      'a bracket before a label with words': `It says (<span style="${LABEL}">${gapHere('g2')} has got three hearts and blue blood</span>) there.`,
+      'a label with a field at both ends': `It says (<span style="${LABEL}">${gapHere('g3')} has got three hearts and its blood is ${gapHere('g4')}</span>), you see.`,
+      'a label with bold words at its end': `Read: <span style="${LABEL}">the octopus has <strong>three hearts and ${gapHere('g5')}</strong></span>.`,
+      'a label with a field alone': `Read the whole sign: <span style="${LABEL}">${gapHere('g6')}</span>.`,
+      'a bubble with a field alone': `Read the whole sign: <span style="${BUBBLE}">${gapHere('g7')}</span>.`,
+      'a label after a field': `The tank is ${gapHere('g8')}<span style="${LABEL}">metres</span> deep.`,
+      'a label of two words after a field': `The tank is ${gapHere('g9')}<span style="${LABEL}">cubic metres</span> big.`,
+    };
+    const player = await play(lesson(Object.values(rows)), 1280);
+    const blocks = [...canvas(player).querySelectorAll('p')];
+    const text = blocks.map((block) => block.textContent?.replace(/[⁠​]/g, ''));
+    for (let width = 1280; width >= 240; width = width > 440 ? 440 : width - 4) {
+      player.style.inlineSize = `${width}px`;
+      await frames();
+      await frames();
+      Object.keys(rows).forEach((what, i) => {
+        expect(boxesOf(blocks[i] as Element), `${what} at ${width} px`).toHaveLength(1);
+      });
+      expectWordsWhole(player, `a player ${width} px wide`);
+      expect(canvas(player).scrollWidth, `${width} px`).toBeLessThanOrEqual(canvas(player).clientWidth);
+    }
+    // Long labels go on over the lines at their spaces: no line of theirs is cut off, none breaks early.
+    for (const i of [0, 1, 2, 3]) {
+      const [label] = boxesOf(blocks[i] as Element);
+      const lines = [...(label as HTMLElement).getClientRects()];
+      expect(lines.length, text[i]).toBeGreaterThan(2);
+      const block = (blocks[i] as Element).getBoundingClientRect();
+      for (const line of lines.slice(1, -1)) expect(line.width, text[i]).toBeGreaterThan(block.width / 2);
+    }
+  });
+
+  it('Given a bubble with words and a full stop after it, Then it is one bubble', async () => {
+    const rows = [
+      `<span style="${BUBBLE}">This fish is very long and not ${gapHere('g1')}</span>.`,
+      `No,<span style="${BUBBLE}">${gapHere('g2')} comes from Brazil and lives here</span>`,
+      `${gapHere('g3')}<span style="${BUBBLE}">and a bubble of many words after a field, with no space between them</span>`,
+      `<span style="${LABEL}">a label ${gapHere('g4')}</span><span style="${BUBBLE}">and a bubble of many words after it</span>`,
+    ];
+    const player = await play(lesson(rows), 1280);
+    for (const width of [1280, 390, 320, 260]) {
+      player.style.inlineSize = `${width}px`;
+      await frames();
+      await frames();
+      const boxes = [...canvas(player).querySelectorAll('p')].map((block) => boxesOf(block).length);
+      expect(boxes, `${width} px`).toEqual([1, 1, 1, 2]);
+      expect(canvas(player).scrollWidth, `${width} px`).toBeLessThanOrEqual(canvas(player).clientWidth);
+    }
+  });
+
+  it('Given formatting a word runs across, Then the full stop after it stays with the field', async () => {
+    const player = await play(
+      lesson([
+        `The answer to this question is <strong>${gapHere('g1')}</strong>.`,
+        `The answer to <strong>this question is ${gapHere('g2')}</strong>.`,
+        `The answer to <em>this <strong>question is ${gapHere('g3')}</strong></em>, I think.`,
+        `The answer to <span style="color: #b91c1c">this question is ${gapHere('g4')}</span>.`,
+      ]),
+      390,
+    );
+    for (let width = 390; width >= 240; width -= 2) {
+      player.style.inlineSize = `${width}px`;
+      await frames();
+      expectWordsWhole(player, `a player ${width} px wide`);
+    }
+  });
+
+  it('Given a check, Then the verdict, the solution and the "?" of a field in a bubble stay in it', async () => {
+    const player = await play(
+      lesson([
+        `<span style="${BUBBLE}">This fish is not <astl-gap id="g1" answer="long"><astl-hint>Look at it.</astl-hint></astl-gap>.</span>`,
+        `<span style="${BUBBLE}"><astl-gap id="g2" answer="Ana"><astl-hint>A name.</astl-hint></astl-gap> is here</span>`,
+        `<span style="${BUBBLE}"><astl-gap id="g3" answer="Ana"><astl-hint>A name.</astl-hint></astl-gap>.</span>`,
+      ]),
+      390,
+    );
+    const inBubble = (what: string, parts: readonly DOMRect[], bubble: Element) => {
+      const box = bubble.getBoundingClientRect();
+      expect(parts.length, what).toBeGreaterThan(0);
+      for (const part of parts) {
+        expect(part.left, what).toBeGreaterThanOrEqual(box.left);
+        expect(part.right, what).toBeLessThanOrEqual(box.right);
+        expect(part.top, what).toBeGreaterThanOrEqual(box.top);
+        expect(part.bottom, what).toBeLessThanOrEqual(box.bottom);
+      }
+    };
+    const bubbles = [...canvas(player).querySelectorAll('p')].map((block) => boxesOf(block)[0] as Element);
+    for (const [i, bubble] of bubbles.entries()) {
+      const marks = [...bubble.querySelectorAll('[part~="hint-button"]')].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      inBubble(`the "?" of bubble ${i + 1}`, marks, bubble);
+    }
+    fillGaps(player, 'x');
+    await player.submit();
+    await frames();
+    for (const [i, bubble] of bubbles.entries())
+      for (const part of ['verdict', 'solution'] as const)
+        inBubble(
+          `the ${part} of bubble ${i + 1}`,
+          drawn(bubble, part).map((el) => el.getBoundingClientRect()),
+          bubble,
+        );
+    await expectNoSeriousViolations(player);
+  });
+
+  it('Given a word with two "?" in a bubble, Then the bubble holds both at every width at which it holds the word', async () => {
+    const hint = '<astl-hint>Say it.</astl-hint>';
+    const player = await play(
+      lesson([
+        `<span style="${BUBBLE}">This is a k<astl-gap id="g1" answer="i" size="2">${hint}</astl-gap>tt<astl-gap id="g2" answer="e" size="2">${hint}</astl-gap>n</span>`,
+      ]),
+      420,
+    );
+    const [bubble] = boxesOf(canvas(player));
+    const buttons = () => [...(bubble as HTMLElement).querySelectorAll('.astl-help-mark > :not([hidden])')];
+    expect(buttons()).toHaveLength(2);
+    const apart = new Set<boolean>();
+    for (let width = 420; width >= 200; width -= 6) {
+      player.style.inlineSize = `${width}px`;
+      await frames();
+      await frames();
+      const end = (bubble as HTMLElement).getBoundingClientRect().right;
+      const last = lettersAfter(fields(player)[1] as HTMLElement).at(-1) as Char;
+      if (last.rect.right > end) break;
+      for (const button of buttons())
+        expect(button.getBoundingClientRect().right, `a player ${width} px wide`).toBeLessThanOrEqual(end);
+      const [one, two] = buttons().map((button) => middle(button.getBoundingClientRect()));
+      apart.add(Math.abs((one as number) - (two as number)) > 10);
+    }
+    // Side by side while the word's line has room for both, then the second one below.
+    expect(apart).toEqual(new Set([false, true]));
+  });
+});
+
 describe("a field in a table's cell", () => {
   it('keeps its "?" in its cell: beside the field where the column has room for both, under it where it has none, buttons and a list alike', async () => {
     for (const [variant, width] of [
