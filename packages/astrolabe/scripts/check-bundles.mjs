@@ -373,8 +373,9 @@ const BUDGETS = {
   // 4.4 / 2.0.
   words: { raw: 4.5 * KIB, gzip: 2.25 * KIB },
   // Everything a view with a no-break space in its text downloads after the first load: the module that lets it give way
-  // before a word breaks. Measured 2.3 / 1.2 on 2026-12-16.
-  ties: { raw: 2.5 * KIB, gzip: 1.25 * KIB },
+  // before a word breaks. Measured 2.3 / 1.2 on 2026-12-16. 2.5 / 1.25 until 2026-12-16: a picture as one of the tied
+  // words came to 2.4 / 1.3.
+  ties: { raw: 2.5 * KIB, gzip: 1.5 * KIB },
   // Everything a view with formulas downloads after the first load: their module, which cleans them with the MathML
   // subset (core's mathml.ts) and names each by a line of text for screen readers, and their stylesheet (tokens'
   // math.ts). Measured 5.0 / 2.6 on 2026-12-09. The LaTeX converter never comes with a view: views hold MathML only.

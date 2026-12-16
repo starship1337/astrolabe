@@ -1,7 +1,8 @@
 /**
- * Words tied by a no-break space (`ties.ts`): they stay on one line wherever their line has room for them; where it has
- * none (a narrow card, a side of a match, a statement on a phone) the tie gives way before a word breaks, at every
- * width, through formatting, marks and slots. With room again, or in another face, the text is as the author wrote it.
+ * Words tied by a no-break space (`ties.ts`), to one another or to a picture: they stay on one line wherever their line
+ * has room for them; where it has none (a narrow card, a side of a match, a statement on a phone) the tie gives way
+ * before a word breaks, at every width, through formatting, marks and slots. With room again, or in another face, the
+ * text is as the author wrote it.
  */
 import { PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -20,6 +21,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** A picture in a line of text, as wide as two or three letters. */
+const picture = (alt: string) =>
+  `<img src="https://example.org/a.png" alt="${alt}" width="40" height="40" style="vertical-align: middle">`;
+
 const CARDS = [
   'bluza z&nbsp;kapturem',
   'czapka z&nbsp;daszkiem',
@@ -30,17 +35,22 @@ const CARDS = [
   'szalik w&nbsp;czarno-białe&nbsp;paski',
   '7&nbsp;800&nbsp;000&nbsp;000 ludzi',
   'najprawdopodobniej&nbsp;jutro',
+  `${picture('Plecak')}&nbsp;<em>tornister</em>`,
+  `gumka&nbsp;${picture('Gumka')}`,
 ];
 
-/** A page to start on, then three cards in a row, a match of signs and words, and sums: each narrow on a phone. */
+/** A page to start on, then three cards in a row, a match of signs, pictures and words, and sums: narrow on a phone. */
 const SOURCE = `<astl-doc lang="pl"><astl-page id="p1" label="Start"><p>Zaczynamy!</p></astl-page>
 <astl-page id="p2" label="Słówka">
 <ul style="padding: 0">${CARDS.map((text) => `<li style="display: inline-block; vertical-align: top; width: 33%">${text}</li>`).join('')}</ul>
 <astl-match id="m1" variant="lines"><astl-prompt>Połącz porę dnia z tym, co wtedy robimy.</astl-prompt>
-<astl-row id="r1" column="c1">🥣&nbsp;śniadanie</astl-row><astl-row id="r2" column="c2">💤&nbsp;drzemka</astl-row><astl-row id="r3" column="c3">🧶&nbsp;zabawa</astl-row>
-<astl-column id="c1">jemy je rano, zaraz po przebudzeniu</astl-column><astl-column id="c2">krótki sen w środku dnia</astl-column><astl-column id="c3">po lekcjach, z przyjaciółmi</astl-column></astl-match>
+<astl-row id="r1" column="c1">🥣&nbsp;śniadanie</astl-row><astl-row id="r2" column="c2">💤&nbsp;drzemka</astl-row><astl-row id="r3" column="c3">🧶&nbsp;zabawa</astl-row><astl-row id="r4" column="c4">${picture('Słuchawki na uszy')}&nbsp;słuchawki</astl-row>
+<astl-column id="c1">jemy je rano, zaraz po przebudzeniu</astl-column><astl-column id="c2">krótki sen w środku dnia</astl-column><astl-column id="c3">po lekcjach, z przyjaciółmi</astl-column><astl-column id="c4">słuchamy w nich muzyki</astl-column></astl-match>
 <astl-true-false id="t1" variant="table" true-label="Dobrze" false-label="Źle"><astl-prompt>Czy wynik się zgadza?</astl-prompt><astl-statement id="s1" answer="true">43&nbsp;·&nbsp;11&nbsp;= 473</astl-statement><astl-statement id="s2" answer="false">400&nbsp;·&nbsp;50&nbsp;=&nbsp;2&nbsp;000</astl-statement></astl-true-false>
 </astl-page></astl-doc>`;
+
+/** What stands for a picture among the characters of a line. */
+const PICTURE = '\uFFFC';
 
 /** Words of the cards, the match and the sums that stand together wherever their line has room for both. */
 const PAIRS = [
@@ -55,6 +65,9 @@ const PAIRS = [
   '💤 drzemka',
   '🧶 zabawa',
   '2 000',
+  `${PICTURE} tornister`,
+  `gumka ${PICTURE}`,
+  `${PICTURE} słuchawki`,
 ];
 
 const TIE = /[\u00A0\u2007\u202F]/u;
@@ -90,15 +103,18 @@ interface Char {
   readonly rects: readonly DOMRect[];
 }
 
-/** The characters of every card, name, statement and prompt, each in a list of its own. */
+/** The characters and pictures of every card, name, statement and prompt, each in a list of its own. */
 function lines(player: AstlPlayer): Char[][] {
   const range = document.createRange();
   return [...canvas(player).querySelectorAll('li, astl-prompt, astl-row, astl-column, astl-statement')].map(
     (el) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       const out: Char[] = [];
       while (walker.nextNode()) {
-        const text = walker.currentNode as Text;
+        const node = walker.currentNode;
+        if (node instanceof HTMLImageElement) out.push({ char: PICTURE, rects: [...node.getClientRects()] });
+        if (!(node instanceof Text)) continue;
+        const text = node;
         for (let i = 0; i < text.length; i++) {
           range.setStart(text, i);
           range.setEnd(text, i + 1);
@@ -117,8 +133,9 @@ const textOf = (chars: readonly Char[]) => chars.map(({ char }) => char).join(''
 function measure(chars: readonly Char[]): { whole: boolean; width: number } {
   const all = chars.flatMap(({ rects }) => rects);
   const [first] = all;
+  // A picture is taller than the words beside it: on another line is what stands with its middle under the first.
   return {
-    whole: all.every(({ top, height }) => first !== undefined && Math.abs(top - first.top) < height / 2),
+    whole: all.every(({ top, height }) => first !== undefined && top + height / 2 < first.bottom),
     width: all.reduce((sum, rect) => sum + rect.width, 0),
   };
 }
@@ -151,7 +168,7 @@ function faults(player: AstlPlayer): string[] {
     const raw = textOf(chars);
     const text = raw.replace(/\s/gu, ' ');
     // A word that has room on a line and stands on two; it may break after its own hyphen.
-    for (const { 0: word, index: at } of text.matchAll(/[^\s-]+-?/gu)) {
+    for (const { 0: word, index: at } of text.matchAll(/[^\s\uFFFC-]+-?/gu)) {
       const { whole, width } = measure(chars.slice(at, at + word.length));
       if (!whole && width <= room) out.push(`"${word}" broken`);
     }

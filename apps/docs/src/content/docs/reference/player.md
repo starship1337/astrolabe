@@ -300,7 +300,8 @@ A no-break space (`&nbsp;`) keeps a short word with the next one ("z&nbsp;kaptur
 ("43&nbsp;·&nbsp;11"): no line breaks between them while the two fit one line together. Where they do not, in a narrow
 card or a match on a phone, the space gives way before a word breaks: the next word goes to the next line whole. The
 groups of a number ("2&nbsp;000") part only where the number is wider than its line, and a word wider than its line
-breaks as any long word does.
+breaks as any long word does. Beside a picture (`<img …>&nbsp;headphones`) a line may always end, no-break space or not:
+where the word goes to the next line, it starts at the line's edge and has the whole line.
 
 The player measures it in the box the text stands in, again at each new width and when a font arrives late. Only the
 mounted copy changes (an ordinary space stands where the no-break one gave way): the view and an editor's source keep

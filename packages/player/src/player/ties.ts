@@ -1,11 +1,12 @@
 /**
- * Words tied by a no-break space ("z kapturem", "43 · 11 =", a sign and its word), in a module of its own: the player
- * loads it with a view that has one.
+ * Words tied by a no-break space ("z kapturem", "43 · 11 =", a sign or a picture and its word), in a module of its own:
+ * the player loads it with a view that has one.
  *
  * A browser keeps a tie in any room. Words wider together than their whole line then broke where nothing should:
  * inside a word, with no hyphen ("z kapture / m" in a narrow card on a phone), though the next line had room for it.
  * Here the tie gives way first: where the line ends at it, or in the word after it, an ordinary space stands in for it
- * and the word goes to the next line whole.
+ * and the word goes to the next line whole. A line may always end at a picture, and the tie then went down with the
+ * word, pushed it in and took the room it needed: it gives way there too.
  *
  * Measured, as no style says "here, rather than inside a word": in the box whose lines the text stands in (through the
  * slots, where a component shows it), each time its size changes or a face has loaded. Another width, or another face,
@@ -15,7 +16,7 @@
  */
 import { INK_TAG, INLINE_TAGS } from '@astl/core';
 
-/** What a line of text runs on through: formatting and hand-drawn marks, but no line break and no picture. */
+/** What a line of text runs on through: formatting and hand-drawn marks, but no line break; a picture stands in it. */
 const FLOWS: ReadonlySet<string> = new Set(
   [...INLINE_TAGS, INK_TAG].filter((tag) => tag !== 'br' && tag !== 'img'),
 );
@@ -23,13 +24,25 @@ const FLOWS: ReadonlySet<string> = new Set(
 /** A tie: a no-break space, as wide as a digit or narrow too. */
 const TIE = /[\u00A0\u2007\u202F]/u;
 
+/** What stands for a picture among the letters (the object replacement character). */
+const PICTURE = '\uFFFC';
+
 /** Words tied to one another. */
 const TIED = /\S+(?:[\u00A0\u2007\u202F]+\S+)+/gu;
 
-/** One of them; the spaces between a number's digits are its own ("2 000"). */
-const WORD = /(?:\S*\d[\u00A0\u2007\u202F](?=\d))*\S+/gu;
+/** One of them, or a picture; the spaces between a number's digits are its own ("2 000"). */
+const WORD = /\uFFFC|(?:[^\s\uFFFC]*\d[\u00A0\u2007\u202F](?=\d))*[^\s\uFFFC]+/gu;
 
 type DrawMark = (mark: HTMLElement) => void;
+
+/** A piece of a passage: some of its text, or a picture in it. */
+type Piece = Text | HTMLImageElement;
+
+const isText = (piece: Piece): piece is Text => piece instanceof Text;
+
+/** What the pieces say, with a character for each picture. */
+const textOf = (pieces: readonly Piece[]): string =>
+  pieces.map((piece) => (isText(piece) ? piece.data : PICTURE)).join('');
 
 /** Text that runs on in the same lines, with a tie in it. */
 class Passage {
@@ -43,7 +56,7 @@ class Passage {
   /** `parent` is the element it is the text of, formatting aside; `draw` draws a hand-drawn mark in it anew. */
   constructor(
     readonly parent: Element,
-    private readonly texts: readonly Text[],
+    private readonly pieces: readonly Piece[],
     private readonly draw: DrawMark | undefined,
   ) {}
 
@@ -80,13 +93,12 @@ class Passage {
 
   /** Word by word in reading order, each measured where the words before it have settled. */
   #giveWay(): void {
-    const all = this.texts.map((text) => text.data).join('');
-    for (const tied of all.matchAll(TIED)) {
+    for (const tied of textOf(this.pieces).matchAll(TIED)) {
       let end = -1;
       for (const { 0: word, index } of tied[0].matchAll(WORD)) {
         const from = tied.index + index;
         const to = from + word.length;
-        // The line ends between the last letter of the word before and the end of this one.
+        // The line ends between the last letter of the word before (or the picture) and the end of this one.
         if (end >= 0 && this.#isParted(end - 1, to)) this.#loosen(end, from);
         end = to;
         if (!this.#isParted(from, to)) continue;
@@ -100,32 +112,36 @@ class Passage {
     }
   }
 
-  /** The parts of the texts that hold the characters from `from` to `to`. */
-  #parts(from: number, to: number): { text: Text; start: number; end: number }[] {
+  /** The parts of the pieces that hold the characters from `from` to `to`. */
+  #parts(from: number, to: number): { piece: Piece; start: number; end: number }[] {
     let before = 0;
-    return this.texts.flatMap((text) => {
+    return this.pieces.flatMap((piece) => {
+      const { length } = isText(piece) ? piece : PICTURE;
       const start = Math.max(from - before, 0);
-      const end = Math.min(to - before, text.length);
-      before += text.length;
-      return start < end ? [{ text, start, end }] : [];
+      const end = Math.min(to - before, length);
+      before += length;
+      return start < end ? [{ piece, start, end }] : [];
     });
   }
 
   /** Whether the characters from `from` to `to` stand on more lines than one. */
   #isParted(from: number, to: number): boolean {
     const range = document.createRange();
-    const rects = this.#parts(from, to).flatMap(({ text, start, end }) => {
-      range.setStart(text, start);
-      range.setEnd(text, end);
-      return [...range.getClientRects()].filter((rect) => rect.width > 0);
+    const rects = this.#parts(from, to).flatMap(({ piece, start, end }) => {
+      if (isText(piece)) {
+        range.setStart(piece, start);
+        range.setEnd(piece, end);
+      }
+      return [...(isText(piece) ? range : piece).getClientRects()].filter((rect) => rect.width > 0);
     });
-    // Under the first by more than half its own height: small letters beside large ones are on their line.
+    // Under the first by more than half its own height: small letters are on the line of a picture or of large ones.
     return rects.some(({ top, height }) => top + height / 2 > (rects[0] as DOMRect).bottom);
   }
 
   /** Puts an ordinary space for each tie from `from` to `to`. */
   #loosen(from: number, to: number): void {
-    for (const { text, start, end } of this.#parts(from, to)) {
+    for (const { piece: text, start, end } of this.#parts(from, to)) {
+      if (!isText(text)) continue;
       for (let at = start; at < end; at++) {
         const tie = text.data.charAt(at);
         if (!TIE.test(tie)) continue;
@@ -152,20 +168,14 @@ function boxOf(el: Element): Element {
 
 /** Adds to `out` the passages of `parent` and of what it holds. */
 function collect(parent: Element, draw: DrawMark | undefined, out: Passage[] = []): Passage[] {
-  let texts: Text[] = [];
+  let pieces: Piece[] = [];
   const close = () => {
-    if (
-      texts
-        .map((text) => text.data)
-        .join('')
-        .search(TIED) >= 0
-    )
-      out.push(new Passage(parent, texts, draw));
-    texts = [];
+    if (textOf(pieces).search(TIED) >= 0) out.push(new Passage(parent, pieces, draw));
+    pieces = [];
   };
   const walk = (node: Element) => {
     for (const child of node.childNodes) {
-      if (child instanceof Text) texts.push(child);
+      if (child instanceof Text || child instanceof HTMLImageElement) pieces.push(child);
       else if (child instanceof HTMLElement && FLOWS.has(child.localName)) walk(child);
       else {
         close();
