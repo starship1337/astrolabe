@@ -612,7 +612,7 @@ describe('a field in a box', () => {
     await expectNoSeriousViolations(player);
   });
 
-  it('Given a word with two "?" in a bubble, Then the bubble holds both at every width at which it holds the word', async () => {
+  it('Given a word with two "?" in a bubble, Then the second goes on to the next line where the bubble has no room for both, at every width whose line holds the word with one', async () => {
     const hint = '<astl-hint>Say it.</astl-hint>';
     const player = await play(
       lesson([
@@ -620,21 +620,24 @@ describe('a field in a box', () => {
       ]),
       420,
     );
-    const [bubble] = boxesOf(canvas(player));
-    const buttons = () => [...(bubble as HTMLElement).querySelectorAll('.astl-help-mark > :not([hidden])')];
+    const bubble = boxesOf(canvas(player))[0] as HTMLElement;
+    const buttons = () =>
+      [...bubble.querySelectorAll('.astl-help-mark > :not([hidden])')].map((b) => b.getBoundingClientRect());
     expect(buttons()).toHaveLength(2);
+    const style = getComputedStyle(bubble);
+    const room = Number.parseFloat(style.paddingRight) + Number.parseFloat(style.borderRightWidth);
     const apart = new Set<boolean>();
     for (let width = 420; width >= 200; width -= 6) {
       player.style.inlineSize = `${width}px`;
       await frames();
       await frames();
-      const end = (bubble as HTMLElement).getBoundingClientRect().right;
-      const last = lettersAfter(fields(player)[1] as HTMLElement).at(-1) as Char;
-      if (last.rect.right > end) break;
-      for (const button of buttons())
-        expect(button.getBoundingClientRect().right, `a player ${width} px wide`).toBeLessThanOrEqual(end);
-      const [one, two] = buttons().map((button) => middle(button.getBoundingClientRect()));
-      apart.add(Math.abs((one as number) - (two as number)) > 10);
+      const [one, two] = buttons() as [DOMRect, DOMRect];
+      const line = bubble.getBoundingClientRect().right - room;
+      // The first "?" never leaves its word: where the line is too narrow for the two, it stands in the padding. The
+      // width at which that starts is the font's, another one on each system.
+      if (one.right > line + 0.5) break;
+      expect(two.right, `a player ${width} px wide`).toBeLessThanOrEqual(line + 0.5);
+      apart.add(Math.abs(middle(one) - middle(two)) > 10);
     }
     // Side by side while the word's line has room for both, then the second one below.
     expect(apart).toEqual(new Set([false, true]));
