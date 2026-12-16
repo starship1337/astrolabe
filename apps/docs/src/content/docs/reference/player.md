@@ -287,7 +287,8 @@ as they are, so an author writes "bia<astl-gap …></astl-gap>e" with no spaces 
 A box that an author's `style` draws in the line stays one box wherever a field stands in it, and the field's verdict
 and "?" stay in it: a speech bubble (`display: inline-block`), a label (a padding, a border). What is glued to a label
 from outside, as a full stop after it, stays with it; a bubble has lines of its own, so what follows it may start the
-next line, as after a picture.
+next line, as after a picture. A bubble with no width is as wide as its words and its fields at their whole size, and
+goes on to another line only where its own line has no room for them.
 
 A field of your own takes part when its manifest says `display: 'inline'`; to show its verdict at the end of its word
 too, give it a `wordEnd` property: the player sets it, where letters follow the field, to an empty span after the

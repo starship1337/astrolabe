@@ -639,6 +639,109 @@ describe('a field in a box', () => {
     // Side by side while the word's line has room for both, then the second one below.
     expect(apart).toEqual(new Set([false, true]));
   });
+
+  /** A box with no width: as wide as its content, in a line of text or at a side. */
+  const FITTED =
+    'padding: 4px 12px; border: 2px solid #64748b; border-radius: 12px; background-color: #e0f2fe';
+  const HINT = '<astl-hint>Look at the verb.</astl-hint>';
+  /** A short sentence for each field, with `id`s starting with `prefix`: where it stands, and what it is. */
+  const sentences = (prefix: string): Readonly<Record<string, string>> => ({
+    first: `${gapHere(`${prefix}1`, 'is')} this a cat?`,
+    'last, with a full stop': `This ${gapHere(`${prefix}2`, 'is')}.`,
+    alone: gapHere(`${prefix}3`, 'is'),
+    inside: `This ${gapHere(`${prefix}4`, 'is')} a cat.`,
+    'a select': `${selectHere(`${prefix}5`)} this a cat?`,
+    'with a "?"': `This <astl-gap id="${prefix}6" answer="is">${HINT}</astl-gap> it.`,
+    'a select with a "?"': `This <astl-select id="${prefix}7"><astl-option id="${prefix}7-a" correct>is</astl-option><astl-option id="${prefix}7-b">are</astl-option>${HINT}</astl-select>.`,
+    'letter boxes': `The <astl-gap id="${prefix}8" variant="boxes" answer="cat"></astl-gap> is`,
+  });
+  const partOf = (field: HTMLElement) =>
+    field.getAttribute('variant') === 'boxes'
+      ? ((field.shadowRoot as ShadowRoot).querySelector('.boxes') as HTMLElement).getBoundingClientRect()
+      : control(field);
+
+  it.each([
+    ['in a line of text', 'display: inline-block'],
+    ['at a side', 'float: right'],
+  ])(
+    'Given a box with no width %s, Then a field in it is as wide as in a plain sentence, on the line of its words',
+    async (_, place) => {
+      const plain = Object.values(sentences('a'));
+      const boxed = Object.values(sentences('b')).map(
+        (row) => `<span style="${place}; ${FITTED}">${row}</span>`,
+      );
+      const player = await play(lesson([...plain, ...boxed]), 1280);
+      for (const width of [1280, 390]) {
+        await page.viewport(width, 900);
+        for (let i = 0; i < 3; i++) await frames();
+        const all = fields(player);
+        const names = Object.keys(sentences('a'));
+        expect(all).toHaveLength(2 * names.length);
+        for (const [i, name] of names.entries()) {
+          const at = `${name} at ${width} px`;
+          const field = all[i + names.length] as HTMLElement;
+          const part = partOf(field);
+          // Alone, it leaves the room of a full stop after it free, as a field that fills its line does anywhere.
+          const least = (name === 'alone' ? 0.8 : 1) * partOf(all[i] as HTMLElement).width;
+          expect(part.width, at).toBeGreaterThan(least - 1);
+          for (const item of reading(field))
+            if (isChar(item) && /\S/u.test(item.char))
+              expect(Math.abs(middle(item.rect) - middle(part)), `${at}: "${item.char}"`).toBeLessThan(
+                part.height / 2,
+              );
+          const button = markOf(field)?.querySelector('[part~="hint-button"]')?.getBoundingClientRect();
+          expect(button !== undefined, at).toBe(name.includes('"?"'));
+          if (button) expect(Math.abs(middle(button) - middle(part)), at).toBeLessThan(part.height / 2);
+        }
+      }
+    },
+  );
+
+  it('Given long answers in boxes with no width, Then each field stays in its box and each box in its line', async () => {
+    const rows = [
+      `<span style="display: inline-block; ${FITTED}">This ${gapHere('g1', 'is')} a cat.</span>`,
+      `<span style="display: inline-block; ${FITTED}">This <astl-gap id="g2" answer="is" variant="resizable">${HINT}</astl-gap>.</span>`,
+      `<span style="display: inline-block; max-width: 60%; ${FITTED}">${gapHere('g3', 'grandmothers')} is here.</span>`,
+      `<span style="display: inline-block; ${FITTED}">The <astl-gap id="g4" variant="boxes" answer="grandmothers and grandfathers"></astl-gap>.</span>`,
+    ];
+    const player = await play(lesson(rows), 1280);
+    const stays = async (what: string) => {
+      for (const width of [1280, 390, 320]) {
+        await page.viewport(width, 900);
+        for (let i = 0; i < 3; i++) await frames();
+        for (const [i, field] of fields(player).entries()) {
+          const at = `${what}, box ${i + 1} at ${width} px`;
+          const [box] = boxesOf(field.closest('p') as Element) as [HTMLElement];
+          const { left, right } = box.getBoundingClientRect();
+          const line = (field.closest('p') as Element).getBoundingClientRect();
+          expect(right, at).toBeLessThanOrEqual(line.right + 0.5);
+          expect(partOf(field).left, at).toBeGreaterThanOrEqual(left);
+          expect(partOf(field).right, at).toBeLessThanOrEqual(right);
+        }
+        expect(canvas(player).scrollWidth, `${what} at ${width} px`).toBeLessThanOrEqual(
+          canvas(player).clientWidth,
+        );
+      }
+    };
+    await stays('empty');
+    fillGaps(player, 'a long answer nobody asked for, and then some more');
+    await stays('filled');
+  });
+
+  it("Given a box with a width, or a box in a table's cell, Then its field keeps to the box, or keeps its whole size", async () => {
+    const player = await play(
+      `<astl-doc lang="en"><astl-page id="p1">
+<p><span style="display: inline-block; width: 110px; ${FITTED}">${gapHere('g1', 'grandmothers')}</span></p>
+<p>${gapHere('g2', 'grandmothers')}</p>
+<table><tbody><tr><td>One</td><td><span style="display: inline-block; ${FITTED}">It is ${gapHere('g3', 'grandmothers')}</span></td></tr></tbody></table>
+</astl-page></astl-doc>`,
+      390,
+    );
+    const [narrow, plain, cell] = fields(player) as [HTMLElement, HTMLElement, HTMLElement];
+    const [box] = boxesOf(canvas(player)) as [HTMLElement];
+    expect(control(narrow).right).toBeLessThanOrEqual(box.getBoundingClientRect().right);
+    expect(control(cell).width).toBeGreaterThan(control(plain).width - 1);
+  });
 });
 
 describe("a field in a table's cell", () => {

@@ -441,6 +441,14 @@ const noteLayout = css`
   }
 `;
 
+/**
+ * The sheet of authors' styles. A box in a line of text (a speech bubble) or at a side is as wide as its content, and
+ * the line of the fields in it: a percentage, which counts as nothing while a browser works out how wide that content
+ * is, so the box was as wide as its words and squeezed the field into what they left. `--astl-line-room` is a page wide
+ * while percentages are nothing, which gives the field its size, and exactly the box's line as soon as they are
+ * something (a field with a "?" takes its room from it, `help.ts`). In a table's cell fields keep their size anyway
+ * (`tableCss`).
+ */
 const styledSheet = css`
   .canvas {
     overflow-x: clip;
@@ -455,6 +463,10 @@ const styledSheet = css`
   .canvas [style] {
     box-sizing: border-box;
     max-inline-size: 100%;
+  }
+  .canvas :is([style*='inline-block'], [style*='float']):not(:is(td, th, caption) *) {
+    --astl-line-room: max(100%, 100vw - 100000%);
+    --astl-inline-line: var(--astl-line-room);
   }
   .canvas astl-columns {
     display: flex;

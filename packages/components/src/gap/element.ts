@@ -93,6 +93,10 @@ function blockOf(element: Element): Element | null {
   }
 }
 
+/** Whether a block is as wide as its content, unless it has a width: a box in a line of text (a speech bubble) or a float. */
+const isFitted = (block: CSSStyleDeclaration): boolean =>
+  block.display === 'inline-block' || block.float !== 'none';
+
 /**
  * `<astl-gap>`: a text field inside running text. One slot, the element id. Editable it is an `<input>`; read-only
  * (review, handed in) it is a `<textarea readonly>` so a long answer wraps and shows in full. Variants: `inline` grows
@@ -433,7 +437,6 @@ export class GapElement extends InlineFieldElement {
   /** The boxes as the composition so far would leave them, shown until it ends. */
   #preview: BoxEdit | null = null;
   #resize: ResizeObserver | null = null;
-  #block: Element | null = null;
   /** The last fit's inputs (line, font size, verdict icon, boxes): an unchanged one changes nothing. */
   #fitted = '';
   /** Runs too long for a line even of the smallest boxes: they alone break between boxes. */
@@ -479,17 +482,19 @@ export class GapElement extends InlineFieldElement {
     super.disconnectedCallback();
     this.#resize?.disconnect();
     this.#resize = null;
-    this.#block = null;
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!this.#boxed) return;
     if (this.#resize === null && typeof ResizeObserver === 'function') {
-      this.#block = blockOf(this);
       // A frame later: a fit changes the block's height, which a fit inside the observer's callback would report again.
       this.#resize = new ResizeObserver(() => requestAnimationFrame(() => this.#fit()));
-      if (this.#block !== null) this.#resize.observe(this.#block);
+      // With the block around one that is as wide as its content: that one may stay as wide while its line gets wider.
+      for (let block = blockOf(this); block !== null; ) {
+        this.#resize.observe(block);
+        block = isFitted(getComputedStyle(block)) ? blockOf(block) : null;
+      }
       // The field is a box wide: it follows the text size, which the block's width may not.
       const input = this.#input;
       if (input !== null) this.#resize.observe(input);
@@ -518,13 +523,19 @@ export class GapElement extends InlineFieldElement {
    */
   #fit(): void {
     const boxes = this.renderRoot.querySelector<HTMLElement>('.boxes');
-    if (boxes === null || this.#block === null) return;
-    const block = getComputedStyle(this.#block);
+    // Looked up each time: a float in a line of text is a block only while it is at a side.
+    const around = this.isConnected ? blockOf(this) : null;
+    if (boxes === null || around === null) return;
+    const block = getComputedStyle(around);
     const own = getComputedStyle(this);
+    // A block as wide as its content is as wide as these boxes make it: its line is the widest it may get, which it is
+    // while they ask for a whole page. A block with a width of its own stays as it is.
+    if (isFitted(block)) boxes.style.setProperty('padding-inline-end', '100vw');
     const line =
-      this.#block.clientWidth -
+      around.clientWidth -
       Number.parseFloat(block.paddingInlineStart) -
       Number.parseFloat(block.paddingInlineEnd);
+    boxes.style.removeProperty('padding-inline-end');
     const margin = Number.parseFloat(own.marginInlineEnd) || 0;
     // Or, where the field draws its verdict at the end of its word (`wordEnd`: letters or a full stop after it), what
     // the host puts right after that end (a player's "?"), whose room the boxes leave too.

@@ -1261,12 +1261,13 @@ export function mountHelp(host: HelpHost): Help {
         whyOffer.hidden = !why;
         render(why ? whyButton() : nothing, whyOffer);
         mark.hidden = offer.hidden && whyOffer.hidden;
-        // A field never takes its buttons' room in its line (`--astl-inline-line`, which inline components read), one
-        // room each (`--astl-help-marks`), but in a table's cell, whose fields keep their size and make the table
-        // scroll instead: there it keeps its whole width (`--astl-inline-min`, which a select's buttons read) and no
-        // room at its end (`data-loose`): its buttons follow it, and go on under it where the column has no room for
-        // them beside it (under each other where it is narrower than both), so neither they nor a check (its verdict,
-        // its "i") make the column wider than the field itself.
+        // A field never takes its buttons' room in its line (`--astl-inline-line`, which inline components read; the
+        // line itself is `--astl-line-room` in a box as wide as its content, `styled.ts`), one room each
+        // (`--astl-help-marks`), but in a table's cell, whose fields keep their size and make the table scroll
+        // instead: there it keeps its whole width (`--astl-inline-min`, which a select's buttons read) and no room at
+        // its end (`data-loose`): its buttons follow it, and go on under it where the column has no room for them
+        // beside it (under each other where it is narrower than both), so neither they nor a check (its verdict, its
+        // "i") make the column wider than the field itself.
         const field = entry.top.element as HTMLElement;
         const inCell = CELLS.has(entry.top.line.localName);
         const buttons = Number(!offer.hidden) + Number(!whyOffer.hidden);
@@ -1284,7 +1285,7 @@ export function mountHelp(host: HelpHost): Help {
         else
           field.style.setProperty(
             '--astl-inline-line',
-            'calc(100% - var(--astl-help-marks) * var(--astl-help-room))',
+            'calc(var(--astl-line-room, 100%) - var(--astl-help-marks) * var(--astl-help-room))',
           );
         if (mark.hidden || !inCell) field.style.removeProperty('--astl-inline-min');
         else field.style.setProperty('--astl-inline-min', 'max-content');

@@ -691,6 +691,44 @@ describe('astl-gap boxes', () => {
     expect(input.right).toBeLessThanOrEqual(field.getBoundingClientRect().right + 0.5);
   });
 
+  it.each([
+    ['in a line of text', 'display: inline-block'],
+    ['at a side', 'float: right'],
+  ])(
+    'Given boxes in a block as wide as its content, %s, Then they fit the line that block has, narrower and wide again',
+    async (_, place) => {
+      installTokens();
+      const gap = await mount(
+        `Zagadka: <span style="${place}; box-sizing: border-box; max-inline-size: 100%; padding: 4px 12px">planeta <astl-gap id="${ID}" v="1" variant="boxes" size="8" boxes="8"></astl-gap>.</span>`,
+        polish(),
+      );
+      const block = gap.parentElement as HTMLElement;
+      const host = block.parentElement as HTMLElement;
+      host.className = 'astl-test-canvas';
+      const rows = () => new Set(boxesOf(gap).map((box) => Math.round(box.getBoundingClientRect().top))).size;
+      const width = () => (boxesOf(gap)[0] as HTMLElement).getBoundingClientRect().width;
+      const full = 1.6 * Number.parseFloat(getComputedStyle(gap).fontSize);
+      // Room for the word and full boxes, for full boxes on a line of their own, for narrower ones, for half of them.
+      for (const [line, lines, size] of [
+        [600, 1, full],
+        [340, 1, full],
+        [290, 1, 24],
+        [180, 2, 24],
+        [600, 1, full],
+      ] as const) {
+        host.style.inlineSize = `${line}px`;
+        for (let i = 0; i < 2; i++) await settle(gap);
+        expect(rows(), `${line} px`).toBe(lines);
+        if (size === full) expect(width(), `${line} px`).toBeCloseTo(full, 0);
+        else expect(width(), `${line} px`).toBeGreaterThanOrEqual(size);
+        const edge = block.getBoundingClientRect().right;
+        for (const box of boxesOf(gap))
+          expect(box.getBoundingClientRect().right, `${line} px`).toBeLessThan(edge);
+        expect(edge, `${line} px`).toBeLessThanOrEqual(host.getBoundingClientRect().right + 0.5);
+      }
+    },
+  );
+
   it('Given one box in a table cell, When the student types a digit, another and Backspace, Then the ring stays on the box and the columns never move', async () => {
     installTokens();
     // A written multiplication: the table as wide as its page, its columns sized by their content.
