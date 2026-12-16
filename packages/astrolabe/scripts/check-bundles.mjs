@@ -140,8 +140,10 @@ const BUDGETS = {
   // picture view, Lit directives, block styles), each counted in full, as a page with only this type gets them. 40 / 14
   // until 2026-12-08: the timeline's (see `element`) came to 42.6 / 14.2. 43 / 14.5 until 2026-12-09: the text of an
   // item that reads its formulas by their line of text (text-of.ts, shared by the elements that say their items) came
-  // to the timeline's 43.0 / 14.5, a few bytes over.
-  elementFirstUse: { raw: 43.5 * KIB, gzip: 14.75 * KIB },
+  // to the timeline's 43.0 / 14.5, a few bytes over. 43.5 / 14.75 until 2026-12-16: the shadows of a box that scrolls,
+  // each as wide as what is hidden at its side (scroll-shadow.ts, shared by the crossword, the word search and the
+  // timeline), came to the timeline's 43.8 / 15.1.
+  elementFirstUse: { raw: 44 * KIB, gzip: 15.25 * KIB },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
@@ -282,8 +284,10 @@ const BUDGETS = {
   // 851.8 / 265.3. 610.5 / 188.75 until 2026-12-11: a selected formula changed in the inspector (its heading, the
   // loader of its form, which loads on first use, and the selected formula followed) came to 852.8 / 265.7.
   // 611 / 188.75 until 2026-12-11: a formula's brackets drawn the size of the line they hold (core's formula module,
-  // which the engine reads formula answers with) came to 853.0 / 265.7, a few bytes over.
-  editorFirstLoad: (types) => ({ raw: (611.5 + 11 * types) * KIB, gzip: (188.75 + 3.5 * types) * KIB }),
+  // which the engine reads formula answers with) came to 853.0 / 265.7, a few bytes over. 611.5 / 188.75 until
+  // 2026-12-16: a match's rows and columns named by the alt text of a picture (its definition's reading of them, the
+  // issues of a picture without one and the element's messages in en and pl) came to 854.1 / 266.0.
+  editorFirstLoad: (types) => ({ raw: (612.5 + 11 * types) * KIB, gzip: (189.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -298,8 +302,9 @@ const BUDGETS = {
   // 34.5 / 11.75 until 2026-12-07: a frame's sticky note and sketch (tokens' box.ts: the note's tape and shadow, the
   // sketch's four strokes, hc and forced colours) and the note's tilt came to 36.6 / 12.2. 37 / 12.5 until
   // 2026-12-07: a table's caption over the part that scrolls (0.12.1) and a note's title in ink came to 37.0 / 12.3,
-  // a few bytes over.
-  styled: { raw: 37.5 * KIB, gzip: 12.5 * KIB },
+  // a few bytes over. 37.5 / 12.5 until 2026-12-16: a picture's width written as it is with its cap beside it, and a
+  // narrow player's limit in each side padding an author wrote, came to 37.6 / 12.5.
+  styled: { raw: 38 * KIB, gzip: 12.75 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -361,8 +366,10 @@ const BUDGETS = {
   // came to 27.1 / 10.3.
   chart: { raw: 27.5 * KIB, gzip: 10.5 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
-  // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08.
-  words: { raw: 4 * KIB, gzip: 2 * KIB },
+  // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08. 4 / 2 until 2026-12-16:
+  // a field at the edge of a box in the line (a word kept in the box, or a label taken whole into the word) came to
+  // 4.4 / 2.0.
+  words: { raw: 4.5 * KIB, gzip: 2.25 * KIB },
   // Everything a view with formulas downloads after the first load: their module, which cleans them with the MathML
   // subset (core's mathml.ts) and names each by a line of text for screen readers, and their stylesheet (tokens'
   // math.ts). Measured 5.0 / 2.6 on 2026-12-09. The LaTeX converter never comes with a view: views hold MathML only.
@@ -454,8 +461,10 @@ const BUDGETS = {
   // a root of any degree, a plus joining substances, `\overset` taken as `\stackrel`; see `formulaField`) came to
   // 2128.8 / 617.7. 2129.5 / 618.25 until 2026-12-11: the formula form (`<astl-formula-form>`, which shares the formula
   // dialog's field, kinds and source line, the inspector's formula view, the adapter's `formula` and `setFormula`; see
-  // `editorFirstLoad`) came to 2132.6 / 618.6.
-  standalone: { raw: 2133.5 * KIB, gzip: 619 * KIB },
+  // `editorFirstLoad`) came to 2132.6 / 618.6. 2133.5 / 619 until 2026-12-16: boxes around words kept whole on the
+  // surface (a span's three marks, what is put in a box, a look on a part of it), with the shadows, the widths, the
+  // fields at a box's edge and the rows and columns of a match above, came to 2141.6 / 622.4.
+  standalone: { raw: 2142.5 * KIB, gzip: 623 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
