@@ -1,5 +1,18 @@
 # @astl/editor
 
+## 0.30.1
+
+### Patch Changes
+
+- Updated dependencies [4843030]
+- Updated dependencies [6c13426]
+- Updated dependencies [f65f8e5]
+- Updated dependencies [7058a84]
+  - @astl/player@0.30.1
+  - @astl/core@0.30.1
+  - @astl/engine@0.30.1
+  - @astl/tokens@0.30.1
+
 ## 0.30.0
 
 ### Patch Changes

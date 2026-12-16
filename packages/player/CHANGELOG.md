@@ -1,5 +1,27 @@
 # @astl/player
 
+## 0.30.1
+
+### Patch Changes
+
+- 4843030: A gap keeps its size in a box that has no width of its own (a speech bubble with `display: inline-block`, a box at a
+  side). Such a box was as wide as its words alone: the gap was squeezed to a letter or so, the words broke for no reason,
+  and letter boxes stood one under another. The box is now as wide as its words and its fields, and wraps only where its
+  line has no room for them.
+- 6c13426: A box in a line of text (a speech bubble with `display: inline-block`, a label with a padding or a border) stays one box
+  when a gap, a drop or a select stands at its start or its end. It was drawn as two, with the field and its full stop
+  alone in the second one. The text glued to the field still never parts from it, and its verdict and "?" show in the box.
+- f65f8e5: On a phone a padding at the sides that an author writes gets smaller, never larger: it is at most 12px, and `padding: 0`
+  or `padding: 4px` stays as written instead of growing to 12px. A padding at the top or the bottom alone adds none at the
+  sides, so a list keeps its indent. A column of a table whose cells have an author's padding is as wide as its words,
+  which ran into the next cell, and a padded word no longer wraps in a card or an inline block around it.
+- 7058a84: A picture made small with a width in its `style` no longer leaves the room of its file around it: a sorting card, an
+  inline block, a float or a column of a table is as wide around it as around one with the same `width` attribute. With a
+  file of 320px drawn at 48px, a card was 384px wide instead of 112. A picture still shrinks to its place, whatever its
+  `style` says, `max-width: none` included, which let one wider than its column run past it.
+- @astl/core@0.30.1
+  - @astl/tokens@0.30.1
+
 ## 0.30.0
 
 ### Patch Changes

@@ -1,5 +1,35 @@
 # @astl/components
 
+## 0.30.1
+
+### Patch Changes
+
+- 4843030: A gap keeps its size in a box that has no width of its own (a speech bubble with `display: inline-block`, a box at a
+  side). Such a box was as wide as its words alone: the gap was squeezed to a letter or so, the words broke for no reason,
+  and letter boxes stood one under another. The box is now as wide as its words and its fields, and wraps only where its
+  line has no room for them.
+- ac095df: A row or a column of `<astl-match>` may be a picture alone, as an option of a question and a card of a sorting task
+  may: it compiled to `MATCH_ROW_EMPTY` or `MATCH_COLUMN_EMPTY` although the picture had its alt text. The picture's alt
+  text names it in both layouts (the radio buttons, the tiles, the lists, the announcements and the solution line), and
+  two pictures with the same alt text count as two rows or columns that say the same. A picture alone without alt text is
+  still an error, with a message of its own that says what to add (`MATCH_ROW_ALT_EMPTY`, `MATCH_COLUMN_ALT_EMPTY`).
+  
+  In the grid on a phone, where each row is a card and the heads of the columns are hidden, the option buttons show the
+  pictures of their columns; they showed the words alone, so a picture beside a word was lost there.
+- bcc7e4d: A width in percent in a question's prompt (words beside a picture, a picture at 100%) goes by the question's line, as in
+  a paragraph. It went by the words of the prompt, so a box of 68% beside a small picture broke a short sentence in two on
+  a wide page. A picture at the end of the line and centred words go by the line too.
+- ea17a9f: A crossword, a word search and a timeline no longer paint a blank strip, 2rem wide, over a page's paper at both sides.
+  The shadow that says that there is more to scroll to lies on the paper now, and shows only at a side with more to see.
+- Updated dependencies [4843030]
+- Updated dependencies [6c13426]
+- Updated dependencies [f65f8e5]
+- Updated dependencies [7058a84]
+  - @astl/player@0.30.1
+  - @astl/core@0.30.1
+  - @astl/engine@0.30.1
+  - @astl/tokens@0.30.1
+
 ## 0.30.0
 
 ### Patch Changes
