@@ -14,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
 import { textOf } from '../text-of.js';
 import {
   type Axis,
@@ -98,23 +99,13 @@ export class TimelineElement extends AstlElement {
   };
 
   static override styles: CSSResultGroup = [
-    // The axis' box scrolls sideways where its ticks would come closer than 6 px, with a shadow at an edge with more
+    // The axis' box scrolls sideways where its ticks would come closer than 6 px, with a shadow at a side with more
     // to see (as a crossword's grid). Inside, rows as wide as the track (margins for the end labels and the arrow): the
     // band, with the boxes above the line (a floor each 3.5rem high, and a row on top for markers that wait) and the
     // line, its ticks, stretches and unit; the labels; the stretches' names. The axis isolates its layers: boxes over
     // pointers, never over the host's page.
+    scrollShadowStyles,
     css`
-      .scroller {
-        overflow-x: auto;
-        background:
-          linear-gradient(to right, var(--astl-surface) 40%, transparent) left / 2rem 100% no-repeat local,
-          linear-gradient(to left, var(--astl-surface) 40%, transparent) right / 2rem 100% no-repeat local,
-          radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
-            left / 0.75rem 100% no-repeat scroll,
-          radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
-            right / 0.75rem 100% no-repeat scroll;
-        scrollbar-color: var(--astl-outline) transparent;
-      }
       .axis {
         --astl-tl-start: 2.5rem;
         --astl-tl-end: 2.5rem;
@@ -520,6 +511,7 @@ export class TimelineElement extends AstlElement {
 
   constructor() {
     super();
+    followScroll(this);
     this.picked = new Map();
   }
 
@@ -617,7 +609,8 @@ export class TimelineElement extends AstlElement {
     const labelled = this.#labelledTicks(axis);
     const ui = this.uiLanguage;
     const mode = this.#mode;
-    return html`<div class="scroller">
+    return html`<div class="scroller astl-scroll">
+      <div class="astl-width-mark"></div>
       <span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${this.#axisName(axis)}</span>
       <div class="axis" part="axis" @click=${(event: MouseEvent) => this.#axisClick(event)}>
         <div class="row band" data-mode=${mode}>

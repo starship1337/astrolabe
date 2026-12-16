@@ -20,6 +20,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
+import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
 import { type Direction, squaresOf } from './grid.js';
 import { crosswordManifest } from './manifest.js';
 import { crosswordUiMessages } from './ui-messages.js';
@@ -296,21 +297,8 @@ export class CrosswordElement extends AstlElement {
         margin: 0;
       }
     `,
-    // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to
-    // (scroll shadows: covers that move with the content over shadows that stay with the field).
-    css`
-      .field {
-        overflow-x: auto;
-        background:
-          linear-gradient(to right, var(--astl-surface) 40%, transparent) left / 2rem 100% no-repeat local,
-          linear-gradient(to left, var(--astl-surface) 40%, transparent) right / 2rem 100% no-repeat local,
-          radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
-            left / 0.75rem 100% no-repeat scroll,
-          radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
-            right / 0.75rem 100% no-repeat scroll;
-        scrollbar-color: var(--astl-outline) transparent;
-      }
-    `,
+    // A grid wider than its field scrolls sideways in it, with a shadow at a side with more to see.
+    scrollShadowStyles,
     // The current clue sits above the grid; in the list the current clue is marked like a picked item (a bar and a
     // weight where the theme has them, never colour alone), the crossing one with a quiet border.
     css`
@@ -427,6 +415,7 @@ export class CrosswordElement extends AstlElement {
 
   constructor() {
     super();
+    followScroll(this);
     this.letters = new Map();
     this.direction = 'across';
     const element = this;
@@ -551,7 +540,8 @@ export class CrosswordElement extends AstlElement {
       </legend>
       <p class="current" part="current" lang=${ui.lang} dir=${ui.dir}>${word === null ? nothing : this.#clueText(word)}</p>
       <div class="board" ?data-rows=${this.#inRows} ?data-many=${this.#inRows && words.length > 9}>
-        <div class="field">
+        <div class="field astl-scroll">
+          <div class="astl-width-mark"></div>
           <div
             class=${this.#inRows ? 'grid rows' : 'grid'}
             part="grid"

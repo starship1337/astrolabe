@@ -14,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
 import { textOf } from '../text-of.js';
 import { wordSearchManifest } from './manifest.js';
 import { type Cell, formatSpan, lineCells, parseSpan } from './span.js';
@@ -141,21 +142,8 @@ export class WordSearchElement extends AstlElement {
         font-size: var(--astl-size-ui);
       }
     `,
-    // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to
-    // (scroll shadows: covers that move with the content over shadows that stay with the field).
-    css`
-      .field {
-        overflow-x: auto;
-        background:
-          linear-gradient(to right, var(--astl-surface) 40%, transparent) left / 2rem 100% no-repeat local,
-          linear-gradient(to left, var(--astl-surface) 40%, transparent) right / 2rem 100% no-repeat local,
-          radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
-            left / 0.75rem 100% no-repeat scroll,
-          radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
-            right / 0.75rem 100% no-repeat scroll;
-        scrollbar-color: var(--astl-outline) transparent;
-      }
-    `,
+    // A grid wider than its field scrolls sideways in it, with a shadow at a side with more to see.
+    scrollShadowStyles,
     // Forced colours drop box shadows: the first letter gets an outline there (a focus ring wins over it).
     css`
       @media (forced-colors: active) {
@@ -317,6 +305,7 @@ export class WordSearchElement extends AstlElement {
 
   constructor() {
     super();
+    followScroll(this);
     this.lines = new Map();
     this.anchor = null;
     this.clue = null;
@@ -378,7 +367,8 @@ export class WordSearchElement extends AstlElement {
         <span class="hint" lang=${ui.lang} dir=${ui.dir}>${this.#withClues('ui.hint')}</span>
       </legend>
       <div class="board">
-        <div class="field">
+        <div class="field astl-scroll">
+          <div class="astl-width-mark"></div>
           <div class="paper">
             <svg class="lines" part="line" viewBox="0 0 ${size} ${size}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
               ${this.#strokes()}
