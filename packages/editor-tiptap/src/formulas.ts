@@ -298,6 +298,11 @@ async function changeFormula(editor: Editor, ask: AskFormula, pos: number, node:
     .chain()
     .focus()
     .insertContentAt({ from: pos, to: pos + node.nodeSize }, source)
+    // The new formula is in what the old one was in: a box, a link, bold words.
+    .command(({ tr }) => {
+      for (const mark of node.marks) tr.addMark(pos, pos + 1, mark);
+      return true;
+    })
     .setNodeSelection(pos)
     .run();
 }

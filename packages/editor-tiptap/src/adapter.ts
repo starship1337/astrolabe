@@ -49,6 +49,7 @@ import {
   splitPageIn,
 } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
+import { withWholeBoxes } from './spans.js';
 import { createStyles, forgetPageSelection } from './style.js';
 import { emptyDataCellAt, isQuestion, TABLE_BLOCK_CELL } from './tables.js';
 
@@ -341,11 +342,11 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       // The document's rules are kept on its node, wherever among its children they are: they print first.
       const rules = doc === null ? [] : [...doc.children].filter((el) => el.localName === STYLE_TAG);
       for (const rule of rules) rule.remove();
-      const { content } = parser.parse(doc ?? body);
+      const kept = rules.map(attributesOf);
+      const content = withWholeBoxes(parser.parse(doc ?? body).content, kept);
       const tr = editor.state.tr;
       // A change of the document's own attributes (its look, from the inspector) keeps the content and the cursor.
       if (!content.eq(editor.state.doc.content)) tr.replaceWith(0, editor.state.doc.content.size, content);
-      const kept = rules.map(attributesOf);
       if (JSON.stringify(kept) !== JSON.stringify(editor.state.doc.attrs.rules))
         tr.setDocAttribute('rules', kept);
       editor.view.dispatch(tr.setDocAttribute('attributes', doc === null ? {} : attributesOf(doc)));
@@ -446,7 +447,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const box = inert.createElement('div');
       box.innerHTML = inertStyles(html);
       let next: PMNode | null = null;
-      parser.parseSlice(box).content.descendants((node) => {
+      withWholeBoxes(parser.parseSlice(box).content, editor.state.doc.attrs.rules).descendants((node) => {
         if (next === null && node.type === hit.node.type) next = node;
         return next === null;
       });

@@ -41,7 +41,7 @@ import {
 import { styleNameFrom } from '@astl/editor';
 import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import type { Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
+import type { MarkType, Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import {
   BOX,
@@ -60,12 +60,10 @@ import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from '
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 import { editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
+import { isBox, isSameSpan, reaches, replaceSpans, SPANS, spansOf } from './spans.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
 
 type Attributes = Record<string, string>;
-
-/** The mark of `<span>`, the one that holds styles of text. */
-const SPAN = 'textSpan';
 
 /** The marks "clear formatting" takes off, hand-drawn ones too; links and a language stay, as do a component's words. */
 const CLEARED_MARKS: ReadonlySet<string> = new Set([
@@ -159,7 +157,20 @@ const firstClass = (classes: string | undefined): string | null =>
 interface Run {
   readonly from: number;
   readonly to: number;
+  /** Its spans, the outermost first. */
   readonly spans: readonly PMMark[];
+  /** How many of them a change of the range leaves alone: up to the last box that goes on out of the range. */
+  readonly kept: number;
+}
+
+/** What a change makes of a span's style and classes. */
+type Rewrite = (style: string, classes: string) => { style: string; classes: string };
+
+/** A change of the look of text: what it takes off every span, and what it leaves on the one it puts a look on. */
+interface TextChange {
+  readonly off: Rewrite;
+  /** Null when it puts nothing on. */
+  readonly on: Rewrite | null;
 }
 
 /** Attribute values with `name` taken from every class list, deep: a child kept as data holds attributes too. */
@@ -312,7 +323,8 @@ export function createStyles(
   tagOf: (node: PMNode) => string,
   insert: (html: string) => void,
 ): EditorStyles {
-  const spanType = () => editor.schema.marks[SPAN];
+  /** The mark of a span just made, the innermost: its look shows over any other's. */
+  const spanType = () => editor.schema.marks[SPANS[2]];
 
   /** A new undo step: a command never joins the typing before it. */
   const step = (build: (tr: Transaction) => boolean): boolean => {
@@ -476,17 +488,33 @@ export function createStyles(
     return blocks.length === 0 ? [first] : blocks;
   };
 
+  /** How many of `spans` are up to the last box that `goesOn`, as `Run.kept` counts them. */
+  const keptOf = (doc: PMNode, spans: readonly PMMark[], goesOn: (span: PMMark) => boolean): number =>
+    spans.findLastIndex((span) => goesOn(span) && isBox(span, doc.attrs.rules)) + 1;
+
   /** The text and inline atoms between two positions that can take a span. */
   const runs = (doc: PMNode, from: number, to: number): Run[] => {
     const type = spanType();
     const out: Run[] = [];
     if (type === undefined) return out;
-    doc.nodesBetween(from, to, (node, pos, parent) => {
-      if (!node.isInline || parent?.type.allowsMarkType(type) !== true) return true;
-      out.push({
-        from: Math.max(pos, from),
-        to: Math.min(pos + node.nodeSize, to),
-        spans: node.marks.filter((mark) => mark.type === type),
+    doc.nodesBetween(from, to, (block, pos) => {
+      if (!block.isTextblock || !block.type.allowsMarkType(type)) return true;
+      const start = pos + 1;
+      const rows = reaches(block.children);
+      block.forEach((node, offset, i) => {
+        const at = start + offset;
+        const end = at + node.nodeSize;
+        if (end <= from || at >= to) return;
+        const spans = spansOf(node.marks);
+        const goesOn = (span: PMMark) =>
+          rows[i]?.some((one) => one.mark.eq(span) && (start + one.from < from || start + one.to > to)) ===
+          true;
+        out.push({
+          from: Math.max(at, from),
+          to: Math.min(end, to),
+          spans,
+          kept: keptOf(doc, spans, goesOn),
+        });
       });
       return false;
     });
@@ -510,47 +538,63 @@ export function createStyles(
     return { attrs, style: styleText(mergeStyles(...lists)), classes: cleanClass(classes.join(' ')) };
   };
 
-  /** The mark of one span with these attributes, or null when it would hold nothing. */
-  const spanWith = (attrs: Record<string, string | null>, style: string, classes: string): PMMark | null => {
-    const empty = style === '' && classes === '' && Object.values(attrs).every((value) => value === null);
-    return empty
-      ? null
-      : (spanType()?.create({
-          ...attrs,
-          style: style === '' ? null : style,
-          class: classes === '' ? null : classes,
-        }) ?? null);
+  /** `spans` as one of this mark, rewritten: no span at all when it would hold nothing. */
+  const oneSpan = (
+    spans: readonly PMMark[],
+    type: MarkType | undefined,
+    rewrite: Rewrite,
+  ): readonly PMMark[] => {
+    const { attrs, style, classes } = flat(spans);
+    const next = rewrite(style, classes);
+    if (next.style === '' && next.classes === '' && Object.keys(attrs).length === 0) return [];
+    const span = type?.create({ ...attrs, style: next.style || null, class: next.classes || null });
+    return span === undefined ? [] : [span];
   };
 
-  /** Makes each run of the selected text one span: `rewrite` says what it holds. */
-  const rewriteText = (
-    tr: Transaction,
-    rewrite: (style: string, classes: string) => { style: string; classes: string },
-  ): boolean => {
+  /**
+   * The spans of a run after a change. A box that goes on out of the selection stays, with what is around it: the change
+   * is on a part of its words. A box selected whole takes the change itself, and a new one goes around the words, so it
+   * is one whatever spans they have. Any other look goes on the innermost span, where nothing covers it.
+   */
+  const changedSpans = (
+    doc: PMNode,
+    { spans, kept }: Pick<Run, 'spans' | 'kept'>,
+    { off, on }: TextChange,
+  ): readonly PMMark[] => {
+    const isOne = (span: PMMark) => isBox(span, doc.attrs.rules);
+    const without = (some: readonly PMMark[]) => some.flatMap((span) => oneSpan([span], span.type, off));
+    const around = spans.slice(0, kept);
+    const own = spans.slice(kept);
+    if (on === null) return [...around, ...without(own)];
+    const box = own.find(isOne);
+    if (box !== undefined)
+      return [...around, ...own.flatMap((span) => oneSpan([span], span.type, span === box ? on : off))];
+    const type = spanType();
+    const look = oneSpan([], own[0]?.type ?? type, on);
+    if (look.some(isOne)) {
+      // The box they are in, put on a part of its words again, is there already.
+      const isThere = look.some((span) => around.some((one) => isSameSpan(one, span)));
+      return [...around, ...(isThere ? [] : look), ...without(own)];
+    }
+    const inner = own.filter((span) => span.type === type);
+    const others = own.filter((span) => span.type !== type);
+    return [...around, ...without(others), ...oneSpan(inner, type, on)];
+  };
+
+  /** Changes the look of the selected text; with only a cursor, of what is typed next. */
+  const rewriteText = (tr: Transaction, change: TextChange): boolean => {
     const { from, to, empty } = tr.selection;
     if (empty) {
-      // Only a cursor: what is typed next.
-      const $from = tr.selection.$from;
-      const marks = tr.storedMarks ?? editor.state.storedMarks ?? $from.marks();
-      const spans = marks.filter((mark) => mark.type === spanType());
-      const { attrs, style, classes } = flat(spans);
-      const next = rewrite(style, classes);
-      const span = spanWith(attrs, next.style, next.classes);
-      const others = marks.filter((mark) => mark.type !== spanType());
-      tr.setStoredMarks(span === null ? others : span.addToSet(others));
+      const marks = tr.storedMarks ?? editor.state.storedMarks ?? tr.selection.$from.marks();
+      const spans = spansOf(marks);
+      const next = changedSpans(tr.doc, { spans, kept: keptOf(tr.doc, spans, () => true) }, change);
+      const others = marks.filter((mark) => !spans.includes(mark));
+      tr.setStoredMarks(next.reduce<readonly PMMark[]>((set, span) => span.addToSet(set), others));
       return true;
     }
-    const type = spanType();
-    if (type === undefined) return false;
     const before = tr.doc;
-    for (const run of runs(tr.doc, from, to)) {
-      const { attrs, style, classes } = flat(run.spans);
-      const next = rewrite(style, classes);
-      const span = spanWith(attrs, next.style, next.classes);
-      if (run.spans.length === 1 && span !== null && run.spans[0]?.eq(span)) continue;
-      tr.removeMark(run.from, run.to, type);
-      if (span !== null) tr.addMark(run.from, run.to, span);
-    }
+    for (const run of runs(tr.doc, from, to))
+      replaceSpans(tr, run.from, run.to, run.spans, changedSpans(before, run, change));
     return tr.doc !== before;
   };
 
@@ -565,7 +609,7 @@ export function createStyles(
       parentTakes &&
       selection.$from.parent.type.allowsMarkType(type as NonNullable<typeof type>);
     const list = selection.empty
-      ? [(state.storedMarks ?? selection.$from.marks()).filter((mark) => mark.type === type)]
+      ? [spansOf(state.storedMarks ?? selection.$from.marks())]
       : runs(state.doc, selection.from, selection.to).map((run) => run.spans);
     const seen = list.map(flat);
     const text: Record<string, string> = {};
@@ -576,13 +620,14 @@ export function createStyles(
       if (values.size === 1) text[name] = [...values][0] as string;
       else mixed.add(name);
     }
-    const classes = new Set(seen.map(({ classes: found }) => found));
+    // The innermost named style: the one a change of the selected words would be on.
+    const classes = new Set(list.map((spans) => spans.findLast((span) => span.attrs.class)?.attrs.class));
     return {
       textEnabled,
       hasSelection: !selection.empty && !(selection instanceof NodeSelection),
       text,
       mixed: [...mixed],
-      textClass: classes.size === 1 ? firstClass([...classes][0]) : null,
+      textClass: classes.size === 1 ? firstClass([...classes][0] as string | undefined) : null,
     };
   };
 
@@ -612,6 +657,7 @@ export function createStyles(
     kind: EditorStyleTargetKind,
     rewrite: (style: string, classes: string) => { style: string; classes: string },
   ): boolean => {
+    const before = tr.doc;
     for (const place of placesOf(editor.state, kind)) {
       const held = readHolder(place.node, place.holder);
       const now = cleanStyle(held.style ?? '').style;
@@ -619,7 +665,7 @@ export function createStyles(
       const next = rewrite(now, classes);
       if (next.style !== now || next.classes !== classes) writeHolder(tr, place, next.style, next.classes);
     }
-    return tr.docChanged;
+    return tr.doc !== before;
   };
 
   const writeTargets = (
@@ -687,9 +733,12 @@ export function createStyles(
       });
     },
     setText(changes) {
-      return step((tr) =>
-        rewriteText(tr, (style, classes) => ({ style: styleText(changed(style, changes)), classes })),
-      );
+      const rewrite = (to: EditorStyleChanges): Rewrite => {
+        return (style, classes) => ({ style: styleText(changed(style, to)), classes });
+      };
+      const gone = Object.fromEntries(Object.keys(changes).map((name) => [name, null]));
+      const puts = Object.values(changes).some((value) => value !== null);
+      return step((tr) => rewriteText(tr, { off: rewrite(gone), on: puts ? rewrite(changes) : null }));
     },
     setTarget(kind, changes) {
       if (kind === 'figure') {
@@ -708,21 +757,27 @@ export function createStyles(
     setClass(where, name, rule) {
       if (name !== null && !isStyleName(name)) return false;
       if (rule !== undefined && (rule.name !== name || rule.for !== undefined)) return false;
-      const rewrite = (style: string) => ({ style, classes: name ?? '' });
+      const on: Rewrite = (style) => ({ style, classes: name ?? '' });
+      const off: Rewrite = (style) => ({ style, classes: '' });
+      const change: TextChange = { off, on: name === null ? null : on };
       return step((tr) => {
-        if (!(where === 'text' ? rewriteText(tr, rewrite) : targetsInto(tr, where, rewrite))) return false;
         // A ready style's rule rides in the same step, so one undo takes both; the document's own rule of the name wins.
-        return (
-          rule === undefined || rulesOf(editor.state).some((one) => one.name === name) || ruleInto(tr, rule)
-        );
+        const isNew = rule !== undefined && !rulesOf(editor.state).some((one) => one.name === name);
+        if (isNew && !ruleInto(tr, rule)) return false;
+        return where === 'text' ? rewriteText(tr, change) : targetsInto(tr, where, on);
       });
     },
     clear() {
       return step((tr) => {
         const { from, to, empty } = tr.selection;
         if (tr.selection instanceof NodeSelection) return false;
-        if (empty) tr.setStoredMarks([]);
-        else {
+        if (empty) {
+          // In the middle of a box, what is typed next stays in it; at its end, this is the way out of it.
+          const { nodeBefore, nodeAfter } = tr.selection.$from;
+          const around = spansOf(nodeBefore?.marks ?? []);
+          const kept = keptOf(tr.doc, around, (span) => span.isInSet(nodeAfter?.marks ?? []));
+          tr.setStoredMarks(around.slice(0, kept).filter((span) => isBox(span, tr.doc.attrs.rules)));
+        } else {
           tr.doc.nodesBetween(from, to, (node, pos) => {
             if (!node.isInline) return true;
             for (const mark of node.marks) {
@@ -731,7 +786,7 @@ export function createStyles(
             }
             return false;
           });
-          rewriteText(tr, () => ({ style: '', classes: '' }));
+          rewriteText(tr, { off: () => ({ style: '', classes: '' }), on: null });
         }
         for (const place of blocksCovered(editor.state)) {
           const held = readHolder(place.node, place.holder);
@@ -765,15 +820,21 @@ export function createStyles(
             } else if (key !== 'class' && JSON.stringify(kept) !== JSON.stringify(value))
               tr.setNodeAttribute(pos, key, noEmptyClass(kept));
           }
-          for (const mark of node.marks) {
+          const end = pos + node.nodeSize;
+          const without = (mark: PMMark): PMMark => {
             const classes = String(mark.attrs.class ?? '').split(/\s+/);
-            if (!classes.includes(name)) continue;
+            if (!classes.includes(name)) return mark;
             const others = classes.filter((one) => one !== name && one !== '').join(' ');
-            const attrs = { ...mark.attrs, class: others === '' ? null : others };
-            const end = pos + node.nodeSize;
-            tr.removeMark(pos, end, mark);
-            const empty = mark.type === spanType() && Object.values(attrs).every((value) => value === null);
-            if (!empty) tr.addMark(pos, end, mark.type.create(attrs));
+            return mark.type.create({ ...mark.attrs, class: others === '' ? null : others });
+          };
+          const spans = spansOf(node.marks);
+          const held = spans
+            .map(without)
+            .filter((span) => Object.values(span.attrs).some((one) => one !== null));
+          replaceSpans(tr, pos, end, spans, held);
+          for (const mark of node.marks) {
+            const next = without(mark);
+            if (next !== mark && !spans.includes(mark)) tr.removeMark(pos, end, mark).addMark(pos, end, next);
           }
           return true;
         });

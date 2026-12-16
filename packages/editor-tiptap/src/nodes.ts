@@ -170,6 +170,7 @@ import {
   pictureText,
 } from './pictures.js';
 import { inert } from './source.js';
+import { keepBoxesWhole, lineAtEnd, SPANS } from './spans.js';
 import { setPlacedStyle } from './style.js';
 import {
   QUESTION,
@@ -4220,19 +4221,67 @@ const richAttribute = (name: string) => [
 const languageAttributes = Object.fromEntries([...CONTENT_ATTRIBUTES].map(richAttribute));
 const richAttributes = Object.fromEntries([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE].map(richAttribute));
 
-/**
- * Inline formatting of the content format that StarterKit has no mark for. Spans do not exclude each other: text in two
- * of them, or in one that holds part of another, keeps both.
- */
-const formatMarks = ['sub', 'sup', 'mark', 'span'].map((tag) =>
+/** Inline formatting of the content format that StarterKit has no mark for. */
+const formatMarks = ['sub', 'sup', 'mark'].map((tag) =>
   Mark.create({
-    name: tag === 'span' ? 'textSpan' : tag,
-    ...(tag === 'span' ? { excludes: '' } : {}),
+    name: tag,
     addAttributes: () => richAttributes,
     parseHTML: () => [{ tag }],
     renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
   }),
 );
+
+/** The tags of the formatting whose marks come after `middleSpan`. */
+const FORMATTING: readonly string[] = [
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'del',
+  'strike',
+  'code',
+  'sub',
+  'sup',
+  'mark',
+];
+
+/**
+ * `<span>`, as three marks (`spans.ts`): before links, `outer` tags and all, between those and formatting, and after it
+ * all. One that holds some of it and is in none is read into the mark before it, or the source would come back in
+ * pieces. Spans do not exclude each other: text in two of them, or in one that holds part of another, keeps both.
+ */
+const spanMarks = (outer: readonly string[]): readonly Mark[] => {
+  const holds = (el: HTMLElement, tags: readonly string[]) => el.querySelector(tags.join()) !== null;
+  const isIn = (el: HTMLElement, tags: readonly string[]) => el.parentElement?.closest(tags.join()) != null;
+  const reads: readonly ((el: HTMLElement) => boolean)[] = [
+    (el) => holds(el, outer) && !isIn(el, [...outer, ...FORMATTING]),
+    (el) => holds(el, FORMATTING) && !isIn(el, FORMATTING),
+    () => true,
+  ];
+  return SPANS.map((name, i) =>
+    Mark.create({
+      name,
+      priority: [1100, 150, 100][i] as number,
+      excludes: '',
+      addAttributes: () => richAttributes,
+      parseHTML: () => [{ tag: 'span', getAttrs: (el) => reads[i]?.(el) === true && null }],
+      renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
+    }),
+  );
+};
+
+/** Keeps the boxes that spans draw whole, after any change. */
+const boxesExtension = Extension.create({
+  name: 'astlBoxes',
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      appendTransaction: (changes, _, state) => keepBoxesWhole(changes, state),
+      props: { decorations: lineAtEnd },
+    }),
+  ],
+});
 
 /**
  * A hand-drawn mark (`<astl-ink>`): a mark over text, written as its tag with its attributes (its id, its shape and
@@ -4528,8 +4577,19 @@ export function astrolabeExtensions(
     const name = authoring.t(descriptor.manifest.messages, descriptor.label);
     return name === descriptor.label ? tag : name;
   };
+  /** The words of rich blocks (`childMark`). */
+  const words = manifests
+    .filter((m) => m.content === 'flow')
+    .flatMap((m) => m.children.filter((c) => c.place !== 'lead').map((c) => c.tag));
   return [
-    StarterKit.configure({
+    // Code keeps the formatting and the spans it is in: the kit's takes every other mark off its text.
+    StarterKit.extend({
+      addExtensions() {
+        return (this.parent?.() ?? []).map((one) =>
+          one.name === 'code' ? (one as Mark).extend({ excludes: 'code' }) : one,
+        );
+      },
+    }).configure({
       document: false,
       codeBlock: false,
       horizontalRule: false,
@@ -4538,6 +4598,8 @@ export function astrolabeExtensions(
       link: { openOnClick: false, HTMLAttributes: { target: null, rel: null, class: null } },
     }),
     ...formatMarks,
+    ...spanMarks(['a', INK_TAG, ...words]),
+    boxesExtension,
     inkMark,
     contentAttributes,
     docNode,
