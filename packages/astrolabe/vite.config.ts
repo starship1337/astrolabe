@@ -56,13 +56,14 @@ export function trimCss(): Plugin {
  * player's module that draws them (`player/chart.ts`), with the views that have charts; nor the pen the drawings share
  * (`player/pen.ts`);
  * nor the module that keeps fields in running text with the text glued to them (`player/words.ts`), with views of
- * components; nor formulas: the MathML subset (core's `mathml.ts`), their look (tokens' `math.ts`) and the player's
- * module that cleans and draws them (`player/math.ts`), with the views that hold formulas and with help; nor the
- * notation students type formulas in (core's `formula.ts`), with the formula field (`player/formula-field.ts`) that
+ * components; nor the module that lets a no-break space give way before a word breaks (`player/ties.ts`), with the
+ * views that have one; nor formulas: the MathML subset (core's `mathml.ts`), their look (tokens' `math.ts`) and the
+ * player's module that cleans and draws them (`player/math.ts`), with the views that hold formulas and with help; nor
+ * the notation students type formulas in (core's `formula.ts`), with the formula field (`player/formula-field.ts`) that
  * formula gaps and the editor share, and the field on its own with the author's tab (`player/formula-input.ts`).
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale)\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink|pen|diagram|chart|words|math|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|diagram|chart|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale)\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink|pen|diagram|chart|words|ties|math|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|diagram|chart|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

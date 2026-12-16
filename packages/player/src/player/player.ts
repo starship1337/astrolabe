@@ -1168,6 +1168,14 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for words tied by a no-break space: without its module a tie holds where its words have no room either, and
+    // the line breaks inside one of them.
+    const tying = /[\u00A0\u2007\u202F]/.test(fragment.textContent ?? '')
+      ? import('./ties.js').catch((error) => {
+          console.error(error);
+          return null;
+        })
+      : null;
     try {
       await loadElements(tags);
     } catch (error) {
@@ -1182,6 +1190,7 @@ export class AstlPlayer extends LitElement {
     const chart = await charting;
     const math = await mathing;
     const words = await wording;
+    const ties = await tying;
     if (generation !== this.#generation) return;
     refreshStyleTemplateSheet();
     const styles = styled?.takeStyles(fragment);
@@ -1274,6 +1283,7 @@ export class AstlPlayer extends LitElement {
     const canvas = this.#query('.canvas');
     if (canvas === null) throw new LoadError('view_invalid');
     canvas.replaceChildren(content);
+    ties?.watchTies(doc, ink?.drawInk);
 
     const candidate =
       snapshotOverride !== undefined ? snapshotOverride : (this.snapshot ?? this.#storedSnapshot(viewHash));

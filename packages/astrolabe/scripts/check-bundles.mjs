@@ -37,6 +37,8 @@
 //   astrolabe-player.js must reach them, or the marker is stale.
 // - The player's words around fields in running text (player/words.ts) are in its first load only behind a dynamic
 //   import: they come with the views of components. astrolabe-player.js must reach them, or the marker is stale.
+// - The player's words tied by a no-break space (player/ties.ts) are in its first load only behind a dynamic import:
+//   they come with the views that have one. astrolabe-player.js must reach them, or the marker is stale.
 // - The player's formulas (their cleaning and look: player/math.ts) are in its first load only behind a dynamic import:
 //   they come with the views that hold formulas, and with help. astrolabe-player.js must reach them, or the marker is
 //   stale. The LaTeX converter (Temml) is in no player: astrolabe.js and astrolabe-editor.js reach it only through a
@@ -45,7 +47,7 @@
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks, diagrams, the words
-//   around fields and formulas add to it, and astrolabe.standalone.js.
+//   around fields, tied words and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -370,6 +372,9 @@ const BUDGETS = {
   // a field at the edge of a box in the line (a word kept in the box, or a label taken whole into the word) came to
   // 4.4 / 2.0.
   words: { raw: 4.5 * KIB, gzip: 2.25 * KIB },
+  // Everything a view with a no-break space in its text downloads after the first load: the module that lets it give way
+  // before a word breaks. Measured 2.3 / 1.2 on 2026-12-16.
+  ties: { raw: 2.5 * KIB, gzip: 1.25 * KIB },
   // Everything a view with formulas downloads after the first load: their module, which cleans them with the MathML
   // subset (core's mathml.ts) and names each by a line of text for screen readers, and their stylesheet (tokens'
   // math.ts). Measured 5.0 / 2.6 on 2026-12-09. The LaTeX converter never comes with a view: views hold MathML only.
@@ -463,8 +468,9 @@ const BUDGETS = {
   // dialog's field, kinds and source line, the inspector's formula view, the adapter's `formula` and `setFormula`; see
   // `editorFirstLoad`) came to 2132.6 / 618.6. 2133.5 / 619 until 2026-12-16: boxes around words kept whole on the
   // surface (a span's three marks, what is put in a box, a look on a part of it), with the shadows, the widths, the
-  // fields at a box's edge and the rows and columns of a match above, came to 2141.6 / 622.4.
-  standalone: { raw: 2142.5 * KIB, gzip: 623 * KIB },
+  // fields at a box's edge and the rows and columns of a match above, came to 2141.6 / 622.4. 2142.5 / 623 until
+  // 2026-12-16: the module of tied words (see `ties`) came to 2144.1 / 623.3.
+  standalone: { raw: 2145 * KIB, gzip: 623.75 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -480,6 +486,7 @@ const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]
 const DIAGRAM_SOURCES = [['the diagrams', /\/player\/src\/player\/diagram\.ts$/]];
 const CHART_SOURCES = [['the charts', /\/player\/src\/player\/chart\.ts$/]];
 const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
+const TIES_SOURCES = [['the tied words', /\/player\/src\/player\/ties\.ts$/]];
 const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
 /** The LaTeX converter: only where an engine is, and only behind a dynamic import (its first formula loads it). */
 const LATEX_SOURCES = [['the LaTeX converter', /\/temml\//]];
@@ -626,6 +633,12 @@ if (markers(closure(player, false), WORDS_SOURCES).length > 0) {
 if (markers(closure(player, true), WORDS_SOURCES).length !== WORDS_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the words around fields: update the check');
 }
+if (markers(closure(player, false), TIES_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the tied words up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), TIES_SOURCES).length !== TIES_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the tied words: update the check');
+}
 if (markers(closure(player, false), MATH_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads formulas up front, not behind a dynamic import');
 }
@@ -771,6 +784,13 @@ for (const key of words) {
   const adding = adds(key, player);
   line('  + words around fields', adding.text);
   over('words around fields', adding, BUDGETS.words);
+}
+const tied = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/ties.ts'));
+if (tied.length === 0) problems.push('astrolabe-player.js has no chunk of tied words');
+for (const key of tied) {
+  const adding = adds(key, player);
+  line('  + tied words', adding.text);
+  over('tied words', adding, BUDGETS.ties);
 }
 const formulas = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/math.ts'));
 if (formulas.length === 0) problems.push('astrolabe-player.js has no chunk of formulas');

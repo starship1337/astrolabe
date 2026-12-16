@@ -294,6 +294,19 @@ A field of your own takes part when its manifest says `display: 'inline'`; to sh
 too, give it a `wordEnd` property: the player sets it, where letters follow the field, to an empty span after the
 word's last letter, to draw in (the built-in fields draw in a shadow root of it, in their own styles).
 
+## Words tied by a no-break space
+
+A no-break space (`&nbsp;`) keeps a short word with the next one ("z&nbsp;kapturem") and a sign with its numbers
+("43&nbsp;·&nbsp;11"): no line breaks between them while the two fit one line together. Where they do not, in a narrow
+card or a match on a phone, the space gives way before a word breaks: the next word goes to the next line whole. The
+groups of a number ("2&nbsp;000") part only where the number is wider than its line, and a word wider than its line
+breaks as any long word does.
+
+The player measures it in the box the text stands in, again at each new width and when a font arrives late. Only the
+mounted copy changes (an ordinary space stands where the no-break one gave way): the view and an editor's source keep
+theirs. A word tied to a field is part of the field's word ([above](#fields-in-a-word)), and a table's column is never
+narrower than its tied words.
+
 ## Untitled pages
 
 A page with a `label` shows it as its heading. A page without one, in a view of several pages, gets a generated
