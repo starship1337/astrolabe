@@ -59,14 +59,13 @@ import { CHART, chartAt, chartState, editChartIn } from './charts.js';
 import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
+import { editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
 
 type Attributes = Record<string, string>;
 
 /** The mark of `<span>`, the one that holds styles of text. */
 const SPAN = 'textSpan';
-const FIGURE = 'astlFigure';
-const PICTURE = 'astlPicture';
 
 /** The marks "clear formatting" takes off, hand-drawn ones too; links and a language stay, as do a component's words. */
 const CLEARED_MARKS: ReadonlySet<string> = new Set([
@@ -866,6 +865,15 @@ export function createStyles(
       const done = step((tr) => editLayoutIn(tr, at, edit));
       if (done) editor.view.focus();
       return done;
+    },
+    picture() {
+      if (editor.isDestroyed) return null;
+      const at = pictureAt(editor.state);
+      return at === null ? null : pictureState(at);
+    },
+    editPicture(edit) {
+      const at = pictureAt(editor.state);
+      return at !== null && step((tr) => editPictureIn(tr, at, edit));
     },
     frame() {
       if (editor.isDestroyed) return null;

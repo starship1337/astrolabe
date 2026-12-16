@@ -160,6 +160,15 @@ import { drawAnswer, formulaEditing, formulaNodes } from './formulas.js';
 import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
+import {
+  FIGURE,
+  PICTURE,
+  type PictureAt,
+  pictureAt,
+  pictureLine,
+  picturesExtension,
+  pictureText,
+} from './pictures.js';
 import { inert } from './source.js';
 import { setPlacedStyle } from './style.js';
 import {
@@ -295,9 +304,9 @@ const percent = (value: string | undefined): number => {
 
 /**
  * The picture of a block with its zones and pins numbered on it, in the palette colour of their number (a flag's
- * zones solid, the others dashed), and its alt text below, as the inspector's picture field draws them: the surface
- * shows a picture type as the picture it is, not as empty lines. The picture shows only when the URL policy allows
- * its address; its box keeps the picture's shape (as loaded, else its `width` and `height`, else 4:3).
+ * zones solid, the others dashed), as the inspector's picture field draws them: the surface shows a picture type as the
+ * picture it is, not as empty lines. The picture shows only when the URL policy allows its address (else its alt text
+ * and why stand under its box); its box keeps the picture's shape (as loaded, else its `width` and `height`, else 4:3).
  */
 export function zonesView(authoring: Authoring): PictureView {
   const layers = (tag: string): PictureLayer[] => {
@@ -315,7 +324,6 @@ export function zonesView(authoring: Authoring): PictureView {
       ];
     });
   };
-  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   return {
     layers,
     create(tag) {
@@ -326,11 +334,10 @@ export function zonesView(authoring: Authoring): PictureView {
       const frame = dom.appendChild(document.createElement('div'));
       frame.className = 'astl-zones-frame';
       const img = document.createElement('img');
-      img.alt = '';
       img.draggable = false;
       img.referrerPolicy = 'no-referrer';
-      const caption = dom.appendChild(document.createElement('span'));
-      caption.className = 'astl-picture-alt';
+      const blocked = document.createElement('span');
+      blocked.className = 'astl-picture-alt';
       let loaded: number | null = null;
       let last: { attributes: Attributes; children: readonly Placed[] } = { attributes: {}, children: [] };
       const draw = () => {
@@ -420,12 +427,12 @@ export function zonesView(authoring: Authoring): PictureView {
         }
         frame.replaceChildren(...(shown ? [img] : []), svg, ...badges);
         frame.classList.toggle('astl-zones-blank', !shown);
-        const alt = attributes.alt;
-        const text =
-          alt === undefined || alt.trim() === ''
-            ? t('surface.picture.noAlt')
-            : t('surface.picture.alt', { alt });
-        caption.textContent = shown || src.trim() === '' ? text : `${text} ${t('surface.picture.blocked')}`;
+        const alt = attributes.alt?.trim() || undefined;
+        const text = pictureText(authoring, alt);
+        img.alt = alt ?? text;
+        blocked.textContent = `${text} ${authoring.t(EDITOR_NAMESPACE, 'surface.picture.blocked')}`;
+        if (shown || src.trim() === '') blocked.remove();
+        else dom.append(blocked);
       };
       img.addEventListener('load', () => {
         if (img.naturalHeight === 0) return;
@@ -1821,14 +1828,14 @@ const only =
 const pictureAttributesOf = only(PICTURE_ATTRIBUTES);
 const languageOf = only(new Set([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
 
-/** What the surface offers on a picture or a component for where it sits and how wide it is. */
+/** A picture, a figure or a component whose width a handle changes. */
 interface Placing {
+  readonly editor: Editor;
+  readonly getPos: () => number | undefined;
   /** The element that sits on the page: the picture's view, its figure, or the component's frame. */
-  box(): HTMLElement;
-  /** A new width chosen with the corner handle, in percent of what holds it. */
-  commit(percent: number): void;
-  /** Opens the form with the position and the width (for the keyboard: the same, through the toolbar's style menu). */
-  open: (() => void) | null;
+  readonly box: HTMLElement;
+  /** The line that says where it sits and how wide it is, drawn elsewhere; null while it is not there. */
+  line(): HTMLElement | null;
 }
 
 /** What a pointer can make of a box: never so small that its handle is out of reach, never wider than its column. */
@@ -1854,7 +1861,9 @@ function placeHandle(
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    const box = placing.box();
+    // Back from a form beside the page: what says the width is there while the text has the focus.
+    placing.editor.view.focus();
+    const { box } = placing;
     const holder = box.parentElement;
     if (holder === null) return;
     const style = getComputedStyle(holder);
@@ -1884,7 +1893,8 @@ function placeHandle(
       // What the document says draws it again; a press without a move changes nothing.
       box.style.cssText = written;
       preview(null);
-      if (ended.type === 'pointerup' && percent !== null) placing.commit(percent);
+      if (ended.type === 'pointerup' && percent !== null)
+        commitWidth(placing.editor, placing.getPos(), percent);
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', end);
@@ -1903,6 +1913,33 @@ function placedPainter(dom: HTMLElement, tag: string): (attributes: Attributes) 
 }
 
 /**
+ * Puts the handle of a placed box in `dom`; a drag says the width as it goes in the box's position line. Returns what
+ * takes a `style` value: the handle's place follows its position.
+ */
+function placeTools(
+  authoring: Authoring,
+  dom: HTMLElement,
+  placing: Placing,
+): (style: string | undefined) => void {
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  let position: Placement = 'inline';
+  let width: number | null = null;
+  const preview = (percent: number | null) => {
+    const line = placing.line();
+    if (line === null) return;
+    const said = placeLabel(t, position, percent ?? width);
+    line.textContent = said.text;
+    line.setAttribute('aria-label', said.label);
+  };
+  dom.append(placeHandle(placing, () => position, preview));
+  return (style) => {
+    position = positionOf(style ?? '');
+    width = widthPercent(style ?? '');
+    dom.dataset.astlPosition = position;
+  };
+}
+
+/**
  * A component's handle, on the edge of its frame away from the side it floats to, half in the frame's padding and half
  * out: never over its content or its tab. Its position line is in the row of its tab (`blocksExtension`), which a drag
  * keeps up to date. Shown while the cursor is in the frame or the frame is selected.
@@ -1913,9 +1950,6 @@ function componentPlacing(
   editor: Editor,
   getPos: () => number | undefined,
 ): (style: string | undefined) => void {
-  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
-  let position: Placement = 'inline';
-  let width: number | null = null;
   /** The line in the row over this frame: the widgets before it are its notes and that row. */
   const line = () => {
     let at = dom.previousElementSibling;
@@ -1925,129 +1959,48 @@ function componentPlacing(
     }
     return null;
   };
-  const preview = (percent: number | null) => {
-    const shown = line();
-    if (shown === null) return;
-    const said = placeLabel(t, position, percent ?? width);
-    shown.textContent = said.text;
-    shown.setAttribute('aria-label', said.label);
-  };
-  dom.append(
-    placeHandle(
-      { box: () => dom, commit: (percent) => commitWidth(editor, getPos(), percent), open: null },
-      () => position,
-      preview,
-    ),
-  );
-  return (style) => {
-    position = positionOf(style ?? '');
-    width = widthPercent(style ?? '');
-    dom.dataset.astlPosition = position;
-  };
+  return placeTools(authoring, dom, { editor, getPos, box: dom, line });
 }
 
 /**
- * A picture as the surface shows it: the image, only when the URL policy allows its address, above a line with its
- * alt text, so a sighted author sees what a screen reader reads. The image itself is presentational there: the line
- * says it for screen readers too, decorative pictures included. Once selected it also says where it sits and how wide
- * it is, and has a handle on its corner.
+ * A picture as the surface shows it: the image alone, as the page has it, with its alt text for screen readers (what a
+ * decorative picture or one without is, too, which a student never hears). Only when the URL policy allows its address:
+ * a picture that cannot show says its alt text and why in its place. Its buttons are in a bar of their own
+ * (`picturesExtension`).
  */
-function pictureView(
-  authoring: Authoring,
-  tag: 'span' | 'div',
-  edit: (() => void) | null,
-  placing: Placing | null = null,
-) {
+function pictureView(authoring: Authoring, tag: 'span' | 'div') {
   const dom = document.createElement(tag);
   dom.className = 'astl-picture';
   dom.contentEditable = 'false';
   const img = document.createElement('img');
-  img.alt = '';
   img.draggable = false;
   // As in the player: the picture's host learns nothing of the page.
   img.referrerPolicy = 'no-referrer';
-  const label = dom.appendChild(document.createElement('span'));
+  const label = document.createElement('span');
   label.className = 'astl-picture-alt';
-  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
-  const tools = dom.appendChild(document.createElement('span'));
-  tools.className = 'astl-picture-tools';
-  if (edit !== null) {
-    // For the pointer (shown once a picture in text is selected: a click selects it; always in a figure); from the
-    // keyboard, Enter on the picture (or in its caption) does the same.
-    const button = tools.appendChild(document.createElement('button'));
-    button.type = 'button';
-    button.className = 'astl-picture-edit';
-    button.tabIndex = -1;
-    button.textContent = t('surface.picture.edit');
-    button.addEventListener('click', (event) => {
-      event.preventDefault();
-      edit();
-    });
-  }
-  const showPlace = placing === null ? null : placeTools(authoring, placing, tools, dom);
   const paint = painter(dom, 'img');
   const render = (attributes: Attributes) => {
     paint(attributes);
-    const src = attributes.src ?? '';
+    const { src = '', alt } = attributes;
     const shown = src.trim() !== '' && authoring.urlPolicy(src, { tag: 'img', attribute: 'src' });
-    if (shown) {
-      img.src = src;
-      for (const name of ['width', 'height']) {
-        const value = pictureSize(attributes[name]);
-        if (value === undefined) img.removeAttribute(name);
-        else img.setAttribute(name, String(value));
-      }
-      dom.prepend(img);
-    } else img.remove();
-    const alt = attributes.alt;
-    const text =
-      alt === undefined
-        ? t('surface.picture.noAlt')
-        : alt === ''
-          ? t('surface.picture.decorative')
-          : t('surface.picture.alt', { alt });
-    label.textContent = shown ? text : `${text} ${t('surface.picture.blocked')}`;
+    const text = pictureText(authoring, alt);
+    if (!shown) {
+      label.textContent = `${text} ${authoring.t(EDITOR_NAMESPACE, 'surface.picture.blocked')}`;
+      img.remove();
+      dom.prepend(label);
+      return;
+    }
+    img.src = src;
+    img.alt = alt || text;
+    for (const name of ['width', 'height']) {
+      const value = pictureSize(attributes[name]);
+      if (value === undefined) img.removeAttribute(name);
+      else img.setAttribute(name, String(value));
+    }
+    label.remove();
+    dom.prepend(img);
   };
-  return { dom, render, showPlace: (style: string | undefined) => showPlace?.(style) };
-}
-
-/**
- * The position line and the corner handle of a placed box, for a picture, a figure and a component alike: the line says
- * where it sits and how wide it is (a drag's width while it lasts, then the document's), and opens the style form with
- * those two fields when there is one. Returns what draws them for a `style` value; the handle's corner follows.
- */
-function placeTools(
-  authoring: Authoring,
-  placing: Placing,
-  tools: HTMLElement,
-  dom: HTMLElement,
-): (style: string | undefined) => void {
-  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
-  let position: Placement = 'inline';
-  let width: number | null = null;
-  const open = placing.open;
-  const place = tools.appendChild(document.createElement(open === null ? 'span' : 'button'));
-  place.className = 'astl-picture-place';
-  if (open !== null) {
-    place.tabIndex = -1;
-    (place as HTMLButtonElement).type = 'button';
-    place.addEventListener('click', (event) => {
-      event.preventDefault();
-      open();
-    });
-  }
-  const sayPlace = (percent: number | null) => {
-    const said = placeLabel(t, position, percent ?? width);
-    place.textContent = said.text;
-    place.setAttribute('aria-label', said.label);
-  };
-  dom.append(placeHandle(placing, () => position, sayPlace));
-  return (style) => {
-    position = positionOf(style ?? '');
-    width = widthPercent(style ?? '');
-    dom.dataset.astlPosition = position;
-    sayPlace(null);
-  };
+  return { dom, render };
 }
 
 /**
@@ -2087,11 +2040,13 @@ function commitWidth(editor: Editor, pos: unknown, percent: number): void {
   if (tr.docChanged) editor.view.dispatch(tr);
 }
 
-/** Asks for a picture's address and alt text again and writes them on the node at `pos` (`attributes` or `picture`). */
-async function editPicture(editor: Editor, hooks: PictureHooks, pos: number, key: 'attributes' | 'picture') {
-  const node = editor.state.doc.nodeAt(pos);
-  if (node === null) return;
-  const attrs = node.attrs[key] as Attributes;
+/**
+ * Asks for the address and alt text of the picture at the cursor again and writes them on its node, one undo step. The
+ * cursor is then where it was, whatever the author chose: a dialog closed with Escape can give the surface the focus
+ * with the browser's cursor at its start.
+ */
+async function editPicture(editor: Editor, hooks: PictureHooks, { pos, node, holder }: PictureAt) {
+  const attrs = node.attrs[holder] as Attributes;
   const size = (name: 'width' | 'height') => {
     const value = pictureSize(attrs[name]);
     return value === undefined ? {} : { [name]: value };
@@ -2102,25 +2057,31 @@ async function editPicture(editor: Editor, hooks: PictureHooks, pos: number, key
     ...size('width'),
     ...size('height'),
   };
+  const cursor = editor.state.selection.getBookmark();
   const fields = await hooks.ask({ current, caption: false, decorative: attrs.alt === '' });
   // The same node still there (nodes are immutable: anything else changed it, or moved it).
-  if (fields === null || editor.isDestroyed || editor.state.doc.nodeAt(pos) !== node) return;
-  const changed: Attributes = { src: fields.src, alt: fields.alt };
-  if (fields.width !== undefined) changed.width = String(fields.width);
-  if (fields.height !== undefined) changed.height = String(fields.height);
-  // In the order written: new values in place, the language and the look kept, a size the dialog dropped left out.
-  const next: Attributes = {};
-  for (const [name, value] of Object.entries(attrs)) {
-    if (Object.hasOwn(changed, name)) next[name] = changed[name] as string;
-    else if (CONTENT_ATTRIBUTES.has(name) || name === CLASS_ATTRIBUTE) next[name] = value;
+  if (editor.isDestroyed || editor.state.doc.nodeAt(pos) !== node) return;
+  const { tr } = editor.state;
+  if (fields !== null) {
+    const changed: Attributes = { src: fields.src, alt: fields.alt };
+    if (fields.width !== undefined) changed.width = String(fields.width);
+    if (fields.height !== undefined) changed.height = String(fields.height);
+    // In the order written: new values in place, the language and the look kept, a size the dialog dropped left out.
+    const next: Attributes = {};
+    for (const [name, value] of Object.entries(attrs)) {
+      if (Object.hasOwn(changed, name)) next[name] = changed[name] as string;
+      else if (CONTENT_ATTRIBUTES.has(name) || name === CLASS_ATTRIBUTE) next[name] = value;
+    }
+    tr.setNodeAttribute(pos, holder, { ...next, ...changed });
   }
-  editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, key, { ...next, ...changed }));
+  editor.view.dispatch(tr.setSelection(cursor.resolve(tr.doc)));
+  editor.view.focus();
 }
 
 /** A picture in text, a prompt or an option: an inline atom keeping the picture's attributes as data. */
-function pictureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node {
+function pictureNode(authoring: Authoring): Node {
   return Node.create({
-    name: 'astlPicture',
+    name: PICTURE,
     group: 'inline',
     inline: true,
     atom: true,
@@ -2132,24 +2093,17 @@ function pictureNode(authoring: Authoring, hooks: PictureHooks | undefined): Nod
     addNodeView:
       () =>
       ({ node, getPos, editor }) => {
-        const edit = () => {
-          const pos = getPos();
-          if (hooks !== undefined && typeof pos === 'number')
-            void editPicture(editor, hooks, pos, 'attributes');
-        };
-        const view = pictureView(authoring, 'span', hooks === undefined ? null : edit, {
-          box: () => view.dom,
-          commit: (percent) => commitWidth(editor, getPos(), percent),
-          open: hooks?.style === undefined ? null : () => hooks.style?.('picture'),
-        });
+        const view = pictureView(authoring, 'span');
+        const line = () => pictureLine(editor);
+        const place = placeTools(authoring, view.dom, { editor, getPos, box: view.dom, line });
         const render = (attributes: Attributes) => {
           view.render(attributes);
-          view.showPlace(attributes.style);
+          place(attributes.style);
         };
         render(node.attrs.attributes as Attributes);
         return {
           dom: view.dom,
-          update: updater('astlPicture', (attrs) => render(attrs.attributes as Attributes)),
+          update: updater(PICTURE, (attrs) => render(attrs.attributes as Attributes)),
           stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') !== null,
         };
       },
@@ -2161,10 +2115,10 @@ function pictureNode(authoring: Authoring, hooks: PictureHooks | undefined): Nod
  * attributes of the figure and of the caption as written, and whether the caption comes first. An empty caption is
  * left out of the source.
  */
-function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node {
+function figureNode(authoring: Authoring): Node {
   const caption = (el: HTMLElement) => el.querySelector<HTMLElement>(`:scope > ${CAPTION_TAG}`);
   return Node.create({
-    name: 'astlFigure',
+    name: FIGURE,
     group: 'block',
     content: 'inline*',
     defining: true,
@@ -2204,21 +2158,15 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
       ({ node, getPos, editor }) => {
         const dom = document.createElement(FIGURE_TAG);
         dom.className = 'astl-figure';
-        const edit = () => {
-          const pos = getPos();
-          if (hooks !== undefined && typeof pos === 'number') void editPicture(editor, hooks, pos, 'picture');
-        };
-        const picture = pictureView(authoring, 'div', hooks === undefined ? null : edit, {
-          box: () => dom,
-          commit: (percent) => commitWidth(editor, getPos(), percent),
-          open: hooks?.style === undefined ? null : () => hooks.style?.('figure'),
-        });
+        const picture = pictureView(authoring, 'div');
+        const line = () => pictureLine(editor);
+        const place = placeTools(authoring, picture.dom, { editor, getPos, box: dom, line });
         const contentDOM = document.createElement(CAPTION_TAG);
         dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
         const [paintFigure, paintCaption] = [painter(dom, FIGURE_TAG), painter(contentDOM, CAPTION_TAG)];
         const render = (attrs: Record<string, unknown>) => {
           picture.render(attrs.picture as Attributes);
-          picture.showPlace((attrs.attributes as Attributes).style);
+          place((attrs.attributes as Attributes).style);
           paintFigure(attrs.attributes as Attributes);
           paintCaption(attrs.caption as Attributes);
         };
@@ -2226,7 +2174,7 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
         return {
           dom,
           contentDOM,
-          update: updater('astlFigure', render),
+          update: updater(FIGURE, render),
           stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') !== null,
           // A drag of the handle writes the figure's width as it goes.
           ignoreMutation: (m) =>
@@ -4221,16 +4169,11 @@ function pastedIdsExtension(
     name: 'astlPastedIds',
     addKeyboardShortcuts() {
       return {
+        // A caption is one line: Enter in it edits its picture instead of splitting the figure.
         Enter: ({ editor }) => {
-          if (hooks === undefined) return false;
-          const { selection } = editor.state;
-          if (selection instanceof NodeSelection && selection.node.type.name === 'astlPicture') {
-            void editPicture(editor, hooks, selection.from, 'attributes');
-            return true;
-          }
-          // A caption is one line: Enter in it edits its picture instead of splitting the figure.
-          if (selection.$from.parent.type.name !== 'astlFigure') return false;
-          void editPicture(editor, hooks, selection.$from.before(), 'picture');
+          const at = pictureAt(editor.state);
+          if (hooks === undefined || at === null) return false;
+          void editPicture(editor, hooks, at);
           return true;
         },
       };
@@ -4486,28 +4429,6 @@ const rulesExtension: Extension = Extension.create({
   },
 });
 
-/** The figure with the cursor: where it sits and its handle show there, as they do on a selected picture. */
-const currentFigureExtension: Extension = Extension.create({
-  name: 'astlCurrentFigure',
-  addProseMirrorPlugins: () => [
-    new Plugin({
-      props: {
-        decorations: ({ doc, selection }) => {
-          const { $from } = selection;
-          for (let depth = $from.depth; depth > 0; depth--) {
-            if ($from.node(depth).type.name !== 'astlFigure') continue;
-            const figure = Decoration.node($from.before(depth), $from.after(depth), {
-              class: 'astl-figure-current',
-            });
-            return DecorationSet.create(doc, [figure]);
-          }
-          return DecorationSet.empty;
-        },
-      },
-    }),
-  ],
-});
-
 /**
  * The TipTap extensions of the content format, for `new Editor({ extensions })`: StarterKit restricted to the rich
  * text the format allows (no code blocks or trailing paragraph, a rule of its own; headings 2 to 4; links with `href`
@@ -4629,9 +4550,13 @@ export function astrolabeExtensions(
     tasksExtension((node) => types.has(node.type.name)),
     rulesExtension,
     pagesExtension,
-    pictureNode(authoring, hooks),
-    figureNode(authoring, hooks),
-    currentFigureExtension,
+    pictureNode(authoring),
+    figureNode(authoring),
+    picturesExtension(
+      authoring,
+      hooks && ((editor, at) => void editPicture(editor, hooks, at)),
+      hooks?.style && ((kind) => hooks.style?.(kind)),
+    ),
     ruleNode,
     ...tableNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     ...diagramNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),

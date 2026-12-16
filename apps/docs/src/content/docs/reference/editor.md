@@ -723,8 +723,16 @@ defineEditor({
 
 - A picture file pasted or dropped into the surface goes through the same upload and dialog, where it lands. Without
   `uploadAsset` nothing is inserted, and a status message says why until the next edit.
+- The surface shows a picture as the page has it, with nothing beside it: its alt text is the image's own, for screen
+  readers, and stands in words only in place of a picture whose address does not pass. A host that shows it beside the
+  page reads it with [`EditorStyles.picture`](/reference/authoring-kit/#adapters).
 - To change a picture's address or alt text later, select it and press Enter (in a figure: Enter in its caption,
-  which stays one line), or press its "Edit" button. The caption is edited in place.
+  which stays one line), or press "Edit" in the bar over it. The caption is edited in place. The dialog gives the
+  cursor back to the picture.
+- The bar has the buttons of the picture at the cursor, "Edit" and its position and width. It lies over the page, so
+  that the picture keeps its size and the text its place, however small the picture is: over the picture, which leaves
+  what comes after it free to click, or at the start of the sheet under it (a figure's under its caption). It is there
+  while the text has the focus. A click on a figure's picture selects the figure.
 - Store the file where students can load it: the player shows only pictures its own URL policy allows, and your
   Content Security Policy needs the asset origin in `img-src` ([URLs](/guides/security/#urls-links-and-pictures)).
 
@@ -786,15 +794,15 @@ keeps the cursor and undoes in one step.
 - **The rules.** `<astl-style-rules>` has "Text styles" (`<astl-style for>` rules for paragraphs, headings, subheadings,
   quotes, lists, captions and pictures) and "My styles" (add, rename, edit, delete). Renaming changes the label; the name
   elements carry stays. Deleting removes the class everywhere, in one undo step.
-- **Pictures, figures and exercises.** Selected, a picture shows its position and width, and a corner handle. So does an
-  exercise (a block component) while the cursor is in it: its position line at the end of its tab row, which opens its
-  card, and its handle halfway down the frame edge away from the float, both clear of the tab and the content; its frame
-  and tab go with it. Positions (`Placement`) are
-  "In the text", "On the left", "On the right", "Centred" and "Full width", written in logical forms
-  (`float: inline-start`, `margin-inline-end`, `margin-inline: auto`). The width field and the handle write the same
-  percentage, one undo step; the field is the keyboard's way. A figure takes the position and the width, its picture
-  fills it. On a narrow page a floated picture or exercise gets a line of its own, as in the player (under 30rem), so
-  on a phone an exercise stacks above the text that runs beside it on a wide screen. A text block has the width alone.
+- **Pictures, figures and exercises.** Selected, a picture shows its position and width in the [bar over
+  it](#pictures), and a corner handle. So does an exercise (a block component) while the cursor is in it: its position
+  line at the end of its tab row, which opens its card, and its handle halfway down the frame edge away from the float,
+  both clear of the tab and the content; its frame and tab go with it. Positions (`Placement`) are "In the text", "On
+  the left", "On the right", "Centred" and "Full width", written in logical forms (`float: inline-start`,
+  `margin-inline-end`, `margin-inline: auto`). The width field and the handle write the same percentage, one undo step;
+  the field is the keyboard's way. A figure takes the position and the width, its picture fills it. On a narrow page a
+  floated picture or exercise gets a line of its own, as in the player (under 30rem), so on a phone an exercise stacks
+  above the text that runs beside it on a wide screen. A text block has the width alone.
 - **Layouts.** The toolbar's "Layout" lists them: two columns, three columns, wide + narrow, narrow + wide, picture
   beside text (which asks for the picture first). The cursor lands in the first empty column. A layout that ends its
   page gets an empty paragraph after it, to go on writing in. A layout has no row of its own on the surface, so the
@@ -1049,14 +1057,14 @@ Install `@astl/editor-tiptap`: its `/tiptap` entry has the same building blocks 
 yourself (`@astl/astrolabe/editor` does not export them, so that importing it never loads TipTap):
 
 - `astrolabeExtensions(authoring, manifests?, { pictures?, pageActions? })`: the extensions of the content format:
-  StarterKit restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document,
-  pages (with the keys and the heads of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
-  authoring locale. `pictures` (`PictureHooks`) is how the surface asks about pictures: `ask(request)` opens a
-  picture dialog (`<astl-picture-dialog>`'s `ask` does) and `refuse()` says that a pasted or dropped file was not
-  inserted (no upload). Without it, picture files are left to the browser and Enter on a picture does what it does on
-  any selection. `pageActions` (`PageAction[]`, default `PAGE_ACTIONS`) are the buttons of each page's head, in order,
-  read when the extensions are made: for others, make the editor again (`<astl-editor>`'s own surface takes a change at
-  once).
+  StarterKit restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages
+  (with the keys and the heads of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
+  authoring locale. `pictures` (`PictureHooks`) is how the surface asks about pictures: `ask(request)` opens a picture
+  dialog (`<astl-picture-dialog>`'s `ask` does) and `refuse()` says that a pasted or dropped file was not inserted (no
+  upload). Without it, picture files are left to the browser, Enter on a picture does what it does on any selection and
+  the bar over a picture has no "Edit". `pageActions` (`PageAction[]`, default `PAGE_ACTIONS`) are the buttons of each
+  page's head, in order, read when the extensions are made: for others, make the editor again (`<astl-editor>`'s own
+  surface takes a change at once).
 - `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with every optional capability
   (`format`, `formatState`, `undo`, `redo`, `moveBlock`, `removeBlock`, `getCursor`, `onCursorChange`,
   `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage`, `removePage` and `style`), for the kit elements or for

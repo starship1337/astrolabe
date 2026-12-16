@@ -32,6 +32,8 @@ export type {
   EditorLayoutEdit,
   EditorLayoutShape,
   EditorLayoutState,
+  EditorPictureEdit,
+  EditorPictureState,
   EditorSelection,
   EditorStyleChanges,
   EditorStyleRule,

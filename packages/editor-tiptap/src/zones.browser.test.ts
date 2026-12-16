@@ -72,7 +72,9 @@ it('shows the picture with every zone numbered in its palette colour, the right 
     ['2', '57.5%', '73.3%'],
     ['3', '85%', '48.35%'],
   ]);
-  expect(zones.querySelector('.astl-picture-alt')?.textContent).toBe('Picture: A garden');
+  // Its alt text is the image's alone.
+  expect(zones.querySelector('img')?.alt).toBe('A garden');
+  expect(zones.querySelector('.astl-picture-alt')).toBeNull();
   // The zones are drawn on the picture, not listed as empty lines; the prompt stays editable text, above the picture
   // as the student sees it.
   expect(element.querySelectorAll('.astl-chip')).toHaveLength(0);

@@ -223,9 +223,7 @@ defineEditor({ uploadAsset: async () => ({ src: ${JSON.stringify(src)}, width: 3
   await expect
     .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
     .toBe(true);
-  await expect(editor.locator('.astl-surface figure .astl-picture-alt')).toHaveText(
-    'Picture: An apple tree with a bird',
-  );
+  await expect(picture).toHaveAttribute('alt', 'An apple tree with a bird');
   const value = await editor.evaluate((el) => (el as HTMLElement & { value: string }).value);
   expect(value).toContain(
     `<figure><img src="${src}" alt="An apple tree with a bird" width="320" height="200"><figcaption>Our tree</figcaption></figure>`,

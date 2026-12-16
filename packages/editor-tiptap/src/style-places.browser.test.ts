@@ -60,6 +60,9 @@ async function typeWidth(form: ParentNode, percent: number): Promise<void> {
 }
 
 const pictureOf = (editor: AstlEditor) => surface(editor)?.querySelector('.astl-picture') as HTMLElement;
+/** The line that says where the picture at the cursor sits and how wide it is, in the bar with its buttons. */
+const placeOf = (editor: AstlEditor) =>
+  editor.querySelector('.astl-surface > .astl-picture-tools > .astl-picture-place') as HTMLElement;
 
 /** Drags the corner handle `dx` px sideways, with the real pointer. */
 async function dragCorner(editor: AstlEditor, dx: number): Promise<void> {
@@ -119,7 +122,7 @@ describe('a picture in a paragraph', () => {
       await userEvent.selectOptions(form.querySelector(POSITION) as HTMLSelectElement, position);
       expect(body(editor)).toBe(look(style));
       expect(pictureOf(editor).dataset.astlPosition).toBe(position);
-      expect(text(pictureOf(editor).querySelector('.astl-picture-place'))).toContain(label);
+      expect(text(placeOf(editor))).toContain(label);
       if (float !== undefined) expect(getComputedStyle(pictureOf(editor)).float).toBe(float);
       expect((form.querySelector(POSITION) as HTMLSelectElement).value).toBe(position);
       editor.adapter?.undo?.();
@@ -170,7 +173,7 @@ describe('a picture in a paragraph', () => {
     const inline = await waitFor(() => inspector.querySelector<AstlStyleForm>('astl-style-form'));
     await inline.updateComplete;
     expect(root(inline).querySelector('.form')?.getAttribute('data-kind')).toBe('picture');
-    const place = pictureOf(editor).querySelector('.astl-picture-place') as HTMLElement;
+    const place = placeOf(editor);
     expect(text(place)).toBe('In the text');
     expect(place.ariaLabel).toBe('Position and size: In the text');
     await userEvent.click(place);
@@ -188,7 +191,7 @@ describe('a picture in a paragraph', () => {
     expect(body(editor)).toBe(look('width: 40%;'));
     const paragraph = surface(editor)?.querySelector('p') as HTMLElement;
     expect(pictureOf(editor).getBoundingClientRect().width).toBeCloseTo(paragraph.clientWidth * 0.4, -1);
-    const place = pictureOf(editor).querySelector('.astl-picture-place') as HTMLElement;
+    const place = placeOf(editor);
     expect(text(place)).toBe('In the text · 40%');
     expect(place.ariaLabel).toBe('Position and size: In the text, 40%');
     expect(root(inline).querySelector(WIDTH)).not.toBeNull();
@@ -215,6 +218,35 @@ describe('a picture in a paragraph', () => {
     const form = await panelForm(typed.editor, 'picture');
     await typeWidth(form, percent);
     expect(typed.editor.value).toBe(source);
+  });
+
+  it('a drag says the width as it goes in the place line, which follows the picture', async () => {
+    const { editor } = await mountEditor({ value: doc(PARAGRAPH) });
+    selectNode(editor, 'astl-picture');
+    await settled(editor);
+    const handle = pictureOf(editor).querySelector('.astl-picture-handle') as HTMLElement;
+    // Only a real pointer can be captured, and a test's real drag shows nothing until it ends.
+    handle.setPointerCapture = () => {};
+    const at = handle.getBoundingClientRect().left;
+    const pointer = (type: string, dx: number) =>
+      handle.dispatchEvent(new PointerEvent(type, { clientX: at + dx, pointerId: 1, cancelable: true }));
+    const paragraph = surface(editor)?.querySelector('p') as HTMLElement;
+    const start = pictureOf(editor).getBoundingClientRect().width;
+    const percent = (dx: number) => Math.round(((start + dx) / paragraph.clientWidth) * 100);
+    pointer('pointerdown', 0);
+    for (const dx of [40, 90]) {
+      pointer('pointermove', dx);
+      expect(text(placeOf(editor))).toBe(`In the text · ${percent(dx)}%`);
+      expect(placeOf(editor).ariaLabel).toBe(`Position and size: In the text, ${percent(dx)}%`);
+      await new Promise(requestAnimationFrame);
+      expect(placeOf(editor).getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        pictureOf(editor).getBoundingClientRect().bottom,
+      );
+    }
+    // Let go of elsewhere, it is as it was.
+    pointer('pointercancel', 90);
+    expect(text(placeOf(editor))).toBe('In the text');
+    expect(body(editor)).toBe(PARAGRAPH);
   });
 
   it('a press on the handle without a move changes nothing, and a drag cannot reach below its minimum', async () => {
@@ -317,11 +349,11 @@ describe('a figure', () => {
     await caretAfter(editor, 'Old');
     await settled(editor);
     const handle = surface(editor)?.querySelector('.astl-picture-handle') as HTMLElement;
-    const place = surface(editor)?.querySelector('.astl-picture-place') as HTMLElement;
+    const place = placeOf(editor);
     await waitFor(() => handle.checkVisibility() && place.checkVisibility());
     expect(handle.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
     expect(place.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
-    await expectNoSeriousViolations(surface(editor) as HTMLElement);
+    await expectNoSeriousViolations(editor);
   });
 });
 

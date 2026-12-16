@@ -436,6 +436,17 @@ export interface EditorStyles {
    * Returns false, changing nothing, without a layout at the cursor or for the shape it has.
    */
   editLayout?(edit: EditorLayoutEdit): boolean;
+  /**
+   * The picture at the cursor, or null: the selected one, or that of the figure selected or with the cursor in its
+   * caption. For a host that shows a picture's alt text beside the page, where the surface does not. Absent: the editor
+   * does not tell.
+   */
+  picture?(): EditorPictureState | null;
+  /**
+   * Gives the picture at the cursor another alt text (empty: the picture is decorative), in one undo step. Returns
+   * false, changing nothing, without a picture at the cursor or for the alt text it has.
+   */
+  editPicture?(edit: EditorPictureEdit): boolean;
   /** The frame (`astl-box`) the cursor is in, or null. Absent: the editor cannot change a frame once inserted. */
   frame?(): EditorFrameState | null;
   /**
@@ -478,6 +489,19 @@ export interface EditorStyles {
    * table. Returns false, changing nothing, without a chart at the cursor or for a value its attribute cannot take.
    */
   editChart?(edit: EditorChartEdit): boolean;
+}
+
+/** The picture at the cursor (`EditorStyles.picture`). */
+export interface EditorPictureState {
+  /** Its address, as written. */
+  readonly src: string;
+  /** Its alt text: empty for a decorative picture, null without one (`IMG_ALT_MISSING`). */
+  readonly alt: string | null;
+}
+
+/** What `EditorStyles.editPicture` writes on the picture at the cursor. */
+export interface EditorPictureEdit {
+  readonly alt: string;
 }
 
 /** The attributes of a chart that `EditorStyles.editChart` changes: all but its id. */

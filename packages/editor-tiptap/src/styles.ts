@@ -229,7 +229,8 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-page-check,
       .astl-help-remove,
       .astl-help-free,
-      .astl-check-make
+      .astl-check-make,
+      .astl-picture-button
     ) {
     box-sizing: border-box;
     display: inline-flex;
@@ -269,7 +270,8 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-page-check,
       .astl-help-remove,
       .astl-help-free,
-      .astl-check-make
+      .astl-check-make,
+      .astl-picture-button
     ):hover {
     background: var(--astl-accent-soft);
     color: var(--astl-ink);
@@ -1002,9 +1004,9 @@ const baseSurfaceStyles: CSSResult = css`
   }
 
   .astl-surface .astl-picture {
+    position: relative;
     display: inline-flex;
     flex-direction: column;
-    gap: var(--astl-space-1);
     max-inline-size: 100%;
     vertical-align: middle;
     cursor: pointer;
@@ -1014,38 +1016,11 @@ const baseSurfaceStyles: CSSResult = css`
     block-size: auto;
   }
   .astl-surface .astl-picture-alt {
+    display: block;
     color: var(--astl-ink-muted);
     font-size: var(--astl-size-small);
     line-height: 1.3;
     overflow-wrap: anywhere;
-  }
-  .astl-surface .astl-picture-edit,
-  .astl-surface .astl-picture-place,
-  .astl-surface .astl-picture-handle {
-    display: none;
-  }
-  .astl-surface .astl-picture.ProseMirror-selectednode :is(.astl-picture-edit, .astl-picture-place),
-  .astl-surface .astl-figure .astl-picture-edit,
-  .astl-surface .astl-figure-current .astl-picture-place,
-  .astl-surface .astl-figure.ProseMirror-selectednode .astl-picture-place {
-    display: inline-flex;
-    align-items: center;
-  }
-  .astl-surface .astl-picture.ProseMirror-selectednode > .astl-picture-handle,
-  .astl-surface .astl-figure-current .astl-picture-handle,
-  .astl-surface .astl-figure.ProseMirror-selectednode .astl-picture-handle {
-    display: block;
-  }
-  .astl-surface .astl-picture {
-    position: relative;
-  }
-  .astl-surface .astl-picture-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--astl-space-1);
-  }
-  .astl-surface .astl-picture-alt {
-    display: block;
   }
   .astl-surface .astl-picture[style*='width'] img,
   .astl-surface .astl-figure[style*='width'] .astl-picture img {
@@ -1066,11 +1041,17 @@ const baseSurfaceStyles: CSSResult = css`
     z-index: 1;
     inset-block-start: 0;
     inset-inline-end: 0;
+    display: none;
     inline-size: var(--astl-target-min);
     block-size: var(--astl-target-min);
     translate: 25% -25%;
     cursor: nesw-resize;
     touch-action: none;
+  }
+  .astl-surface .astl-picture.ProseMirror-selectednode > .astl-picture-handle,
+  .astl-surface .astl-figure-current .astl-picture-handle,
+  .astl-surface .astl-figure.ProseMirror-selectednode .astl-picture-handle {
+    display: block;
   }
   .astl-surface .astl-picture-handle::after {
     content: '';
@@ -1089,38 +1070,6 @@ const baseSurfaceStyles: CSSResult = css`
     translate: -25% -25%;
     cursor: nwse-resize;
   }
-  .astl-surface .astl-picture-place {
-    align-self: flex-start;
-    color: var(--astl-ink-muted);
-    font-size: var(--astl-size-small);
-  }
-  .astl-surface button.astl-picture-place {
-    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
-    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
-    padding-block: 0;
-    padding-inline: var(--astl-space-2);
-    border: 1px solid var(--astl-outline);
-    border-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink);
-    font: inherit;
-    font-size: var(--astl-editor-control-font-size, 0.8125rem);
-    cursor: pointer;
-  }
-  .astl-surface .astl-picture-edit {
-    align-self: flex-start;
-    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
-    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
-    padding-block: 0;
-    padding-inline: var(--astl-space-2);
-    border: 1px solid var(--astl-outline);
-    border-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink);
-    font: inherit;
-    font-size: var(--astl-editor-control-font-size, 0.8125rem);
-    cursor: pointer;
-  }
   .astl-surface .astl-figure {
     margin-block: 0 var(--astl-space-3);
     margin-inline: 0;
@@ -1133,6 +1082,49 @@ const baseSurfaceStyles: CSSResult = css`
     padding-inline-start: var(--astl-space-2);
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
     font-size: var(--astl-size-small);
+  }
+`;
+
+// The bar of the picture at the cursor (pictures.ts) is beside the text box, so it takes no room in the text, no table
+// or frame cuts it and no style of the author's reaches it. It stands over the picture, from its start, else to its end
+// or in the middle of the sheet: what comes after the picture stays free to click, and authors go down the page. Where
+// the sheet starts it goes under the picture (a figure's, under its caption), past the end of a short sheet when it
+// must. It is there while the text has the focus: from a form beside the page, a click on the text under it is one on
+// the text. The surface is what it is placed in, so an anchor of another editor on the page is never its own.
+const pictureBarStyles: CSSResult = css`
+  @position-try --astl-picture-past-end {
+    position-area: block-end span-inline-end;
+    margin-block-end: -4rem;
+  }
+  .astl-surface {
+    position: relative;
+  }
+  .astl-surface :is(.astl-picture, .astl-figure).ProseMirror-selectednode,
+  .astl-surface .astl-figure-current {
+    anchor-name: --astl-picture;
+  }
+  .astl-surface .astl-picture-tools {
+    position: absolute;
+    position-anchor: --astl-picture;
+    position-area: block-start span-inline-end;
+    position-try-fallbacks:
+      flip-inline, block-start span-all, flip-block, flip-block flip-inline, --astl-picture-past-end;
+    z-index: 1;
+    display: none;
+    align-items: center;
+    gap: var(--astl-space-1);
+    margin-block: var(--astl-space-2);
+    padding: var(--astl-space-1);
+    border: 1px solid var(--astl-line);
+    border-radius: var(--astl-radius-m);
+    background: var(--astl-surface);
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.2);
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    white-space: nowrap;
+  }
+  .astl-surface > .ProseMirror-focused ~ .astl-picture-tools:not([hidden]) {
+    display: flex;
   }
 `;
 
@@ -1468,7 +1460,7 @@ const chartStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}${chartStyles}`;
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}${chartStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

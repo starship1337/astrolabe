@@ -292,7 +292,7 @@ describe('pictures', () => {
     expect(out.split(`<img src="${SRC}" alt="A tree" class="c">`)).toHaveLength(3);
   });
 
-  it('shows each picture with its alt text, and loads only addresses the URL policy allows', () => {
+  it('gives each picture its alt text, unseen, and shows only those at addresses the URL policy allows', () => {
     const { adapter, editor } = open();
     adapter.setSource(
       `<astl-doc lang="en"><figure><img src="${SRC}" alt="A tree" width="320" height="200"><figcaption>Old</figcaption></figure>` +
@@ -301,17 +301,17 @@ describe('pictures', () => {
     const shown = [...editor.view.dom.querySelectorAll('.astl-picture')].map((el) => ({
       src: el.querySelector('img')?.getAttribute('src') ?? null,
       alt: el.querySelector('img')?.alt ?? null,
-      text: el.querySelector('.astl-picture-alt')?.textContent,
+      text: el.textContent,
     }));
     expect(shown).toEqual([
-      { src: SRC, alt: '', text: 'Picture: A tree' },
-      { src: SRC, alt: '', text: 'Picture, decorative (no alt text)' },
+      { src: SRC, alt: 'A tree', text: '' },
+      { src: SRC, alt: 'Picture, decorative (no alt text)', text: '' },
       {
         src: null,
         alt: null,
         text: 'Picture: Script (not shown: the URL policy does not allow its address)',
       },
-      { src: SRC, alt: '', text: 'Picture without alt text' },
+      { src: SRC, alt: 'Picture without alt text', text: '' },
     ]);
     expect(editor.view.dom.querySelector('figure figcaption')?.textContent).toBe('Old');
   });

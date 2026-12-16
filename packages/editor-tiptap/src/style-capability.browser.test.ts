@@ -1,13 +1,14 @@
 /**
  * `EditorAdapter.style` over TipTap, as a toolbar and a form use it: marks over mixed spans, one span per run, a named
- * style on a span or a block, one class at a time, targets from the inside out, rules, a layout, each one undo step.
+ * style on a span or a block, one class at a time, the picture at the cursor, targets from the inside out, rules, a
+ * layout, each one undo step.
  */
 import type { EditorStyles } from '@astl/core';
 import { MAX_STYLE_RULES } from '@astl/core/declarations';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { AstlEditor } from './element.js';
-import { caretAfter, mountEditor, selectText, settled } from './testing/editor.js';
+import { caretAfter, mountEditor, selectNode, selectText, settled } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -203,6 +204,57 @@ describe('named styles', () => {
 });
 
 const PICTURE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+describe('the picture at the cursor', () => {
+  const FIGURE = `<figure><img src="${PICTURE}" alt="A dot"><figcaption>Under the dot</figcaption></figure>`;
+
+  it('says the address and the alt text of the one selected, or of the figure selected or with the cursor', async () => {
+    const { editor } = await mountEditor({
+      value: `<astl-doc lang="en"><p>Text <img src="${PICTURE}" alt=""> and <img src="${PICTURE}"> more</p>${FIGURE}</astl-doc>`,
+    });
+    const picture = () => styles(editor).picture?.();
+    await caretAfter(editor, 'Text');
+    expect(picture()).toBeNull();
+    // Decorative; then one without an alt text.
+    await caretAfter(editor, 'Text ');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(picture()).toEqual({ src: PICTURE, alt: '' });
+    await caretAfter(editor, ' and ');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(picture()).toEqual({ src: PICTURE, alt: null });
+    await caretAfter(editor, 'Under');
+    expect(picture()).toEqual({ src: PICTURE, alt: 'A dot' });
+    selectNode(editor, 'astl-figure');
+    expect(picture()).toEqual({ src: PICTURE, alt: 'A dot' });
+    await caretAfter(editor, ' more');
+    expect(picture()).toBeNull();
+  });
+
+  it('gives it another alt text, one undo step, and keeps the rest of it and the cursor', async () => {
+    const value = `<p>Text <img src="${PICTURE}" alt="A dot" width="8" height="8" class="small" style="width: 40%;"> more</p>${FIGURE}`;
+    const { editor } = await mountEditor({ value: `<astl-doc lang="en">${value}</astl-doc>` });
+    await caretAfter(editor, 'Text ');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(styles(editor).editPicture?.({ alt: 'A small dot' })).toBe(true);
+    const edited = value.replace('alt="A dot"', 'alt="A small dot"');
+    expect(body(editor)).toBe(edited);
+    expect(styles(editor).picture?.()?.alt).toBe('A small dot');
+    // The one it has: nothing to undo.
+    expect(styles(editor).editPicture?.({ alt: 'A small dot' })).toBe(false);
+    await caretAfter(editor, 'Under');
+    expect(styles(editor).editPicture?.({ alt: '' })).toBe(true);
+    expect(body(editor)).toBe(edited.replace('alt="A dot"', 'alt=""'));
+    expect(styles(editor).picture?.()).toEqual({ src: PICTURE, alt: '' });
+    editor.adapter?.undo?.();
+    expect(body(editor)).toBe(edited);
+    editor.adapter?.undo?.();
+    expect(body(editor)).toBe(value);
+    // No picture at the cursor, no change.
+    await caretAfter(editor, 'Text');
+    expect(styles(editor).editPicture?.({ alt: 'Lost' })).toBe(false);
+    expect(body(editor)).toBe(value);
+  });
+});
 
 describe('targets', () => {
   it('names what the cursor is in, from the inside out', async () => {
