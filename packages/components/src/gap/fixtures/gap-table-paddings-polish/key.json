@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "7b876409f77a73eec7a257b5f3b1d4a1b407900101bfd42c7a7231ae528670d5",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kcpmtj5cp5wr7act6": {
+      "kind": "text",
+      "group": "kcpmtj5cp5wr7act6",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Polska", "od Polski"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "knvktzvysa6kjb63u": {
+      "kind": "text",
+      "group": "knvktzvysa6kjb63u",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Ziemia"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kcpmtj5cp5wr7act6",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kcpmtj5cp5wr7act6"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "knvktzvysa6kjb63u",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["knvktzvysa6kjb63u"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

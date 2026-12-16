@@ -15,7 +15,11 @@
  * - a font size is clamped: relative sizes compound through nesting;
  * - a width stays within its box: an inline `max-width` would beat any cap in a sheet. A picture keeps its width as
  *   written and gets a cap beside it: while a browser works out how wide the content of a box is, it counts a picture
- *   whose width holds a percentage as wide as its file, so a card around a small picture was as wide as a large one.
+ *   whose width holds a percentage as wide as its file, so a card around a small picture was as wide as a large one;
+ * - a padding at the sides is at most what a narrow player leaves it, `--astl-author-padding`, set only there. With the
+ *   author's value, not in the sheet, which cannot see it and would widen a smaller one; and a length, not a
+ *   percentage, which counts as nothing while a browser works out how wide the content of a box is: the words of a
+ *   column or a card would not fit it.
  */
 import {
   BOX_LABEL_TAG,
@@ -67,6 +71,9 @@ const LENGTH = /^[\d.]/;
 const MEASURES: ReadonlySet<string> = new Set(['width', 'max-width', 'inline-size', 'max-inline-size']);
 /** A picture's cap. It comes first, so an author's own wins, and inline, so the copies components keep have it too. */
 const PICTURE_CAP: StyleDeclaration = ['max-inline-size', '100%'];
+
+/** The paddings with a part at the sides: all four in one, or the ones of the sides alone. */
+const SIDE_PADDING = /^padding(?:-left|-right|-inline|-inline-start|-inline-end)?$/;
 
 /** Off in `hc`: what is drawn on (a fill, a shadow) goes; what is drawn with (text, lines) takes the text colour. */
 const offWith = (name: string): string =>
@@ -151,6 +158,10 @@ function darkContext(declarations: readonly StyleDeclaration[], around: DarkCont
   return { ground: inked ? dark : legible(dark, DARK_INK), inked };
 }
 
+/** A padding at a side: as written, and on a narrow player at most its limit. A bare 0 is no length for `min()`. */
+const sidePadding = (value: string): string =>
+  value === '0' ? value : `min(${value}, var(--astl-author-padding, ${value}))`;
+
 /** A declaration as it is written on the mounted element, whose tag is `tag`. */
 function painted(name: string, value: string, context: DarkContext, tag: string): string {
   if (name === 'font-family') return value;
@@ -160,6 +171,12 @@ function painted(name: string, value: string, context: DarkContext, tag: string)
     if (tag === 'img' && !name.startsWith('max')) return value;
     if (tag === 'img' && value === 'none') return '100%';
     return LENGTH.test(value) && !value.endsWith('%') ? `min(${value}, 100%)` : value;
+  }
+  if (SIDE_PADDING.test(name)) {
+    const parts = value.split(' ');
+    if (name !== 'padding') return parts.map(sidePadding).join(' ');
+    const [top = '', right = top, bottom = top, left = right] = parts;
+    return `${top} ${sidePadding(right)} ${bottom} ${sidePadding(left)}`;
   }
   return value.replace(RAW_COLOR, (raw) => {
     const color = hex(raw);
@@ -481,15 +498,15 @@ const styledSheet = css`
   )}
   ${paperLayout}
   ${noteLayout}
+  .canvas[data-tight] {
+    --astl-author-padding: var(--astl-space-3);
+  }
   .canvas[data-tight] [style*='float'] {
     float: none !important;
     inline-size: auto !important;
   }
   .canvas[data-tight] [style*='margin']:not([style*='auto']) {
     margin-inline: 0 !important;
-  }
-  .canvas[data-tight] [style*='padding'] {
-    padding-inline: min(var(--astl-space-3), 5%) !important;
   }
   .canvas[data-tight] img[style*='float'] {
     display: block;

@@ -341,6 +341,175 @@ describe('sizes', () => {
   });
 });
 
+describe('paddings at the sides', () => {
+  const sides = (el: Element) => {
+    const { paddingLeft, paddingRight } = computed(el);
+    return [paddingLeft, paddingRight].map((size) => Math.round(Number.parseFloat(size) * 10) / 10);
+  };
+
+  it('Given a narrow player, Then they get smaller, never larger, and a wide one leaves them as written', async () => {
+    // The style, its paddings left and right as written, and those on a phone: 12 px at most.
+    const cases: readonly [style: string, wide: readonly number[], narrow: readonly number[]][] = [
+      ['padding: 0', [0, 0], [0, 0]],
+      ['padding: 0px', [0, 0], [0, 0]],
+      ['padding: 4px', [4, 4], [4, 4]],
+      ['padding: 12px', [12, 12], [12, 12]],
+      ['padding: 4px 30px', [30, 30], [12, 12]],
+      ['padding: 1px 2px 3px', [2, 2], [2, 2]],
+      ['padding: 30px 2px 30px 40px', [40, 2], [12, 2]],
+      ['padding: 4px 2rem', [32, 32], [12, 12]],
+      ['padding-left: 30px', [30, 0], [12, 0]],
+      ['padding-right: 5px', [0, 5], [0, 5]],
+      ['padding-inline: 6px 30px', [6, 30], [6, 12]],
+      ['padding-inline: 30px', [30, 30], [12, 12]],
+      ['padding-inline-start: 30px; padding-inline-end: 3px', [30, 3], [12, 3]],
+      // Nothing said about the sides: what the element has without a style.
+      ['padding-top: 8px', [0, 0], [0, 0]],
+      ['padding-bottom: 8px', [0, 0], [0, 0]],
+      ['padding-block: 8px', [0, 0], [0, 0]],
+    ];
+    const list = (style: string) => `<ul${style}><li>one</li></ul>`;
+    const view = doc(
+      cases.map(([style]) => `<p style="${style}">one</p>`).join('') +
+        list('') +
+        ['padding-top: 8px', 'padding-block: 8px 4px', 'padding-block-end: 0']
+          .map((style) => list(` style="${style}"`))
+          .join('') +
+        list(' style="list-style: none; margin: 0; padding: 0"'),
+    );
+    for (const [room, at] of [
+      [848, 1],
+      [390, 2],
+      [320, 2],
+    ] as const) {
+      document.body.replaceChildren();
+      const player = await mount(view, room);
+      const paragraphs = [...canvas(player).querySelectorAll('p')];
+      cases.forEach((one, i) => {
+        const el = paragraphs[i] as HTMLElement;
+        expect(sides(el), `${one[0]} at ${room}px`).toEqual(one[at]);
+      });
+      // Above and below, every padding is as written.
+      const heights = (n: number) => [
+        computed(paragraphs[n] as Element).paddingTop,
+        computed(paragraphs[n] as Element).paddingBottom,
+      ];
+      expect(heights(cases.findIndex(([style]) => style === 'padding: 30px 2px 30px 40px'))).toEqual([
+        '30px',
+        '30px',
+      ]);
+      expect(heights(cases.findIndex(([style]) => style === 'padding: 4px 30px'))).toEqual(['4px', '4px']);
+      const lists = [...canvas(player).querySelectorAll('ul')];
+      const plain = sides(lists[0] as Element);
+      expect(plain[0]).toBeGreaterThan(12);
+      expect(lists.slice(1, 4).map(sides), `lists at ${room}px`).toEqual([plain, plain, plain]);
+      expect(sides(lists[4] as Element), `a list without padding at ${room}px`).toEqual([0, 0]);
+      expectInside(player);
+    }
+  });
+
+  it('Given a percentage, Then it is at most the same on a narrow player', async () => {
+    const view = doc('<p style="padding: 10%">one</p><p style="padding: 1%">two</p>');
+    const wide = await mount(view, 848);
+    const room = find(wide, 'astl-page').getBoundingClientRect().width;
+    const [ten, one] = [...canvas(wide).querySelectorAll('p')].map(sides);
+    expect(ten?.[0]).toBeCloseTo(room / 10, 0);
+    expect(one?.[0]).toBeCloseTo(room / 100, 0);
+    document.body.replaceChildren();
+    const narrow = await mount(view, 390);
+    const within = find(narrow, 'astl-page').getBoundingClientRect().width;
+    const [capped, small] = [...canvas(narrow).querySelectorAll('p')].map(sides);
+    expect(capped).toEqual([12, 12]);
+    expect(small?.[0]).toBeCloseTo(within / 100, 0);
+  });
+
+  /** The text of `el` past the box its paddings leave it, in px: 0 where it fits. */
+  function over(el: Element): number {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const box = el.getBoundingClientRect();
+    const [left, right] = sides(el) as [number, number];
+    const marks = [...text.getClientRects()];
+    return Math.max(
+      0,
+      ...marks.map((mark) => mark.right - (box.right - right)),
+      ...marks.map((mark) => box.left + left - mark.left),
+    );
+  }
+
+  it.each([848, 390, 320])(
+    'Given cells with paddings at %ipx, Then every column is as wide as its words and no text leaves its cell',
+    async (room) => {
+      const words = ['rutherford', 'darmsztadt', 'protaktyn', 'prazeodym', 'mendelew', 'kaliforn'];
+      const row = (style: string) => `<tr>${words.map((word) => `<td${style}>${word}</td>`).join('')}</tr>`;
+      const table = (style: string) => `<table><tbody>${row(style)}${row(style)}</tbody></table>`;
+      const styles = ['', ' style="padding: 4px 8px"', ' style="padding: 4px 30px"', ' style="padding: 0"'];
+      const player = await mount(doc(styles.map(table).join('')), room);
+      const tables = [...canvas(player).querySelectorAll('table')];
+      const expected = room === 848 ? [12, 8, 30, 0] : [12, 8, 12, 0];
+      tables.forEach((one, i) => {
+        for (const cell of one.querySelectorAll('td')) {
+          expect(sides(cell), `cells with${styles[i]} at ${room}px`).toEqual([expected[i], expected[i]]);
+          expect(over(cell), `${cell.textContent} in cells with${styles[i]} at ${room}px`).toBeLessThan(1);
+        }
+      });
+      expectInside(player);
+      document.body.replaceChildren();
+      const named = await mount(viewOf('gap-table-paddings-polish'), room);
+      const cells = [...canvas(named).querySelectorAll('td')].filter((cell) => cell.children.length === 0);
+      expect(cells).toHaveLength(14);
+      for (const cell of cells) {
+        expect(sides(cell), `${cell.textContent} at ${room}px`).toEqual([8, 8]);
+        expect(over(cell), `${cell.textContent} at ${room}px`).toBeLessThan(1);
+      }
+    },
+  );
+
+  it('Given a padded word in a box as wide as its content, Then the box has room for it on a phone too', async () => {
+    const word = '<span style="padding: 2px 10px; background-color: #fef3c7">two words</span>';
+    const boxed =
+      '<span style="display: inline-block; padding: 2px 10px; border: 1px solid #64748b">two words</span>';
+    const player = await mount(
+      doc(
+        `<p><span style="display: inline-block">${word}</span></p>` +
+          `<p><span style="display: inline-block">${boxed}</span></p>` +
+          `<table><tbody><tr><td>${word}</td><td>${boxed}</td></tr></tbody></table>` +
+          `<astl-categorise id="${id('sort')}" v="1"><astl-prompt>Sort.</astl-prompt><astl-category id="${id('a')}">A</astl-category><astl-category id="${id('b')}">B</astl-category><astl-card id="${id('one')}">${word}</astl-card><astl-card id="${id('two')}">${boxed}</astl-card></astl-categorise>`,
+      ),
+      390,
+    );
+    const sorting = find(player, 'astl-categorise') as HTMLElement & { updateComplete: Promise<boolean> };
+    await sorting.updateComplete;
+    const padded = [...canvas(player).querySelectorAll('span[style*="padding"]')];
+    expect(padded).toHaveLength(6);
+    const lines = padded.map((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return `${el.closest('astl-card, td, p')?.localName} ${text.getClientRects().length}`;
+    });
+    expect(lines).toEqual(['p 1', 'p 1', 'td 1', 'td 1', 'astl-card 1', 'astl-card 1']);
+    expect(padded.map(sides)).toEqual(Array(6).fill([10, 10]));
+    expectInside(player);
+  });
+
+  it('Given a copy of the content in the shadow root of a component, Then it is limited there too', async () => {
+    const view = doc(
+      `<astl-mark-words id="${id('mark')}" v="1"><p style="padding: 4px 30px">one <astl-mark-word id="${id('word')}">two</astl-mark-word> three</p><p style="padding: 3px">four</p></astl-mark-words>`,
+    );
+    for (const [room, expected] of [
+      [848, [30, 3]],
+      [390, [12, 3]],
+    ] as const) {
+      document.body.replaceChildren();
+      const player = await mount(view, room);
+      const element = find(player, 'astl-mark-words') as HTMLElement & { updateComplete: Promise<boolean> };
+      await element.updateComplete;
+      const copies = [...(element.shadowRoot?.querySelectorAll('p[style]') ?? [])];
+      expect(copies.map((copy) => sides(copy)[0])).toEqual(expected);
+    }
+  });
+});
+
 describe('pictures with a width', () => {
   /** A picture whose file is 400 by 300, which loads at once. */
   const FILE = `data:image/svg+xml,${encodeURIComponent(

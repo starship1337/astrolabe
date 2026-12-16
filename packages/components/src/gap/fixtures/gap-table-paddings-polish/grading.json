@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nothing typed",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "kraj": "empty", "planeta": "empty" } }
+  },
+  {
+    "name": "both words right",
+    "answers": { "kraj": "Polska", "planeta": "ziemia" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "kraj": "correct", "planeta": "correct" }
+    }
+  },
+  {
+    "name": "the other accepted form, and another planet",
+    "answers": { "kraj": "od Polski", "planeta": "Mars" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "kraj": "correct", "planeta": "incorrect" }
+    }
+  },
+  {
+    "name": "both words wrong",
+    "answers": { "kraj": "Niemcy", "planeta": "Jowisz" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "kraj": "incorrect", "planeta": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "kraj": ["Polska"], "planeta": 3 },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "kraj": "empty", "planeta": "empty" } }
+  }
+]
