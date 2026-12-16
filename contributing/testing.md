@@ -123,8 +123,8 @@ The shared test levels and the e2e servers pick them up by folder.
 - A gate inside a pipe needs `set -o pipefail`: `pnpm check | tail` reports tail's success.
 - Under load (other suites, builds) browser tests time out; browser tests have Vitest's 15 s limit. Run the failed file
   alone and check the machine's load before you blame a change, and never run a full suite beside another one.
-- `pnpm check:visual` logs "ResizeObserver loop completed with undelivered notifications" from Vite on main too:
-  compare with a run on main before blaming a change.
+- `pnpm check:visual` passes also with "ResizeObserver loop completed with undelivered notifications" in its log, where
+  a clean run has none: look for it after a change of layout, and compare with a run on main before blaming the change.
 - In CI, `full.yml` shards the browser tests by file, dealt in path order: the slowest file sets a shard's time. Split
   a heavy suite into sibling files named next to each other (`fixtures-1..4`, `matrix/width-*`).
 - A flake is not fixed by retrying: reproduce it (a clock that moves 1 ms per read, a held-back response) until it

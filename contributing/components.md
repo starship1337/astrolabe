@@ -117,8 +117,9 @@ and `llms.txt`, so editors and agents learn a component from it:
   box with absolutely positioned markers. Measure instead: a `ResizeObserver` on a 0-height mark across the element
   (`WidthWatch`), with the change applied in the next frame.
 - Never change an observed element's layout inside its own `ResizeObserver` callback: Chromium reports "ResizeObserver
-  loop completed with undelivered notifications" on `window`, which hosts' error monitoring catches. Observe a box the
-  fit never resizes.
+  loop completed with undelivered notifications" on `window`, which hosts' error monitoring catches. Observe a box
+  that neither this fit nor another observer's resizes; where there is none (a timeline fits the height of its own
+  box), a 0-height mark in it follows its width.
 - Compare a laid-out text width with a box in fractions (`getBoundingClientRect()`, less borders and paddings), never
   with `clientWidth` (rounded), and let the doubt go the safe way. Measure again on `document.fonts` `loadingdone`: a
   host's web font arriving late moves words without resizing boxes.
