@@ -42,9 +42,11 @@ export const blockStyles: CSSResultGroup = [
       background: var(--astl-verdict-soft);
     }
   `,
-  // A fieldset whose legend holds the prompt and a hint, and the group verdict line at its end. The hint is read by
-  // young students: UI size, never smaller, and on the body face whatever face a look gives the prompt. Where the
-  // verdict line sits (its margins) is the element's own.
+  // A fieldset whose legend holds the prompt and a hint, and the group verdict line at its end. The legend takes its
+  // whole line, as a paragraph does: by itself it is as wide as its words, and a width in percent in the prompt, a
+  // picture at its side and centred words would go by them. The hint is read by young students: UI size, never smaller,
+  // and on the body face whatever face a look gives the prompt. Where the verdict line sits (its margins) is the
+  // element's own.
   css`
     :host {
       display: block;
@@ -57,6 +59,8 @@ export const blockStyles: CSSResultGroup = [
       border: 0;
     }
     legend {
+      box-sizing: border-box;
+      inline-size: 100%;
       margin-block-end: var(--astl-space-3);
       padding: 0;
       font-weight: 600;

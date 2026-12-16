@@ -324,6 +324,38 @@ describe('sizes', () => {
     expectInside(narrow);
   });
 
+  it.each([800, 390])(
+    "Given a box of half the width in a question's prompt at %ipx, Then it is half of the question's line, as in a paragraph",
+    async (width) => {
+      const box = '<span style="display: inline-block; width: 50%">half</span>';
+      const prompt = `<astl-prompt>${box}</astl-prompt>`;
+      const parts = (tag: string, ...names: string[]) =>
+        names.map((name) => `<${tag} id="${id(name)}">${name}</${tag}>`).join('');
+      const player = await mount(
+        doc(
+          `<p>${box}</p>` +
+            `<astl-choice id="${id('choice')}" v="1">${prompt}${parts('astl-option', 'one', 'two')}</astl-choice>` +
+            `<astl-categorise id="${id('sort')}" v="1">${prompt}${parts('astl-category', 'sea', 'sky')}${parts('astl-card', 'gull', 'cod')}</astl-categorise>` +
+            `<astl-match id="${id('match')}" v="1">${prompt}${parts('astl-column', 'nest', 'hive')}${parts('astl-row', 'bird', 'bee')}</astl-match>` +
+            `<astl-order id="${id('order')}" v="1">${prompt}${parts('astl-item', 'egg', 'chick')}</astl-order>` +
+            `<astl-long-answer id="${id('long')}" v="1">${prompt}</astl-long-answer>`,
+        ),
+        width,
+      );
+      const widths = Array.from(canvas(player).querySelectorAll('span[style]'), (el) => [
+        el.closest('p, [v]')?.localName,
+        Math.round(el.getBoundingClientRect().width),
+      ]);
+      const half = Math.round(find(player, 'p').getBoundingClientRect().width / 2);
+      expect(widths).toEqual(
+        ['p', 'astl-choice', 'astl-categorise', 'astl-match', 'astl-order', 'astl-long-answer'].map((tag) => [
+          tag,
+          half,
+        ]),
+      );
+    },
+  );
+
   it('Given a narrow player, Then a coloured word stays in its sentence and a centred picture stays centred', async () => {
     const player = await mount(
       doc(
