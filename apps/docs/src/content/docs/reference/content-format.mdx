@@ -368,7 +368,9 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
     ground in the dark, and the line of a horizontal rule 3:1. In `hc`, authors' colours are off, sizes and layout
     stay. Palette colours stay as they are;
   - a font size is clamped to 10 to 96 px, because relative sizes compound through nesting;
-  - no width passes its column, whatever is nested in it, so a page never scrolls sideways;
+  - no width passes its column, whatever is nested in it, so a page never scrolls sideways. What sizes to its content
+    around a picture (a card, an inline block, a column of a table) goes by the picture's `width`, in its `style` or
+    its attribute, not by the size of its file;
   - in a player narrower than 30rem floats and side margins give way, so a phone reads one column.
 - On a page of HTML with answers the source is part of the page, so the browser itself reports each of its `style`
   attributes under a strict CSP, before the engine sees them. Nothing is drawn from them, and the player draws what

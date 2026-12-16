@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="640" height="640">
+  <title>A wooden block</title>
+  <rect width="64" height="64" rx="10" fill="#f6efe2"/>
+  <path d="M32 10 L54 22 L32 34 L10 22 Z" fill="#e0b071"/>
+  <path d="M10 22 L32 34 V56 L10 44 Z" fill="#b9814c"/>
+  <path d="M54 22 L32 34 V56 L54 44 Z" fill="#8f5f33"/>
+</svg>

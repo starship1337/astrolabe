@@ -13,7 +13,9 @@
  * - in `hc` a colour resolves to `--astl-author-ink` or `--astl-author-ground`, set only there. A custom property, not
  *   `!important` in the sheet, because it also reaches the copies components keep of their content in shadow roots;
  * - a font size is clamped: relative sizes compound through nesting;
- * - a width stays within its box: an inline `max-width` would beat any cap in a sheet.
+ * - a width stays within its box: an inline `max-width` would beat any cap in a sheet. A picture keeps its width as
+ *   written and gets a cap beside it: while a browser works out how wide the content of a box is, it counts a picture
+ *   whose width holds a percentage as wide as its file, so a card around a small picture was as wide as a large one.
  */
 import {
   BOX_LABEL_TAG,
@@ -63,6 +65,8 @@ const LINE_CONTRAST = 3.1;
 const RAW_COLOR = /#[0-9a-f]+|rgba?\([^()]*\)/g;
 const LENGTH = /^[\d.]/;
 const MEASURES: ReadonlySet<string> = new Set(['width', 'max-width', 'inline-size', 'max-inline-size']);
+/** A picture's cap. It comes first, so an author's own wins, and inline, so the copies components keep have it too. */
+const PICTURE_CAP: StyleDeclaration = ['max-inline-size', '100%'];
 
 /** Off in `hc`: what is drawn on (a fill, a shadow) goes; what is drawn with (text, lines) takes the text colour. */
 const offWith = (name: string): string =>
@@ -147,11 +151,16 @@ function darkContext(declarations: readonly StyleDeclaration[], around: DarkCont
   return { ground: inked ? dark : legible(dark, DARK_INK), inked };
 }
 
-/** A declaration as it is written on the mounted element; `rule`: on a horizontal rule. */
-function painted(name: string, value: string, context: DarkContext, rule: boolean): string {
+/** A declaration as it is written on the mounted element, whose tag is `tag`. */
+function painted(name: string, value: string, context: DarkContext, tag: string): string {
   if (name === 'font-family') return value;
   if (name === 'font-size') return LENGTH.test(value) ? `clamp(0.625rem, ${value}, 6rem)` : value;
-  if (MEASURES.has(name)) return LENGTH.test(value) && !value.endsWith('%') ? `min(${value}, 100%)` : value;
+  if (MEASURES.has(name)) {
+    // A picture's width stays within its cap, so its cap may not be lifted.
+    if (tag === 'img' && !name.startsWith('max')) return value;
+    if (tag === 'img' && value === 'none') return '100%';
+    return LENGTH.test(value) && !value.endsWith('%') ? `min(${value}, 100%)` : value;
+  }
   return value.replace(RAW_COLOR, (raw) => {
     const color = hex(raw);
     const dark =
@@ -159,7 +168,7 @@ function painted(name: string, value: string, context: DarkContext, rule: boolea
         ? legible(inverted(color), context.ground)
         : name === 'background-color'
           ? context.ground
-          : rule && name.startsWith('border')
+          : tag === RULE_TAG && name.startsWith('border')
             ? legible(inverted(color), context.ground, LINE_CONTRAST)
             : inverted(color);
     return `var(${offWith(name)}, light-dark(${raw}, ${written(dark)}))`;
@@ -188,12 +197,10 @@ export function takeStyles(fragment: DocumentFragment): TakenStyles {
     }
     const context = darkContext(declarations, around);
     contexts.set(el, context);
-    taken.set(
-      el,
-      declarations.map(
-        ([name, value]): StyleDeclaration => [name, painted(name, value, context, el.localName === RULE_TAG)],
-      ),
+    const styles = declarations.map(
+      ([name, value]): StyleDeclaration => [name, painted(name, value, context, el.localName)],
     );
+    taken.set(el, el.localName === 'img' && styles.length > 0 ? [PICTURE_CAP, ...styles] : styles);
   }
   return taken;
 }

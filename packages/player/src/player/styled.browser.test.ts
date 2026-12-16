@@ -11,11 +11,13 @@ import { builtInStyleTemplates, tokens } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { calloutElement } from '../../../components/src/callout/element.js';
+import { categoriseElement } from '../../../components/src/categorise/element.js';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import { longAnswerElement } from '../../../components/src/long-answer/element.js';
 import { markWordsElement } from '../../../components/src/mark-words/element.js';
 import { matchElement } from '../../../components/src/match/element.js';
+import { orderElement } from '../../../components/src/order/element.js';
 import { selectElement } from '../../../components/src/select/element.js';
 import { fixtures } from '../../../components/src/testing/fixtures.js';
 import { DEFAULT_STYLES } from '../../../editor/src/style-model.js';
@@ -39,8 +41,10 @@ beforeAll(() => {
       gapElement,
       choiceElement,
       calloutElement,
+      categoriseElement,
       markWordsElement,
       matchElement,
+      orderElement,
       longAnswerElement,
       selectElement,
     ],
@@ -333,6 +337,145 @@ describe('sizes', () => {
     const picture = computed(find(player, 'img'));
     expect(Number.parseFloat(picture.marginInlineStart)).toBeGreaterThan(0);
     expect(picture.marginInlineStart).toBe(picture.marginInlineEnd);
+    expectInside(player);
+  });
+});
+
+describe('pictures with a width', () => {
+  /** A picture whose file is 400 by 300, which loads at once. */
+  const FILE = `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><path d="M0 0H400V300H0z"/></svg>',
+  )}`;
+  const picture = (how: string) => `<img src="${FILE}" alt="A" ${how}>`;
+  const width = (el: Element | null | undefined) => el?.getBoundingClientRect().width ?? Number.NaN;
+
+  /** What sizes to its content around a picture: an inline block, a float, a column of a table and a sorting card. */
+  async function around(how: string, room: number): Promise<Readonly<Record<string, number>>> {
+    document.body.replaceChildren();
+    definePlayer({ elements: [], urlPolicy: (url) => url === FILE });
+    const cards = [id('one'), id('two')].map(
+      (card) => `<astl-card id="${card}">${picture(how)} one</astl-card>`,
+    );
+    const player = await mount(
+      doc(
+        `<p><span style="display: inline-block">${picture(how)}</span></p>` +
+          `<p style="float: left">${picture(how)}</p>` +
+          `<table><tbody><tr><td>${picture(how)}</td><td>${picture(how)}</td><td>Words beside them, enough to fill a line</td></tr></tbody></table>` +
+          `<astl-categorise id="${id('sort')}" v="1"><astl-prompt>Sort.</astl-prompt><astl-category id="${id('a')}">A</astl-category><astl-category id="${id('b')}">B</astl-category>${cards.join('')}</astl-categorise>`,
+      ),
+      room,
+    );
+    const pictures = [...canvas(player).querySelectorAll('img')];
+    for (const img of pictures) {
+      img.loading = 'eager';
+      await img.decode();
+    }
+    expect(pictures.map((img) => img.naturalWidth)).toEqual(Array(6).fill(400));
+    const sorting = find(player, 'astl-categorise') as HTMLElement & { updateComplete: Promise<boolean> };
+    await sorting.updateComplete;
+    expectInside(player);
+    return {
+      picture: width(pictures[0]),
+      'inline block': width(find(player, 'p span')),
+      float: width(find(player, 'p:nth-of-type(2)')),
+      column: width(find(player, 'td')),
+      'picture in the column': width(find(player, 'td img')),
+      card: width(sorting.shadowRoot?.querySelector('.card')),
+    };
+  }
+
+  it.each([848, 390])(
+    'Given a width in its style at %ipx, Then what sizes to its content around it is as wide as with the attribute',
+    async (room) => {
+      const attribute = await around('width="120" height="90"', room);
+      expect(attribute['inline block']).toBeCloseTo(120, 0);
+      // Its border and its padding, the picture and a short word: nothing like the 400 px of the file.
+      expect(attribute.card).toBeLessThan(260);
+      for (const style of [
+        'width: 120px',
+        'inline-size: 120px',
+        'width: 7.5rem',
+        'width: 120px; max-width: 300px',
+        'max-inline-size: 300px; inline-size: 120px',
+        'width: 120px; max-width: none',
+        'width: 120px; max-inline-size: none',
+      ]) {
+        const styled = await around(`style="${style}"`, room);
+        for (const [what, size] of Object.entries(attribute))
+          expect(styled[what], `${what}, ${style}`).toBeCloseTo(size, 0);
+      }
+    },
+  );
+
+  it.each([848, 390, 320])(
+    'Given a picture wider than its place at %ipx, Then it shrinks to it, whatever its style says',
+    async (room) => {
+      const styles = [
+        'width: 1100px',
+        'inline-size: 1100px',
+        'width: 1100px; max-width: none',
+        'max-inline-size: none; width: 1100px',
+        'width: 1100px; max-width: 1200px',
+        'max-width: none',
+      ];
+      definePlayer({ elements: [], urlPolicy: (url) => url === FILE });
+      const player = await mount(
+        doc(
+          styles
+            .map(
+              (style) =>
+                `<p>${picture(`style="${style}"`)}</p>` +
+                `<p><span style="display: inline-block">${picture(`style="${style}"`)}</span></p>` +
+                `<astl-columns><astl-column><p>${picture(`style="${style}"`)}</p></astl-column><astl-column><p>two</p></astl-column></astl-columns>`,
+            )
+            .join(''),
+        ),
+        room,
+      );
+      const pictures = [...canvas(player).querySelectorAll('img')];
+      expect(pictures).toHaveLength(18);
+      for (const img of pictures) {
+        img.loading = 'eager';
+        await img.decode();
+      }
+      pictures.forEach((img, i) => {
+        const around = img.closest('astl-column, p') as HTMLElement;
+        const box = around.getBoundingClientRect();
+        const { left, right, height } = img.getBoundingClientRect();
+        const label = `${styles[Math.floor(i / 3)]}, ${['a paragraph', 'an inline block', 'a column'][i % 3]}`;
+        expect(right, label).toBeLessThanOrEqual(box.right + 0.5);
+        // As wide as its place (the file itself where no width is asked), its proportions kept.
+        const asked = styles[Math.floor(i / 3)] === 'max-width: none' ? 400 : 1100;
+        expect(right - left, label).toBeCloseTo(Math.min(asked, box.width), 0);
+        expect((right - left) / height, label).toBeCloseTo(4 / 3, 1);
+      });
+      expectInside(player);
+    },
+  );
+
+  it('Given a copy of it in the shadow root of a component, Then it stays within its place there too', async () => {
+    definePlayer({ elements: [], urlPolicy: (url) => url === FILE });
+    const items = ['one', 'two', 'three'].map((item) => id(item));
+    const player = await mount(
+      doc(
+        `<astl-order id="${id('order')}" v="1">${items.map((item) => `<astl-item id="${item}">${picture('style="width: 700px"')} ${item}</astl-item>`).join('')}</astl-order>`,
+      ),
+      320,
+    );
+    const order = find(player, 'astl-order') as HTMLElement & {
+      solution: Readonly<Record<string, string>>;
+      updateComplete: Promise<boolean>;
+    };
+    order.solution = Object.fromEntries(items.map((item, i) => [item, `${i + 1}`]));
+    await order.updateComplete;
+    const copies = [...(order.shadowRoot?.querySelectorAll('.solution img') ?? [])] as HTMLImageElement[];
+    expect(copies).toHaveLength(3);
+    for (const copy of copies) {
+      copy.loading = 'eager';
+      await copy.decode();
+      expect(width(copy)).toBeGreaterThan(100);
+      expect(copy.getBoundingClientRect().right).toBeLessThanOrEqual(player.getBoundingClientRect().right);
+    }
     expectInside(player);
   });
 });
