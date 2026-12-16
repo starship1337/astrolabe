@@ -1,5 +1,15 @@
 # @astl/components
 
+## 0.30.0
+
+### Patch Changes
+
+- Updated dependencies [3728f9f]
+  - @astl/core@0.30.0
+  - @astl/engine@0.30.0
+  - @astl/player@0.30.0
+  - @astl/tokens@0.30.0
+
 ## 0.29.2
 
 ### Patch Changes
