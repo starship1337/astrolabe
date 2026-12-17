@@ -94,6 +94,10 @@ The shared test levels and the e2e servers pick them up by folder.
   it with an init script that listens for `error` on `window`.
 - **Fonts arriving late.** Anything measured in text (marks, columns, line breaks) is tested with the web font held
   back (`page.route('**/*.woff2', ...)` with a delay).
+- **Pictures that load.** A test that measures words or boxes beside a picture shows one that needs no network: a
+  `data:image/svg+xml,` address in the view, which `urlPolicy` lets through, and `await img.decode()` before the first
+  measurement. An address with no file answers at any moment of the test, and Chromium then shows the alt text in the
+  picture's place, as wide as its words.
 
 ## When to run what
 
