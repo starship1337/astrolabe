@@ -281,16 +281,20 @@ describe("a chart's value axis (chartScale)", () => {
           const scale = chartScale(values, { zero });
           const mantissa = scale.step / 10 ** Math.floor(Math.log10(scale.step) + 1e-9);
           expect([1, 2, 5, 10].some((m) => Math.abs(mantissa - m) < 1e-6)).toBe(true);
+          // Each within what a double tells apart at the values' size: both ends are rounded to it, however small the step.
+          const size = Math.max(Math.abs(scale.min), Math.abs(scale.max));
           const steps = (scale.max - scale.min) / scale.step;
-          expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-6);
-          // Within what a double tells apart at the values' size.
-          const near = 1e-9 * Math.max(scale.step, Math.abs(scale.min), Math.abs(scale.max));
+          const rounding = (4 * Number.EPSILON * size) / scale.step;
+          expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-6 + rounding);
+          const near = 1e-9 * Math.max(scale.step, size);
           expect(scale.min).toBeLessThanOrEqual(Math.min(...values, ...(zero ? [0] : [])) + near);
           expect(scale.max).toBeGreaterThanOrEqual(Math.max(...values, ...(zero ? [0] : [])) - near);
           if (scale.min < 0 && scale.max > 0) expect(scale.ticks).toContain(0);
           expect(scale.ticks.length).toBeLessThanOrEqual(12);
         },
       ),
+      // Two values near a million, 0.0001 apart: 4.999997 steps in doubles.
+      { examples: [[[999999.9999, 1_000_000], false]] },
     );
   });
 });
