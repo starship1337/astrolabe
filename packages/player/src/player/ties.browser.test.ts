@@ -14,16 +14,27 @@ import { trueFalseElement } from '../../../components/src/true-false/element.js'
 import { localChecker } from '../../../engine/src/checker.js';
 
 beforeAll(() => {
-  definePlayer({ elements: [matchElement, trueFalseElement] });
+  definePlayer({ elements: [matchElement, trueFalseElement], urlPolicy: (url) => url === FILE });
 });
 
 afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** Where the source says its pictures are; the view gets `FILE` there. */
+const ADDRESS = 'https://example.org/a.png';
+
+/**
+ * A picture that loads at once, with no network. One whose answer is an error turns into its alt text, wider than the
+ * picture, and the ties give way to it: in the middle of a test, when the answer comes that late.
+ */
+const FILE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="M0 0H40V40H0z"/></svg>',
+)}`;
+
 /** A picture in a line of text, as wide as two or three letters. */
 const picture = (alt: string) =>
-  `<img src="https://example.org/a.png" alt="${alt}" width="40" height="40" style="vertical-align: middle">`;
+  `<img src="${ADDRESS}" alt="${alt}" width="40" height="40" style="vertical-align: middle">`;
 
 const CARDS = [
   'bluza z&nbsp;kapturem',
@@ -83,9 +94,11 @@ async function mount(width: number): Promise<AstlPlayer> {
   player.style.inlineSize = `${width}px`;
   document.body.append(player);
   const checker = localChecker(engine, compiled.key, PRACTICE_POLICY);
-  await player.load({ view: compiled.view, policy: PRACTICE_POLICY, checker, snapshot: null });
+  const view = compiled.view.replaceAll(ADDRESS, FILE);
+  await player.load({ view, policy: PRACTICE_POLICY, checker, snapshot: null });
   await player.updateComplete;
   await player.goTo(1);
+  for (const img of canvas(player).querySelectorAll('img')) await img.decode();
   await frames();
   return player;
 }
