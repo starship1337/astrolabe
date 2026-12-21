@@ -8,7 +8,7 @@ import { isSafeUrl, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import type { Theme } from '@astl/tokens';
 import { builtInStyleTemplates, tokens } from '@astl/tokens';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { calloutElement } from '../../../components/src/callout/element.js';
 import { categoriseElement } from '../../../components/src/categorise/element.js';
@@ -1142,6 +1142,41 @@ describe('tables', () => {
     ]).toEqual([false, false, false]);
   });
 
+  it('Given a periodic table (19 columns), Then it is drawn whole where there is room, and else scrolls in its own box, at twice the text too, never the page', async () => {
+    onTestFinished(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    for (const size of ['', '200%']) {
+      document.documentElement.style.fontSize = size;
+      for (const width of [320, 390, 640, 768, 1024, 1280]) {
+        const at = `${width} px, text ${size || '100%'}`;
+        const player = await mount(viewOf('gap-table-periodic'), width);
+        await frames();
+        const [box] = boxes(player);
+        const scroller = box?.querySelector(':scope > .astl-table-scroll') as HTMLElement;
+        const table = scroller.firstElementChild as HTMLTableElement;
+        expect(
+          [...table.rows].map((line) => [...line.cells].reduce((sum, cell) => sum + cell.colSpan, 0)),
+          at,
+        ).toEqual([19, 19, 19, 19, 19]);
+        expectInside(player);
+        // Scrolled to its end, the last column shows whole.
+        const scrolls = scroller.scrollWidth > scroller.clientWidth;
+        expect(box?.hasAttribute('data-more-end'), at).toBe(scrolls);
+        expect(scroller.hasAttribute('tabindex'), at).toBe(scrolls);
+        if (width < 500) expect(scrolls, at).toBe(true);
+        if (width >= 768 && size === '') expect(scrolls, at).toBe(false);
+        scroller.scrollLeft = scroller.scrollWidth;
+        const last = table.rows[1]?.cells[3] as HTMLElement;
+        expect(last.textContent, at).toBe('2He');
+        expect(last.getBoundingClientRect().right, at).toBeLessThanOrEqual(
+          scroller.getBoundingClientRect().right + 1,
+        );
+        player.remove();
+      }
+    }
+  });
+
   it('Given gaps and selects in cells of a narrow table, Then they keep their size and scroll with it instead of being squeezed', async () => {
     const player = await mount(viewOf('gap-table-wide'), 360);
     await frames();
@@ -1154,7 +1189,7 @@ describe('tables', () => {
   it.each(['light', 'dark', 'hc'] as const)(
     'Given tables in %s, Then axe finds nothing serious and nothing sticks out',
     async (theme) => {
-      for (const name of ['gap-table', 'gap-table-wide', 'gap-table-styled-polish']) {
+      for (const name of ['gap-table', 'gap-table-wide', 'gap-table-periodic', 'gap-table-styled-polish']) {
         const player = await mount(viewOf(name), 360, theme);
         await frames();
         await expectNoSeriousViolations(player);

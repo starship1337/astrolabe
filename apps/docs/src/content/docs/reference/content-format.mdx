@@ -424,7 +424,7 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 - The source is read as a browser reads it: a cell outside a row gets its row, rows written directly in a table a body,
   and text or a block between rows goes before the table. What stays broken is `TABLE_INVALID`: parts out of order
   (a head after a body, a caption after rows), parts the format has not (`tfoot`, `colgroup`), rows that cover
-  different columns, a span past the rows of its part, no rows at all. At most 12 columns and 50 rows
+  different columns, a span past the rows of its part, no rows at all. At most 20 columns and 50 rows
   (`TABLE_TOO_LARGE`); a span is a whole number up to those (`ATTRIBUTE_INVALID`).
 - Authors' styles apply to the table, its rows and cells (borders, background, padding, `text-align`,
   `vertical-align`, and `border-collapse` and `border-spacing` for rounded corners); a rule `for="th"` styles every
@@ -438,6 +438,31 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   its hint and explanation) goes on under it where the column has no room for it beside, and a gap's boxes keep
   together at their smallest, so a check never makes a column wider; a question in a cell keeps the width it works at
   (10em at least), its row as tall as it is.
+
+A wide table is the same table: a periodic table has a header cell for each of its 18 groups and one for each period,
+its empty cells merged, and small text so that more of it fits.
+
+```html
+<table style="font-size: 14px">
+  <caption>The first two periods</caption>
+  <thead>
+    <tr>
+      <td></td><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th>
+      <th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th>
+      <th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th>
+      <th scope="col">12</th><th scope="col">13</th><th scope="col">14</th><th scope="col">15</th>
+      <th scope="col">16</th><th scope="col">17</th><th scope="col">18</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">1</th><td>H</td><td colspan="16"></td><td>He</td></tr>
+    <tr>
+      <th scope="row">2</th><td>Li</td><td>Be</td><td colspan="10"></td>
+      <td>B</td><td>C</td><td>N</td><td>O</td><td>F</td><td>Ne</td>
+    </tr>
+  </tbody>
+</table>
+```
 
 ### Diagrams
 

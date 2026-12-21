@@ -263,7 +263,7 @@
   "insert.table.rowsMore": "Więcej wierszy",
   "insert.table.headerRow": "Wiersz nagłówka",
   "insert.table.headerColumn": "Kolumna nagłówka",
-  "insert.table.hint": "Najedź na kratki albo wybierz strzałkami, Enter wstawia. Najwyżej {max, plural, one {# kolumna} few {# kolumny} many {# kolumn} other {# kolumny}}, wiersze dodasz potem.",
+  "insert.table.hint": "Najedź na kratki albo wybierz strzałkami, Enter wstawia. Najwyżej {max, plural, one {# kolumna} few {# kolumny} many {# kolumn} other {# kolumny}}, kolejne kolumny i wiersze dodasz w tabeli.",
   "insert.table.insert": "Wstaw tabelę",
   "insert.diagram.chain": "Łańcuch",
   "insert.diagram.chain.description": "Pola w rzędzie połączone strzałkami: przyczyna, zdarzenie, skutek.",

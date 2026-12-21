@@ -72,6 +72,47 @@ test('Given a table with a header row, row headers and gaps in two cells, When a
   await expectNoSeriousViolations(page);
 });
 
+test('Given a periodic table of 19 columns, Then a screen reader finds each group in the head and each period at its row, and the gaps under it grade by keyboard', async ({
+  page,
+}) => {
+  await page.goto(exercise('gap/gap-table-periodic'));
+  await waitReady(page);
+  const table = player(page).locator('table');
+  await expect(table.locator('th[scope="col"]')).toHaveCount(18);
+  // The row of sodium: its period heads it, and sodium is under group 1, chlorine under 17.
+  await expect(table).toMatchAriaSnapshot(`
+    - table "Periods 1 to 4":
+      - rowgroup:
+        - row "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18"
+      - rowgroup:
+        - row /H/
+        - row /Li/
+        - row /Na/:
+          - rowheader "3"
+          - cell "11 Na"
+          - cell "12 Mg"
+          - cell
+          - cell "13 Al"
+          - cell "14 Si"
+          - cell "15 P"
+          - cell "16 S"
+          - cell "17 Cl"
+          - cell "18 Ar"
+        - row /Kr/
+  `);
+  await tabTo(page, (focus) => focus.kind === 'gap');
+  await page.keyboard.type('sodium');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('chlorine');
+  await tabTo(page, (focus) => focus.kind === 'button' && focus.text.includes(LABELS.check));
+  await page.keyboard.press('Enter');
+  for (const id of await player(page)
+    .locator('astl-gap')
+    .evaluateAll((els) => els.map((el) => el.id)))
+    await expectVerdict(page, id, 'correct');
+  await expectNoSeriousViolations(page);
+});
+
 test('Given a table of three rows, each with a question and a choice in its second cell, When a keyboard-only student answers and checks, Then each choice grades as it would on a page', async ({
   page,
 }) => {
@@ -129,4 +170,29 @@ test.describe('on a phone', () => {
     );
     await expectNoSeriousViolations(page);
   });
+
+  for (const forcedColors of ['none', 'active'] as const) {
+    test(`Given a periodic table of 19 columns on a phone (342 px, forced colours: ${forcedColors}), Then it scrolls to its last group in its own box and the page does not`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 342, height: 720 });
+      await page.emulateMedia({ forcedColors });
+      await page.goto(exercise('gap/gap-table-periodic'));
+      await waitReady(page);
+      const scroller = player(page).locator('.astl-table-scroll');
+      const last = player(page).locator('thead th').last();
+      expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      // By keyboard: Tab to the box, then the arrow until nothing more is to see.
+      await tabTo(page, (focus) => focus.data.astlTable !== undefined || focus.text.startsWith('Periods'));
+      await expect(scroller).toBeFocused();
+      const box = player(page).locator('.astl-table');
+      for (let press = 0; press < 40 && (await box.getAttribute('data-more-end')) !== null; press++) {
+        await page.keyboard.press('ArrowRight');
+      }
+      await expect(box).not.toHaveAttribute('data-more-end', '');
+      const [end, seen] = await Promise.all([last.boundingBox(), scroller.boundingBox()]);
+      expect((end?.x ?? 0) + (end?.width ?? 0)).toBeLessThanOrEqual((seen?.x ?? 0) + (seen?.width ?? 0) + 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+  }
 });

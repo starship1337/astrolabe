@@ -5,7 +5,6 @@ import {
   type DiagramShape,
   type EditorDescriptor,
   type EditorTemplate,
-  MAX_TABLE_COLUMNS,
   RULE_TAG,
 } from '@astl/core';
 import {
@@ -136,7 +135,11 @@ const GROUPS: readonly InsertGroup[] = ['components', 'exercises', 'content', 'l
 /** The table picker's grid: at least this many columns and rows, one more than the size as it grows, up to the limit. */
 const PICKER_COLUMNS = 8;
 const PICKER_ROWS = 6;
-/** The most body rows the picker gives: more are added in the table (Tab in its last cell, "Insert below"). */
+/**
+ * The most columns and body rows the picker gives, fewer than a table may have, so its grid fits the menu: more are
+ * added in the table (its card; Tab in the last cell adds a row).
+ */
+const PICKER_MAX_COLUMNS = 12;
 const PICKER_MAX_ROWS = 10;
 
 /** The event `<astl-insert-menu>` fires after it inserted something; `detail.html` is what it inserted. */
@@ -648,7 +651,7 @@ export class AstlInsertMenu extends AuthoringElement {
     const next = { ...this.#table, ...change };
     this.#table = {
       ...next,
-      columns: Math.min(Math.max(1, next.columns), MAX_TABLE_COLUMNS),
+      columns: Math.min(Math.max(1, next.columns), PICKER_MAX_COLUMNS),
       rows: Math.min(Math.max(1, next.rows), PICKER_MAX_ROWS),
     };
     this.requestUpdate();
@@ -662,7 +665,7 @@ export class AstlInsertMenu extends AuthoringElement {
     const { columns, rows, headerRow, headerColumn } = this.#table;
     const size = this.t('insert.table.size', { columns, rows });
     const head = headerRow ? 1 : 0;
-    const wide = Math.min(Math.max(PICKER_COLUMNS, columns + 1), MAX_TABLE_COLUMNS);
+    const wide = Math.min(Math.max(PICKER_COLUMNS, columns + 1), PICKER_MAX_COLUMNS);
     const tall = Math.min(Math.max(PICKER_ROWS, rows + head + 1), PICKER_MAX_ROWS + head);
     const point = (event: PointerEvent) => {
       const cell = (event.target as Element).closest<HTMLElement>('[data-column]');
@@ -750,10 +753,10 @@ export class AstlInsertMenu extends AuthoringElement {
         )}
       </button>
       <div class="counters">
-        ${counter('columns', columns, MAX_TABLE_COLUMNS)} ${counter('rows', rows, PICKER_MAX_ROWS)}
+        ${counter('columns', columns, PICKER_MAX_COLUMNS)} ${counter('rows', rows, PICKER_MAX_ROWS)}
       </div>
       ${check('headerRow', headerRow)} ${check('headerColumn', headerColumn)}
-      <p class="hint" id="table-hint">${this.t('insert.table.hint', { max: MAX_TABLE_COLUMNS })}</p>
+      <p class="hint" id="table-hint">${this.t('insert.table.hint', { max: PICKER_MAX_COLUMNS })}</p>
       <button
         type="button"
         class="primary place"

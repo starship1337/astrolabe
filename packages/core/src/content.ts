@@ -72,7 +72,8 @@ export const TABLE_TAGS: ReadonlySet<string> = new Set([
   TABLE_HEADER_CELL_TAG,
   TABLE_CELL_TAG,
 ]);
-export const MAX_TABLE_COLUMNS = 12;
+/** Room for a periodic table: its 18 groups and a header cell for each period. */
+export const MAX_TABLE_COLUMNS = 20;
 export const MAX_TABLE_ROWS = 50;
 /** What a header cell heads: `scope`. */
 export const TABLE_SCOPES = ['row', 'col', 'rowgroup', 'colgroup'] as const;

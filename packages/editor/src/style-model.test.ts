@@ -81,14 +81,14 @@ describe('tableHtml', () => {
     }
   });
 
-  it("keeps to the format's limits: 1 to 12 columns, 50 rows with the header row", () => {
+  it("keeps to the format's limits: 1 to 20 columns, 50 rows with the header row", () => {
     const counts = (html: string) => ({
       rows: html.match(/<tr>/g)?.length ?? 0,
       columns: (html.match(/<t[dh][ >]/g)?.length ?? 0) / (html.match(/<tr>/g)?.length ?? 1),
     });
     expect(counts(tableHtml({ columns: 40, rows: 80, headerRow: true, headerColumn: false }))).toEqual({
       rows: 50,
-      columns: 12,
+      columns: 20,
     });
     expect(counts(tableHtml({ columns: 0, rows: 0, headerRow: false, headerColumn: false }))).toEqual({
       rows: 1,

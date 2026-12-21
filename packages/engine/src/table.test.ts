@@ -182,11 +182,13 @@ describe('a table', () => {
     ).toEqual([EngineIssue.TABLE_INVALID]);
   });
 
-  it('has at most 12 columns and 50 rows (TABLE_TOO_LARGE)', () => {
+  it('has at most 20 columns and 50 rows (TABLE_TOO_LARGE), so a periodic table fits', () => {
     const cells = (n: number) => Array.from({ length: n }, (_, i) => `<td>${i}</td>`);
-    expect(codesOf(doc(table(row(...cells(12)))))).toEqual([]);
-    expect(issues(doc(table(row(...cells(13)))))).toMatchObject([
-      { code: EngineIssue.TABLE_TOO_LARGE, params: { columns: 13, rows: 1, maxColumns: 12, maxRows: 50 } },
+    // A periodic table: a header cell for each period and one for each of its 18 groups.
+    expect(codesOf(doc(table(row(...cells(19)))))).toEqual([]);
+    expect(codesOf(doc(table(row(...cells(20)))))).toEqual([]);
+    expect(issues(doc(table(row(...cells(21)))))).toMatchObject([
+      { code: EngineIssue.TABLE_TOO_LARGE, params: { columns: 21, rows: 1, maxColumns: 20, maxRows: 50 } },
     ]);
     const rows = (n: number) => Array.from({ length: n }, () => row('<td>a</td>'));
     expect(codesOf(doc(table(...rows(50))))).toEqual([]);
@@ -195,7 +197,8 @@ describe('a table', () => {
 
   it("checks its cells' attributes: whole spans within the limits, a header's scope; others go", () => {
     expect(codesOf(doc(table(row('<td colspan="0">a</td>'))))).toEqual([EngineIssue.ATTRIBUTE_INVALID]);
-    expect(codesOf(doc(table(row('<td colspan="13">a</td>'))))).toEqual([EngineIssue.ATTRIBUTE_INVALID]);
+    expect(codesOf(doc(table(row('<td colspan="20">a</td>'))))).toEqual([]);
+    expect(codesOf(doc(table(row('<td colspan="21">a</td>'))))).toEqual([EngineIssue.ATTRIBUTE_INVALID]);
     expect(codesOf(doc(table(row('<td rowspan="two">a</td>'))))).toEqual([EngineIssue.ATTRIBUTE_INVALID]);
     expect(issues(doc(table(row('<th scope="column">a</th>'))))).toMatchObject([
       {

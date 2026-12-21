@@ -402,7 +402,7 @@ describe('generic issues', () => {
     ],
     [
       EngineIssue.TABLE_TOO_LARGE,
-      doc(`<table><tbody><tr>${'<td>a</td>'.repeat(12)}<td>${GAP}</td></tr></tbody></table>`),
+      doc(`<table><tbody><tr>${'<td>a</td>'.repeat(20)}<td>${GAP}</td></tr></tbody></table>`),
       { tag: 'table', path: 'astl-doc > table[1]' },
     ],
     [

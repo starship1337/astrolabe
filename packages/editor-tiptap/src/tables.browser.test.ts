@@ -241,6 +241,35 @@ describe('"Table" in the Layout menu', () => {
     ).toHaveLength(3);
   });
 
+  it('Given a table may have 20 columns, Then the grid stops at 12, so it fits its menu, on a computer and in the counters of a phone', async () => {
+    await page.viewport(1280, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    const { editor } = await mountEditor({ value: doc('<p>Before</p>') });
+    await caretAfter(editor, 'Before');
+    const { menu, picker } = await openPicker(editor);
+    await userEvent.keyboard('{ArrowRight>11/}');
+    await menu.updateComplete;
+    expect(text(picker.querySelector('.size'))).toBe('12 columns × 2 rows');
+    expect(picker.querySelectorAll('.line:first-child .cell')).toHaveLength(12);
+    const grid = picker.querySelector('.grid') as HTMLElement;
+    expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth);
+    expect(text(picker.querySelector('.hint'))).toContain('At most 12 columns');
+    const popup = root(kit(editor).toolbar).querySelector('#insert') as HTMLElement;
+    expect(popup.scrollWidth).toBeLessThanOrEqual(popup.clientWidth);
+    document.body.replaceChildren();
+    await page.viewport(390, 844);
+    const phone = await mountEditor({ value: doc('<p>Before</p>'), width: 390 });
+    await caretAfter(phone.editor, 'Before');
+    const counters = await openPicker(phone.editor);
+    const more = counters.picker.querySelector('[data-count="columns"][data-step="1"]') as HTMLButtonElement;
+    for (let press = 0; press < 12 && !more.disabled; press++) {
+      await userEvent.click(more);
+      await counters.menu.updateComplete;
+    }
+    expect(text(counters.picker.querySelector('.size'))).toBe('12 columns × 2 rows');
+    expect(more.disabled).toBe(true);
+  });
+
   it('goes after the table the caret is in, never into a cell; is named in Polish', async () => {
     const { editor } = await mountEditor({ value: doc(GRID), attributes: { locale: 'pl' } });
     await caretAfter(editor, 'b1');
@@ -352,6 +381,24 @@ describe('the table at the cursor (EditorStyles.table, editTable)', () => {
     expect(body(second.editor)).toBe(
       `<table><tbody>${row(td('wide', ' colspan="2"'))}${row(td(), td('r'))}</tbody></table>`,
     );
+  });
+
+  it('Given a periodic table of 19 columns, Then it round-trips, its cells are written in, and columns are added up to 20', async () => {
+    const wide = `<table><thead>${row(td(), ...Array.from({ length: 18 }, (_, i) => th('col', `${i + 1}`)))}</thead><tbody>${row(th('row', '1'), td('H'), td('', ' colspan="16"'), td('He'))}${row(th('row', '2'), td('Li'), td('Be'), td('', ' colspan="10"'), ...['B', 'C', 'N', 'O', 'F', 'Ne'].map((symbol) => td(symbol)))}</tbody></table>`;
+    const { editor } = await mountEditor({ value: doc(wide) });
+    expect(body(editor)).toBe(wide);
+    await caretAfter(editor, 'Be');
+    await userEvent.keyboard('!');
+    await settled(editor);
+    expect(body(editor)).toBe(wide.replace('Be', 'Be!'));
+    expect(state(editor)).toMatchObject({ columns: 19, rows: 3 });
+    expect(edit(editor, 'column-after')).toBe(true);
+    expect(state(editor)?.columns).toBe(20);
+    // The merged cell of the row above grew over the new column.
+    expect(body(editor)).toContain('<td colspan="17"></td>');
+    expect(state(editor)?.can).toMatchObject({ 'column-before': false, 'column-after': false });
+    expect(edit(editor, 'column-after')).toBe(false);
+    expect(state(editor)?.columns).toBe(20);
   });
 
   it('merges a cell with the one after it (colspan) and below it (rowspan), their text joined; Split undoes a merge', async () => {

@@ -254,6 +254,10 @@ function describeFixture(fixture: Fixture): void {
       }
       expectNoOverflow(kit);
       await waitFor(() => kit.preview.state !== 'loading');
+      // A table's box learns a frame after its layout whether it scrolls, and is a stop of the keyboard then.
+      if (kit.preview.player?.shadowRoot?.querySelector('.astl-table') != null) {
+        for (let frame = 0; frame < 3; frame++) await new Promise((r) => requestAnimationFrame(r));
+      }
       await expectNoSeriousViolations(kit.preview);
     },
   );

@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "eleven": "empty",
+        "seventeen": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "eleven": "sodium",
+      "seventeen": "chlorine"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "eleven": "correct",
+        "seventeen": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "eleven": "magnesium",
+      "seventeen": "argon"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "eleven": "incorrect",
+        "seventeen": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right, in capitals",
+    "answers": {
+      "eleven": "Sodium",
+      "seventeen": "fluorine"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "eleven": "correct",
+        "seventeen": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "eleven": ["sodium"],
+      "seventeen": ["chlorine"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "eleven": "empty",
+        "seventeen": "empty"
+      }
+    }
+  }
+]

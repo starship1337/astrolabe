@@ -263,7 +263,7 @@
   "insert.table.rowsMore": "More rows",
   "insert.table.headerRow": "Header row",
   "insert.table.headerColumn": "Header column",
-  "insert.table.hint": "Point at the squares or pick with the arrow keys, Enter inserts. At most {max, plural, one {# column} other {# columns}}; add rows later.",
+  "insert.table.hint": "Point at the squares or pick with the arrow keys, Enter inserts. At most {max, plural, one {# column} other {# columns}}; add more columns and rows in the table.",
   "insert.table.insert": "Insert table",
   "insert.diagram.chain": "Chain",
   "insert.diagram.chain.description": "Boxes in a row joined by arrows: a cause, an event, an effect.",
