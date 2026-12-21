@@ -1,0 +1,35 @@
+<astl-doc lang="en">
+  <astl-page id="expand" label="Expand the brackets">
+    <p><astl-latex>(x + 3)^2 =</astl-latex> <astl-gap id="square" type="math" answer="x^2+6x+9"></astl-gap></p>
+    <p><astl-latex>(x + 5)(x - 5) =</astl-latex> <astl-gap id="conjugate" type="math" answer="x^2-25"></astl-gap></p>
+  </astl-page>
+  <astl-reference id="formulas" label="Short multiplication formulas">
+    <p><astl-latex display="block">(a + b)^2 = a^2 + 2ab + b^2</astl-latex></p>
+    <p><astl-latex display="block">(a - b)^2 = a^2 - 2ab + b^2</astl-latex></p>
+    <p><astl-latex display="block">a^2 - b^2 = (a - b)(a + b)</astl-latex></p>
+  </astl-reference>
+  <astl-page id="roots" label="Find the roots">
+    <p>The equation <astl-latex>x^2 - 30x + 221 = 0</astl-latex> has two roots: the smaller one is <astl-gap id="smaller" type="number" answer="13"></astl-gap>, and the larger one is <astl-gap id="larger" type="number" answer="17"></astl-gap>.</p>
+  </astl-page>
+  <astl-page id="vertex" label="Find the vertex">
+    <p>The graph of <astl-latex>f(x) = x^2 - 28x + 215</astl-latex> has its lowest point where <astl-latex>x =</astl-latex> <astl-gap id="across" type="number" answer="14"></astl-gap>, and its value there is <astl-gap id="up" type="number" answer="19"></astl-gap>.</p>
+  </astl-page>
+  <astl-reference id="quadratic" label="Quadratic function" paper="squares">
+    <p><astl-latex display="block">f(x) = ax^2 + bx + c</astl-latex></p>
+    <h2>Roots</h2>
+    <p><astl-latex display="block">\Delta = b^2 - 4ac</astl-latex></p>
+    <p><astl-latex display="block">x_{1,2} = \frac{-b \pm \sqrt{\Delta}}{2a}</astl-latex></p>
+    <table>
+      <caption>How many roots</caption>
+      <thead><tr><th scope="col">Discriminant</th><th scope="col">Roots</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><astl-latex>\Delta &gt; 0</astl-latex></th><td>two</td></tr>
+        <tr><th scope="row"><astl-latex>\Delta = 0</astl-latex></th><td>one</td></tr>
+        <tr><th scope="row"><astl-latex>\Delta &lt; 0</astl-latex></th><td>none</td></tr>
+      </tbody>
+    </table>
+    <h2>Vertex</h2>
+    <p><astl-latex display="block">p = -\frac{b}{2a}, \quad q = -\frac{\Delta}{4a}</astl-latex></p>
+    <astl-callout id="opening" kind="tip"><p>The parabola opens upwards when <astl-latex>a &gt; 0</astl-latex>, and downwards when <astl-latex>a &lt; 0</astl-latex>.</p></astl-callout>
+  </astl-reference>
+</astl-doc>

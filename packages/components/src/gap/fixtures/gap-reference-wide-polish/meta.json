@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "6a7b756554ff00da22f85effe6b85c9cf081fdf702220dc3b431b054c86bc419",
+  "pages": [
+    {
+      "id": "ktqqrstrehwsttu7d",
+      "label": "Tlenki",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "kxadw6bcpgq2dx5b2",
+      "label": "Chlorki",
+      "slots": 1,
+      "maxScore": 1
+    }
+  ],
+  "references": [
+    {
+      "id": "kp52yeyeauo2s2ejz",
+      "label": "Układ okresowy pierwiastków (okresy 1-3)"
+    }
+  ],
+  "elements": {
+    "astl-gap": 3
+  },
+  "slots": 3,
+  "open": [],
+  "groups": 3,
+  "maxScore": 3,
+  "words": 24,
+  "extra": {}
+}

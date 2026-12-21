@@ -82,6 +82,7 @@ export type {
   KeySlot,
   Metadata,
   PageMetadata,
+  ReferenceMetadata,
 } from './compiled.js';
 export { isAnswerKey, KEY_FORMAT_VERSION } from './compiled.js';
 export {
@@ -163,6 +164,7 @@ export {
   PAPER_ATTRIBUTE,
   PAPERS,
   type Paper,
+  REFERENCE_ATTRIBUTES,
   REMOVED_WITH_CONTENT,
   RULE_TAG,
   STYLE_TAG,
@@ -219,6 +221,7 @@ export {
   MAX_SOURCE_LENGTH,
   OPAQUE_ID_PATTERN,
   PAGE_TAG,
+  REFERENCE_TAG,
   SOURCE_ID_PATTERN,
   SUPPORTED_FORMATS,
 } from './format.js';
@@ -260,6 +263,7 @@ export {
   allAttributes,
   COMMON_ATTRIBUTES,
   childTagConflict,
+  fitsReference,
   SCORING_ATTRIBUTES,
   sameChildSpec,
   variantAttribute,

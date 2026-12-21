@@ -1,0 +1,27 @@
+[
+  {
+    "code": "ID_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-reference[1]"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-reference[1]"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#blank"
+  },
+  {
+    "code": "ID_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#legs"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#paper"
+  }
+]

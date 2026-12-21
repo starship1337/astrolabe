@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "366c353199ca8985282a3f4dfad1c13777b1dfbbbe2cf27aaed45a8de7bdf069",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kby7mrt3o2dagtaow": {
+      "kind": "text",
+      "group": "kby7mrt3o2dagtaow",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["watches"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kkiibf6bdabpiw5xf": {
+      "kind": "text",
+      "group": "kkiibf6bdabpiw5xf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["is sleeping", "'s sleeping"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kz7rwrlpagnopzm52": {
+      "kind": "text",
+      "group": "kz7rwrlpagnopzm52",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["are swimming", "'re swimming"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kby7mrt3o2dagtaow",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kby7mrt3o2dagtaow"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kkiibf6bdabpiw5xf",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kkiibf6bdabpiw5xf"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kz7rwrlpagnopzm52",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kz7rwrlpagnopzm52"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

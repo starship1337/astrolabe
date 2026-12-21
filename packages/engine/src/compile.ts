@@ -30,6 +30,9 @@ import {
   PAGE_TAG,
   PAPER_ATTRIBUTE,
   type PageMetadata,
+  REFERENCE_ATTRIBUTES,
+  REFERENCE_TAG,
+  type ReferenceMetadata,
   type ScoringGroup,
   type SlotKind,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -37,7 +40,7 @@ import {
   TASK_TAG,
   type UrlPolicy,
 } from '@astl/core';
-import type { ComponentRecord, DocRecord, HelpRecord } from './analyse.js';
+import type { ComponentRecord, DocRecord, HelpRecord, ReferenceRecord } from './analyse.js';
 import { guardView } from './guard.js';
 import { helpAttributes } from './help.js';
 import { parseHtml, serializeHtml } from './html.js';
@@ -48,6 +51,7 @@ import {
   opaqueId,
   pagePath,
   permutation,
+  referencePath,
   seedWords,
   sha256Hex,
 } from './ids.js';
@@ -86,6 +90,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   const locals = new Map([...doc.components.values()].map((rec) => [rec, localIdsOf(rec)]));
   const localsOf = (rec: ComponentRecord): readonly string[] => locals.get(rec) ?? [];
   const paths = doc.pages.map((p) => pagePath(p.sourceId));
+  for (const reference of doc.references) paths.push(referencePath(reference.sourceId));
   for (const rec of doc.components.values()) {
     paths.push(elementPath(rec.sourceId));
     for (const local of localsOf(rec)) paths.push(elementPath(rec.sourceId, local));
@@ -201,19 +206,30 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     guardView(view, source, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
     return rec.help === null ? view : { ...view, attrs: offer(ctx.opaque(), rec.help, { ...view.attrs }) };
   };
-  const viewPage = (page: ElementNode, index: number): ElementNode => {
-    const id = pageIds[index] as string;
+  /** The view attributes of a page or a reference sheet, of those in `allowed`. */
+  const pageAttrs = (page: ElementNode, allowed: readonly string[], id: string): Record<string, string> => {
     const attrs: Record<string, string> = { id };
-    for (const name of PAGE_ATTRIBUTES) {
+    for (const name of allowed) {
       const value = own(page.attrs, name);
       if (name !== 'id' && name !== PAPER_ATTRIBUTE && value !== undefined) attrs[name] = value;
     }
     // The page's own paper, else its document's; plain is the default, which a view never writes.
     const paper = own(page.attrs, PAPER_ATTRIBUTE) ?? doc.paper;
     if (paper !== 'plain') attrs[PAPER_ATTRIBUTE] = paper;
+    return attrs;
+  };
+  const viewPage = (page: ElementNode, index: number): ElementNode => {
+    const id = pageIds[index] as string;
+    const attrs = pageAttrs(page, PAGE_ATTRIBUTES, id);
     const children = viewNodes(page.children);
     return element(PAGE_TAG, offer(id, doc.pages[index]?.help ?? null, attrs), children);
   };
+  const viewReference = ({ sourceId, node }: ReferenceRecord): ElementNode =>
+    element(
+      REFERENCE_TAG,
+      pageAttrs(node, REFERENCE_ATTRIBUTES, idOf(referencePath(sourceId))),
+      viewNodes(node.children),
+    );
   const children = doc.explicitPages
     ? doc.root.children.flatMap((n) => {
         const index = n.type === 'element' ? doc.pageNodes.get(n) : undefined;
@@ -233,7 +249,8 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   if (template !== undefined) rootAttrs[STYLE_TEMPLATE_ATTRIBUTE] = template;
   // Only a kind other than the default: the views (and their hashes) of every exercise stay as they were.
   if (doc.kind !== DEFAULT_DOC_KIND) rootAttrs.kind = doc.kind;
-  const root = element(DOC_TAG, rootAttrs, children);
+  // The sheets come last: whoever reads the pages alone finds them where they always were.
+  const root = element(DOC_TAG, rootAttrs, [...children, ...doc.references.map(viewReference)]);
 
   const slots: Record<string, KeySlot> = {};
   const groups: ScoringGroup[] = [];
@@ -344,7 +361,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     // Only with help, so the keys of sources without any stay as they were.
     ...(Object.keys(help).length === 0 ? {} : { help }),
   };
-  return { view, viewHash, key, metadata: metadataOf(doc, root, pageIds, key, open) };
+  const references = doc.references.map(({ sourceId, label }) => ({
+    id: idOf(referencePath(sourceId)),
+    label,
+  }));
+  return { view, viewHash, key, metadata: metadataOf(doc, children, pageIds, references, key, open) };
 }
 
 const isBlock = (node: Node): boolean =>
@@ -426,7 +447,7 @@ const INLINE_TEXT: ReadonlySet<string> = new Set([
   'a',
 ]);
 
-function countWords(root: ElementNode): number {
+function countWords(nodes: readonly Node[]): number {
   const parts: string[] = [];
   const walk = (node: Node): void => {
     if (node.type === 'text') {
@@ -438,7 +459,7 @@ function countWords(root: ElementNode): number {
     for (const child of node.children) walk(child);
     if (breaks) parts.push(' ');
   };
-  walk(root);
+  for (const node of nodes) walk(node);
   return parts
     .join('')
     .split(/\s+/u)
@@ -455,8 +476,10 @@ function sortedRecord(entries: Iterable<[string, number]>): Record<string, numbe
 
 function metadataOf(
   doc: DocRecord,
-  root: ElementNode,
+  /** What the view holds before the reference sheets. */
+  pageNodes: readonly Node[],
   pageIds: readonly string[],
+  references: readonly ReferenceMetadata[],
   key: AnswerKey,
   open: readonly string[],
 ): Metadata {
@@ -470,7 +493,8 @@ function metadataOf(
     slots: slots.filter((s) => s.page === pageIds[i]).length,
     maxScore: maxOf(groups.filter((g) => g.page === pageIds[i])),
   }));
-  const records = [...doc.components.values()];
+  // A reference sheet counts in nothing but `references`.
+  const records = [...doc.components.values()].filter((rec) => rec.page >= 0);
   const extra: [string, number][] = [];
   for (const rec of records) {
     const numbers = rec.definition.metadata?.(rec.element) ?? {};
@@ -485,12 +509,13 @@ function metadataOf(
     ...(doc.kind === DEFAULT_DOC_KIND ? {} : { kind: doc.kind }),
     viewHash,
     pages,
+    ...(references.length === 0 ? {} : { references }),
     elements: sortedRecord(records.map((r) => [r.definition.manifest.tag, 1])),
     slots: slots.length,
     open,
     groups: groups.length,
     maxScore: maxOf(groups),
-    words: countWords(root),
+    words: countWords(pageNodes),
     extra: sortedRecord(extra),
   };
 }

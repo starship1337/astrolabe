@@ -1,7 +1,7 @@
 /**
  * Opaque ids and keyed permutations. Every view id is derived from HMAC-SHA-256(secret, salt U+001F path), with
- * paths `page:<id>` (implicit page: `page:#0`), `el:<id>` and `el:<id>/<localId>`. Ports in other languages must
- * implement exactly this to produce byte-identical views.
+ * paths `page:<id>` (implicit page: `page:#0`), `reference:<id>` (a reference sheet), `el:<id>` and `el:<id>/<localId>`.
+ * Ports in other languages must implement exactly this to produce byte-identical views.
  */
 
 const encoder = new TextEncoder();
@@ -32,6 +32,10 @@ export function idMessage(salt: string, path: string): string {
 
 export function pagePath(sourceId: string | null): string {
   return `page:${sourceId ?? '#0'}`;
+}
+
+export function referencePath(sourceId: string): string {
+  return `reference:${sourceId}`;
 }
 
 export function elementPath(sourceId: string, localId?: string): string {

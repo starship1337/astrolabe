@@ -116,6 +116,11 @@ export interface ComponentManifest {
    * ungraded types ungraded ones only (`open`).
    */
   readonly slotKinds: readonly string[];
+  /**
+   * Only on a type without slots: it serves the questions around it and is nothing without them (a bank of the words
+   * gaps take). Like a type with slots, it may not stand in a reference sheet (`fitsReference`).
+   */
+  readonly servesQuestions?: true;
   /** Issue codes the definition may report (namespace = `messages`). */
   readonly issues: readonly string[];
   /** i18n namespace for this type's messages, e.g. `astl.gap`. */
@@ -159,6 +164,11 @@ export function allAttributes(manifest: ComponentManifest): readonly AttributeSp
   const scoring = manifest.scoring === null ? [] : SCORING_ATTRIBUTES;
   const variant = manifest.variants === null ? [] : [variantAttribute(manifest.variants)];
   return [...COMMON_ATTRIBUTES, ...scoring, ...variant, ...manifest.attributes];
+}
+
+/** Whether elements of the type may stand in a reference sheet: they neither ask anything nor serve what does. */
+export function fitsReference(manifest: ComponentManifest): boolean {
+  return manifest.slotKinds.length === 0 && manifest.servesQuestions !== true;
 }
 
 /** JSON with object keys sorted, so equal specs compare equal whatever order their keys are written in. */

@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "6a7b756554ff00da22f85effe6b85c9cf081fdf702220dc3b431b054c86bc419",
+  "pages": ["ktqqrstrehwsttu7d", "kxadw6bcpgq2dx5b2"],
+  "slots": {
+    "kvuu3hfnoxyjmwg3j": {
+      "kind": "math",
+      "group": "kvuu3hfnoxyjmwg3j",
+      "page": "ktqqrstrehwsttu7d",
+      "key": {
+        "accept": ["\\ce{Na2O}"],
+        "notation": "chemistry",
+        "lang": "pl"
+      }
+    },
+    "k42hog3owiiutz6tl": {
+      "kind": "math",
+      "group": "k42hog3owiiutz6tl",
+      "page": "ktqqrstrehwsttu7d",
+      "key": {
+        "accept": ["\\ce{MgO}"],
+        "notation": "chemistry",
+        "lang": "pl"
+      }
+    },
+    "kvbx5hk5yv6ugi2nn": {
+      "kind": "math",
+      "group": "kvbx5hk5yv6ugi2nn",
+      "page": "kxadw6bcpgq2dx5b2",
+      "key": {
+        "accept": ["\\ce{AlCl3}"],
+        "notation": "chemistry",
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kvuu3hfnoxyjmwg3j",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kvuu3hfnoxyjmwg3j"],
+      "page": "ktqqrstrehwsttu7d"
+    },
+    {
+      "id": "k42hog3owiiutz6tl",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k42hog3owiiutz6tl"],
+      "page": "ktqqrstrehwsttu7d"
+    },
+    {
+      "id": "kvbx5hk5yv6ugi2nn",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kvbx5hk5yv6ugi2nn"],
+      "page": "kxadw6bcpgq2dx5b2"
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import {
   type Node,
   type NormalisationProfile,
   PAGE_TAG,
+  REFERENCE_TAG,
 } from '@astl/core';
 import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
 import fc from 'fast-check';
@@ -160,6 +161,7 @@ const TAGS = [
   'plaintext',
   DOC_TAG,
   PAGE_TAG,
+  REFERENCE_TAG,
   'x-gap',
   'x-pick',
   'x-item',
@@ -305,14 +307,17 @@ const { node: htmlNode } = fc.letrec<{ node: string; element: string; broken: st
 }));
 const htmlLike = fc.array(htmlNode, { maxLength: 6 }).map((parts) => parts.join(''));
 const sourceDoc = fc
-  .tuple(htmlLike, fc.constantFrom('flow', 'p', 'page'))
-  .map(([body, wrap]) =>
-    wrap === 'flow'
-      ? `<astl-doc lang="en">${body}</astl-doc>`
-      : wrap === 'p'
-        ? `<astl-doc lang="en"><p>${body}</p></astl-doc>`
-        : `<astl-doc lang="en"><astl-page id="pg">${body}</astl-page></astl-doc>`,
-  );
+  .tuple(
+    htmlLike,
+    fc.constantFrom(
+      (body: string) => body,
+      (body: string) => `<p>${body}</p>`,
+      (body: string) => `<astl-page id="pg">${body}</astl-page>`,
+      (body: string) =>
+        `<p><x-gap id="g" answer="x"></x-gap></p><astl-reference id="rf" label="Rules">${body}</astl-reference>`,
+    ),
+  )
+  .map(([body, wrap]) => `<astl-doc lang="en">${wrap(body)}</astl-doc>`);
 
 /** Every element and attribute in a sanitised tree is on an allow-list; collects violations. */
 function violations(root: ElementNode, view: boolean): string[] {
@@ -349,7 +354,7 @@ function violations(root: ElementNode, view: boolean): string[] {
     const def = byTag.get(el.tag);
     const spec = parent?.children.find((c) => c.tag === el.tag);
     if (el.tag === DOC_TAG) allowed(el, ['lang', 'dir', 'format']);
-    else if (el.tag === PAGE_TAG) allowed(el, ['id', 'label', 'lang', 'dir']);
+    else if (el.tag === PAGE_TAG || el.tag === REFERENCE_TAG) allowed(el, ['id', 'label', 'lang', 'dir']);
     else if (def !== undefined && parent === null) {
       const names = allAttributes(def.manifest)
         .filter((a) => (view ? a.visibility !== 'private' : a.visibility !== 'derived'))
@@ -414,9 +419,10 @@ describe('sanitiser', () => {
       fc.asyncProperty(sourceDoc, async (source) => {
         const analysis = analyse(source, options);
         if (analysis.doc === null) return;
-        expect(violations(analysis.doc.root, false)).toEqual([]);
+        const kept = [analysis.doc.root, ...analysis.doc.references.map((sheet) => sheet.node)];
+        for (const el of kept) expect(violations(el, false)).toEqual([]);
         // What a browser builds from the serialised tree must be just as clean.
-        const html = serializeHtml([analysis.doc.root]);
+        const html = serializeHtml(kept);
         for (const el of elementsOf(parseHtml(html))) expect(violations(el, false)).toEqual([]);
         if (!analysis.ok) return;
         const compiled = await engine.compile(source);

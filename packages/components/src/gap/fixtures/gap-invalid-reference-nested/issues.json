@@ -1,0 +1,17 @@
+[
+  {
+    "code": "REFERENCE_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-page#first > astl-reference#on-page"
+  },
+  {
+    "code": "REFERENCE_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-reference#in-sheet"
+  },
+  {
+    "code": "PAGE_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-page#in-notes"
+  }
+]

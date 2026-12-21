@@ -1,0 +1,90 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "watch": "empty",
+        "sleep": "empty",
+        "swim": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "watch": "watches",
+      "sleep": "is sleeping",
+      "swim": "are swimming"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "watch": "correct",
+        "sleep": "correct",
+        "swim": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "watch": "watch",
+      "sleep": "sleeps",
+      "swim": "swim"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "watch": "incorrect",
+        "sleep": "incorrect",
+        "swim": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: a short form is right, a slip in the ending is not",
+    "answers": {
+      "watch": "watchs",
+      "sleep": "'s sleeping",
+      "swim": "are swiming"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "watch": "incorrect",
+        "sleep": "correct",
+        "swim": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "watch": ["watches"],
+      "sleep": 1,
+      "swim": {
+        "value": "are swimming"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "watch": "empty",
+        "sleep": "empty",
+        "swim": "empty"
+      }
+    }
+  }
+]

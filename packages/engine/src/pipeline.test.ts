@@ -162,6 +162,7 @@ describe('generic issues', () => {
   const warnings = new Set([
     'NO_COMPONENTS',
     'PAGE_EMPTY',
+    'REFERENCE_EMPTY',
     'ELEMENT_REMOVED',
     'ATTRIBUTE_REMOVED',
     'URL_BLOCKED',
@@ -227,6 +228,23 @@ describe('generic issues', () => {
       EngineIssue.PAGE_NESTED,
       doc(`<astl-page id="pg1">${PICK}<astl-page id="pg2"><p>x</p></astl-page></astl-page>`),
       { page: 'pg1', path: 'astl-doc > astl-page#pg1 > astl-page#pg2' },
+    ],
+    [
+      EngineIssue.REFERENCE_EMPTY,
+      doc(`${PICK}<astl-reference id="rf" label="Rules"><p></p></astl-reference>`),
+      { page: 'rf', tag: 'astl-reference', path: 'astl-doc > astl-reference#rf' },
+    ],
+    [
+      EngineIssue.REFERENCE_NESTED,
+      doc(
+        `<astl-page id="pg1">${PICK}<astl-reference id="rf" label="Rules"><p>x</p></astl-reference></astl-page>`,
+      ),
+      { page: 'pg1', tag: 'astl-reference', path: 'astl-doc > astl-page#pg1 > astl-reference#rf' },
+    ],
+    [
+      EngineIssue.REFERENCE_QUESTION,
+      doc(`${PICK}<astl-reference id="rf" label="Rules"><p>${GAP}</p></astl-reference>`),
+      { page: 'rf', element: 'b1', path: 'astl-doc > astl-reference#rf > p[1] > x-blank#b1' },
     ],
     [
       EngineIssue.ID_MISSING,

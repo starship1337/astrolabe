@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "366c353199ca8985282a3f4dfad1c13777b1dfbbbe2cf27aaed45a8de7bdf069",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 3,
+      "maxScore": 3
+    }
+  ],
+  "references": [
+    {
+      "id": "k3kxvsjfdhpvkrl2b",
+      "label": "Present Simple i Present Continuous"
+    }
+  ],
+  "elements": {
+    "astl-gap": 3
+  },
+  "slots": 3,
+  "open": [],
+  "groups": 3,
+  "maxScore": 3,
+  "words": 28,
+  "extra": {}
+}

@@ -60,6 +60,7 @@ import {
   FEEDBACK_VARIANTS,
   type FeedbackVariant,
   FIGURE_TAG,
+  fitsReference,
   type GroundColors,
   HELP_TAGS,
   HINT_TAG,
@@ -103,6 +104,8 @@ import {
   PAPERS,
   type Paper,
   planChecks,
+  REFERENCE_ATTRIBUTES,
+  REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
   RULE_TAG,
   type Severity,
@@ -175,6 +178,7 @@ const RULE_ATTRIBUTES: readonly string[] = ['name', 'label', 'for', 'style'];
 const RULE_TARGETS: ReadonlySet<string> = new Set([
   DOC_TAG,
   PAGE_TAG,
+  REFERENCE_TAG,
   COLUMNS_TAG,
   COLUMN_TAG,
   FIGURE_TAG,
@@ -203,7 +207,7 @@ export interface ComponentRecord {
   /** Sanitised element, as given to the definition. */
   readonly element: ElementNode;
   readonly sourceId: string;
-  /** Index into DocRecord.pages. */
+  /** Index into DocRecord.pages; negative in a reference sheet (-1 in the first, -2 in the second), which is no page. */
   readonly page: number;
   readonly lang: string;
   readonly dir: Direction;
@@ -229,6 +233,14 @@ export interface PageRecord {
   readonly help: HelpRecord | null;
 }
 
+/** A reference sheet (`astl-reference`), taken out of the tree: it is no page, nor part of one. */
+export interface ReferenceRecord {
+  readonly sourceId: string;
+  readonly label: string;
+  /** The sanitised sheet. */
+  readonly node: ElementNode;
+}
+
 /** A Check element (`astl-check`) and the questions it checks, by source id: valid, on its page, in no earlier check. */
 export interface CheckRecord {
   readonly sourceId: string;
@@ -249,6 +261,8 @@ export interface DocRecord {
   readonly paper: Paper;
   readonly explicitPages: boolean;
   readonly pages: readonly PageRecord[];
+  /** In source order. */
+  readonly references: readonly ReferenceRecord[];
   /** The `style` of the implicit page of a document without pages, which only the view has: its rule's, or null. */
   readonly pageStyle: string | null;
   /** Sanitised page elements by identity, to their index in `pages`. */
@@ -341,10 +355,14 @@ interface Scope {
   readonly taskHelp?: HelpParts;
   /** Inside help: its tag and the id of the interaction it belongs to (null for a page's). */
   readonly help: { readonly tag: string; readonly element: string | null } | null;
+  /** The source id of the page or the reference sheet this content is on. */
   readonly page: string | null;
+  /** As `ComponentRecord.page`. */
   readonly pageIndex: number;
   /** How messages name the page this content is on (`namePage`). */
   readonly pageName: IssueParams;
+  /** In a reference sheet, where nothing is answered: how messages name it (`nameTitle`); null on a page. */
+  readonly reference: IssueParams | null;
   readonly lang: string;
   readonly dir: Direction;
   /** The text colour here, null where it cannot be known (a palette token, or no page colours to start from). */
@@ -464,8 +482,13 @@ function isBlank(nodes: readonly Node[]): boolean {
  * it has one (`titled`: `yes` or `no`), never by its id, which authors do not see.
  */
 function namePage(number: number, label: string | undefined): IssueParams {
+  return { page: number, ...nameTitle(label) };
+}
+
+/** How a message names a reference sheet: by its title alone. */
+function nameTitle(label: string | undefined): IssueParams {
   const title = label?.trim() ?? '';
-  return { page: number, title, titled: title === '' ? 'no' : 'yes' };
+  return { title, titled: title === '' ? 'no' : 'yes' };
 }
 
 function isSupportedFormat(value: string): boolean {
@@ -614,8 +637,8 @@ class Analyser {
   private order = 0;
   private errors = 0;
   /**
-   * Components of any registered type, graded or not: a document of ungraded ones alone (nothing to answer, or only
-   * answers for a teacher) is a practice-only exercise, not an empty one.
+   * Components of any registered type on the pages, graded or not: a document of ungraded ones alone (nothing to answer,
+   * or only answers for a teacher) is a practice-only exercise, not an empty one; one of reference sheets alone is.
    */
   private componentCount = 0;
   /** Pages (by index) with a graded component: a page's own help needs one. */
@@ -726,7 +749,7 @@ class Analyser {
 
     const explicit = content.some((c) => isElement(c, PAGE_TAG));
     const loose = content.some((c) =>
-      c.type === 'element' ? c.tag !== PAGE_TAG : !isHtmlWhitespace(c.value),
+      c.type === 'element' ? c.tag !== PAGE_TAG && c.tag !== REFERENCE_TAG : !isHtmlWhitespace(c.value),
     );
     if (explicit && loose) this.add(EngineIssue.DOC_MIXED_PAGES, {}, doc);
     this.explicitPages = explicit;
@@ -744,6 +767,7 @@ class Analyser {
       page: null,
       pageIndex: 0,
       pageName: namePage(0, undefined),
+      reference: null,
       lang,
       dir,
       ...this.coloursBelow(attrs, this.page),
@@ -751,6 +775,13 @@ class Analyser {
     const body: ElementNode = { ...raw, children: content };
     const pages: PageRecord[] = [];
     const pageNodes = new Map<ElementNode, number>();
+    const references: ReferenceRecord[] = [];
+    /** Takes a reference sheet out of the document's children. */
+    const sheet: Visitor = (el, place) => {
+      if (el.tag !== REFERENCE_TAG) return null;
+      references.push(this.visitReference(el, -1 - references.length, place, base));
+      return [];
+    };
     let children: Node[];
     // The implicit page exists only in the view: what styles it is its rule, and what is on it sees that.
     const implicit: Record<string, string> = {};
@@ -761,7 +792,7 @@ class Analyser {
     }
     if (explicit) {
       children = this.visitNodes(body, base, DOC_TAG, (el, place) => {
-        if (el.tag !== PAGE_TAG) return null;
+        if (el.tag !== PAGE_TAG) return sheet(el, place);
         const index = pages.length;
         const page = this.visitPage(el, index, place, base);
         const help = this.pageHelpOf(index);
@@ -785,7 +816,7 @@ class Analyser {
         return [page];
       });
     } else {
-      children = this.visitNodes(body, scope, DOC_TAG);
+      children = this.visitNodes(body, scope, DOC_TAG, sheet);
       pages.push({ sourceId: null, label: null, help: this.pageHelpOf(0) });
     }
 
@@ -802,6 +833,7 @@ class Analyser {
       paper: this.docPaper,
       explicitPages: explicit,
       pages,
+      references,
       pageStyle: own(implicit, 'style') ?? null,
       pageNodes,
       components: this.components,
@@ -1105,6 +1137,10 @@ class Analyser {
       this.add(EngineIssue.PAGE_NESTED, scope.pageName, where);
       return this.visitNodes(el, scope, place.path);
     }
+    if (tag === REFERENCE_TAG) {
+      this.add(EngineIssue.REFERENCE_NESTED, {}, where);
+      return this.visitNodes(el, scope, place.path);
+    }
     if (tag === CHECK_TAG) return this.visitCheck(el, scope, where);
     if (HELP_TAGS.has(tag)) {
       const host = scope.host;
@@ -1116,6 +1152,7 @@ class Analyser {
       const task =
         host === null && scope.help === null && scope.parent === TASK_TAG ? scope.taskHelp : undefined;
       if (own) this.visitHelp(el, scope, place, where, host.help, host);
+      else if (scope.reference !== null) this.refuse(tag, scope.reference, where);
       else if (onPage) this.visitHelp(el, scope, place, where, this.pageHelpParts(scope.pageIndex), null);
       else if (task !== undefined) this.visitHelp(el, scope, place, where, task, null);
       // Misplaced help goes with its content: it may hold the answer, and must not reach the view.
@@ -1223,6 +1260,11 @@ class Analyser {
     return this.visitNodes(el, scope, place.path);
   }
 
+  /** REFERENCE_QUESTION: something to answer, or what serves it, in the reference sheet named so. */
+  private refuse(tag: string, reference: IssueParams, where: Where): void {
+    this.add(EngineIssue.REFERENCE_QUESTION, { tag, ...reference }, where);
+  }
+
   /**
    * A Check element: a block directly on a page or in a column, with an id; its `for` and `label` as written (the
    * questions it checks are resolved once the whole document is read). Its content, if any, goes.
@@ -1237,12 +1279,16 @@ class Analyser {
         scope.parent === TASK_TAG ||
         scope.parent === SUBTASK_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? null };
+    if (scope.reference !== null) {
+      this.refuse(CHECK_TAG, scope.reference, at);
+      return [];
+    }
     if (!onPage) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHECK_TAG }, where);
       return [];
     }
-    const id = own(el.attrs, 'id');
-    const at: Where = { ...where, element: id ?? null };
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(el.attrs)) {
       if (name === 'lang' || name === 'dir') {
@@ -1560,9 +1606,10 @@ class Analyser {
   private visitTask(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? null };
-    if (scope.task) {
-      // One error for the task: its head's content and its sub-tasks stay, as the outer task's.
-      this.add(EngineIssue.TASK_NESTED, { tag: TASK_TAG }, at);
+    if (scope.task || scope.reference !== null) {
+      // One error for the task: its head's content and its sub-tasks stay, as the outer task's or the sheet's.
+      if (scope.reference !== null) this.refuse(TASK_TAG, scope.reference, at);
+      else this.add(EngineIssue.TASK_NESTED, { tag: TASK_TAG }, at);
       return this.visitNodes(el, scope, place.path, (child, childPlace) =>
         child.tag === SUBTASK_TAG
           ? [this.visitSubtask(child, scope, childPlace)]
@@ -2314,25 +2361,7 @@ class Analyser {
       tag: PAGE_TAG,
       path: place.path,
     };
-    const attrs: Record<string, string> = {};
-    for (const [name, value] of Object.entries(el.attrs)) {
-      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
-      if (!PAGE_ATTRIBUTES.includes(name)) {
-        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: PAGE_TAG, attribute: name }, where, 'warning');
-      } else if (CONTENT_ATTRIBUTES.has(name)) {
-        if (this.globalAttribute(name, value, PAGE_TAG, where)) attrs[name] = value;
-      } else if (name === PAPER_ATTRIBUTE) {
-        // Not written, the page has its document's paper; a value it cannot have is as if not written.
-        if ((PAPERS as readonly string[]).includes(value)) attrs[name] = value;
-        else this.invalid(PAGE_TAG, name, value, 'enum', PAPERS, where);
-      } else {
-        // A boolean: present or not, whatever its value.
-        attrs[name] = name === PAGE_CHECK_ATTRIBUTE ? '' : value;
-        if (name === 'id') this.sourceId(value, PAGE_TAG, where);
-      }
-    }
-    this.inline(attrs, el.attrs, PAGE_TAG, where, base);
-    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: PAGE_TAG }, where);
+    const attrs = this.pageAttributes(el, PAGE_ATTRIBUTES, where, base);
     const scope: Scope = {
       ...base,
       ...this.below(attrs, base),
@@ -2347,6 +2376,69 @@ class Analyser {
     return element(PAGE_TAG, attrs, children);
   }
 
+  /** The attributes of a page or a reference sheet, those in `allowed`, with its style; its id is required. */
+  private pageAttributes(
+    el: ElementNode,
+    allowed: readonly string[],
+    where: Where,
+    around: Colours,
+  ): Record<string, string> {
+    const tag = el.tag;
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
+      if (!allowed.includes(name)) {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag, attribute: name }, where, 'warning');
+      } else if (CONTENT_ATTRIBUTES.has(name)) {
+        if (this.globalAttribute(name, value, tag, where)) attrs[name] = value;
+      } else if (name === PAPER_ATTRIBUTE) {
+        // Not written, the page has its document's paper; a value it cannot have is as if not written.
+        if ((PAPERS as readonly string[]).includes(value)) attrs[name] = value;
+        else this.invalid(tag, name, value, 'enum', PAPERS, where);
+      } else {
+        // A boolean: present or not, whatever its value.
+        attrs[name] = name === PAGE_CHECK_ATTRIBUTE ? '' : value;
+        if (name === 'id') this.sourceId(value, tag, where);
+      }
+    }
+    this.inline(attrs, el.attrs, tag, where, around);
+    if (own(el.attrs, 'id') === undefined) this.add(EngineIssue.ID_MISSING, { tag }, where);
+    return attrs;
+  }
+
+  /**
+   * A reference sheet: its attributes are a page's, its label required, and what may stand on a page may stand in it,
+   * except anything to answer (`refuse`).
+   */
+  private visitReference(el: ElementNode, index: number, place: Place, base: Scope): ReferenceRecord {
+    const id = own(el.attrs, 'id');
+    const label = own(el.attrs, 'label');
+    const where: Where = {
+      order: place.order,
+      page: id ?? null,
+      element: null,
+      tag: REFERENCE_TAG,
+      path: place.path,
+    };
+    const attrs = this.pageAttributes(el, REFERENCE_ATTRIBUTES, where, base);
+    const name = nameTitle(label);
+    if (name.title === '') {
+      this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag: REFERENCE_TAG, attribute: 'label' }, where);
+    }
+    const scope: Scope = {
+      ...base,
+      ...this.below(attrs, base),
+      // Its content is placed as a page's.
+      parent: PAGE_TAG,
+      page: id ?? null,
+      pageIndex: index,
+      reference: name,
+    };
+    const children = this.visitNodes(el, scope, place.path);
+    if (isBlank(children)) this.add(EngineIssue.REFERENCE_EMPTY, name, where, 'warning');
+    return { sourceId: id ?? '', label: label ?? '', node: element(REFERENCE_TAG, attrs, children) };
+  }
+
   private visitComponent(
     raw: ElementNode,
     definition: ComponentDefinition,
@@ -2358,11 +2450,13 @@ class Analyser {
     const errorsBefore = this.errors;
     const id = own(raw.attrs, 'id');
     const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
-    this.componentCount++;
+    if (scope.reference === null) this.componentCount++;
     const graded = manifest.graded && !isUngradedElement(manifest, raw.attrs);
     if (graded && definition.example?.(raw) !== true) this.gradedPages.add(scope.pageIndex);
-    if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
-    else if (
+    if (scope.reference !== null && !fitsReference(manifest)) this.refuse(tag, scope.reference, where);
+    else if (!placementAllowed(manifest.display, scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+    } else if (
       manifest.display === 'block' &&
       (scope.parent === TABLE_CELL_TAG || scope.parent === DIAGRAM_NODE_TAG) &&
       scope.cell !== undefined
@@ -2561,7 +2655,12 @@ class Analyser {
         this.add(EngineIssue.COLUMNS_INVALID, { tag: child.tag }, where);
       } else if (child.tag === STYLE_TAG || child.tag === BOX_TAG || child.tag === TASK_TAG) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
-      } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
+      } else if (
+        child.tag.includes('-') &&
+        child.tag !== DOC_TAG &&
+        child.tag !== PAGE_TAG &&
+        child.tag !== REFERENCE_TAG
+      ) {
         // A child another type declares is known, just not accepted here.
         if (this.owners.has(child.tag))
           this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: child.tag }, where);

@@ -1,0 +1,52 @@
+[
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > p[1] > astl-gap#in-text"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > table[1] > tbody[1] > tr[2] > td[2] > astl-gap#in-table"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > p[2] > astl-gap#answered"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-choice#picked"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-long-answer#written"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-word-bank#bank"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-task#task"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-check#check"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-hint[1]"
+  },
+  {
+    "code": "REFERENCE_QUESTION",
+    "severity": "error",
+    "path": "astl-doc > astl-reference#notes > astl-explanation[1]"
+  }
+]

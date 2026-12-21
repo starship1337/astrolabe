@@ -1,0 +1,147 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "square": "empty",
+        "conjugate": "empty",
+        "smaller": "empty",
+        "larger": "empty",
+        "across": "empty",
+        "up": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "square": "x^{2}+6x+9",
+      "conjugate": "x^{2}-25",
+      "smaller": "13",
+      "larger": "17",
+      "across": "14",
+      "up": "19"
+    },
+    "expect": {
+      "score": 6,
+      "max": 6,
+      "correct": true,
+      "verdicts": {
+        "square": "correct",
+        "conjugate": "correct",
+        "smaller": "correct",
+        "larger": "correct",
+        "across": "correct",
+        "up": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "square": "x^{2}+9",
+      "conjugate": "x^{2}+25",
+      "smaller": "11",
+      "larger": "20",
+      "across": "-14",
+      "up": "0"
+    },
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "square": "incorrect",
+        "conjugate": "incorrect",
+        "smaller": "incorrect",
+        "larger": "incorrect",
+        "across": "incorrect",
+        "up": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the roots the other way round, the rest right",
+    "answers": {
+      "square": "x^{2}+6x+9",
+      "conjugate": "x^{2}-25",
+      "smaller": "17",
+      "larger": "13",
+      "across": "14",
+      "up": "19"
+    },
+    "expect": {
+      "score": 4,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "square": "correct",
+        "conjugate": "correct",
+        "smaller": "incorrect",
+        "larger": "incorrect",
+        "across": "correct",
+        "up": "correct"
+      }
+    }
+  },
+  {
+    "name": "the second page only: a sheet is no page",
+    "page": "page:roots",
+    "answers": {
+      "square": "x^{2}+9",
+      "smaller": "13",
+      "larger": "17"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "smaller": "correct",
+        "larger": "correct"
+      }
+    }
+  },
+  {
+    "name": "a sheet named as a page grades nothing",
+    "page": "page:formulas",
+    "answers": {
+      "smaller": "13"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "square": ["x^{2}+6x+9"],
+      "conjugate": 25,
+      "smaller": 13,
+      "larger": {
+        "value": "17"
+      },
+      "across": 14,
+      "up": ["19"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "square": "empty",
+        "conjugate": "empty",
+        "smaller": "empty",
+        "larger": "empty",
+        "across": "empty",
+        "up": "empty"
+      }
+    }
+  }
+]

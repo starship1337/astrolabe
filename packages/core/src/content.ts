@@ -418,6 +418,24 @@ export const PAGE_ATTRIBUTES: readonly string[] = [
   PAPER_ATTRIBUTE,
 ];
 
+/**
+ * Attributes a reference sheet (`astl-reference`) may carry, each as on a page; `label`, its name in the list of sheets
+ * and its heading, is required, as its `id` is.
+ *
+ * A sheet stands directly in the document, beside its pages or its content, any number of them; elsewhere it is
+ * `REFERENCE_NESTED`. It holds what a page holds except anything to answer (`fitsReference`): a question, a word bank, a
+ * task, a Check and help are `REFERENCE_QUESTION`. A view holds the sheets after the pages, open to students from the
+ * start, so a sheet never holds an answer. They are no pages: only `metadata.references` counts them.
+ */
+export const REFERENCE_ATTRIBUTES: readonly string[] = [
+  'id',
+  'label',
+  'lang',
+  'dir',
+  'style',
+  PAPER_ATTRIBUTE,
+];
+
 /** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */
 export const MAX_ATTRIBUTES_PER_ELEMENT = 256;
 

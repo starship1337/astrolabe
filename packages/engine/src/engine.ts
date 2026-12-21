@@ -34,6 +34,7 @@ import {
   isStyleTemplate,
   type NormalisationProfile,
   PAGE_TAG,
+  REFERENCE_TAG,
   SCORING_RULES,
   type SlotKind,
   STYLE_TAG,
@@ -59,6 +60,7 @@ const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const FORMAT_TAGS: ReadonlySet<string> = new Set([
   DOC_TAG,
   PAGE_TAG,
+  REFERENCE_TAG,
   STYLE_TAG,
   COLUMNS_TAG,
   COLUMN_TAG,
@@ -146,6 +148,11 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
     childTags.add(child.tag);
     checkAttributes(child.attributes, child.tag);
   }
+  if (
+    manifest.servesQuestions !== undefined &&
+    !(manifest.servesQuestions && manifest.slotKinds.length === 0)
+  )
+    bad('servesQuestions must be absent, or true on a type without slots');
   // An attribute that leaves an element ungraded (a choice's `opinion`): a boolean of a graded type, whose type then
   // lists an ungraded kind for such elements, beside its graded ones.
   const ungradedBy = manifest.attributes.filter((a) => a.ungraded === true);

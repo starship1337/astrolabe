@@ -68,6 +68,13 @@ export interface PageMetadata {
   readonly maxScore: number;
 }
 
+/** A reference sheet, which is no page: it counts in nothing else of the metadata. */
+export interface ReferenceMetadata {
+  /** View id of the sheet. */
+  readonly id: string;
+  readonly label: string;
+}
+
 export interface Metadata {
   readonly format: number;
   readonly lang: string;
@@ -79,6 +86,8 @@ export interface Metadata {
   readonly kind?: DocKind;
   readonly viewHash: string;
   readonly pages: readonly PageMetadata[];
+  /** The reference sheets, in order; absent without any, so the metadata of every document without them stays as it was. */
+  readonly references?: readonly ReferenceMetadata[];
   /** Element counts by tag, e.g. `{ "astl-gap": 5 }`. */
   readonly elements: Readonly<Record<string, number>>;
   /** Answer slots, open ones included: what a player's `astl-ready` counts. */

@@ -8,7 +8,7 @@ export type Severity = 'error' | 'warning';
 export type IssueParams = Readonly<Record<string, string | number>>;
 
 export interface IssueLocation {
-  /** Source id of the page, or null for the implicit page / document level. */
+  /** Source id of the page or the reference sheet, or null for the implicit page / document level. */
   readonly page: string | null;
   /** Source id of the closest element that has one (the component), or null. */
   readonly element: string | null;
@@ -49,6 +49,12 @@ export const EngineIssue = {
   NO_COMPONENTS: 'NO_COMPONENTS',
   PAGE_EMPTY: 'PAGE_EMPTY',
   PAGE_NESTED: 'PAGE_NESTED',
+  /** A reference sheet with nothing in it (warning). */
+  REFERENCE_EMPTY: 'REFERENCE_EMPTY',
+  /** A reference sheet inside other content. The content is still validated, where it stands. */
+  REFERENCE_NESTED: 'REFERENCE_NESTED',
+  /** Something to answer in a reference sheet, or what serves it: a question, a word bank, a task, a Check, help. */
+  REFERENCE_QUESTION: 'REFERENCE_QUESTION',
   ID_MISSING: 'ID_MISSING',
   ID_INVALID: 'ID_INVALID',
   ID_DUPLICATE: 'ID_DUPLICATE',

@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "f450f8b5c5d634c188a916bfc9fdd91b9cc9e60debd005d7d87f859a6457d0ca",
+  "pages": [
+    {
+      "id": "khbvghvs25pi6d5sd",
+      "label": "Expand the brackets",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "ko2was4vvzgmptwrh",
+      "label": "Find the roots",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "komko6c7pbicwatsx",
+      "label": "Find the vertex",
+      "slots": 2,
+      "maxScore": 2
+    }
+  ],
+  "references": [
+    {
+      "id": "kqb5x4hu2itwavfvg",
+      "label": "Short multiplication formulas"
+    },
+    {
+      "id": "kfdpqrwugjkjteyvc",
+      "label": "Quadratic function"
+    }
+  ],
+  "elements": {
+    "astl-gap": 6
+  },
+  "slots": 6,
+  "open": [],
+  "groups": 6,
+  "maxScore": 6,
+  "words": 48,
+  "extra": {}
+}

@@ -1,7 +1,8 @@
 /**
  * Content format constants and the id grammar.
  *
- * Source: `<astl-doc format="1" lang="pl">` with `<astl-page>` children (or loose content = one implicit page).
+ * Source: `<astl-doc format="1" lang="pl">` with `<astl-page>` children (or loose content = one implicit page), and any
+ * number of `<astl-reference>` sheets beside them.
  * Source ids are written by authors and editors; opaque ids are written by the compiler into views.
  */
 
@@ -11,6 +12,8 @@ export const SUPPORTED_FORMATS: readonly number[] = [1];
 
 export const DOC_TAG = 'astl-doc';
 export const PAGE_TAG = 'astl-page';
+/** A reference sheet: what students look up while they work, no page (its rules: `REFERENCE_ATTRIBUTES` in content.ts). */
+export const REFERENCE_TAG = 'astl-reference';
 
 /** Largest accepted source, in UTF-16 code units. */
 export const MAX_SOURCE_LENGTH = 1_000_000;

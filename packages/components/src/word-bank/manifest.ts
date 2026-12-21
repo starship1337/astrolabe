@@ -35,6 +35,7 @@ export const wordBankManifest: ComponentManifest = {
   scoring: null,
   variants: null,
   slotKinds: [],
+  servesQuestions: true,
   issues: ['WORD_BANK_WORD_EMPTY', 'WORD_BANK_WORD_DUPLICATE', 'WORD_BANK_WORD_LINK'],
   messages: 'astl.word-bank',
   a11y: {
