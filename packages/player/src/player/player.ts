@@ -27,6 +27,7 @@ import {
   directionOf,
   type ErrorDetail,
   fitsAnswer,
+  fitsReference,
   type GradeResult,
   type GroupVerdict,
   helpPolicy,
@@ -43,6 +44,7 @@ import {
   type PlayerElementApi,
   PlayerEvent,
   PRACTICE_POLICY,
+  REFERENCE_TAG,
   type ReadyDetail,
   roundScore,
   type SlotVerdict,
@@ -72,13 +74,14 @@ import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { loadElements, runtime } from '../runtime.js';
 import type { Book } from './book.js';
-import type { Contents, PageNav } from './contents.js';
+import type { Contents, ContentsHost, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
 import {
   cleanView,
   hasHelp,
+  hasReferences,
   isBook,
   isStyled,
   isView,
@@ -91,9 +94,12 @@ import { SLOW_MS } from './waiting.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
 
-interface Mounted {
+interface Found {
   readonly element: PlayerElement;
   readonly manifest: ComponentManifest;
+}
+
+interface Mounted extends Found {
   /** Page index. */
   readonly page: number;
 }
@@ -196,9 +202,11 @@ const ARROW_ROLES = new Set([
 
 /**
  * Whether an element uses ← and → itself: a field (any input but a button's, a text area, a select), editable text,
- * an element with one of ARROW_ROLES, or a focused box that scrolls sideways.
+ * an element with one of ARROW_ROLES, a focused box that scrolls sideways, or a part of the player that keeps them
+ * from the pages (`data-own-keys`, the panel of the reference sheets).
  */
 function usesArrowKeys(element: Element): boolean {
+  if (element.hasAttribute('data-own-keys')) return true;
   if (element instanceof HTMLInputElement)
     return !['button', 'submit', 'reset', 'image'].includes(element.type);
   if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return true;
@@ -328,7 +336,10 @@ export class AstlPlayer extends LitElement {
   #book: Book | null = null;
   /** The player's custom states, for a host's CSS: `spread` while two pages show side by side (`:state(spread)`). */
   readonly #internals = this.attachInternals();
-  /** The table of contents (player/contents.ts), mounted with a view of several pages; null for anything else. */
+  /**
+   * The table of contents (player/contents.ts), mounted with a view of several pages, or with the view's reference
+   * sheets in it (player/reference.ts), whatever its pages; null for anything else.
+   */
   #contents: Contents | null = null;
   /** The book measures its room again once the contents have moved (beside the card, or into a drawer). */
   #sideMoved = false;
@@ -449,8 +460,7 @@ export class AstlPlayer extends LitElement {
 
   /** A Check element of the mounted view by its view id, or null. */
   #checkElement(id: string): Element | null {
-    const content = this.#query('.canvas');
-    return Array.from(content?.querySelectorAll(CHECK_TAG) ?? []).find((el) => el.id === id) ?? null;
+    return Array.from(this.#card()?.querySelectorAll(CHECK_TAG) ?? []).find((el) => el.id === id) ?? null;
   }
 
   /** Several interactions at once, as one check (a Check element's questions, or a group of fields). */
@@ -481,6 +491,7 @@ export class AstlPlayer extends LitElement {
   async submit(): Promise<SubmitResponse | null> {
     const controller = this.#controller;
     if (controller === null) return null;
+    this.#closeDialogs();
     this.#problem = null;
     this.#confirming = false;
     if (this.#effectiveChecker() === null) {
@@ -512,6 +523,8 @@ export class AstlPlayer extends LitElement {
     if (this.pageKeys === 'none' || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (this.#controller === null || this.#pages.length < 2) return;
+    // Under an open drawer or dialog the page stays.
+    if (this.renderRoot.querySelector('dialog[open]') !== null) return;
     const path = event.composedPath();
     if (path.includes(this)) {
       if (path.some((node) => node instanceof Element && usesArrowKeys(node))) return;
@@ -602,7 +615,7 @@ export class AstlPlayer extends LitElement {
 
   protected override firstUpdated(): void {
     this.#watchWidth();
-    this.#query('.canvas')?.addEventListener(PlayerEvent.change, (event) => {
+    this.#card()?.addEventListener(PlayerEvent.change, (event) => {
       const detail = (event as CustomEvent<ChangeDetail>).detail;
       if (detail?.answers) this.#controller?.setAnswers(detail.answers);
       this.requestUpdate();
@@ -617,6 +630,7 @@ export class AstlPlayer extends LitElement {
       this.#fitCanvas();
     }
     if (changed.has('theme')) this.dataset.theme = this.#theme();
+    this.#contents?.rendered?.();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
     if (changed.has('bookView') || changed.has('bookChoice')) this.#book?.refresh();
@@ -675,9 +689,14 @@ export class AstlPlayer extends LitElement {
     </div>`;
   }
 
-  /** Whether the table of contents shows: asked for, loaded and a view of several pages. */
-  #contentsShown(): boolean {
+  /** Whether the table of contents lists the pages: asked for, loaded and a view of several pages. */
+  #listed(): boolean {
     return this.pageNav === 'contents' && this.#contents !== null && (this.#controller?.pageCount ?? 0) > 1;
+  }
+
+  /** Whether the table of contents shows: with the pages, or with the view's reference sheets alone. */
+  #contentsShown(): boolean {
+    return this.#listed() || this.#contents?.sheets === true;
   }
 
   #renderContents(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
@@ -686,13 +705,14 @@ export class AstlPlayer extends LitElement {
         current: this.#shown(c.page),
         counter: this.#counter(c, t),
         linear: c.policy.navigation === 'linear' && !c.readOnly,
+        listed: this.#listed(),
         goTo: (index) => this.goTo(index),
       }) ?? nothing
     );
   }
 
   #renderHeader(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
-    const pages = c.pageCount > 1 && !this.#contentsShown();
+    const pages = c.pageCount > 1 && !this.#listed();
     const left = c.readOnly ? null : c.timeLeft();
     const views = this.#book?.views() ?? nothing;
     if (!pages && left === null && views === nothing) return nothing;
@@ -1080,7 +1100,7 @@ export class AstlPlayer extends LitElement {
     this.#confirming = false;
     this.#alerted.clear();
     this.#autoSubmitted = false;
-    this.#query('.canvas')?.replaceChildren();
+    this.#card()?.replaceChildren();
     this.#syncClock();
     this.#setState('loading');
     return ++this.#generation;
@@ -1115,6 +1135,14 @@ export class AstlPlayer extends LitElement {
       this.pageNav === 'contents' && fragment.querySelectorAll('astl-page').length > 1
         ? this.#importContents()
         : null;
+    // And for reference sheets, which show with the table of contents or alone: without their module the exercise plays
+    // without them.
+    const referencing = hasReferences(fragment)
+      ? import('./reference.js').catch((error) => {
+          console.error(error);
+          return null;
+        })
+      : null;
     // And for hand-drawn marks, their look and their drawing: without their module their words show unmarked.
     const inking =
       fragment.querySelector(INK_TAG) !== null
@@ -1224,11 +1252,13 @@ export class AstlPlayer extends LitElement {
     giveEnds?.();
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
+    // The sheets off the card, before its pages are counted: none of them is a page.
+    const sheets = [...doc.querySelectorAll<HTMLElement>(REFERENCE_TAG)];
+    for (const sheet of sheets) sheet.remove();
     const pages = Array.from(doc.children).filter((el): el is HTMLElement => el.localName === 'astl-page');
     if (pages.length === 0) pages.push(doc);
 
-    const found: { element: PlayerElement; manifest: ComponentManifest }[] = [];
-    this.#collect(doc, found, () => {
+    const notice = () => {
       const note = document.createElement('span');
       note.className = 'astl-notice';
       note.setAttribute('role', 'note');
@@ -1236,7 +1266,13 @@ export class AstlPlayer extends LitElement {
       note.dir = directionOf(locale);
       note.textContent = t('unsupported');
       return note;
-    });
+    };
+    const found: Found[] = [];
+    this.#collect(doc, found, notice);
+    // What a sheet holds asks nothing: it takes no part in the attempt (no answer, no snapshot, no progress), and stays
+    // at work after a hand-in.
+    const filed: Found[] = [];
+    for (const sheet of sheets) this.#collect(sheet, filed, notice, fitsReference);
 
     // A single page without a label gets no "Page 1" heading on top of its own content (the canvas is the focus
     // target then); labelled pages and pages of a multi-page view always have one. The generated "Page n" is for
@@ -1264,7 +1300,7 @@ export class AstlPlayer extends LitElement {
     });
 
     let inline = 0;
-    const mounted: Mounted[] = found.map(({ element, manifest }) => {
+    const attach = ({ element, manifest }: Found): void =>
       element.attach({
         locale,
         t: elementTranslator(i18n, locale, manifest.messages),
@@ -1276,11 +1312,14 @@ export class AstlPlayer extends LitElement {
             : 0,
         seed: this.policy.seed,
       });
-      const page = pages.findIndex((p) => p.contains(element));
-      return { element, manifest, page: Math.max(0, page) };
+    const mounted: Mounted[] = found.map((one) => {
+      attach(one);
+      const page = pages.findIndex((p) => p.contains(one.element));
+      return { ...one, page: Math.max(0, page) };
     });
+    for (const one of filed) attach(one);
 
-    const canvas = this.#query('.canvas');
+    const canvas = this.#card();
     if (canvas === null) throw new LoadError('view_invalid');
     canvas.replaceChildren(content);
     ties?.watchTies(doc, ink?.drawInk);
@@ -1358,16 +1397,31 @@ export class AstlPlayer extends LitElement {
       this.#watchSpread();
     }
     const contents = pages.length > 1 ? await contenting : null;
+    const reference = sheets.length > 0 ? await referencing : null;
     if (generation !== this.#generation) return;
-    if (contents) this.#mountContents(contents);
+    if (reference) {
+      this.#mountContents((host) =>
+        reference.mountReference({
+          ...host,
+          sheets,
+          doc,
+          redraw: () => this.requestUpdate(),
+          fit: (content) => this.#fitCanvas(content),
+        }),
+      );
+    } else if (contents) this.#mountContents(contents.mountContents);
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
     this.#syncClock();
     this.requestUpdate();
     // Ready means rendered: the chrome and every Lit-based element have painted their first frame.
     await this.updateComplete;
+    // The sheets are on the page now, where their words are followed as the card's are.
+    for (const sheet of sheets) if (sheet.isConnected) ties?.watchTies(sheet, ink?.drawInk);
     await Promise.all(
-      mounted.map(({ element }) => (element as { updateComplete?: Promise<unknown> }).updateComplete),
+      [...mounted, ...filed].map(
+        ({ element }) => (element as { updateComplete?: Promise<unknown> }).updateComplete,
+      ),
     );
     if (generation !== this.#generation) return;
     const ready: ReadyDetail = {
@@ -1378,11 +1432,12 @@ export class AstlPlayer extends LitElement {
     this.#dispatch(PlayerEvent.ready, ready);
   }
 
-  /** Finds component elements; unknown custom elements and too new versions become notices. */
+  /** Finds component elements; unknown custom elements, too new versions and those that do not `fit` become notices. */
   #collect(
     parent: Element,
-    found: { element: PlayerElement; manifest: ComponentManifest }[],
+    found: Found[],
     notice: () => HTMLElement,
+    fit: (manifest: ComponentManifest) => boolean = () => true,
   ): void {
     for (const child of Array.from(parent.children)) {
       const tag = child.localName;
@@ -1398,7 +1453,7 @@ export class AstlPlayer extends LitElement {
         tag === CHART_TAG ||
         !tag.includes('-')
       ) {
-        this.#collect(child, found, notice);
+        this.#collect(child, found, notice, fit);
         continue;
       }
       // A Check element is no component: the help module draws it. A badge holds text, a frame's head and a task's
@@ -1418,7 +1473,8 @@ export class AstlPlayer extends LitElement {
       if (
         registration &&
         child instanceof registration.element &&
-        !(version > registration.manifest.version)
+        !(version > registration.manifest.version) &&
+        fit(registration.manifest)
       ) {
         found.push({ element: child as PlayerElement, manifest: registration.manifest });
       } else {
@@ -1537,20 +1593,21 @@ export class AstlPlayer extends LitElement {
     if (from !== undefined && this.#spread && this.#shown(from)[0] !== first) {
       this.#book?.turn(this.#pages.slice(first, last + 1), from < index ? 1 : -1, this.#doc?.dir === 'rtl');
     }
-    if (focus) this.#focusPage(this.#headings[index] ?? this.#query('.canvas'));
+    if (focus) this.#focusPage(this.#headings[index] ?? this.#card());
   }
 
   /**
    * Focuses a new page's heading (or the canvas) without the browser's own scroll: after a turn from the card's foot
    * the heading is out of view, and Chromium centres what it scrolls in for focus, so the page started mid-screen under
-   * whatever the host shows above the player. Then, when the heading is not in view, the player's top goes to the top
-   * of the screen (the host's `scroll-padding-top` and the player's `scroll-margin-top` apply).
+   * whatever the host shows above the player. Then, when the heading is not in view (or is under the buttons that stay
+   * at the top of the screen), the player's top goes to the top of the screen (the host's `scroll-padding-top` and the
+   * player's `scroll-margin-top` apply).
    */
   #focusPage(target: HTMLElement | null): void {
     if (target === null) return;
     target.focus({ preventScroll: true });
     const box = target.getBoundingClientRect();
-    if (box.top >= 0 && box.bottom <= innerHeight) return;
+    if (box.top >= (this.#contents?.covered?.() ?? 0) && box.bottom <= innerHeight) return;
     this.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
@@ -1603,8 +1660,7 @@ export class AstlPlayer extends LitElement {
   /** The narrow step and visibility the canvas was last measured at (`updated`). */
   #fitted = '';
 
-  #fitCanvas(): void {
-    const canvas = this.#query('.canvas');
+  #fitCanvas(canvas: HTMLElement | null = this.#card()): void {
     if (canvas === null || canvas.hidden) return;
     const style = getComputedStyle(canvas);
     const room =
@@ -1632,7 +1688,7 @@ export class AstlPlayer extends LitElement {
    * focus, and the contents go where the book needs them.
    */
   #setSpread(): void {
-    this.#contents?.fold(this.#book?.fold ?? false);
+    this.#foldContents();
     this.#showPage(this.#controller?.page ?? 0, false);
     this.#syncStates();
     this.requestUpdate();
@@ -1672,20 +1728,28 @@ export class AstlPlayer extends LitElement {
     if (this.pageNav === 'contents' && this.#contents === null && this.#pages.length > 1) {
       const module = await this.#importContents();
       if (module === null || generation !== this.#generation || this.#contents !== null) return;
-      this.#mountContents(module);
+      this.#mountContents(module.mountContents);
     }
+    this.#foldContents();
     this.#moved();
   }
 
-  #mountContents(module: typeof import('./contents.js')): void {
-    this.#contents = module.mountContents({
+  /** Mounts the table of contents, or the one with the view's reference sheets. */
+  #mountContents(mount: (host: ContentsHost) => Contents): void {
+    this.#contents?.destroy();
+    this.#contents = mount({
       mounted: this.#mounted,
       pages: this.#pages,
       locale: this.#mountedLocale ?? this.#uiLocale(),
       player: this,
       moved: () => this.#moved(),
     });
-    this.#contents.fold(this.#book?.fold ?? false);
+    this.#foldContents();
+  }
+
+  /** Into the drawer where two pages need the room, and with the pages in the bar, where only the sheets are left. */
+  #foldContents(): void {
+    this.#contents?.fold((this.#book?.fold ?? false) || this.pageNav !== 'contents');
   }
 
   /** The contents moved (beside the card, into a drawer, away): the chrome again, then the book's room. */
@@ -1817,6 +1881,7 @@ export class AstlPlayer extends LitElement {
     }
     if (left === 0 && !this.#autoSubmitted && controller.canSubmit()) {
       this.#autoSubmitted = true;
+      this.#closeDialogs();
       this.#announce(t('timer.expired'));
       void this.submit();
     }
@@ -1896,9 +1961,21 @@ export class AstlPlayer extends LitElement {
     return theme !== null && THEMES.includes(theme) ? theme : 'auto';
   }
 
+  /** Says a message: in the dialog on top while one is open, as nothing outside it is read then. */
   #announce(message: string): void {
-    const region = this.#query('.live');
+    const open = this.renderRoot?.querySelectorAll<HTMLElement>('dialog[open] > .live') ?? [];
+    const region = [...open].at(-1) ?? this.#query('.root > .live');
     if (region !== null) announce(region, message);
+  }
+
+  /** Closes the drawer and the dialog of a reference sheet: what comes next is on the page. */
+  #closeDialogs(): void {
+    for (const dialog of this.renderRoot.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
+  }
+
+  /** The exercise's card: a view with reference sheets has another box with its content's looks (`.canvas`). */
+  #card(): HTMLElement | null {
+    return this.#query('.root > .canvas');
   }
 
   #query(selector: string): HTMLElement | null {

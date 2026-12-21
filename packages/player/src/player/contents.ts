@@ -74,6 +74,8 @@ export interface ContentsState {
   readonly counter: string;
   /** Linear navigation: the rows only show. */
   readonly linear: boolean;
+  /** The pages show here; else in the player's bar (or there is one), and only the view's reference sheets do. */
+  readonly listed: boolean;
   goTo(index: number): void;
 }
 
@@ -89,6 +91,14 @@ export interface Contents {
   fold(on: boolean): void;
   /** The list beside the card, or the button and its drawer. */
   render(state: ContentsState): TemplateResult;
+  /** The rows of the pages alone. */
+  list(state: ContentsState): TemplateResult;
+  /** With reference sheets (player/reference.ts): shows with the pages in the player's bar too, and with one page. */
+  readonly sheets?: true;
+  /** What of the top of the screen its buttons cover while the page scrolls under them, in px. */
+  covered?(): number;
+  /** Follows a render of the player. */
+  rendered?(): void;
   /** Stops following the player's width. */
   destroy(): void;
 }
@@ -119,12 +129,13 @@ const ICONS: Readonly<Record<'theory' | 'practice', TemplateResult>> = {
     <path d="M13.5 6.5l4 4" />
   </svg>`,
 };
-const LIST_ICON = html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-  <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
-</svg>`;
-const CLOSE_ICON = html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-  <path d="M6 6l12 12M18 6 6 18" />
-</svg>`;
+/** A decorative icon of one path, 24 by 24. */
+export const icon = (path: string): TemplateResult =>
+  html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d=${path} />
+  </svg>`;
+export const LIST_ICON: TemplateResult = icon('M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01');
+export const CLOSE_ICON: TemplateResult = icon('M6 6l12 12M18 6 6 18');
 
 /** The ring around a page's number: a track, and over it an arc for the answered share (in hundredths). */
 function ring(share: number): TemplateResult {
@@ -288,6 +299,7 @@ export function mountContents(host: ContentsHost): Contents {
     destroy() {
       observer.disconnect();
     },
+    list,
     render(state) {
       if (side) {
         return html`<nav class="contents" part="contents" aria-labelledby="contents-title">

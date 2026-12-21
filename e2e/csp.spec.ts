@@ -204,6 +204,23 @@ test('Given the strict CSP, When a page is on lines, Then its paper reaches the 
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has reference sheets, Then the module they come with, their paper and "Enlarge" work with no policy violation', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-reference-pages');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  expect(scripts.filter((script) => script.includes('/chunks/reference-'))).toHaveLength(1);
+  await player(page).getByRole('button', { name: 'Reference' }).click();
+  await player(page).getByRole('button', { name: 'Quadratic function' }).click();
+  const sheet = player(page).locator('astl-reference:not([hidden])');
+  await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
+  await player(page).getByRole('button', { name: 'Enlarge' }).click();
+  await expect(player(page).getByRole('dialog', { name: 'Quadratic function' })).toBeVisible();
+  await expect(sheet).toBeVisible();
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
 async function strictAttempt(page: Page, exercise: string) {
   const backend = await (

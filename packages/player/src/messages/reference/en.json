@@ -1,0 +1,10 @@
+{
+  "reference.title": "Reference",
+  "reference.tabs": "Contents and reference",
+  "reference.list": "List",
+  "reference.back": "List of reference sheets",
+  "reference.enlarge": "Enlarge",
+  "reference.close": "Close",
+  "reference.counter": "{n} of {total}",
+  "reference.counter.spread": "{from}-{to} of {total}"
+}

@@ -31,6 +31,7 @@ import {
   expectFocusWalk,
   expectLayout,
   expectReady,
+  expectReference,
   expectTexts,
   expectUpgradedWithSlots,
   type Translators,
@@ -270,6 +271,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
           expectLayout(mounted, `pristine, page ${index + 1}`);
           await expectNoSeriousViolations(mounted.host);
         }
+        await expectReference(mounted, locale, 'pristine');
         await expectFocusWalk(mounted);
       });
 

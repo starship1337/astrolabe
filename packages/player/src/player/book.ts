@@ -45,13 +45,13 @@ const bookSheet = css`
   .root[data-spread] > * {
     max-inline-size: calc(1520px - var(--astl-outline-width));
   }
-  .root[data-spread] astl-doc {
+  .root[data-spread] > .canvas > astl-doc {
     position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: calc(2 * var(--astl-space-5) + var(--astl-outline-width));
   }
-  .root[data-spread] astl-doc:has(> astl-page:not([hidden]) + astl-page:not([hidden]))::before {
+  .root[data-spread] > .canvas > astl-doc:has(> astl-page:not([hidden]) + astl-page:not([hidden]))::before {
     content: '';
     position: absolute;
     inset-block: 0;
@@ -213,7 +213,7 @@ export function mountBook(host: BookHost): Book {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const shadow = player.shadowRoot;
     const root = shadow?.querySelector('.root');
-    const canvas = shadow?.querySelector('.canvas');
+    const canvas = shadow?.querySelector('.root > .canvas');
     const px = (value: string) => Number.parseFloat(value) || 0;
     const outer = root ? getComputedStyle(root) : null;
     const card = canvas ? getComputedStyle(canvas) : null;

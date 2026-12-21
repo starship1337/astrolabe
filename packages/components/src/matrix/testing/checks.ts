@@ -5,8 +5,12 @@
  */
 import { directionOf, type Translate } from '@astl/core';
 import { expect } from 'vitest';
+import referenceEn from '../../../../player/src/messages/reference/en.json' with { type: 'json' };
+import referencePl from '../../../../player/src/messages/reference/pl.json' with { type: 'json' };
 import {
+  deepActiveElement,
   expectControlsAtInlineStart,
+  expectNoSeriousViolations,
   expectReadableText,
   expectTargetSizes,
   expectVerdictBordersOnly,
@@ -193,7 +197,7 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
  */
 export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
-  const doc = root.querySelector('.canvas > astl-doc') as HTMLElement;
+  const doc = root.querySelector('.root > .canvas > astl-doc') as HTMLElement;
   expect([doc.lang, doc.dir], 'astl-doc lang and dir').toEqual([model.metadata.lang, model.metadata.dir]);
   for (const row of doc.querySelectorAll<HTMLElement>('.astl-help, .astl-help-top, .astl-help-mark'))
     expect(row.lang, 'help row lang').toBe(locale);
@@ -203,6 +207,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
     expect(words.lang, 'chart words lang').toBe(locale);
   const template = document.createElement('template');
   template.innerHTML = model.view;
+  // Off the card in the player too: see `expectReference`.
+  for (const sheet of template.content.querySelectorAll('astl-reference')) sheet.remove();
   const tagged = (scope: ParentNode) =>
     [...scope.querySelectorAll('[lang], [dir]')]
       .filter(
@@ -235,7 +241,7 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
 export function expectLayout(mounted: Mounted, where: string): void {
   const { root, host, model } = mounted;
   const rootBox = root.querySelector('.root') as HTMLElement;
-  const canvas = root.querySelector('.canvas') as HTMLElement;
+  const canvas = root.querySelector('.root > .canvas') as HTMLElement;
   for (const [name, box] of [
     ['host', host],
     ['player', rootBox],
@@ -249,9 +255,10 @@ export function expectLayout(mounted: Mounted, where: string): void {
     if (!visible(el) || hidden(el)) continue;
     const box = el.getBoundingClientRect();
     if (box.width === 0 && box.height === 0) continue;
-    // A popover in the top layer (a formula field's panel) is drawn over the page: it stays in the window, not in a box.
+    // A popover or a dialog in the top layer (a formula field's panel, the drawer of the reference sheets) is drawn over
+    // the page: it stays in the window, not in a box.
     const bounds =
-      el.closest(':popover-open') !== null
+      el.closest(':popover-open, dialog[open]') !== null
         ? { left: 0, right: document.documentElement.clientWidth }
         : canvas.contains(el) || el.getRootNode() !== root
           ? inner
@@ -312,6 +319,78 @@ export function expectNoOverlap(sets: readonly PartSet[], where: string): void {
         expect(area, `${where}: ${nameA} overlaps ${nameB}`).toBeLessThanOrEqual(1);
       }
     }
+  }
+}
+
+/**
+ * Opens each reference sheet of the view from the button over the card, as a student does at any moment: its name and
+ * its content on show, in their language and direction, what it holds at work, nothing wider than the drawer, readable,
+ * and axe. The page under it stays, and the focus is back on the button at the end.
+ */
+export async function expectReference(mounted: Mounted, locale: string, where: string): Promise<void> {
+  const { model, root, player } = mounted;
+  const template = document.createElement('template');
+  template.innerHTML = model.view;
+  const wanted = [...template.content.querySelectorAll<HTMLElement>('astl-reference')];
+  const button = root.querySelector<HTMLButtonElement>('.reference-button');
+  expect(
+    wanted.map(({ id }) => id),
+    'sheets of the view',
+  ).toEqual((model.metadata.references ?? []).map(({ id }) => id));
+  expect(button === null, 'the button of the sheets').toBe(wanted.length === 0);
+  if (button === null) return;
+  expect(text(button), 'its name').toBe((locale === 'pl' ? referencePl : referenceEn)['reference.title']);
+  const page = player.page;
+  const drawer = root.querySelector('dialog.contents-drawer') as HTMLDialogElement;
+  /** At rest: the drawer slides in. */
+  const shown = async () => {
+    await settle(mounted);
+    await Promise.all(drawer.getAnimations().map((animation) => animation.finished));
+  };
+  for (const [index, source] of wanted.entries()) {
+    const at = `${where}, sheet ${index + 1}`;
+    button.click();
+    await shown();
+    expect(drawer.matches(':modal'), `${at}: the drawer is open`).toBe(true);
+    // The drawer keeps the sheet it showed: back to the list, whose rows are in the view's order.
+    if (wanted.length > 1) {
+      drawer.querySelector<HTMLButtonElement>('.reference-back')?.click();
+      await shown();
+      const rows = [...drawer.querySelectorAll<HTMLButtonElement>('.reference-item')];
+      expect(rows.map(text), `${at}: list`).toEqual(wanted.map((el) => el.getAttribute('label')));
+      expectLayout(mounted, `${at}: list`);
+      rows[index]?.click();
+      await shown();
+    }
+    const open = [...drawer.querySelectorAll<HTMLElement>('astl-reference')].filter(visible);
+    expect(
+      open.map(({ id }) => id),
+      `${at}: open`,
+    ).toEqual([source.id]);
+    const sheet = open[0] as HTMLElement;
+    for (const el of [sheet, drawer.querySelector('.reference-title') as HTMLElement])
+      expect(
+        [el.closest('[lang]')?.getAttribute('lang'), getComputedStyle(el).direction],
+        `${at}: language`,
+      ).toEqual([source.lang || model.metadata.lang, source.dir || model.metadata.dir]);
+    expect(text(drawer.querySelector('.reference-title')), `${at}: name`).toBe(source.getAttribute('label'));
+    expect(deepActiveElement()?.className, `${at}: focus on its name`).toBe('reference-title');
+    expect(sheet.querySelectorAll('.astl-notice'), `${at}: unsupported notices`).toHaveLength(0);
+    for (const { manifest, element } of registrations)
+      for (const el of sheet.querySelectorAll(manifest.tag))
+        expect(
+          el instanceof element && el.shadowRoot?.childElementCount,
+          `${at}: <${manifest.tag}>`,
+        ).toBeGreaterThan(0);
+    expectLayout(mounted, at);
+    await expectNoSeriousViolations(mounted.host);
+    drawer.querySelector<HTMLButtonElement>('.contents-close')?.click();
+    await settle(mounted);
+    expect([drawer.open, deepActiveElement() === button, player.page], `${at}: closed`).toEqual([
+      false,
+      true,
+      page,
+    ]);
   }
 }
 

@@ -38,6 +38,8 @@ import {
   PAGE_ATTRIBUTES,
   PAGE_TAG,
   PAPER_ATTRIBUTE,
+  REFERENCE_ATTRIBUTES,
+  REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
   SUBTASK_TAG,
   TABLE_BODY_TAG,
@@ -230,6 +232,10 @@ export function cleanContent(
     } else if (tag === PAGE_TAG && components && !inline) {
       keepAttributes(el, [...PAGE_ATTRIBUTES, ...HELP_ATTRIBUTES]);
       cleanContent(el, cleaning, false);
+    } else if (tag === REFERENCE_TAG && parent.localName === DOC_TAG) {
+      // A reference sheet, beside the pages; anywhere else it is unwrapped.
+      keepAttributes(el, REFERENCE_ATTRIBUTES);
+      cleanContent(el, cleaning, false);
     } else if ((tag === COLUMNS_TAG || tag === COLUMN_TAG) && components && !inline) {
       keepAttributes(el, CONTENT_ATTRIBUTES);
       cleanContent(el, cleaning, false);
@@ -296,7 +302,7 @@ export function cleanContent(
       (!inline || (manifests.get(tag) as ComponentManifest).display === 'inline')
     ) {
       cleanComponent(el, manifests.get(tag) as ComponentManifest, cleaning);
-    } else if (tag.includes('-') && tag !== DOC_TAG && tag !== PAGE_TAG) {
+    } else if (tag.includes('-') && tag !== DOC_TAG && tag !== PAGE_TAG && tag !== REFERENCE_TAG) {
       keepAttributes(el, UNKNOWN_ATTRIBUTES);
       el.replaceChildren();
     } else {
@@ -386,6 +392,7 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   INSTRUCTION_TAG,
   TASK_LABEL_TAG,
   SUBTASK_TAG,
+  REFERENCE_TAG,
 ]);
 
 /** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
@@ -407,11 +414,16 @@ export function isBook(fragment: DocumentFragment): boolean {
   return fragment.firstElementChild?.getAttribute('kind') === 'book';
 }
 
+/** Whether a read view has reference sheets: then their module loads with it. */
+export function hasReferences(fragment: DocumentFragment): boolean {
+  return fragment.querySelector(REFERENCE_TAG) !== null;
+}
+
 /** Whether a read view needs the module of styles and layouts (which draws badges, frames, tasks and paper too). */
 export function isStyled(fragment: DocumentFragment): boolean {
   return (
     fragment.querySelector(
-      `[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG},${TABLE_TAG},${PAGE_TAG}[${PAPER_ATTRIBUTE}]`,
+      `[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG},${TABLE_TAG},:is(${PAGE_TAG},${REFERENCE_TAG})[${PAPER_ATTRIBUTE}]`,
     ) !== null
   );
 }

@@ -223,7 +223,8 @@ export async function expectResult(page: Page, play: Play, locale = 'en'): Promi
   await expect(root.locator('.result .teacher')).toHaveText(teacher === null ? [] : [teacher]);
   const practice = scored || teacher !== null ? null : t('result.practice');
   await expect(root.locator('.result .practice')).toHaveText(practice === null ? [] : [practice]);
-  await expect(root.locator('.live')).toContainText(
+  // The player's own: a drawer or a dialog of reference sheets has a live region too, for while it is open.
+  await expect(root.locator('.root > .live')).toContainText(
     scored ? t('result.announce', { score }) : (teacher ?? practice ?? ''),
   );
 }

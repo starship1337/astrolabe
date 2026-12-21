@@ -30,6 +30,7 @@ import {
   type MessageParams,
   PAGE_TAG,
   PAPER_ATTRIBUTE,
+  REFERENCE_TAG,
   RULE_TAG,
   SUBTASK_TAG,
   TABLE_CAPTION_TAG,
@@ -354,7 +355,8 @@ export function markTasks(content: ParentNode, t: (key: string, params?: Message
 }
 
 // A page's paper reaches the edges of the card: the page takes the card's padding into its own (the same steps as the
-// card's, player/styles.ts), but in a spread, where each page keeps its half. On squares and dots the paper shows
+// card's, player/styles.ts), but in a spread, where each page keeps its half. A reference sheet's is a leaf in its panel,
+// its words in line with the sheet's name. On squares and dots the paper shows
 // through a frame without paper of its own, an outlined one and a soft one's tint, as in a notebook; a card covers it.
 // On lines a frame covers the rules (they would cross its text off its lines), with the surface or its tint, a sketch
 // too; one with paper is drawn on the surface. Squares start half a square in from the edge, as dots do, so no line runs along a
@@ -377,32 +379,38 @@ const paperLayout = css`
     padding: var(--astl-paper-pad-block) var(--astl-paper-pad-inline);
     border-radius: calc(var(--astl-radius-l) - var(--astl-outline-width));
   }
-  .canvas astl-page[paper='lines'] astl-box:is(:not([variant]), [variant='outline'], [variant='sketch']),
+  .canvas astl-reference:is([paper='lines'], [paper='squares'], [paper='dots']) {
+    margin-inline: calc(-1 * var(--astl-space-3));
+    padding: var(--astl-space-3);
+    border-radius: var(--astl-radius-m);
+  }
+  .canvas :is(astl-page, astl-reference)[paper='lines']
+    astl-box:is(:not([variant]), [variant='outline'], [variant='sketch']),
   .canvas astl-box[paper]:is(:not([variant]), [variant='outline'], [variant='sketch']) {
     background-color: var(--astl-surface);
   }
-  .canvas astl-page:is([paper='squares'], [paper='dots']) astl-box[variant='soft']:not([paper]) {
+  .canvas :is(astl-page, astl-reference):is([paper='squares'], [paper='dots']) astl-box[variant='soft']:not([paper]) {
     background-color: color-mix(in srgb, var(--astl-box-soft) 70%, transparent);
   }
-  .canvas :is(astl-page, astl-box)[paper='lines'] {
+  .canvas :is(astl-page, astl-reference, astl-box)[paper='lines'] {
     background-origin: content-box;
   }
-  .canvas :is(astl-page, astl-box)[paper='squares'] {
+  .canvas :is(astl-page, astl-reference, astl-box)[paper='squares'] {
     background-position:
       0 calc(var(--astl-paper-rule) - var(--astl-paper-line) / 2),
       calc(var(--astl-paper-line) / 4) 0;
   }
-  .canvas :is(astl-page, astl-box)[paper='lines'] > *,
-  .canvas astl-page[paper='lines'] > astl-columns > astl-column > * {
+  .canvas :is(astl-page, astl-reference, astl-box)[paper='lines'] > *,
+  .canvas :is(astl-page, astl-reference)[paper='lines'] > astl-columns > astl-column > * {
     margin-block: 0;
   }
-  .canvas :is(astl-page, astl-box)[paper='lines'] > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, astl-box-title),
-  .canvas :is(astl-page, astl-box)[paper='lines'] > :is(ul, ol) > li,
-  .canvas astl-page[paper='lines'] > astl-columns > astl-column > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote),
-  .canvas astl-page[paper='lines'] > astl-columns > astl-column > :is(ul, ol) > li {
+  .canvas :is(astl-page, astl-reference, astl-box)[paper='lines'] > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, astl-box-title),
+  .canvas :is(astl-page, astl-reference, astl-box)[paper='lines'] > :is(ul, ol) > li,
+  .canvas :is(astl-page, astl-reference)[paper='lines'] > astl-columns > astl-column > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote),
+  .canvas :is(astl-page, astl-reference)[paper='lines'] > astl-columns > astl-column > :is(ul, ol) > li {
     line-height: var(--astl-paper-line);
   }
-  .canvas astl-page[paper='lines'] > astl-columns > astl-column > * + * {
+  .canvas :is(astl-page, astl-reference)[paper='lines'] > astl-columns > astl-column > * + * {
     margin-block-start: var(--astl-paper-line);
   }
   :host([data-theme='hc']) .canvas [paper] {
@@ -454,7 +462,7 @@ const styledSheet = css`
     overflow-x: clip;
   }
   .canvas astl-doc,
-  .canvas astl-page:not([hidden]) {
+  .canvas :is(astl-page, astl-reference):not([hidden]) {
     display: flow-root;
   }
   .canvas [style][hidden] {
@@ -499,10 +507,10 @@ const styledSheet = css`
   ${unsafeCSS(
     paperCss(
       {
-        any: '.canvas :is(astl-page, astl-box)[paper]',
-        lines: ".canvas :is(astl-page, astl-box)[paper='lines']",
-        squares: ".canvas :is(astl-page, astl-box)[paper='squares']",
-        dots: ".canvas :is(astl-page, astl-box)[paper='dots']",
+        any: '.canvas :is(astl-page, astl-reference, astl-box)[paper]',
+        lines: ".canvas :is(astl-page, astl-reference, astl-box)[paper='lines']",
+        squares: ".canvas :is(astl-page, astl-reference, astl-box)[paper='squares']",
+        dots: ".canvas :is(astl-page, astl-reference, astl-box)[paper='dots']",
       },
       'var(--astl-paper-step)',
       'grid',
@@ -532,7 +540,9 @@ const styledSheet = css`
  */
 export function markPaper(content: ParentNode): void {
   const lined = [
-    ...content.querySelectorAll<HTMLElement>(`:is(${PAGE_TAG}, ${BOX_TAG})[${PAPER_ATTRIBUTE}='lines']`),
+    ...content.querySelectorAll<HTMLElement>(
+      `:is(${PAGE_TAG}, ${REFERENCE_TAG}, ${BOX_TAG})[${PAPER_ATTRIBUTE}='lines']`,
+    ),
   ];
   if (lined.length === 0 || typeof ResizeObserver !== 'function') return;
   const snap = (box: HTMLElement): void => {

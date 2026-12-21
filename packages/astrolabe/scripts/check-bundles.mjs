@@ -26,6 +26,8 @@
 //   stale.
 // - The player's table of contents (player/contents.ts) is in its first load only behind a dynamic import: it comes
 //   with the players that show it. astrolabe-player.js must reach it, or the marker is stale.
+// - The player's reference sheets (player/reference.ts) are in its first load only behind a dynamic import: they come
+//   with the views that have any. astrolabe-player.js must reach them, or the marker is stale.
 // - The player's hand-drawn marks (their look and their drawing: player/ink.ts) are in its first load only behind a
 //   dynamic import: they come with the views that have marks. astrolabe-player.js must reach them, or the marker is
 //   stale.
@@ -46,8 +48,8 @@
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help, books, the table of contents, hand-drawn marks, diagrams, the words
-//   around fields, tied words and formulas add to it, and astrolabe.standalone.js.
+//   the player's, what styles and layouts, the help, books, the table of contents, reference sheets, hand-drawn marks,
+//   diagrams, the words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -130,8 +132,11 @@ const BUDGETS = {
   // module) came to 118.2 / 40.2. The rest of them comes with their views (`diagram` below). 118.5 / 40.5 until
   // 2026-12-10: charts (keeping one and its table in the cleaning, their types, modes and nine issue codes in the
   // format, their editor's attributes, the import of their module) came to 119.6 / 40.7. The rest of them comes with
-  // their views (`chart` below).
-  firstLoad: { raw: 120 * KIB, gzip: 41 * KIB },
+  // their views (`chart` below). 120 / 41 until 2026-12-22: reference sheets (keeping one in the cleaning beside the
+  // pages, collecting what it holds apart from the exercise, which components fit one, the import of their module and
+  // its place in the chrome, the arrow keys and announcements under an open dialog) came to 121.1 / 41.3. The rest of
+  // them comes with their views (`reference` below).
+  firstLoad: { raw: 121.5 * KIB, gzip: 41.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -305,8 +310,9 @@ const BUDGETS = {
   // sketch's four strokes, hc and forced colours) and the note's tilt came to 36.6 / 12.2. 37 / 12.5 until
   // 2026-12-07: a table's caption over the part that scrolls (0.12.1) and a note's title in ink came to 37.0 / 12.3,
   // a few bytes over. 37.5 / 12.5 until 2026-12-16: a picture's width written as it is with its cap beside it, and a
-  // narrow player's limit in each side padding an author wrote, came to 37.6 / 12.5.
-  styled: { raw: 38 * KIB, gzip: 12.75 * KIB },
+  // narrow player's limit in each side padding an author wrote, came to 37.6 / 12.5. 38 / 12.75 until 2026-12-22:
+  // paper, columns and layouts in a reference sheet came to 38.3 / 12.6.
+  styled: { raw: 38.5 * KIB, gzip: 12.75 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -346,8 +352,13 @@ const BUDGETS = {
   book: { raw: 4.5 * KIB, gzip: 2.25 * KIB },
   // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
   // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06. 12 / 4 until 2026-12-07: folding the list into its drawer for
-  // two pages side by side that need its room, and measuring the room it would take, came to 12.1 / 3.9.
-  contents: { raw: 12.5 * KIB, gzip: 4 * KIB },
+  // two pages side by side that need its room, and measuring the room it would take, came to 12.1 / 3.9. 12.5 / 4 until
+  // 2026-12-22: its height in a page that zooms, and what the reference sheets take from it, came to 12.2 / 4.0, three
+  // bytes over it.
+  contents: { raw: 12.5 * KIB, gzip: 4.25 * KIB },
+  // Everything a view with reference sheets downloads after the first load: their module, its messages in en and pl and
+  // its stylesheets, with the table of contents they share a panel with. Measured 29.4 / 9.1 on 2026-12-22.
+  reference: { raw: 30 * KIB, gzip: 9.25 * KIB },
   // Everything a view with hand-drawn marks downloads after the first load: their module, which draws them, with their
   // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07. 6 / 2.75 until 2026-12-10: the pen it shares with
   // diagrams (player/pen.ts: the random numbers of a seed, the smooth line through points), a chunk of its own, came to
@@ -484,6 +495,8 @@ const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
+/** Reference sheets in the player: loaded with a view that has any, never up front. */
+const REFERENCE_SOURCES = [['the reference sheets', /\/player\/src\/player\/reference\.ts$/]];
 const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]];
 const DIAGRAM_SOURCES = [['the diagrams', /\/player\/src\/player\/diagram\.ts$/]];
 const CHART_SOURCES = [['the charts', /\/player\/src\/player\/chart\.ts$/]];
@@ -610,6 +623,12 @@ if (markers(closure(player, false), CONTENTS_SOURCES).length > 0) {
 }
 if (markers(closure(player, true), CONTENTS_SOURCES).length !== CONTENTS_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the table of contents: update the check');
+}
+if (markers(closure(player, false), REFERENCE_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the reference sheets up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), REFERENCE_SOURCES).length !== REFERENCE_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the reference sheets: update the check');
 }
 if (markers(closure(player, false), INK_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the hand-drawn marks up front, not behind a dynamic import');
@@ -756,6 +775,15 @@ for (const key of contents) {
   const adding = adds(key, player);
   line('  + table of contents', adding.text);
   over('the table of contents', adding, BUDGETS.contents);
+}
+const reference = [...closure(player, true)].filter((key) =>
+  manifest[key].src?.endsWith('/player/reference.ts'),
+);
+if (reference.length === 0) problems.push('astrolabe-player.js has no chunk of the reference sheets');
+for (const key of reference) {
+  const adding = adds(key, player);
+  line('  + reference sheets', adding.text);
+  over('the reference sheets', adding, BUDGETS.reference);
 }
 const inks = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/ink.ts'));
 if (inks.length === 0) problems.push('astrolabe-player.js has no chunk of hand-drawn marks');

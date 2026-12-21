@@ -151,8 +151,9 @@ export async function mountPlayer(model: FixtureModel, options: MountOptions): P
   });
   const root = player.shadowRoot as ShadowRoot;
   const tags = new Set(registrations.map((r) => r.manifest.tag));
+  // The card's: what a reference sheet holds asks nothing, so the models leave it out (see `expectReference`).
   const elements = new Map(
-    [...root.querySelectorAll<PlayerElement>('.canvas *')]
+    [...root.querySelectorAll<PlayerElement>('.root > .canvas *')]
       .filter((el) => tags.has(el.localName))
       .map((el) => [el.id, el]),
   );
@@ -194,7 +195,7 @@ export async function mountPlayer(model: FixtureModel, options: MountOptions): P
 
 /** `<astl-page>` elements of the mounted view, in order. */
 export function pageElements(mounted: Mounted): HTMLElement[] {
-  return [...mounted.root.querySelectorAll<HTMLElement>('.canvas astl-page')];
+  return [...mounted.root.querySelectorAll<HTMLElement>('.root > .canvas astl-page')];
 }
 
 export function elementOf(mounted: Mounted, component: ComponentModel): PlayerElement {
@@ -248,16 +249,21 @@ function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
 
 const visible = (el: Element) => el.getClientRects().length > 0;
 
+/** The buttons over the content: the one that opens the view's reference sheets, if it has any, then the pages'. */
+const headerStops = (mounted: Mounted) =>
+  [...mounted.root.querySelectorAll<HTMLButtonElement>('.contents-bar button, .header button')].filter(
+    visible,
+  );
+
 /** Every keyboard stop of the current page: header buttons, canvas stops (from the drivers), enabled footer buttons. */
 export function tabStops(mounted: Mounted): HTMLElement[] {
-  const header = [...mounted.root.querySelectorAll<HTMLButtonElement>('.header button')].filter(visible);
   const footer = [...mounted.root.querySelectorAll<HTMLButtonElement>('.footer button')].filter(
     (b) => visible(b) && !b.disabled,
   );
   const canvas = canvasItems(mounted, mounted.player.page).flatMap((item): readonly HTMLElement[] =>
     'stop' in item ? [item.stop] : item.component.driver.stops(item.element, item.component),
   );
-  return [...header, ...canvas, ...footer];
+  return [...headerStops(mounted), ...canvas, ...footer];
 }
 
 /**
@@ -369,7 +375,7 @@ export interface Script {
  */
 export function answerScript(mounted: Mounted, plan: AnswerPlan): Script {
   const pages = pageElements(mounted).length;
-  const answer: Step[] = tabs(mounted.root.querySelectorAll('.header button').length);
+  const answer: Step[] = tabs(headerStops(mounted).length);
   for (let page = 0; page < pages; page++) {
     for (const item of canvasItems(mounted, page)) {
       if ('stop' in item) {
@@ -406,7 +412,7 @@ export async function announced(mounted: Mounted, action: () => Promise<void>): 
   } finally {
     vi.useRealTimers();
   }
-  return mounted.root.querySelector('.live')?.textContent ?? '';
+  return mounted.root.querySelector('.root > .live')?.textContent ?? '';
 }
 
 /** Applies a plan: programmatic answers first, then the keyboard script; `finish` also presses the primary action. */

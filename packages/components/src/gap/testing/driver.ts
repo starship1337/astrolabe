@@ -233,6 +233,9 @@ export const driver: ComponentDriver<GapModel, string> = {
         return exampleShown(root, text(root.querySelector('[part~="example"] math')));
       const input = root.querySelector<HTMLInputElement>('[part~="input"]') as HTMLInputElement;
       const solution = root.querySelector('[part~="solution"]');
+      // The drawing is one element, where it is seen: at the end of its word when letters or a full stop follow the gap.
+      const end = (element as { wordEnd?: HTMLElement | null }).wordEnd?.shadowRoot;
+      const drawn = (end ?? root).querySelector('[part~="solution"] math');
       const notation = notationOf(component);
       const typed = input.value;
       return {
@@ -247,7 +250,7 @@ export const driver: ComponentDriver<GapModel, string> = {
         ),
         ariaInvalid: input.getAttribute('aria-invalid'),
         solution: isVisible(solution)
-          ? { text: text(solution.querySelector('math')), label: text(solution.querySelector('.astl-vh')) }
+          ? { text: text(drawn), label: text(solution.querySelector('.astl-vh')) }
           : null,
       };
     }

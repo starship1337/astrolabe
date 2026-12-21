@@ -6,6 +6,8 @@ import en from './messages/en.json' with { type: 'json' };
 import helpEn from './messages/help/en.json' with { type: 'json' };
 import helpPl from './messages/help/pl.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
+import referenceEn from './messages/reference/en.json' with { type: 'json' };
+import referencePl from './messages/reference/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from './messages.js';
 
 const catalog = (locale: string) => playerMessages.find((c) => c.locale === locale) as MessageCatalog;
@@ -28,6 +30,12 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', contentsEn))).toEqual([]);
     expect(compareCatalogs(help('en', contentsEn), help('pl', contentsPl))).toEqual([]);
     expect(Object.keys(contentsEn).filter((key) => key in en || key in helpEn)).toEqual([]);
+    // The reference sheets' strings, loaded with views that have any, beside the contents' strings.
+    expect(checkCatalog(help('en', referenceEn))).toEqual([]);
+    expect(compareCatalogs(help('en', referenceEn), help('pl', referencePl))).toEqual([]);
+    expect(Object.keys(referenceEn).filter((key) => key in en || key in helpEn || key in contentsEn)).toEqual(
+      [],
+    );
   });
 
   it('uses kind verdict words and no em dashes', () => {
@@ -35,7 +43,7 @@ describe('astl.player catalogs', () => {
     expect(pl['verdict.partial']).toBe('Częściowo dobrze');
     expect(pl['verdict.incorrect']).toBe('Jeszcze nie');
     expect(pl['verdict.empty']).toBe('Brak odpowiedzi');
-    for (const messages of [en, pl, helpEn, helpPl, contentsEn, contentsPl]) {
+    for (const messages of [en, pl, helpEn, helpPl, contentsEn, contentsPl, referenceEn, referencePl]) {
       for (const text of Object.values(messages)) {
         expect(text).not.toContain(String.fromCharCode(0x2014));
         expect(text).not.toMatch(/\bBłąd\b/);
