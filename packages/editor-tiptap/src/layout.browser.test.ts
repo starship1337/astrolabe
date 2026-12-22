@@ -5,13 +5,15 @@
  * toolbar's new parts, and the frames: the attribute that finds the frame with the cursor and the hooks that draw its
  * two states.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { page } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import type { AstlEditor } from './element.js';
 import { caretAfter, kit, mountEditor, settled } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.body.style.zoom = '';
   for (const style of document.head.querySelectorAll('style[data-layout-test]')) style.remove();
 });
 
@@ -119,6 +121,23 @@ describe('the host columns of the work row', () => {
     sticky(gap);
     editor.style.setProperty('--astl-editor-sticky-top', '3rem');
     sticky(48);
+  });
+
+  it('stop at the window too where the page enlarges itself with zoom, also while they show', async () => {
+    await page.viewport(1280, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    const { editor, column } = await mountEditor({ value: DOC });
+    column.style.inlineSize = 'auto';
+    editor.append(aside('start'), aside('end'));
+    await waitFor(() => shown(editor, 'start', 'end'));
+    const gap = Number.parseFloat(computed(column, 'padding-top', 'var(--astl-space-4)'));
+    for (const zoom of [1, 1.25]) {
+      document.body.style.zoom = String(zoom);
+      for (const name of ['side', 'start', 'end'])
+        await expect
+          .poll(() => Number.parseFloat(getComputedStyle(part(editor, name)).maxHeight), { message: name })
+          .toBeCloseTo(800 / zoom - 2 * gap, 0);
+    }
   });
 });
 

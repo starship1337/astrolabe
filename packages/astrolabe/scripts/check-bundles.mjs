@@ -470,8 +470,9 @@ const BUDGETS = {
   // `editorFirstLoad`) came to 2132.6 / 618.6. 2133.5 / 619 until 2026-12-16: boxes around words kept whole on the
   // surface (a span's three marks, what is put in a box, a look on a part of it), with the shadows, the widths, the
   // fields at a box's edge and the rows and columns of a match above, came to 2141.6 / 622.4. 2142.5 / 623 until
-  // 2026-12-16: the module of tied words (see `ties`) came to 2144.1 / 623.3.
-  standalone: { raw: 2145 * KIB, gzip: 623.75 * KIB },
+  // 2026-12-16: the module of tied words (see `ties`) came to 2144.1 / 623.3. 2145 / 623.75 until 2026-12-22: the
+  // list beside the card and the editor's columns as tall as the screen in a page that zooms came to 2145.1 / 623.7.
+  standalone: { raw: 2145.5 * KIB, gzip: 624 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

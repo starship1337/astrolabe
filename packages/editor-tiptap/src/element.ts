@@ -201,7 +201,8 @@ const editorStyles: CSSResultGroup = [
   // Wide: one row, between the toolbar and the preview: the host's `start` column, the surface, the side column (3:2 with
   // the surface, at least 18rem), the host's `end` column. A row, not a grid, so a column that is not there takes no
   // track and no gap. The side column and the host's columns stay in view while the content scrolls, within the work
-  // row only (never over the preview), each scrolling on its own when taller than the window.
+  // row only (never over the preview), each scrolling on its own when taller than the window. In a page that enlarges
+  // itself with `zoom` 100dvh is taller than the window by as much, so it is divided by the zoom (`#measureToolbar`).
   css`
     @container (min-inline-size: 48rem) {
       .work {
@@ -223,7 +224,9 @@ const editorStyles: CSSResultGroup = [
       .end {
         position: sticky;
         inset-block-start: var(--astl-editor-sticky-top, var(--astl-space-4));
-        max-block-size: calc(100dvh - var(--astl-editor-sticky-top, var(--astl-space-4)) - var(--astl-space-4));
+        max-block-size: calc(
+          100dvh / var(--astl-zoom, 1) - var(--astl-editor-sticky-top, var(--astl-space-4)) - var(--astl-space-4)
+        );
         overflow-y: auto;
         padding: var(--astl-editor-focus-width, 2px);
         margin: calc(-1 * var(--astl-editor-focus-width, 2px));
@@ -771,7 +774,7 @@ export class AstlEditor extends LitElement {
    */
   #toolbarSize: ResizeObserver | null = null;
 
-  /** Measures the toolbar while connected (the same element across renders). */
+  /** Measures the toolbar while connected (the same element across renders), and the page's zoom with it. */
   #measureToolbar(): void {
     this.#toolbarSize?.disconnect();
     const toolbar = this.isConnected ? this.toolbar : null;
@@ -779,6 +782,8 @@ export class AstlEditor extends LitElement {
     this.#toolbarSize ??= new ResizeObserver(([entry]) => {
       const size = entry?.borderBoxSize[0]?.blockSize;
       if (size !== undefined) this.style.setProperty(TOOLBAR_SIZE, `${size}px`);
+      const work = this.renderRoot.querySelector<HTMLElement>('.work');
+      work?.style.setProperty('--astl-zoom', `${this.currentCSSZoom || 1}`);
     });
     this.#toolbarSize.observe(toolbar);
   }

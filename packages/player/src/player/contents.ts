@@ -241,6 +241,9 @@ export function mountContents(host: ContentsHost): Contents {
   const measure = (width: number) => {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     wide = width >= SIDE_MIN_REM * rem;
+    root
+      .querySelector<HTMLElement>('.root')
+      ?.style.setProperty('--astl-zoom', `${player.currentCSSZoom || 1}`);
     place();
   };
   const observer = new ResizeObserver(([entry]) => {
@@ -471,8 +474,9 @@ const contrastStyles = css`
 `;
 
 // Wide: the list in a column of its own beside the card, the chrome in the other; it stays in view while the page
-// scrolls and scrolls by itself when it is taller than the screen. The last row of the grid takes what the list is
-// taller than the card, so the card's rows keep their sizes.
+// scrolls and scrolls by itself when it is taller than the screen. In a page that enlarges itself with `zoom` 100dvh is
+// taller than the screen by as much, so it is divided by the zoom, read with the player's width. The last row of the
+// grid takes what the list is taller than the card, so the card's rows keep their sizes.
 const sideStyles = css`
   .root[data-contents='side'] {
     display: grid;
@@ -502,7 +506,7 @@ const sideStyles = css`
     grid-column: 1;
     grid-row: 1 / -1;
     max-inline-size: none;
-    max-block-size: calc(100dvh - 2 * var(--astl-space-4));
+    max-block-size: calc(100dvh / var(--astl-zoom, 1) - 2 * var(--astl-space-4));
     overflow-y: auto;
     padding-block: var(--astl-space-4) var(--astl-space-2);
     padding-inline: var(--astl-space-2);

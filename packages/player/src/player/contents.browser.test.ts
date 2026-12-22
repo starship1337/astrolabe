@@ -60,6 +60,7 @@ beforeAll(() => {
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.body.style.zoom = '';
 });
 
 interface MountOptions {
@@ -191,6 +192,26 @@ describe('<astl-player page-nav="contents">', () => {
     expect(Math.min(...rows(player).map((r) => r.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
     await noSeriousAxe(player);
+  });
+
+  it('is as tall as the screen at most, also where the page enlarges itself, now or while it shows', async () => {
+    await page.viewport(1280, 800);
+    const many = Array.from(
+      { length: 40 },
+      (_, i) =>
+        `<astl-page id="${id(`page${String.fromCharCode(97 + (i % 26))}${i < 26 ? 'a' : 'b'}`)}"><p>Tekst</p></astl-page>`,
+    );
+    const player = await mount({
+      view: `<astl-doc format="1" lang="pl" dir="ltr">${many.join('')}</astl-doc>`,
+    });
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
+    for (const zoom of [1, 1.25, 1.5]) {
+      document.body.style.zoom = String(zoom);
+      // 1rem over it and under it, in the page's own size.
+      await expect
+        .poll(() => Math.round(($(player, 'nav.contents') as HTMLElement).getBoundingClientRect().height))
+        .toBe(800 - 2 * 16 * zoom);
+    }
   });
 
   it('goes to a page from the contents, marks it current and moves the focus to its heading', async () => {
