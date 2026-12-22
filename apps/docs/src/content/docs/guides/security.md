@@ -14,6 +14,9 @@ each item says why it matters.
 - **Keep keys out of public folders.** `astl compile` writes the view and metadata to `--out` and the key to
   `--key-out` with mode `0600`, and refuses a `--key-out` inside `--out`. Do the same in your own pipeline.
 - **Store views and keys together.** A key belongs to one `viewHash`; grade a view only with its own key.
+- **Reference sheets are public.** What an author writes in an [`<astl-reference>`](/reference/content-format/#reference-sheets)
+  is in the view, and students can read it from the start, in a test too. The engine refuses questions there, but it
+  cannot tell a rule from an answer written out as text.
 
 ## Secrets and salts
 

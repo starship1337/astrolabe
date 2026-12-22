@@ -1,6 +1,6 @@
 ---
 title: "Content format 1"
-description: "The HTML format of exercises: document, pages, ids, rich text, components, scoring, help for students, checks for several questions, view and answer key."
+description: "The HTML format of exercises: document, pages, reference sheets, ids, rich text, components, scoring, help for students, checks for several questions, view and answer key."
 sidebar:
   label: Content format
 ---
@@ -37,12 +37,13 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 | Element | Attributes | Content |
 |---|---|---|
-| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `kind` (optional, `exercise` or `book`; default `exercise`), `paper` (optional, the [paper](#paper) of every page without one), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
+| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `kind` (optional, `exercise` or `book`; default `exercise`), `paper` (optional, the [paper](#paper) of every page without one), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements, or flow content (= one implicit page), and beside either any number of `<astl-reference>` |
 | `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `check` (optional boolean: its own Check in practice, see [Help for students](#help-for-students)), `paper` (optional, its own [paper](#paper)), `style` | flow content; pages do not nest |
+| `<astl-reference>` | `id` (required), `label` (required: its title), `paper`, `style` | a [reference sheet](#reference-sheets): flow content with nothing to answer |
 
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored. Before its content it may hold
   [named styles](#named-styles).
-- Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
+- Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`). Reference sheets are neither.
 - `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
 - `kind` is the view a reader starts in, never how the document grades: `exercise` (the default) one page at a time;
   `book` two pages side by side (1-2, 3-4, ...) where each page has room. In either, the reader can switch between two
@@ -53,11 +54,51 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
   parsing, so no input can make the HTML parser slow. The attribute check reads tag-shaped text anywhere, also inside
   comments and scripts, so it never misses a real tag.
 
+### Reference sheets
+
+```html
+<astl-doc lang="en">
+  <astl-page id="expand" label="Expand the brackets">
+    <p><astl-latex>(x + 3)^2 =</astl-latex> <astl-gap id="square" type="math" answer="x^2+6x+9"></astl-gap></p>
+  </astl-page>
+  <astl-page id="roots" label="Find the roots">
+    <p>The larger root of <astl-latex>x^2 - 30x + 221 = 0</astl-latex> is
+      <astl-gap id="larger" type="number" answer="17"></astl-gap>.</p>
+  </astl-page>
+  <astl-reference id="formulas" label="Short multiplication formulas">
+    <p><astl-latex display="block">(a + b)^2 = a^2 + 2ab + b^2</astl-latex></p>
+    <p><astl-latex display="block">(a - b)^2 = a^2 - 2ab + b^2</astl-latex></p>
+  </astl-reference>
+  <astl-reference id="quadratic" label="Quadratic function" paper="squares">
+    <p><astl-latex display="block">\Delta = b^2 - 4ac</astl-latex></p>
+    <p><astl-latex display="block">x_{1,2} = \frac{-b \pm \sqrt{\Delta}}{2a}</astl-latex></p>
+  </astl-reference>
+</astl-doc>
+```
+
+A reference sheet is what students look up while they work: formulas, a periodic table, a rule of grammar. The player
+shows the sheets beside every page, in a [tab next to the contents](/reference/player/#reference-sheets), so nobody has
+to go back a page for them ([a live example](/examples/reference-sheets/)).
+
+- **Where.** Directly in `<astl-doc>`, beside its pages or its loose content, before, between or after them: students
+  see them listed in the order of the source. Anywhere else a sheet is `REFERENCE_NESTED`.
+- **A title.** `label` is the sheet's name in the list and its heading, so it is required (`ATTRIBUTE_REQUIRED`), as is
+  its `id`. `paper`, `style`, `class`, `lang` and `dir` are as on a page.
+- **What it holds.** What a page holds, except anything to answer: text, pictures, formulas, tables, diagrams, charts,
+  layouts, frames, callouts, audio, video and flash cards. A question, a word bank, a task, a Check element, a hint, an
+  explanation and feedback are `REFERENCE_QUESTION`. An empty sheet gets the warning `REFERENCE_EMPTY`.
+- **Public from the start.** A sheet is in the view and open under every policy, a test too, from the first moment.
+  Never write an answer in one, or anything students should see only later: that is what an
+  [explanation](#help-for-students) is for.
+- **No page.** A sheet adds no points, no slots and no page number, and nothing in the key: grading is the same with it
+  and without it. The view holds the sheets after the pages, and `metadata.references` lists them (`id`, opaque, and
+  `label`).
+
 ## Ids
 
 - Pattern `[A-Za-z][A-Za-z0-9_-]{0,63}`, unique in the document (`ID_INVALID`, `ID_DUPLICATE`).
-- Pages, components and [Check elements](#checks-for-several-questions) need an id. Child ids (such as option ids)
-  are local to their component and unique inside it.
+- Pages, reference sheets, components and [Check elements](#checks-for-several-questions) need an id. Child ids (such
+  as option ids) are local to their component and unique inside it.
 - Editors assign ids; the engine never invents them, so answer keys stay stable across edits.
 - Views never contain source ids: every id becomes an opaque id (`k` + 16 base32 characters) derived with
   HMAC-SHA-256 from the host secret, the compile salt and the source id.
@@ -685,8 +726,8 @@ its empty cells merged, and small text so that more of it fits.
 ```
 
 - `paper` draws paper behind the text: `plain` (the default), `lines`, `squares` or `dots`. On `<astl-doc>` it is the
-  paper of every page without one of its own; a page's `paper` wins, and `plain` there takes the document's away. On
-  `<astl-box>` it is the frame's own. Another value is `ATTRIBUTE_INVALID`.
+  paper of every page and reference sheet without one of its own; a page's `paper` wins, and `plain` there takes the
+  document's away. On `<astl-box>` it is the frame's own. Another value is `ATTRIBUTE_INVALID`.
 - In the view each page says its paper, its own or its document's; a page with plain paper says none, and a frame keeps
   its attribute as written.
 - The player draws it in the paper's own colour (`--astl-rule`), a line apart (`--astl-paper-step`, 1.75 times the text
@@ -750,8 +791,9 @@ its empty cells merged, and small text so that more of it fits.
 ```
 
 - `<astl-style>` comes first in `<astl-doc>` (`PLACEMENT_INVALID` anywhere else), at most 100 of them. It has `name` and
-  `label`, a style applied with `class`, or `for`, a tag that gets it everywhere (`astl-doc` and `astl-page` too, and a
-  tag that is also a child of a component reaches that too: `for="astl-column"` reaches the columns of a match).
+  `label`, a style applied with `class`, or `for`, a tag that gets it everywhere (`astl-doc`, `astl-page` and
+  `astl-reference` too, and a tag that is also a child of a component reaches that too: `for="astl-column"` reaches the
+  columns of a match).
 - A name has letters, digits, `-` and `_`, starts with a letter and does not start with `astl-`, `tiptap` or
   `prosemirror` (`STYLE_NAME_INVALID`).
 - The engine writes rules into each element, per property: the tag's rule, then the classes in order, then the
@@ -1034,6 +1076,7 @@ The compiled view is what students download. For the example above (ids shortene
 
 - Pages are always explicit, with opaque ids; `format`, `lang` and `dir` are always written; `kind` only when it is
   not `exercise` (and so in `Metadata.kind`), so the view of an exercise is as it was before kinds.
+- [Reference sheets](#reference-sheets) come after the pages, in their order, with opaque ids too.
 - Private attributes and children are gone, derived attributes are added, `v` is written on every component.
 - Every component's view is checked against its manifest before it is written: `id` and `v` first, only public and
   derived attributes, only declared public children, rich text inside `inline` children limited to the allow-list

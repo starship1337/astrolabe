@@ -572,11 +572,12 @@ astl-editor {
 }
 ```
 
-What the editor scrolls to (the caret, an element or a page picked through the adapter's `select`) then stops just below
-the toolbar, not under it: the editor reads the toolbar's sticky offset and height whenever its size changes (one row or
-two). A picked page always comes to the top; an element that is in view already stays where it is. Outside the editor,
-read the property with `getComputedStyle(editor).getPropertyValue('--astl-editor-toolbar-block-size')`, or the toolbar's
-box from `editor.toolbar`.
+What the editor scrolls to (the caret, an element, a page or a sheet picked through the adapter's `select`) then stops
+just below the toolbar, not under it: the editor reads the toolbar's sticky offset and height whenever its size changes
+(one row or two). A picked page or sheet always comes to the top; an element that is in view already stays where it is.
+Outside the editor, read the property with
+`getComputedStyle(editor).getPropertyValue('--astl-editor-toolbar-block-size')`, or the toolbar's box from
+`editor.toolbar`.
 
 `panels` decides the side column. With `panels=""` there is none, and the surface takes the width; put your own
 `<astl-inspector>` (or `<astl-issues>`) where you want it, with the editor's `authoring` and `adapter` once it is
@@ -610,7 +611,8 @@ the head's controls, in order: `add-title` ("Add title", with "Remove title" bes
 `join` and `delete`. The default, `PAGE_ACTIONS`, is all five in this order. A control not listed is not drawn, while a
 page's title stays in its field and the adapter's `addPage`, `mergePage`, `removePage`, `setPageCheck` and
 `setPagePaper` stay for your own
-controls, such as a page list beside the text. A change applies at once: the heads are drawn again, and the surface keeps
+controls, such as a page list beside the text. The head of a [reference sheet](#reference-sheets) takes `paper` and
+`delete`. A change applies at once: the heads are drawn again, and the surface keeps
 its cursor and its undo history. With [your own TipTap editor](#your-own-tiptap-editor), pass it to
 `astrolabeExtensions`.
 
@@ -670,6 +672,40 @@ adapter?.removePage?.('page-2'); // deletes it and everything on it: false for t
 adapter?.setPageCheck?.(true, 'intro'); // "Check this page" on: one undo step; false when it was on already
 adapter?.setPagePaper?.('lines', 'intro'); // the page on lines; null for its document's paper
 adapter?.setPageCheck?.(false); // off on every page (a document without pages becomes a page when set on)
+```
+
+### Reference sheets
+
+A [reference sheet](/reference/content-format/#reference-sheets) (`<astl-reference>`) holds what students look up on any
+page: formulas, a table, a rule. On the surface the sheets stand after the pages, or after the content of a document
+without pages, each with a head of its own: its number ("Reference 1 of 2"), "Paper", "Delete sheet" and its title.
+
+- "Reference sheet" in the insert menu, beside "Page break", adds an empty sheet: after the one the cursor is in, else
+  after the last. The cursor goes to its title, which every sheet needs: the field always shows, and an empty one is an
+  error in the issues list. Enter goes on to the text under it, as from a page's title.
+- With the cursor in a sheet the insert menu offers only what may stand there, and says so ("In a reference sheet: what
+  students read, no questions and no help for them."); the toolbar's buttons for the rest are unavailable. A question
+  pasted or written there all the same is kept, with the error `REFERENCE_QUESTION`.
+- The keys and commands of pages stop at the sheets: no page break in one, and Backspace or Delete joins none to
+  another or to a page. "Delete sheet" deletes it with its content; the cursor goes to the sheet before it, or to the
+  next one, or to the end of the pages.
+- A source with a sheet between its pages, or out of its place, opens with it after the pages: the first edit writes it
+  there.
+- The preview shows the sheets as the player does ([in the player](/reference/player/#reference-sheets)).
+
+The head has the page head's classes (`astl-page-head`, `astl-page-number`, `astl-page-paper`, `astl-page-delete`,
+`astl-page-field`, `astl-page-label`) in a `section.astl-reference`, so a stylesheet for the one dresses the other.
+Adding, deleting and a sheet's paper are one undo step each, said on the notice line ("Reference 1 added"). A host with
+a list of its own beside the text reads the sheets from the outline and drives them through the adapter:
+
+```ts
+const { references } = editor.authoring.outline(editor.value); // [{ id, label, errors, warnings, components, blocks }]
+const adapter = editor.adapter;
+adapter?.addReference?.(); // an empty sheet after the last one (or after the sheet with the id you give): its id
+adapter?.select('formulas'); // the sheet "formulas" to the top, the cursor at its start
+adapter?.setPagePaper?.('squares', 'formulas'); // its paper, as a page's
+adapter?.removeReference?.('formulas'); // deletes it: false for an id that is not a sheet's
+adapter?.getCursor?.(); // { page: 'formulas', index: 0, reference: true } with the cursor in the sheet
 ```
 
 ## Pictures
@@ -1058,7 +1094,7 @@ yourself (`@astl/astrolabe/editor` does not export them, so that importing it ne
 
 - `astrolabeExtensions(authoring, manifests?, { pictures?, pageActions? })`: the extensions of the content format:
   StarterKit restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages
-  (with the keys and the heads of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
+  and reference sheets (with the keys and the heads of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
   authoring locale. `pictures` (`PictureHooks`) is how the surface asks about pictures: `ask(request)` opens a picture
   dialog (`<astl-picture-dialog>`'s `ask` does) and `refuse()` says that a pasted or dropped file was not inserted (no
   upload). Without it, picture files are left to the browser, Enter on a picture does what it does on any selection and
@@ -1067,8 +1103,8 @@ yourself (`@astl/astrolabe/editor` does not export them, so that importing it ne
   surface takes a change at once).
 - `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with every optional capability
   (`format`, `formatState`, `undo`, `redo`, `moveBlock`, `removeBlock`, `getCursor`, `onCursorChange`,
-  `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage`, `removePage` and `style`), for the kit elements or for
-  `<astl-editor>`'s `adapter`.
+  `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage`, `removePage`, `setPageCheck`, `setPagePaper`,
+  `addReference`, `removeReference` and `style`), for the kit elements or for `<astl-editor>`'s `adapter`.
 
 ```ts
 import { Editor } from '@tiptap/core';

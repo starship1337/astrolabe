@@ -57,13 +57,16 @@ interface EditorAdapter {
   mergePage?(id: string): boolean;             // joins a page to the page before it
   removePage?(id: string): boolean;            // deletes a page and everything on it, not the only one
   setPageCheck?(check: boolean, page?: string): boolean; // a page's own Check on or off, or every page's
+  setPagePaper?(paper: Paper | null, page: string): boolean; // a page's or a reference sheet's own paper
+  addReference?(after?: string): string;       // an empty reference sheet after the sheet `after` (else the last): its id
+  removeReference?(id: string): boolean;       // deletes a reference sheet and everything in it
   format?(format: EditorFormat, href?: string): boolean; // bold, italic, underline, link, text styles, lists
   formatState?(): EditorFormatState;           // { active, enabled, href, undo, redo } at the cursor
   undo?(): boolean;
   redo?(): boolean;
   moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean; // { page, index }, within its page or column
   removeBlock?(block: EditorBlockPlace): boolean;
-  getCursor?(): EditorBlockPlace | null;       // the block with the cursor: the page being edited
+  getCursor?(): EditorBlockPlace | null;       // the block with the cursor: the page or the sheet being edited
   onCursorChange?(listener: () => void): () => void;
   selectedText?(): string;                     // plain text selected in one block, for {{selection}}
   formula?(): EditorFormula | null;            // the formula selected as a whole: { latex?, mathml?, block }
@@ -142,7 +145,7 @@ document.querySelector('astl-toolbar')!.featured = ['astl-gap', 'astl-choice']; 
 
 | Piece | What it does |
 |---|---|
-| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?, selection?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use, and `{{selection}}` the selected text), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue, source?)` (with the document, a component named by its block's number on its page, or in text by its number among its type, never by its id; with `{ page: false }` without its page), `assignIds(source)`, `outline(source)` (pages and their blocks), `preview(source)`, `t(namespace, key)` |
+| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?, selection?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use, and `{{selection}}` the selected text), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue, source?)` (with the document, a component named by its block's number on its page, or in text by its number among its type, never by its id; with `{ page: false }` without its page), `assignIds(source)`, `outline(source)` (pages and their blocks, and the reference sheets), `preview(source)`, `t(namespace, key)` |
 | `<astl-toolbar>` | A word processor's toolbar: text style, marks, link, lists (each when the adapter can), the `featured` inserts as buttons, "Elements" and "Templates" (the insert menu in a searchable popover, components and content or the starters), the types' commands, the views you give it (`views`, `view`: two or more make a radio group that fires `astl-toolbar-view`) and undo and redo. One tab stop with the arrow keys; a press never moves the cursor |
 | `<astl-inspector>` actions | With an adapter that has `getCursor` and `moveBlock` or `removeBlock`, the inspector's head offers "Move up", "Move down" and "Delete" for the block component with the cursor |
 | `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset`, your library with `pickPicture` or an address, alt text, caption), the ones in `groups`; a press inserts at the cursor. The descriptions are `menuMessages` of `createAuthoring`, loaded when the menu first opens |
@@ -204,7 +207,8 @@ caret changes.
    component.
 5. Optionally, the capabilities: `format` and `formatState` for the toolbar's formats, `undo` and `redo`,
    `moveBlock`, `removeBlock` and `getCursor` over the page's blocks (as `outline(source)` lists them),
-   `onCursorChange` so the toolbar and a host follow the cursor, and `style` for the
+   `onCursorChange` so the toolbar and a host follow the cursor, `addReference` and `removeReference` for
+   [reference sheets](/reference/editor/#reference-sheets), and `style` for the
    [style controls and layouts](/reference/authoring-kit/#adapters). An editor that edits the source as text (a code
    editor) sets `editsSource: true`: `<astl-editor>` then offers no "HTML" view of its own.
 

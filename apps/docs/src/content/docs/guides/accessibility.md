@@ -35,6 +35,12 @@ hidden but still in the accessibility tree and still takes the focus ([untitled 
 `aria-current="step"` and each page's state in words ("Page 2, partly answered"). The countdown is a labelled
 `role="timer"`. While loading, the player is `aria-busy`.
 
+**Reference sheets.** The [sheets](/reference/player/#reference-sheets) are a tab beside the table of contents (the
+WAI-ARIA tabs pattern: arrow keys, Home and End), a list of buttons and, once one is open, a region named by its title,
+which takes the focus. The drawer and "Enlarge" are modal dialogs: Escape closes them and the focus goes back where it
+was. A sheet taller than its panel is a stop of the keyboard, so the arrow keys scroll it. What the player announces, such as
+the last minute before a deadline, is announced in an open dialog too.
+
 **Diagrams.** A [diagram](/reference/content-format/#diagrams) is a list named by its shape and its number of boxes,
 each box an item in reading order with how it hangs on the others said after its words ("leads to: Condensation",
 "branch of: igneous"); those words are in the UI language and marked with it, as a verdict word is. Its lines are

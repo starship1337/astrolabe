@@ -1,0 +1,35 @@
+---
+title: Reference sheets
+description: Three pages of algebra with two sheets at hand - the short multiplication formulas and the quadratic function - in a tab beside the table of contents.
+sidebar:
+  label: Reference sheets
+---
+
+import { Code } from '@astrojs/starlight/components';
+import LivePlayer from '../../../components/LivePlayer.astro';
+import { referenceExercise } from '../../../lib/examples.ts';
+
+Three pages of exercises, and two sheets that go with all of them: the formulas a student needs are one press away, so
+nobody has to go back a page for them. Press "Reference" above the card, open "Quadratic function", and "Enlarge" it to
+see it in the size of the exercise. In a player at least 50rem wide the sheets stand beside the card, in a tab next to
+the contents, and stay there while the student works.
+
+<LivePlayer source={referenceExercise} pageNav="contents" />
+
+## The source
+
+<Code code={referenceExercise} lang="html" title="gap-reference-pages/source.html" />
+
+## What it uses
+
+- **The sheets**: `<astl-reference id label>` in `<astl-doc>`, beside the pages, wherever is handy to write them. A sheet
+  holds what a page holds, except anything to answer, and is public from the start:
+  [Reference sheets](/reference/content-format/#reference-sheets).
+- **The player** with `page-nav="contents"`: [how it shows them](/reference/player/#reference-sheets), also with one page
+  and with the default bar of pages.
+- **Formulas** as LaTeX on lines of their own, a [table](/reference/content-format/#tables) and a callout, on squared
+  [paper](/reference/content-format/#paper).
+- **Fields for formulas**, `<astl-gap type="math">`: [Formulas as answers](/reference/content-format/#formulas-as-answers).
+
+Authors add a sheet from the editor's insert menu, "Reference sheet", beside "Page break":
+[in the editor](/reference/editor/#reference-sheets).

@@ -198,6 +198,24 @@ test('Given the quick start, Then its snippet is the static-html example, and it
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 3, max: 5 }));
 });
 
+test('Given the reference sheets example, When a visitor opens a sheet and enlarges it, Then its formulas and its table show, and the exercise beside it stays on its page', async ({
+  page,
+}) => {
+  await page.goto(docs('/examples/reference-sheets/'));
+  const live = page.locator('astl-player[data-docs-live]');
+  await live.getByRole('button', { name: 'Reference', exact: true }).click();
+  await live.getByRole('button', { name: 'Quadratic function' }).click();
+  const drawer = live.locator('.contents-drawer');
+  await expect(drawer.locator('astl-reference:not([hidden]) math').first()).toBeVisible();
+  await drawer.getByRole('button', { name: 'Enlarge' }).click();
+  await expect(
+    live.locator('.reference-dialog').getByRole('table', { name: 'How many roots' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(live.getByRole('heading', { name: 'Expand the brackets' })).toBeVisible();
+});
+
 test('Given the custom component guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({
   page,
 }) => {

@@ -101,6 +101,11 @@ Its `kind` says how the pages show at first: an `exercise` (the default) one at 
 wide player; the reader can switch between the two in either ([Two pages or one](/reference/player/#two-pages-or-one)).
 The kind never changes how anything is graded.
 
+Beside the pages a document may have **reference sheets** (`<astl-reference id label>`): formulas, a table or a rule that
+students can open on any page, in practice and in a test. A sheet is no page: it has nothing to answer and counts for
+nothing, and everything in it is public from the start
+([Reference sheets](/reference/content-format/#reference-sheets)).
+
 ## UI locale and content language
 
 Two language settings never mix:

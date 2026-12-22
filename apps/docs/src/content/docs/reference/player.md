@@ -48,7 +48,7 @@ The player loads the first of these that it finds:
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 | `field-look` | `box` or `line`: how the fields in running text look (property `fieldLook`). `box`, the default: a frame round each. `line`: a line under each, as in a notebook, with no frame and no fill (a gap, its letter boxes, a select, a drop); after a check the line takes the verdict's colour and edge, thicker (solid, dashed, dotted: readable without colour), and the focus ring is as ever. It sets the properties the built-in fields read, which a host may set itself, on the player or around it: `--astl-field-edge` (the top and sides, `0px` for none), `--astl-field-line` (the line under the field), `--astl-field-verdict-line` (that line after a check), `--astl-field-radius` and `--astl-field-fill`. A change applies at once. |
 | `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: with the question, a small round "?" in its line that takes no room of its own (see [Hints with the question](#hints-with-the-question)). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
-| `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. |
+| `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. A view's [reference sheets](#reference-sheets) show under either. |
 | `book-view` | `auto`, `spread` or `single`: how a view of several pages shows ([two pages or one](#two-pages-or-one), property `bookView`). `auto`, the default: the reader picks two pages side by side or one while two have room, starting as the view's `kind` says. `spread`: two pages while each has room, and no choice. `single`: one page at a time at any width, and no choice. Another value is `auto`. A change applies at once. |
 | `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit, and a host with its own switch sets it on every pick. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
 | `book-switch` | `header` or `none`: where the reader's switch between two pages and one shows (property `bookSwitch`). `header`, the default: above the card, while two pages fit. `none`: nowhere, for a host that shows its own ([two pages or one](#two-pages-or-one)). Another value is `header`. A change applies at once. |
@@ -376,6 +376,34 @@ Set the column's width with `--astl-contents-size` and the drawer's with `--astl
 the screen) on the player; the rows, the button and the drawer have [parts](#parts). The list loads as a module of its
 own, with the players that show it; without it (a chunk that fails to load), the pages show in the bar.
 
+## Reference sheets
+
+A view with [reference sheets](/reference/content-format/#reference-sheets) (formulas, a periodic table, a rule of
+grammar) keeps them at hand on every page: the student opens one without leaving the page they are on, and it stays open
+while they answer. [A live example](/examples/reference-sheets/).
+
+- **With `page-nav="contents"`** the panel of the [table of contents](#table-of-contents) has two tabs, "Contents" and
+  "Reference". The second lists the sheets; one opens in the list's place, under its title, and "List" goes back. A
+  single sheet shows at once, with no list. Beside the card the sheet scrolls by itself, so a question and its rule are
+  on the screen together. In a narrower player each tab has a button above the card, which stays at the top of the screen
+  while the page scrolls and opens the drawer on its tab. A view of one page shows the sheets alone, in the same places.
+- **With `page-nav="bar"`** a "Reference" button above the card opens them in the drawer, at any width.
+- **"Enlarge"** shows the open sheet in a dialog as wide as the window, at most 70rem, in the size of the exercise's
+  text: a periodic table fits there whole. On a phone the open sheet takes the whole screen instead, without this button.
+  What is still too wide, a table say, scrolls in a box of its own.
+- **Under every policy**, a test too, from the start to the review after the hand-in. A sheet is no page: opening one
+  turns no page, counts as no answer, and tells the host nothing.
+- **The keyboard:** the arrow keys move between the tabs, and turn no pages while the focus is in the panel
+  (`page-keys`). The focus goes to a sheet's title when it opens and back to its row when it closes; Escape closes the
+  dialog and the drawer and gives the focus back to the button that opened them.
+- The panel keeps its tab, the open sheet and how far each sheet is scrolled until another view loads. A sheet that
+  plays a recording plays on while it moves to the dialog, where the browser can move it whole (`moveBefore`).
+
+Sheets take the look of the exercise: its fonts, colours, paper and named styles, in the size of the UI's text in the
+panel. The sizes of the column and of the drawer's list are the table of contents' (`--astl-contents-size`,
+`--astl-contents-drawer-size`); an open sheet widens the drawer to 40rem. The sheets load as a module of their own, with
+the views that have any; without it (a chunk that fails to load), the exercise plays without them.
+
 ## Narrow players
 
 The player sizes its spacing from its own width, in the page's root font size, so it follows larger text, by zoom or
@@ -403,6 +431,9 @@ hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of
 "i"), `help-note` (a hint given, an explanation shown, the row's "Why?"), `help-note-label` (their labels) and
 `help-close` (the "×"); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
 `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
+in a view with [reference sheets](#reference-sheets), those too, whatever the `page-nav`, and `contents-bar` (the row of
+buttons above the card), `contents-tab` (each tab), `reference-button` (with `contents-button`: "Reference"),
+`reference-title` (the open sheet's), `reference-sheet` (the sheet, which scrolls) and `reference-dialog` ("Enlarge");
 in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 
 ## Element contract

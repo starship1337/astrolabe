@@ -45,7 +45,7 @@ flowchart TD
 | `SlotKind`, `NormalisationProfile`, `GradeContext` (`slots.ts`) | engine built-ins + yours | open registry of grading semantics |
 | `ScoringRule`, `ScoringGroup` (`scoring.ts`) | engine | all-correct / per-slot / proportional |
 | `Engine`, `EngineOptions`, `CompileResult`, `ValidationReport` (`engine.ts`) | `@astl/engine` | validate, compile, grade, solution, describe |
-| `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs |
+| `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs; the metadata lists the pages (`pages`) and, when there are any, the reference sheets (`references`) |
 | `Answers` (`answers.ts`) | everyone | strings keyed by slot id |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
 | `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts and explanations |

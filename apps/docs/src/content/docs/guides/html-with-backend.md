@@ -60,7 +60,8 @@ if (!result.ok) {
   ([quick start](/start/quick-start/#html--backend)).
 - `salt` (e.g. the exercise id) makes opaque ids unique per exercise.
 - Compiling the same source with the same secret and salt gives the same view and `viewHash`.
-- `result.metadata` has page counts, maximum score and element counts for your catalogue.
+- `result.metadata` has page counts, maximum score, element counts and the titles of the reference sheets for your
+  catalogue.
 
 ## 2. Grade
 

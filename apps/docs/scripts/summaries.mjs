@@ -23,6 +23,9 @@ export const KEY_FACTS = [
   '- Content format 1: one `<astl-doc lang="..">` root, optional `<astl-page id label>` pages, rich text (p, ' +
     'h2-h4, lists, blockquote, inline formatting, links, pictures as `<img src alt>` and `<figure>`) and component ' +
     'elements.',
+  '- `<astl-reference id label>` beside the pages is a sheet students can open on any page (formulas, a table, a ' +
+    'rule): the same content without anything to answer. It is public from the start, in a test too: never put an ' +
+    'answer in it.',
   '- Ids match `[A-Za-z][A-Za-z0-9_-]{0,63}` and are unique; `engine.compile(source, { salt })` turns a source into ' +
     'a public view (opaque ids, no answers), a private answer key and metadata.',
   '- `<astl-check id for label>` on a page gives the questions `for` names one Check in practice (without `for`, the ' +
