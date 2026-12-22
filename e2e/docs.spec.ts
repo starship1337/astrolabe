@@ -463,6 +463,20 @@ test('Given the playground, When an author loads a choice without a correct opti
   await expect(shared.getByLabel('Source (HTML)')).toHaveValue(fixed);
 });
 
+test('Given the playground, When an author writes a formula in LaTeX, Then it compiles to MathML and plays', async ({
+  page,
+}) => {
+  await page.goto(docs('/playground/'));
+  const playground = page.locator('[data-docs-playground]');
+  await playground
+    .getByLabel('Source (HTML)')
+    .fill('<astl-doc lang="en"><p>A half: <astl-latex>\\frac{1}{2}</astl-latex></p></astl-doc>');
+  await playground.getByRole('tab', { name: 'View' }).click();
+  await expect(playground.locator('[data-pg-out="view"]')).toContainText('<mfrac>');
+  await playground.getByRole('tab', { name: 'Play' }).click();
+  await expect(playground.locator('astl-player math')).toBeVisible();
+});
+
 test('Given the playground, Then its "UI language" and "Theme" selects draw their own chevron, inset from the inline end with room before it', async ({
   page,
 }) => {

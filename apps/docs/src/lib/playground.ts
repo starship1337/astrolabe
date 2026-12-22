@@ -10,7 +10,7 @@ import {
   createTextareaAdapter,
   defineAuthoringElements,
 } from '@astl/editor';
-import { createEngine, localChecker } from '@astl/engine';
+import { createEngine, lazyLatexConverter, localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { builtInStyleTemplates as styleTemplates, type ThemeSetting } from '@astl/tokens';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
@@ -30,7 +30,12 @@ function required<T extends Element>(root: ParentNode, selector: string): T {
 }
 
 function start(root: HTMLElement): void {
-  const engine = createEngine({ components: componentDefinitions, secret: SECRET, styleTemplates });
+  const engine = createEngine({
+    components: componentDefinitions,
+    secret: SECRET,
+    styleTemplates,
+    latex: lazyLatexConverter(),
+  });
   definePlayer({ elements: componentElements, styleTemplates });
   defineAuthoringElements();
 

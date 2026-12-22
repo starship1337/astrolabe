@@ -5,7 +5,7 @@
  */
 import { FIXTURE_ASSETS } from '@astl/components/testing/assets';
 import type { ComponentDefinition } from '@astl/core';
-import { createEngine, localChecker } from '@astl/engine';
+import { createEngine, lazyLatexConverter, localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astl/player';
 import { builtInStyleTemplates } from '@astl/tokens';
 import { followSiteTheme } from './theme.js';
@@ -44,7 +44,12 @@ export function startLivePlayers(
   elements: readonly ElementRegistration[],
 ): void {
   const styleTemplates = builtInStyleTemplates;
-  const engine = createEngine({ components: definitions, secret: IN_BROWSER_SECRET, styleTemplates });
+  const engine = createEngine({
+    components: definitions,
+    secret: IN_BROWSER_SECRET,
+    styleTemplates,
+    latex: lazyLatexConverter(),
+  });
   definePlayer({
     elements,
     styleTemplates,
