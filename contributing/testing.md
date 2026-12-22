@@ -92,6 +92,10 @@ The shared test levels and the e2e servers pick them up by folder.
 - **CSP and errors.** Unit and matrix tests never run under a CSP: run `e2e/csp.spec.ts` for styled or picture
   elements. Playwright reports the "ResizeObserver loop" error neither as a console message nor as `pageerror`: catch
   it with an init script that listens for `error` on `window`.
+- **Late frames.** The player writes some of a layout a frame after it shows (the margins of paper on lines, the stop of
+  the keyboard on a table that scrolls), so on a busy machine a test measures too early and fails by chance. In e2e wait
+  for what it writes (`expect.poll`, `toHaveAttribute('tabindex', '0')`) before measuring or running axe, and run a new
+  scenario once with every frame late: an init script that calls each `requestAnimationFrame` callback 150 ms later.
 - **Fonts arriving late.** Anything measured in text (marks, columns, line breaks) is tested with the web font held
   back (`page.route('**/*.woff2', ...)` with a delay).
 - **Pictures that load.** A test that measures words or boxes beside a picture shows one that needs no network: a

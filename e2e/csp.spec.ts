@@ -190,14 +190,17 @@ test('Given the strict CSP, When a page is on lines, Then its paper reaches the 
   await waitReady(page);
   const sheet = player(page).locator('astl-page:not([hidden])');
   await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
-  const offsets = await sheet.evaluate((el) => {
-    const top = el.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(el).paddingTop);
-    const line = Number.parseFloat(getComputedStyle(el.querySelector('p') as Element).lineHeight);
-    return [...el.querySelectorAll(':scope > :is(h2, p, ul, astl-box)')].map(
-      (block) => ((block.getBoundingClientRect().top - top) / line) % 1,
-    );
-  });
-  for (const offset of offsets) expect(Math.min(offset, 1 - offset)).toBeLessThan(0.02);
+  // How far off its rule the worst block is, in lines. The player writes their margins a frame after they show.
+  const off = () =>
+    sheet.evaluate((el) => {
+      const top = el.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(el).paddingTop);
+      const line = Number.parseFloat(getComputedStyle(el.querySelector('p') as Element).lineHeight);
+      const offsets = [...el.querySelectorAll(':scope > :is(h2, p, ul, astl-box)')].map(
+        (block) => ((block.getBoundingClientRect().top - top) / line) % 1,
+      );
+      return Math.max(...offsets.map((offset) => Math.min(offset, 1 - offset)));
+    });
+  await expect.poll(off).toBeLessThan(0.02);
   expect(await styleViolations(page)).toEqual([]);
 });
 
