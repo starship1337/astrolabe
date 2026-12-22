@@ -24,6 +24,7 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { deleteBlockIn } from './blocks.js';
 
 /** The node names of a diagram and its nodes: one holding a line of text, one holding blocks (a question among them). */
 export const DIAGRAM = 'astlDiagram';
@@ -223,10 +224,7 @@ export function editDiagramIn(tr: Transaction, at: DiagramAt, edit: EditorDiagra
     return true;
   }
   if (!can(at)[edit]) return false;
-  if (edit === 'delete') {
-    tr.delete(at.pos, at.pos + at.node.nodeSize);
-    return true;
-  }
+  if (edit === 'delete') return deleteBlockIn(tr, at);
   const item = at.item as NonNullable<DiagramAt['item']>;
   const { parents } = structure(at.node);
   const taken = idsIn(tr.doc);

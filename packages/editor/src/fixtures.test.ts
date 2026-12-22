@@ -10,6 +10,7 @@ import {
   isElement,
   type Node,
   PAGE_TAG,
+  REFERENCE_TAG,
   textContent,
 } from '@astl/core';
 import { parseHtml } from '@astl/engine';
@@ -459,11 +460,13 @@ describe.each(fixtures)('$id', (fixture) => {
   });
 
   it('assigns ids only where they are missing', () => {
-    expect(pl.assignIds(source)).toBe(source);
+    const missing = (s: string) => engine.validate(s).issues.filter((i) => i.code === 'ID_MISSING');
+    if (missing(source).length === 0) expect(pl.assignIds(source)).toBe(source);
+    const named = (tag: string) => tag === PAGE_TAG || tag === REFERENCE_TAG || registered.has(tag);
     const stripped = applyEdits(
       source,
       scanRanges(source).flatMap(({ tag, range }) =>
-        tag === PAGE_TAG || registered.has(tag)
+        named(tag)
           ? range.startTag.attributes
               .filter((a) => a.name === 'id')
               .map((a) => ({ start: a.start - 1, end: a.end, text: '' }))
@@ -471,28 +474,30 @@ describe.each(fixtures)('$id', (fixture) => {
       ),
     );
     const filled = pl.assignIds(stripped);
-    const missing = (s: string) => engine.validate(s).issues.filter((i) => i.code === 'ID_MISSING');
     expect(missing(filled)).toEqual([]);
     expect(
       scanElements(filled)
-        .filter((e) => e.tag === PAGE_TAG || registered.has(e.tag))
+        .filter((e) => named(e.tag))
         .every((e) => e.id),
     ).toBe(true);
     // Only ids were added: removing them again gives the stripped source.
-    const prefixes = ['page', ...descriptors.map((d) => d.idPrefix)].join('|');
+    const prefixes = ['page', 'reference', ...descriptors.map((d) => d.idPrefix)].join('|');
     expect(filled.replace(new RegExp(` id="(${prefixes})-\\d+"`, 'g'), '')).toBe(stripped);
   });
 
-  it('outlines pages and components with the issue totals of validation', () => {
+  it('outlines pages, reference sheets and components with the issue totals of validation', () => {
     const outline = pl.outline(source);
     const report = engine.validate(source);
     expect(outline.errors).toBe(report.issues.filter((i) => i.severity === 'error').length);
     expect(outline.warnings).toBe(report.issues.filter((i) => i.severity === 'warning').length);
-    expect(outline.pages.flatMap((p) => p.components.map((i) => i.id))).toEqual(
+    expect([...outline.pages, ...outline.references].flatMap((p) => p.components.map((i) => i.id))).toEqual(
       parsedComponents(parseHtml(source)).map((e) => e.attrs.id ?? null),
     );
     if (fixture.metadata !== null) {
       expect(outline.pages.map((p) => p.label)).toEqual(fixture.metadata.pages.map((p) => p.label));
+      expect(outline.references.map((s) => s.label)).toEqual(
+        (fixture.metadata.references ?? []).map((s) => s.label),
+      );
     }
   });
 

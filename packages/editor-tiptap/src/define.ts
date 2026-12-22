@@ -74,9 +74,9 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    */
   readonly toolbarLayout?: ToolbarLayout;
   /**
-   * The buttons of each page's head on the TipTap surface, in order: `add-title`, `check`, `join`, `delete`; one not
-   * listed is not drawn. A later call's list replaces it; an element's `pageActions` overrides it. Default:
-   * `PAGE_ACTIONS`, all four.
+   * The controls of each page's head on the TipTap surface, in order: `add-title`, `check`, `paper`, `join`, `delete`;
+   * one not listed is not drawn. A reference sheet's head takes `paper` and `delete` from it. A later call's list
+   * replaces it; an element's `pageActions` overrides it. Default: `PAGE_ACTIONS`, all five.
    */
   readonly pageActions?: readonly PageAction[];
 }

@@ -47,6 +47,9 @@ import { sourceOf } from './source.js';
 
 const PAGE = 'astlPage';
 
+/** The node of a reference sheet (`<astl-reference>`): the document has its sheets after its pages or its content. */
+export const SHEET = 'astlReference';
+
 /** The nodes of `<astl-columns>` and its `<astl-column>`s (`astlColumn` is the child of an `astl-match`). */
 export const LAYOUT = 'astlLayout';
 export const LAYOUT_COLUMN = 'astlLayoutColumn';
@@ -80,6 +83,23 @@ export function headCount(node: PMNode): number {
   return n;
 }
 
+/**
+ * How many children of `node` are its own content, to look past the sheets that end a document: its pages, or its blocks
+ * without pages. In any other node, all.
+ */
+export function contentCount(node: PMNode): number {
+  let n = node.childCount;
+  while (n > 0 && node.child(n - 1).type.name === SHEET) n--;
+  return n;
+}
+
+/** Where a document's own content ends, as a position: its first sheet starts there. */
+export function contentEnd(doc: PMNode): number {
+  let end = doc.content.size;
+  for (let i = contentCount(doc); i < doc.childCount; i++) end -= doc.child(i).nodeSize;
+  return end;
+}
+
 /** The node of `<astl-check>`, a Check for several questions: a block of its own. */
 export const CHECK_NODE = 'astlCheck';
 
@@ -109,9 +129,11 @@ export interface BlockRange {
   readonly parentStart: number;
 }
 
-/** A page, or a document without pages: its id, its node, where its content starts, its blocks. */
+/** A page, a reference sheet, or a document without pages: its id, its node, where its content starts, its blocks. */
 export interface BlockContainer {
   readonly page: string | null;
+  /** Set for a reference sheet, as in `EditorBlockPlace`. */
+  readonly reference?: true;
   readonly node: PMNode;
   readonly start: number;
   readonly blocks: readonly BlockRange[];
@@ -142,15 +164,15 @@ export interface SurfaceChange {
 export const BLOCK_CHANGE = 'astlBlockChange';
 
 /**
- * The blocks directly in `node`, its head aside in a frame or a task. A layout is one here: it is what the blocks
- * around it move past; so is a frame, a task or a sub-task, which they move into.
+ * The blocks directly in `node`, its head aside in a frame or a task, a document's sheets aside. A layout is one here: it
+ * is what the blocks around it move past; so is a frame, a task or a sub-task, which they move into.
  */
 function levelIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   const out: BlockRange[] = [];
   const place = { parent: node, parentStart: start };
   let run: BlockRange | null = null;
   node.forEach((child, offset, index) => {
-    if (isHead(child)) return;
+    if (isHead(child) || child.type.name === SHEET) return;
     const from = start + offset;
     const to = from + child.nodeSize;
     const layout = child.type.name === LAYOUT || isContainer(child);
@@ -186,18 +208,20 @@ function blocksIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   });
 }
 
-/** The pages of `doc` (one container for a document without pages), each with its blocks. */
+/** The pages of `doc` (one container for a document without pages), then its sheets, each with its blocks. */
 export function blockContainers(doc: PMNode, isBlock: IsBlock): BlockContainer[] {
-  if (doc.firstChild?.type.name !== PAGE)
-    return [{ page: null, node: doc, start: 0, blocks: blocksIn(doc, 0, isBlock) }];
   const out: BlockContainer[] = [];
-  doc.forEach((page, offset) => {
-    const id = (page.attrs.attributes as Record<string, string> | undefined)?.id;
+  if (doc.firstChild?.type.name !== PAGE)
+    out.push({ page: null, node: doc, start: 0, blocks: blocksIn(doc, 0, isBlock) });
+  doc.forEach((node, offset) => {
+    const sheet = node.type.name === SHEET;
+    if (!sheet && node.type.name !== PAGE) return;
     out.push({
-      page: id === undefined || id === '' ? null : id,
-      node: page,
+      page: (node.attrs.attributes as Record<string, string>).id || null,
+      ...(sheet && { reference: true as const }),
+      node,
       start: offset + 1,
-      blocks: blocksIn(page, offset + 1, isBlock),
+      blocks: blocksIn(node, offset + 1, isBlock),
     });
   });
   return out;
@@ -208,19 +232,18 @@ const containerOf = (doc: PMNode, page: string | null, isBlock: IsBlock): BlockC
 
 /** The block holding the cursor of `state`, or null (between pages). */
 export function cursorIn(state: EditorState, isBlock: IsBlock): EditorBlockPlace | null {
-  const { doc, selection } = state;
-  const paged = doc.firstChild?.type.name === PAGE;
-  const depth = paged ? 1 : 0;
-  const { $from } = selection;
-  if ($from.depth < depth) return null;
-  const containers = blockContainers(doc, isBlock);
-  const container = paged ? containers[$from.index(0)] : containers[0];
+  const { $from } = state.selection;
+  // The last one around it: a document without pages is around its sheets too.
+  const container = blockContainers(state.doc, isBlock).findLast(
+    ({ start, node }) => $from.pos >= start && $from.pos <= start + node.content.size,
+  );
   const last = container?.blocks.at(-1);
   if (container === undefined || last === undefined) return null;
   // Past the last block, the last block. On a layout itself (selected whole), no block.
   const at = Math.min($from.pos, last.to - 1);
-  const block = container.blocks.findIndex((b) => at >= b.from && at < b.to);
-  return block < 0 ? null : { page: container.page, index: block };
+  const index = container.blocks.findIndex((b) => at >= b.from && at < b.to);
+  if (index < 0) return null;
+  return { page: container.page, index, ...(container.reference && { reference: true as const }) };
 }
 
 /** The index of the block at `pos` on the page `page` of `doc`. */
@@ -233,6 +256,30 @@ function selectionAt(doc: PMNode, pos: number): Selection {
   const node = doc.nodeAt(pos);
   if (node?.isAtom === true && NodeSelection.isSelectable(node)) return NodeSelection.create(doc, pos);
   return Selection.near(doc.resolve(pos + 1));
+}
+
+/** The cursor at the first place for text from `pos` on (`dir` 1), or back from it (-1), or the nearest one. */
+export function cursorFrom(tr: Transaction, pos: number, dir: 1 | -1 = 1): void {
+  const $pos = tr.doc.resolve(Math.min(pos, tr.doc.content.size));
+  tr.setSelection(Selection.findFrom($pos, dir, true) ?? Selection.near($pos, dir));
+}
+
+/**
+ * Deletes the frame, layout, diagram or chart at `at` with its content; on a page with nothing else, an empty paragraph
+ * takes its place. The cursor goes to what follows, or with `back` (Backspace) to the end of what came before.
+ */
+export function deleteBlockIn(
+  tr: Transaction,
+  at: { readonly pos: number; readonly node: PMNode },
+  back = false,
+): boolean {
+  const end = at.pos + at.node.nodeSize;
+  const { parent } = tr.doc.resolve(at.pos);
+  const paragraph = tr.doc.type.schema.nodes.paragraph;
+  if (contentCount(parent) === 1 && paragraph !== undefined) tr.replaceWith(at.pos, end, paragraph.create());
+  else tr.delete(at.pos, end);
+  cursorFrom(tr, at.pos, back ? -1 : 1);
+  return true;
 }
 
 /** The nodes of a block, as a fragment. */
@@ -336,7 +383,7 @@ export function removeBlockIn(tr: Transaction, place: EditorBlockPlace, isBlock:
   const block = containerOf(tr.doc, place.page, isBlock)?.blocks[place.index];
   const paragraph = tr.doc.type.schema.nodes.paragraph;
   if (block === undefined || paragraph === undefined) return false;
-  const last = block.end === block.parent.childCount;
+  const last = block.end === contentCount(block.parent);
   const only = last && block.start === headCount(block.parent);
   if (only) tr.replaceWith(block.from, block.to, paragraph.create());
   else tr.delete(block.from, block.to);
@@ -630,7 +677,11 @@ export function blocksExtension(
         if (component === null || manifest === null) return;
         const issues = issuesOf(state, block, checked);
         const severity = issues[0]?.severity ?? null;
-        const current = cursor !== null && cursor.page === container.page && cursor.index === index;
+        const current =
+          cursor !== null &&
+          cursor.page === container.page &&
+          cursor.reference === container.reference &&
+          cursor.index === index;
         const classes = ['astl-frame'];
         if (current) classes.push('astl-frame-current');
         if (severity !== null) classes.push(`astl-frame-${severity}`);

@@ -3,8 +3,10 @@ import {
   type ChartType,
   DIAGRAM_SHAPES,
   type DiagramShape,
+  type EditorAdapter,
   type EditorDescriptor,
   type EditorTemplate,
+  fitsReference,
   RULE_TAG,
 } from '@astl/core';
 import {
@@ -80,6 +82,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   // A ring as a path: the menus fill a glyph's <circle> (the dots of list-checks), which drew a black disc here.
   ['help-explanation', svg`<path d="M10 2.5a7.5 7.5 0 1 1 0 15a7.5 7.5 0 1 1 0-15zM10 9v5m0-7.5v.5"/>`],
   ['help-feedback', svg`<path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z"/>`],
+  // A reference sheet: a sheet of paper with a folded corner and two lines of text.
+  [
+    'reference',
+    svg`<path d="M5 2.5h6.5L15 6v11.5H5z"/><path d="M11.5 2.5V6H15"/><path d="M7.75 10h4.5M7.75 13.5h4.5" opacity="0.45"/>`,
+  ],
   // A Check element: a button with a tick.
   ['check', svg`<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M7 10.2l2 2 4-4.2"/>`],
   // A horizontal rule: a line across, between two lines of text.
@@ -126,6 +133,10 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
 
 /** What "Hint", "Explanation" and "Feedback" add (`addHelp`). */
 const HELP_KINDS: readonly HelpKind[] = ['hint', 'explanation', 'feedback'];
+
+/** Whether the cursor is in a reference sheet: nothing to answer may stand there, and no page breaks. */
+export const inReference = (adapter: EditorAdapter | null): boolean =>
+  adapter?.getCursor?.()?.reference === true;
 
 /** The groups of `<astl-insert-menu>`, in the order it shows them. */
 export type InsertGroup = 'components' | 'exercises' | 'content' | 'layouts';
@@ -188,10 +199,11 @@ function withPicture(
 /**
  * `<astl-insert-menu>`: what authors can add, in named groups (`groups`): "Components" (each type with its default
  * template), "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a
- * dialog, the help for students, "Check button", one Check for the questions above it, and "Page break" when the editor
- * can split pages, `EditorAdapter.splitPage`). Each entry shows its icon, its
- * name and a one-line description, which together name its button; a press inserts at the cursor. The descriptions of
- * types with `menuMessages` load when the menu is first shown (inside a popover: when that opens).
+ * dialog, the help for students, "Check button", one Check for the questions above it, "Page break" when the editor
+ * can split pages, `EditorAdapter.splitPage`, and "Reference sheet" when it can add one, `EditorAdapter.addReference`).
+ * Each entry shows its icon, its name and a one-line description, which together name its button; a press inserts at the
+ * cursor. With the cursor in a reference sheet it offers only what may stand there (`fitsReference`), and says so. The
+ * descriptions of types with `menuMessages` load when the menu is first shown (inside a popover: when that opens).
  */
 export class AstlInsertMenu extends AuthoringElement {
   static override properties: PropertyDeclarations = {
@@ -238,6 +250,8 @@ export class AstlInsertMenu extends AuthoringElement {
   #popover: Element | null = null;
   /** The shape of the table the picker inserts. */
   #table: TableShape = { columns: 3, rows: 2, headerRow: true, headerColumn: false };
+  /** Whether the entries shown are those for a reference sheet. */
+  #inReference = false;
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
@@ -258,6 +272,11 @@ export class AstlInsertMenu extends AuthoringElement {
       return;
     this.#menus = authoring;
     void authoring.loadMenuMessages().then(() => this.requestUpdate());
+  }
+
+  /** The cursor went into a reference sheet, or out of the sheets: other entries. */
+  protected override cursorChanged(): void {
+    if (inReference(this.adapter) !== this.#inReference) this.requestUpdate();
   }
 
   #dialog(): AstlPictureDialog | null {
@@ -803,6 +822,17 @@ export class AstlInsertMenu extends AuthoringElement {
     return id;
   }
 
+  /**
+   * Adds an empty reference sheet (`EditorAdapter.addReference`): after the one the cursor is in, else after the last.
+   * Returns its id, or null without an editor or one that cannot.
+   */
+  insertReference(): string | null {
+    const { adapter } = this;
+    const id = adapter?.addReference?.(adapter.getCursor?.()?.page ?? undefined) ?? null;
+    if (id !== null) this.#inserted('');
+    return id;
+  }
+
   #button(
     glyph: Glyph,
     icon: string,
@@ -864,8 +894,13 @@ export class AstlInsertMenu extends AuthoringElement {
       return text === key ? null : (text ?? null);
     };
     const shows = (group: InsertGroup) => this.groups.includes(group);
+    const sheet = inReference(this.adapter);
+    this.#inReference = sheet;
+    const descriptors = sheet
+      ? authoring.descriptors.filter((d) => fitsReference(d.manifest))
+      : authoring.descriptors;
     const components = shows('components')
-      ? authoring.descriptors.map((d) =>
+      ? descriptors.map((d) =>
           this.#button(
             d.manifest.display,
             d.icon,
@@ -876,7 +911,7 @@ export class AstlInsertMenu extends AuthoringElement {
           ),
         )
       : [];
-    const exercises = (shows('exercises') ? authoring.descriptors : []).flatMap((d) =>
+    const exercises = (shows('exercises') ? descriptors : []).flatMap((d) =>
       authoring.templates(d.manifest.tag).map((template: EditorTemplate) => {
         const t = messages(d);
         const description = line(d, template.description);
@@ -931,7 +966,7 @@ export class AstlInsertMenu extends AuthoringElement {
         ),
       );
     }
-    if (shows('content')) {
+    if (shows('content') && !sheet) {
       for (const kind of HELP_KINDS) {
         content.push(
           this.#button(
@@ -945,7 +980,7 @@ export class AstlInsertMenu extends AuthoringElement {
         );
       }
     }
-    if (shows('content')) {
+    if (shows('content') && !sheet) {
       content.push(
         this.#button(
           'block',
@@ -959,7 +994,7 @@ export class AstlInsertMenu extends AuthoringElement {
         ),
       );
     }
-    if (shows('content') && this.adapter?.splitPage !== undefined) {
+    if (shows('content') && !sheet && this.adapter?.splitPage !== undefined) {
       content.push(
         this.#button(
           'page',
@@ -969,6 +1004,20 @@ export class AstlInsertMenu extends AuthoringElement {
           { content: 'page-break' },
           () => {
             this.insertPageBreak();
+          },
+        ),
+      );
+    }
+    if (shows('content') && this.adapter?.addReference !== undefined) {
+      content.push(
+        this.#button(
+          'page',
+          'reference',
+          this.t('insert.reference'),
+          this.t('insert.reference.description'),
+          { content: 'reference' },
+          () => {
+            this.insertReference();
           },
         ),
       );
@@ -997,16 +1046,18 @@ export class AstlInsertMenu extends AuthoringElement {
                 this.insertFrame();
               },
             ),
-            this.#button(
-              'block',
-              'task',
-              this.t('insert.task'),
-              this.t('insert.task.description'),
-              { content: 'task' },
-              () => {
-                this.insertTask();
-              },
-            ),
+            sheet
+              ? null
+              : this.#button(
+                  'block',
+                  'task',
+                  this.t('insert.task'),
+                  this.t('insert.task.description'),
+                  { content: 'task' },
+                  () => {
+                    this.insertTask();
+                  },
+                ),
             this.#button(
               'block',
               'rule',
@@ -1062,6 +1113,7 @@ export class AstlInsertMenu extends AuthoringElement {
     return html`<div class="frame" lang=${lang} dir=${dir}>
         <section class="kit" part="root" aria-labelledby="title">
           <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
+          ${sheet ? html`<p class="note" part="reference-note">${this.t('insert.referenceOnly')}</p>` : nothing}
           ${this.#group('group-components', this.t('insert.components'), components)}
           ${this.#group('group-exercises', this.t('insert.exercises'), exercises)}
           ${this.#group('group-content', this.t('insert.content'), content)}

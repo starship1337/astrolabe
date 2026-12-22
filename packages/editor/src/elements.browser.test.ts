@@ -1,4 +1,10 @@
-import type { EditorAdapter, EditorSelection } from '@astl/core';
+import {
+  type EditorAdapter,
+  type EditorBlockPlace,
+  type EditorSelection,
+  type EditorStyles,
+  fitsReference,
+} from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -342,6 +348,98 @@ describe('<astl-insert-menu>', () => {
       expect(root(kit.menu).querySelector('[data-content="page-break"]')).toBeNull();
       document.body.replaceChildren();
     }
+  });
+
+  it('adds a reference sheet from Content, its title next, the focus kept; only for an editor that can', async () => {
+    for (const [authoring, label, description] of [
+      [pl, 'Materiał', 'Strona, którą uczeń ma cały czas pod ręką: zasady, wzory, tabela'],
+      [en, 'Reference sheet', 'A sheet students can open at any time: rules, formulas, a table'],
+    ] as const) {
+      const kit = await mountKit(START, { authoring });
+      const button = root(kit.menu).querySelector<HTMLButtonElement>('[data-content="reference"]');
+      if (button === null) throw new Error('no Reference sheet');
+      expect(button.closest('[role="group"]')?.getAttribute('aria-labelledby')).toBe('group-content');
+      expect(text(button.querySelector('.label'))).toBe(label);
+      expect(text(button.querySelector('.description'))).toBe(description);
+      expect(button.querySelector('[part~="icon"]')?.getAttribute('data-icon')).toBe('reference');
+      expect(button.querySelector('[part~="icon"] circle')).toBeNull();
+      await caretAt(kit, 'Lis to');
+      await userEvent.click(button);
+      expect(kit.textarea.value).toBe(
+        START.replace(
+          '</astl-doc>',
+          '<astl-reference id="reference-1" label=""><p></p></astl-reference></astl-doc>',
+        ),
+      );
+      expect(kit.textarea.value.slice(0, kit.textarea.selectionStart).endsWith(' label="')).toBe(true);
+      expect(deepActiveElement()).toBe(button);
+      expectTargets(root(kit.menu), 'menu');
+      await expectNoSeriousViolations(kit.menu);
+      const { addReference: _, ...adapter } = kit.adapter;
+      kit.menu.adapter = adapter;
+      await settle(kit);
+      expect(root(kit.menu).querySelector('[data-content="reference"]')).toBeNull();
+      expect(kit.menu.insertReference()).toBeNull();
+      document.body.replaceChildren();
+    }
+  });
+
+  it('offers, with the cursor in a reference sheet, only what may stand there, and says so; the next sheet goes after it', async () => {
+    const kit = await mountKit(
+      START.replace(
+        '</astl-doc>',
+        '<astl-reference id="a" label="A"><p>x</p></astl-reference><astl-reference id="b" label="B"><p>y</p></astl-reference></astl-doc>',
+      ),
+      { authoring: pl },
+    );
+    // An editor that knows its cursor.
+    let place: EditorBlockPlace | null = null;
+    let moved = () => {};
+    const go = async (next: EditorBlockPlace | null) => {
+      place = next;
+      moved();
+      await settle(kit);
+    };
+    kit.menu.adapter = {
+      ...kit.adapter,
+      style: {} as EditorStyles,
+      getCursor: () => place,
+      onCursorChange: (listener) => {
+        moved = listener;
+        return () => {};
+      },
+    };
+    await settle(kit);
+    const offered = () =>
+      [...root(kit.menu).querySelectorAll<HTMLElement>('button.insert')].map(
+        (b) => `${b.dataset.tag ?? ''}${b.dataset.template ?? ''}${b.dataset.content ?? ''}`,
+      );
+    const note = () => root(kit.menu).querySelector('[part="reference-note"]');
+    const all = offered();
+    expect(note()).toBeNull();
+    await go({ page: 'a', index: 0, reference: true });
+    const refused = pl.descriptors.filter((d) => !fitsReference(d.manifest)).map((d) => d.manifest.tag);
+    expect(refused).toEqual(expect.arrayContaining(['astl-gap', 'astl-choice', 'astl-word-bank']));
+    const inSheet = offered();
+    expect(inSheet.filter((one) => refused.some((tag) => one.startsWith(tag)))).toEqual([]);
+    expect(all.filter((one) => !inSheet.includes(one) && !one.startsWith('astl-'))).toEqual([
+      'hint',
+      'explanation',
+      'feedback',
+      'check',
+      'page-break',
+      'task',
+    ]);
+    expect(inSheet).toEqual(all.filter((one) => inSheet.includes(one)));
+    expect(text(note())).toBe('W materiale: to, co uczeń czyta, bez pytań i pomocy do nich.');
+    await expectNoSeriousViolations(kit.menu);
+    kit.menu.insertReference();
+    expect(kit.adapter.getSource()).toContain(
+      '</astl-reference><astl-reference id="reference-1" label=""><p></p></astl-reference><astl-reference id="b"',
+    );
+    await go({ page: 'p1', index: 0 });
+    expect(offered()).toEqual(all);
+    expect(note()).toBeNull();
   });
 
   it('inserts nothing when the picture dialog is cancelled, by its button or Escape', async () => {

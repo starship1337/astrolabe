@@ -124,7 +124,6 @@ export function surface(editor: AstlEditor): HTMLElement | null {
   return editor.querySelector<HTMLElement>('.astl-surface .ProseMirror');
 }
 
-/** The TipTap editor behind the surface (TipTap keeps it on its editing element). */
 /**
  * Waits for a `.focus()` command that has just run (in the adapter's undo, for one): TipTap focuses in the next frame.
  * Until then it can take the focus from a popup just opened, and put ProseMirror's selection back over a caret just set.
@@ -132,7 +131,8 @@ export function surface(editor: AstlEditor): HTMLElement | null {
 export const focusCommandRun = (): Promise<number> =>
   new Promise((resolve) => requestAnimationFrame(resolve));
 
-function tiptap(editor: AstlEditor): Editor {
+/** The TipTap editor behind the surface (TipTap keeps it on its editing element). */
+export function tiptap(editor: AstlEditor): Editor {
   const editing = surface(editor) as (HTMLElement & { editor?: Editor }) | null;
   if (editing?.editor === undefined) throw new Error('no TipTap surface');
   return editing.editor;

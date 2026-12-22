@@ -9,16 +9,9 @@ import { cleanStyle, styleText } from '@astl/core/declarations';
 import { LAYOUT_COLUMNS, LAYOUT_SHAPES } from '@astl/editor';
 import { Extension } from '@tiptap/core';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
-import {
-  type EditorState,
-  NodeSelection,
-  Plugin,
-  Selection,
-  TextSelection,
-  type Transaction,
-} from '@tiptap/pm/state';
+import { type EditorState, NodeSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { LAYOUT, LAYOUT_COLUMN } from './blocks.js';
+import { cursorFrom, deleteBlockIn, LAYOUT, LAYOUT_COLUMN } from './blocks.js';
 import { TABLE } from './tables.js';
 
 const FIGURE = 'astlFigure';
@@ -78,31 +71,11 @@ export const layoutState = (layout: PMNode): EditorLayoutState => ({
   empty: isEmptyLayout(layout),
 });
 
-/** The cursor at the first place for text from `pos` on (`dir` 1), or back from it (-1), or the nearest one. */
-const cursorFrom = (tr: Transaction, pos: number, dir: 1 | -1 = 1) => {
-  const $pos = tr.doc.resolve(Math.min(pos, tr.doc.content.size));
-  tr.setSelection(Selection.findFrom($pos, dir, true) ?? Selection.near($pos, dir));
-};
-
 /** Replaces the layout with its columns' content, in place, one column after another. */
 export function unwrapLayoutIn(tr: Transaction, at: LayoutAt): boolean {
   const content = at.node.children.flatMap((column) => column.children);
   tr.replaceWith(at.pos, at.pos + at.node.nodeSize, Fragment.from(content));
   cursorFrom(tr, at.pos);
-  return true;
-}
-
-/**
- * Deletes the layout with its content; on a page with nothing else, an empty paragraph takes its place. The cursor goes
- * to what follows, or with `back` (Backspace) to the end of what came before.
- */
-export function deleteLayoutIn(tr: Transaction, at: LayoutAt, back = false): boolean {
-  const end = at.pos + at.node.nodeSize;
-  const parent = tr.doc.resolve(at.pos).parent;
-  const paragraph = tr.doc.type.schema.nodes.paragraph;
-  if (parent.childCount === 1 && paragraph !== undefined) tr.replaceWith(at.pos, end, paragraph.create());
-  else tr.delete(at.pos, end);
-  cursorFrom(tr, at.pos, back ? -1 : 1);
   return true;
 }
 
@@ -163,7 +136,7 @@ export function reshapeLayoutIn(tr: Transaction, at: LayoutAt, shape: EditorLayo
 /** Runs an edit on the layout at `pos`, one undo step, and puts the focus back in the text. */
 export function editLayoutIn(tr: Transaction, at: LayoutAt, edit: EditorLayoutEdit): boolean {
   if (edit === 'unwrap') return unwrapLayoutIn(tr, at);
-  if (edit === 'delete') return deleteLayoutIn(tr, at);
+  if (edit === 'delete') return deleteBlockIn(tr, at);
   return reshapeLayoutIn(tr, at, edit);
 }
 

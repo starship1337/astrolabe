@@ -291,10 +291,18 @@ export interface EditorFormatState {
  * content divides as a page's does; nor is a frame: the blocks it holds are, its title and tag aside.
  */
 export interface EditorBlockPlace {
-  /** The page's source id, or null for the content of a document without pages. */
+  /**
+   * The source id of the page, or of the reference sheet (`astl-reference`), whose content divides as a page's does:
+   * ids are unique in a document. Null for the content of a document without pages.
+   */
   readonly page: string | null;
   /** The block's index on its page, from 0. */
   readonly index: number;
+  /**
+   * Set when `page` is a reference sheet: only what `fitsReference` allows may stand there. `getCursor` sets it, so that
+   * menus follow the cursor; a command finds the sheet by its id, with it or without.
+   */
+  readonly reference?: true;
 }
 
 /** How `EditorAdapter.insert` places a snippet. */
@@ -661,8 +669,8 @@ export interface EditorAdapter {
   /** The component at the cursor, or null. */
   getSelection(): EditorSelection | null;
   /**
-   * Moves the cursor to an element by source id (a component or a page), focuses the editor and scrolls to the element,
-   * so that it shows; a page, as near the top as the editor can bring it.
+   * Moves the cursor to an element by source id (a component, a page or a reference sheet), focuses the editor and
+   * scrolls to the element, so that it shows; a page or a sheet, as near the top as the editor can bring it.
    */
   select(id: string): void;
   /** Subscribe to document changes. Returns an unsubscribe function. */
@@ -717,11 +725,25 @@ export interface EditorAdapter {
    */
   setPageCheck?(check: boolean, page?: string): boolean;
   /**
-   * Sets the paper of the page `page` (`PAPERS`), or with null takes it away, so the page has its document's. Returns
-   * whether anything changed (false when it was so already, or for an id that is not a page's). One undo step. Absent:
-   * the editor cannot set it (the document's paper is an attribute of `astl-doc`, as its inspector sets it).
+   * Sets the paper of the page or the reference sheet `page` (`PAPERS`), or with null takes it away, so it has its
+   * document's. Returns whether anything changed (false when it was so already, or for an id that is neither's). One
+   * undo step. Absent: the editor cannot set it (the document's paper is an attribute of `astl-doc`, as its inspector
+   * sets it).
    */
   setPagePaper?(paper: Paper | null, page: string): boolean;
+  /**
+   * Adds an empty reference sheet (`astl-reference`, one empty paragraph) after the sheet `after`, or after the last one
+   * when `after` is not the id of one, and returns its id: fresh (`reference-<n>`), with an empty `label` and no `lang`
+   * or `dir`. Sheets come after the pages, or after the content of a document without pages, which gets no page. The
+   * cursor goes to its title: a sheet needs one. One undo step. Absent: the editor cannot add sheets.
+   */
+  addReference?(after?: string): string;
+  /**
+   * Deletes the reference sheet `id` and everything in it. The cursor goes to the sheet before it, or to the next one
+   * when it was the first, or to the end of the pages when it was the only one. Returns false, changing nothing, for an
+   * id that is not a sheet's. One undo step.
+   */
+  removeReference?(id: string): boolean;
   /**
    * Toggles a format on the selection and focuses the editor; returns whether the document changed. A mark goes on
    * all of the selected text, or off when all of it has it; `link` with an `href` links the selected text (or changes

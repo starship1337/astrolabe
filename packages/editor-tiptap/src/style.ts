@@ -47,6 +47,7 @@ import {
   BOX,
   BOX_LABEL,
   BOX_TITLE,
+  contentCount,
   INK,
   INSTRUCTION,
   LAYOUT,
@@ -908,7 +909,8 @@ export function createStyles(
       // A layout that ends its page leaves nowhere to go on writing: a line after it, in the same step.
       const end = start + layout.nodeSize;
       const paragraph = editor.schema.nodes.paragraph;
-      if (tr.doc.resolve(end).nodeAfter === null && paragraph !== undefined)
+      const $end = tr.doc.resolve(end);
+      if ($end.index() === contentCount($end.parent) && paragraph !== undefined)
         tr.insert(end, paragraph.create());
       editor.view.dispatch(tr);
       // What is written in it next is an undo step of its own, however fast it follows.

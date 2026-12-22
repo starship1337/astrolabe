@@ -54,6 +54,7 @@ import {
   PAPER_ATTRIBUTE,
   PAPERS,
   planChecks,
+  REFERENCE_TAG,
   SCORING_ATTRIBUTES,
   STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -283,6 +284,9 @@ export function pictureHtml(picture: PictureFields): string {
 
 /** The heads of frames and tasks: a frame's title and tag, a task's instruction and tags. They hold no block. */
 const HEADS: ReadonlySet<string> = new Set([BOX_TITLE_TAG, BOX_LABEL_TAG, INSTRUCTION_TAG, TASK_LABEL_TAG]);
+
+/** The elements of the format that carry an id (`page-1`): a page, a reference sheet, a Check element, a task. */
+const FORMAT_IDS: ReadonlySet<string> = new Set([PAGE_TAG, REFERENCE_TAG, CHECK_TAG, TASK_TAG]);
 
 /** What holds blocks the outline lists in reading order, being no block itself: a frame, a task, a sub-task. */
 const CONTAINERS: ReadonlySet<string> = new Set([BOX_TAG, TASK_TAG, SUBTASK_TAG]);
@@ -526,8 +530,24 @@ export interface OutlinePage {
   readonly points: number | null;
 }
 
+/** A reference sheet (`<astl-reference>`): material students keep at hand beside the pages. Nothing in it is graded. */
+export interface OutlineReference {
+  /** Its source id, or null when it has none. */
+  readonly id: string | null;
+  /** Its title (`label`), or null without one. */
+  readonly label: string | null;
+  /** Issues located on the sheet, its content and its components. */
+  readonly errors: number;
+  readonly warnings: number;
+  readonly components: readonly OutlineComponent[];
+  /** Its content as blocks, in order, as a page's. */
+  readonly blocks: readonly OutlineBlock[];
+}
+
 export interface Outline {
   readonly pages: readonly OutlinePage[];
+  /** Its reference sheets, in order: no page, so in no page's content, count or number. */
+  readonly references: readonly OutlineReference[];
   /** Every issue of the document. */
   readonly errors: number;
   readonly warnings: number;
@@ -559,8 +579,8 @@ export type PreviewResult =
 /** How `Authoring.describe` names a component. */
 export interface DescribeOptions {
   /**
-   * Whether the name says the component's page when the document has pages: "Question 2 on page 1" (default true), or
-   * "Question 2" (false) for a host that shows the page apart.
+   * Whether the name says the component's page when the document has pages, or its reference sheet: "Question 2 on page
+   * 1" (default true), or "Question 2" (false) for a host that shows the page apart.
    */
   readonly page?: boolean;
 }
@@ -638,8 +658,8 @@ export interface Authoring {
    * An issue as a sentence in the authoring locale. With the document it is about (`source`), a component's issue
    * names the component as the author sees it, never by its id (the id stays in `issue.at` for "Show"): a block
    * component by the number of its block on its page, as its card's head shows it ("Question 2 on page 1" for block 2),
-   * a component in text by its number among the components of its type on its page ("Gap 3 on page 1"); with
-   * `page: false`, without its page ("Question 2").
+   * a component in text by its number among the components of its type on its page ("Gap 3 on page 1"); one in a
+   * reference sheet by its sheet ("Gap 1 in reference sheet 2"); with `page: false`, without its page or sheet ("Question 2").
    */
   describe(issue: Issue, source?: string, options?: DescribeOptions): string;
   /** `source` with fresh ids on pages, components and Check elements that lack one (or have an empty one). */
@@ -946,6 +966,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       flush();
       return out;
     };
+    /** The issues of the page or the reference sheet with this id. */
+    const issuesOn = (id: string) => count(issues, (i) => i.at.page === id);
     const page = (
       id: string | null,
       label: string | null,
@@ -962,9 +984,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         id,
         label,
         check,
-        ...count(issues, (i) =>
-          id === null ? i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG : i.at.page === id,
-        ),
+        ...(id === null
+          ? count(issues, (i) => i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG)
+          : issuesOn(id)),
         components: components(content, checkOf),
         blocks: list,
         checks,
@@ -972,9 +994,24 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         points: sum(list.map((b) => b.points)),
       };
     };
+    const attribute = (node: ElementNode, name: string) =>
+      Object.hasOwn(node.attrs, name) ? (node.attrs[name] ?? null) : null;
     const nodes = parseHtml(source);
     const doc = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG));
-    const content = withoutRules(doc?.children ?? nodes);
+    const all = withoutRules(doc?.children ?? nodes);
+    const content = all.filter((n): boolean => !isElement(n, REFERENCE_TAG));
+    const references = all
+      .filter((n): n is ElementNode => isElement(n, REFERENCE_TAG))
+      .map((sheet): OutlineReference => {
+        const id = attribute(sheet, 'id');
+        return {
+          id,
+          label: attribute(sheet, 'label'),
+          ...(id === null ? { errors: 0, warnings: 0 } : issuesOn(id)),
+          components: components(sheet.children, new Map()),
+          blocks: blocks(sheet.children, new Map()),
+        };
+      });
     const pages: OutlinePage[] = [];
     if (content.some((n) => isElement(n, PAGE_TAG))) {
       // Loose content between pages (an error) is listed as an implicit page where it has components.
@@ -990,54 +1027,55 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           continue;
         }
         flush();
-        const attr = (name: string) => (Object.hasOwn(node.attrs, name) ? (node.attrs[name] ?? null) : null);
-        pages.push(
-          page(attr('id'), attr('label'), node.children, Object.hasOwn(node.attrs, PAGE_CHECK_ATTRIBUTE)),
-        );
+        const check = Object.hasOwn(node.attrs, PAGE_CHECK_ATTRIBUTE);
+        pages.push(page(attribute(node, 'id'), attribute(node, 'label'), node.children, check));
       }
       flush();
     } else {
       pages.push(page(null, null, content));
     }
-    const result = { pages, ...count(issues, () => true), points: sum(pages.map((p) => p.points)) };
+    const points = sum(pages.map((p) => p.points));
+    const result = { pages, references, ...count(issues, () => true), points };
     outlined = { source, outline: result };
     return result;
   };
 
   /**
-   * How authors know each component with an id, with its page's number when the document has pages: a block
-   * component directly on its page by the number of its block there (the blocks of `outline`, which its card's head
-   * shows), any other by its number among the components of its type on its page (document order); `page` is null
-   * without pages. The last source's names are kept.
+   * How authors know each component with an id, with its page's number when the document has pages, or its reference
+   * sheet's number among the sheets: a block component directly on its page or sheet by the number of its block there
+   * (the blocks of `outline`, which its card's head shows), any other by its number among the components of its type on
+   * it (document order); `on` is null in a document without pages. The last source's names are kept.
    */
-  type Name = { readonly n: number; readonly page: number | null };
+  type Name = {
+    readonly n: number;
+    readonly on: { readonly page: number } | { readonly sheet: number } | null;
+  };
   let named: { readonly source: string; readonly names: Map<string, Name> } | null = null;
   const namesIn = (source: string): Map<string, Name> => {
     if (named?.source === source) return named.names;
     const names = new Map<string, Name>();
     const nodes = parseHtml(source);
-    const content = withoutRules(
-      nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes,
-    );
-    const paged = content.some((n) => isElement(n, PAGE_TAG));
-    const set = (node: ElementNode, n: number, page: number | null) => {
+    const all = withoutRules(nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes);
+    const elements = (tag: string) => all.filter((n): n is ElementNode => isElement(n, tag));
+    const pages = elements(PAGE_TAG);
+    const set = (node: ElementNode, n: number, on: Name['on']) => {
       const id = Object.hasOwn(node.attrs, 'id') ? node.attrs.id : undefined;
       if (id === undefined || id === '' || names.has(id)) return;
-      names.set(id, { n, page });
+      names.set(id, { n, on });
     };
-    const inText = (nodes: readonly Node[], page: number | null, seen: Map<string, number>) => {
+    const inText = (nodes: readonly Node[], on: Name['on'], seen: Map<string, number>) => {
       for (const node of nodes) {
         if (node.type !== 'element') continue;
         if (!registered.has(node.tag)) {
-          inText(node.children, page, seen);
+          inText(node.children, on, seen);
           continue;
         }
         const n = (seen.get(node.tag) ?? 0) + 1;
         seen.set(node.tag, n);
-        set(node, n, page);
+        set(node, n, on);
       }
     };
-    const blocks = (nodes: readonly Node[], page: number | null) => {
+    const blocks = (nodes: readonly Node[], on: Name['on']) => {
       const seen = new Map<string, number>();
       let block = 0;
       let text = false;
@@ -1064,7 +1102,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           ) {
             block++;
             text = false;
-            set(node, block, page);
+            set(node, block, on);
             continue;
           }
           // A text block starts with its first element or words, as in `outline`.
@@ -1072,33 +1110,37 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
             block++;
             text = true;
           }
-          inText([node], page, seen);
+          inText([node], on, seen);
         }
       };
       walk(nodes);
     };
-    if (paged) {
-      const pages = content.filter((n): n is ElementNode => isElement(n, PAGE_TAG));
-      pages.forEach((page, i) => {
-        blocks(page.children, i + 1);
-      });
-    } else {
-      blocks(content, null);
+    if (pages.length === 0) {
+      blocks(
+        all.filter((n): boolean => !isElement(n, REFERENCE_TAG)),
+        null,
+      );
     }
+    pages.forEach((page, i) => {
+      blocks(page.children, { page: i + 1 });
+    });
+    elements(REFERENCE_TAG).forEach((sheet, i) => {
+      blocks(sheet.children, { sheet: i + 1 });
+    });
     named = { source, names };
     return names;
   };
 
-  /** `source` with fresh ids, none of them in `used` (which takes them), on pages and components without one. */
+  /**
+   * `source` with fresh ids, none of them in `used` (which takes them), on pages, reference sheets and components without
+   * one.
+   */
   function withIds(source: string, used: Set<string>): string {
     const edits: Edit[] = [];
     for (const { tag, id, range } of scanRanges(source)) {
       if (id !== null && id.trim() !== '') continue;
-      if (tag !== PAGE_TAG && tag !== CHECK_TAG && tag !== TASK_TAG && !registered.has(tag)) continue;
-      const prefix =
-        tag === PAGE_TAG || tag === CHECK_TAG || tag === TASK_TAG
-          ? tag.replace(/^astl-/, '')
-          : (byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, ''));
+      if (!FORMAT_IDS.has(tag) && !registered.has(tag)) continue;
+      const prefix = byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, '');
       const fresh = freshId(isSourceId(`${prefix}-1`) ? prefix : 'item', used);
       used.add(fresh);
       const written = range.startTag.attributes.find((a) => a.name === 'id');
@@ -1413,6 +1455,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const doc = elementTree(source).find((range) => range.name === DOC_TAG);
       if (doc === undefined) return null;
       const pages = doc.children.filter((range) => range.name === PAGE_TAG);
+      const sheet = doc.children.find((range) => range.name === REFERENCE_TAG);
       const elements = scanRanges(source);
       // The page an element plays on: the document without pages (or for an element on none).
       const pageOf = (range: ElementRange) =>
@@ -1435,7 +1478,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const added = first === undefined ? instantiate(companion.tag, source) : '';
       const value = first ?? scanElements(added).find((e) => e.tag === companion.tag)?.id ?? '';
       const html = source.slice(target.start, target.end);
-      const at = page.endTag?.start ?? page.end;
+      // At the end of the page, or of the content before the reference sheets.
+      const at = (page === doc ? sheet?.start : undefined) ?? page.endTag?.start ?? page.end;
       return applyEdits(source, [
         {
           start: target.start,
@@ -1539,9 +1583,11 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const name =
         at === undefined
           ? undefined
-          : at.page === null || options?.page === false
+          : at.on === null || options?.page === false
             ? String(at.n)
-            : t(EDITOR_NAMESPACE, 'issue.onPage', { n: at.n, page: at.page });
+            : 'page' in at.on
+              ? t(EDITOR_NAMESPACE, 'issue.onPage', { n: at.n, page: at.on.page })
+              : t(EDITOR_NAMESPACE, 'issue.inReference', { n: at.n, sheet: at.on.sheet });
       const named = name === undefined ? issue : { ...issue, params: { ...issue.params, id: name } };
       const own = t(named.namespace, named.code, named.params);
       return own === named.code ? engine.describe(named, locale) : own;

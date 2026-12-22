@@ -145,15 +145,25 @@ const baseSurfaceStyles: CSSResult = css`
      one), from the second page on one that joins it to the page before, and one that deletes it. A title shows under
      the head, in its field with "Remove title". The number takes the room, so the buttons sit at the end of its line,
      and wrap under it when it does not fit: on a phone, on every page alike. */
-  .astl-surface .astl-page {
+  .astl-surface :is(.astl-page, .astl-reference) {
     padding-block-end: var(--astl-space-2);
-    /* A page picked in a host's list stops under a toolbar that stays in view, as the caret does (surface.ts). */
+    /* One picked in a host's list stops under a toolbar that stays in view, as the caret does (surface.ts). */
     scroll-margin-block-start: calc(var(--covered, 0px) + 5px);
   }
-  .astl-surface .astl-page + .astl-page {
+  /* A reference sheet, after the pages or after the content of a document without them: a head as a page's, under the
+     same line. */
+  .astl-surface .astl-page + .astl-page,
+  .astl-surface .astl-reference {
     margin-block-start: var(--astl-space-5);
     padding-block-start: var(--astl-space-4);
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
+  }
+  /* The headings of a sheet are parts of what its title names, no larger than it: the player's sizes. */
+  .astl-surface .astl-reference :where(h2) {
+    font-size: 1.0625em;
+  }
+  .astl-surface .astl-reference :where(h3, h4) {
+    font-size: 1em;
   }
   /* A page head: its number, then its buttons at the end; in a narrow column a button that wraps stays at the end, under
      the others, not under the number. */
@@ -516,7 +526,7 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-page-head + .astl-frame-head > .astl-frame-tab,
   .astl-surface .ProseMirror > .astl-frame-head:first-child > .astl-frame-tab,
-  .astl-surface .astl-page > div > .astl-frame-head:first-child > .astl-frame-tab {
+  .astl-surface :is(.astl-page, .astl-reference) > div > .astl-frame-head:first-child > .astl-frame-tab {
     margin-block-start: 0;
   }
   .astl-surface .astl-frame-type {
@@ -1216,7 +1226,7 @@ const zonePalette = unsafeCSS(
 // is the surface's own: the student sees none.
 const layoutStyles = css`
   .astl-surface .ProseMirror,
-  .astl-surface .astl-page > div:not(.astl-page-head) {
+  .astl-surface :is(.astl-page, .astl-reference) > div:not(.astl-page-head) {
     display: flow-root;
   }
   .astl-surface .ProseMirror [style] {

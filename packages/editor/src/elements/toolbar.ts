@@ -1,12 +1,13 @@
-import type {
-  EditorAdapter,
-  EditorFormat,
-  EditorFormatState,
-  EditorStyleChanges,
-  EditorStyleRule,
-  EditorStyleState,
-  EditorStyleTarget,
-  EditorStyleTargetKind,
+import {
+  type EditorAdapter,
+  type EditorFormat,
+  type EditorFormatState,
+  type EditorStyleChanges,
+  type EditorStyleRule,
+  type EditorStyleState,
+  type EditorStyleTarget,
+  type EditorStyleTargetKind,
+  fitsReference,
 } from '@astl/core';
 import { RovingFocus } from '@astl/player/interaction';
 import {
@@ -23,7 +24,14 @@ import {
 } from 'lit';
 import { styleMapOf } from '../style-model.js';
 import { AuthoringElement } from './base.js';
-import { type AstlInsertMenu, GLYPHS, type Glyph, type InsertGroup, TYPE_GLYPHS } from './insert-menu.js';
+import {
+  type AstlInsertMenu,
+  GLYPHS,
+  type Glyph,
+  type InsertGroup,
+  inReference,
+  TYPE_GLYPHS,
+} from './insert-menu.js';
 import { loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
 import type { StylePopup } from './style-popups.js';
 import { fitViewport, inheritTokens, kitStyles, VIEWPORT_MARGIN } from './styles.js';
@@ -604,6 +612,8 @@ export class AstlToolbar extends AuthoringElement {
 
   #state: EditorFormatState = NO_STATE;
   #styles: EditorStyleState | null = null;
+  /** Whether the cursor is in a reference sheet: what may not stand there is unavailable, in its place. */
+  #sheet = false;
   #popup: Popup | null = null;
   /** The popups of the style controls, once one was asked for. */
   #stylePopupsModule: typeof import('./style-popups.js') | null = null;
@@ -729,6 +739,7 @@ export class AstlToolbar extends AuthoringElement {
     if (changed.has('adapter')) this.#follow();
     this.#state = this.adapter?.formatState?.() ?? NO_STATE;
     this.#styles = this.adapter?.style?.state() ?? null;
+    this.#sheet = inReference(this.adapter);
   }
 
   /** Follows the cursor of the adapter: every move may change the state at it. */
@@ -1083,6 +1094,7 @@ export class AstlToolbar extends AuthoringElement {
           text: label,
           icon: GLYPHS.page,
           iconName: 'files',
+          disabled: this.#sheet,
           data: { content: name },
           press: () => void this.#insert(name),
         });
@@ -1101,7 +1113,7 @@ export class AstlToolbar extends AuthoringElement {
         text: label,
         icon: TYPE_GLYPHS.get(icon) ?? GLYPHS[descriptor.manifest.display as Glyph],
         iconName: icon,
-        disabled,
+        disabled: disabled || (this.#sheet && !fitsReference(descriptor.manifest)),
         data: template === undefined ? { tag } : { tag, template },
         press: () => void this.#insert(name),
       });
@@ -1234,6 +1246,7 @@ export class AstlToolbar extends AuthoringElement {
               text: label,
               icon: ICONS.wrap,
               iconName: 'wrap',
+              disabled: this.#sheet && !fitsReference(d.manifest),
               data: { wrap: d.manifest.tag },
               press: () => {
                 this.adapter?.wrap?.(d.manifest.tag);

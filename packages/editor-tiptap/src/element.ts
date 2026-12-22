@@ -588,10 +588,10 @@ export class AstlEditor extends LitElement {
    */
   declare toolbarLayout: ToolbarLayout | null;
   /**
-   * The buttons of each page's head on the TipTap surface, in order (space-separated in the attribute): `add-title`,
-   * `check`, `join`, `delete`; one not listed is not drawn, and a change redraws the heads at once. Null: the list
-   * `defineEditor` got. The adapter's `addPage`, `mergePage`, `removePage` and `setPageCheck` stay for a host's own
-   * controls.
+   * The controls of each page's head on the TipTap surface, in order (space-separated in the attribute): `add-title`,
+   * `check`, `paper`, `join`, `delete`; one not listed is not drawn, and a change redraws the heads at once. A reference
+   * sheet's head takes `paper` and `delete` from it. Null: the list `defineEditor` got. The adapter's `addPage`,
+   * `mergePage`, `removePage`, `removeReference`, `setPageCheck` and `setPagePaper` stay for a host's own controls.
    */
   declare pageActions: readonly PageAction[] | null;
   /**

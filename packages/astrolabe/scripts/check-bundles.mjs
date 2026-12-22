@@ -293,8 +293,11 @@ const BUDGETS = {
   // 611 / 188.75 until 2026-12-11: a formula's brackets drawn the size of the line they hold (core's formula module,
   // which the engine reads formula answers with) came to 853.0 / 265.7, a few bytes over. 611.5 / 188.75 until
   // 2026-12-16: a match's rows and columns named by the alt text of a picture (its definition's reading of them, the
-  // issues of a picture without one and the element's messages in en and pl) came to 854.1 / 266.0.
-  editorFirstLoad: (types) => ({ raw: (612.5 + 11 * types) * KIB, gzip: (189.25 + 3.5 * types) * KIB }),
+  // issues of a picture without one and the element's messages in en and pl) came to 854.1 / 266.0. 612.5 / 189.25
+  // until 2026-12-22: reference sheets (the player's part of them, see `firstLoad`; the engine's check of one and its
+  // issues in en and pl; the kit's scan and outline of one, the adapter's two commands, what the insert menu and the
+  // toolbar offer in one, their lines in en and pl) came to 862.3 / 268.4.
+  editorFirstLoad: (types) => ({ raw: (621 + 11 * types) * KIB, gzip: (191.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -483,7 +486,9 @@ const BUDGETS = {
   // fields at a box's edge and the rows and columns of a match above, came to 2141.6 / 622.4. 2142.5 / 623 until
   // 2026-12-16: the module of tied words (see `ties`) came to 2144.1 / 623.3. 2145 / 623.75 until 2026-12-22: the
   // list beside the card and the editor's columns as tall as the screen in a page that zooms came to 2145.1 / 623.7.
-  standalone: { raw: 2145.5 * KIB, gzip: 624 * KIB },
+  // 2145.5 / 624 until 2026-12-22: reference sheets (their module in the player, their heads and commands on the
+  // surface; see `reference` and `editorFirstLoad`) came to 2174.3 / 630.9.
+  standalone: { raw: 2175 * KIB, gzip: 631.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

@@ -20,6 +20,7 @@ import { Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Plugin, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { deleteBlockIn } from './blocks.js';
 
 /** The node name of a chart. */
 export const CHART = 'astlChart';
@@ -108,10 +109,7 @@ export function chartState(at: ChartAt, isComponent: (node: PMNode) => boolean):
  * the attribute cannot take or one it has already.
  */
 export function editChartIn(tr: Transaction, at: ChartAt, edit: EditorChartEdit): boolean {
-  if (edit === 'delete') {
-    tr.delete(at.pos, at.pos + at.node.nodeSize);
-    return true;
-  }
+  if (edit === 'delete') return deleteBlockIn(tr, at);
   const allowed = VALUES[edit.attribute];
   let value = edit.value === null ? null : edit.value.trim();
   if (value === '' || (value !== null && DEFAULTS[edit.attribute] === value)) value = null;

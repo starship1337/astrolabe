@@ -61,6 +61,7 @@ export type {
   OutlineCheck,
   OutlineComponent,
   OutlinePage,
+  OutlineReference,
   PickPicture,
   PreviewOptions,
   PreviewResult,

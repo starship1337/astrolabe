@@ -221,6 +221,50 @@ describe('createTextareaAdapter', () => {
     expect(textarea.selectionStart).toBe(textarea.value.indexOf('<astl-choice'));
   });
 
+  it('adds and deletes reference sheets in the source: the caret in the title, one change each', async () => {
+    const seen = record();
+    expect(adapter.addReference()).toBe('reference-1');
+    const added = '<astl-reference id="reference-1" label=""><p></p></astl-reference>';
+    expect(textarea.value).toBe(SOURCE.replace('</astl-doc>', `${added}</astl-doc>`));
+    // What the author types next is the sheet's title.
+    textarea.focus();
+    await userEvent.keyboard('Ssaki');
+    expect(textarea.value).toContain(
+      '<astl-reference id="reference-1" label="Ssaki"><p></p></astl-reference>',
+    );
+    expect(seen.changes).toBe(6);
+    // The caret is on no component there, and a sheet is no component to edit.
+    expect(adapter.getSelection()).toBeNull();
+    expect(adapter.getElement('reference-1')).toBeNull();
+    expect(adapter.addReference('reference-1')).toBe('reference-2');
+    adapter.select('reference-2');
+    expect(textarea.selectionStart).toBe(textarea.value.indexOf('<astl-reference id="reference-2"'));
+    expect(adapter.removeReference('reference-2')).toBe(true);
+    expect(adapter.removeReference('reference-1')).toBe(true);
+    // Everything back as written, but for the white space the first one stood after.
+    expect(textarea.value).toBe(SOURCE.replace('</astl-page>\n', '</astl-page>'));
+    expect(seen.changes).toBe(9);
+    for (const id of ['reference-1', 'p1', 'q1']) expect(adapter.removeReference(id), id).toBe(false);
+    expect(seen.changes).toBe(9);
+  });
+
+  it('inserts into a sheet at the caret, and from outside the document into its pages, not after the sheets', () => {
+    const sheet = '<astl-reference id="r1" label="Ssaki"><p>Kret</p></astl-reference>';
+    const insertAt = (source: string, at: number) => {
+      adapter.setSource(source);
+      textarea.setSelectionRange(at, at);
+      adapter.insert('<X>');
+      return textarea.value;
+    };
+    const paged = SOURCE.replace('</astl-doc>', `${sheet}</astl-doc>`);
+    expect(insertAt(paged, paged.indexOf('</p></astl-reference>'))).toBe(
+      paged.replace('<p>Kret', '<p>Kret<X>'),
+    );
+    expect(insertAt(paged, paged.length)).toBe(paged.replace('</astl-page>', '<X></astl-page>'));
+    const loose = `<astl-doc lang="pl"><p>Lis.</p>${sheet}</astl-doc>`;
+    expect(insertAt(loose, 0)).toBe(loose.replace(sheet, `<X>${sheet}`));
+  });
+
   it('stops listening after destroy', async () => {
     const seen = record();
     adapter.destroy();

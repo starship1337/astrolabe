@@ -15,6 +15,8 @@
  * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang style-template>` are document attributes.
  *   Mod-Enter breaks the page at the cursor; Backspace at the very start of a page, Delete at the very end of the page
  *   before, or the page's join button join it to the page before (`splitPageIn`, `addPageIn`, `mergePageIn`).
+ * - `<astl-reference>`: a top-level node after the pages, or after the content of a document without them, with a head as
+ *   a page's (`addReferenceIn`, `removeReferenceIn`). The page commands and keys stop at the first.
  *
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
@@ -71,6 +73,7 @@ import {
   PAPERS,
   type Paper,
   planChecks,
+  REFERENCE_TAG,
   RULE_TAG,
   SUBTASK_TAG,
   TABLE_BODY_TAG,
@@ -130,6 +133,9 @@ import {
   BOX_TITLE,
   blocksExtension,
   CHECK_NODE,
+  contentCount,
+  contentEnd,
+  deleteBlockIn,
   headCount,
   historyKey,
   INK,
@@ -139,6 +145,7 @@ import {
   LAYOUT_COLUMN,
   placeLabel,
   RULE,
+  SHEET,
   SUBTASK,
   type SurfaceChange,
   TASK,
@@ -157,8 +164,8 @@ import {
   takesTab,
 } from './diagrams.js';
 import { drawAnswer, formulaEditing, formulaNodes } from './formulas.js';
-import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
-import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
+import { BOX_EMPTY, BOX_ICON, framesExtension, isEmptyFrame, specIn } from './frames.js';
+import { currentLayoutExtension, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import {
   FIGURE,
@@ -737,12 +744,13 @@ const HELP = 'help';
 const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
 
 /**
- * Whether help in `parent` is the page's or a task's, not a question's: directly on a page, in a column, in a task, or
- * in a document without pages.
+ * Whether help in `parent` is the page's or a task's, not a question's: directly on a page or a reference sheet, in a
+ * column, in a task, or in a document without pages.
  */
 const pageLevel = (parent: PMNode, doc: PMNode): boolean =>
   parent === doc ||
   parent.type.name === PAGE ||
+  parent.type.name === SHEET ||
   parent.type.name === LAYOUT_COLUMN ||
   parent.type.name === TASK;
 
@@ -759,7 +767,7 @@ function pageQuestions(
   let depth = 0;
   for (let d = $pos.depth; d > 0; d--) {
     const name = $pos.node(d).type.name;
-    if (name === TASK || (name === PAGE && depth === 0)) {
+    if (name === TASK || ((name === PAGE || name === SHEET) && depth === 0)) {
       depth = d;
       if (name === TASK) break;
     }
@@ -814,23 +822,29 @@ function moveHelpIn(editor: Editor, pos: number, target: number, change: Surface
     tr.insert(target + owner.nodeSize - 1, box);
   }
   const from = tr.mapping.map(pos);
-  if (tr.doc.resolve(from).parent.childCount === 1)
+  if (contentCount(tr.doc.resolve(from).parent) === 1)
     tr.replaceWith(from, from + box.nodeSize, paragraph.create());
   else tr.delete(from, from + box.nodeSize);
   editor.view.dispatch(tr.setMeta(PAGE_CHANGE, change).scrollIntoView());
   return true;
 }
 
-/** Takes the help box at `pos` away in one undo step; a page or a column it leaves empty keeps an empty paragraph. */
+/**
+ * Takes the help box at `pos` away in one undo step; a page or a column it leaves empty keeps an empty paragraph, with
+ * the cursor when the box had it.
+ */
 function removeHelp(editor: Editor, pos: number): void {
   const { state } = editor;
   const box = state.doc.nodeAt(pos);
   const paragraph = state.schema.nodes.paragraph;
   if (box === null || paragraph === undefined) return;
+  const end = pos + box.nodeSize;
+  const { selection } = state;
   const tr = closeHistory(state.tr);
-  if (state.doc.resolve(pos).parent.childCount === 1)
-    tr.replaceWith(pos, pos + box.nodeSize, paragraph.create());
-  else tr.delete(pos, pos + box.nodeSize);
+  if (contentCount(state.doc.resolve(pos).parent) === 1) {
+    tr.replaceWith(pos, end, paragraph.create());
+    if (selection.from > pos && selection.to < end) tr.setSelection(TextSelection.create(tr.doc, pos + 1));
+  } else tr.delete(pos, end);
   editor.view.dispatch(tr.scrollIntoView());
 }
 
@@ -1268,10 +1282,11 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
     const selected =
       selection instanceof NodeSelection && selection.node.type.name === CHECK_NODE ? selection.from : null;
     const decorations: Decoration[] = [];
+    // The pages, or the content of a document without pages: nothing in a reference sheet is checked.
     const containers: { node: PMNode; start: number }[] = [];
     if (doc.firstChild?.type.name === PAGE) {
       doc.forEach((page, offset) => {
-        containers.push({ node: page, start: offset + 1 });
+        if (page.type.name === PAGE) containers.push({ node: page, start: offset + 1 });
       });
     } else containers.push({ node: doc, start: 0 });
     for (const container of containers) {
@@ -1279,7 +1294,7 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
       const questions = new Map<string, { readonly pos: number; readonly node: PMNode }>();
       container.node.descendants((node, offset) => {
         const manifest = types.get(node.type.name);
-        if (manifest === undefined) return true;
+        if (manifest === undefined) return node.type.name !== SHEET;
         const id = idOf(node);
         if (isGradedQuestion(manifest, node.attrs.attributes as Attributes) && id !== null)
           questions.set(id, { pos: container.start + offset, node });
@@ -1317,7 +1332,7 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
             : null;
         },
       };
-      const content = childrenOf(container.node);
+      const content = childrenOf(container.node).slice(0, contentCount(container.node));
       const { targets, uncovered } = planChecks(checkParts(content, tree));
       const positions = checkPositions(container.node, container.start);
       checkNodes(content, tree).forEach((check, k) => {
@@ -2658,7 +2673,10 @@ const badgeNode: Node = Node.create({
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
-/** What a page or a document without pages holds: blocks, layouts, frames, help for students and Check elements. */
+/**
+ * What a page or a document without pages holds: blocks, layouts, frames, help for students and Check elements. A
+ * reference sheet too: what may not stand there is kept as written, for the issues to name it.
+ */
 const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${TASK} | ${DIAGRAM} | ${HELP} | ${CHECK})+`;
 
 /**
@@ -2684,7 +2702,7 @@ const layoutNodes: readonly Node[] = [
             return false;
           if ($from.pos !== at.pos + 3) return false;
           const tr = closeHistory(editor.state.tr);
-          deleteLayoutIn(tr, at, true);
+          deleteBlockIn(tr, at, true);
           editor.view.dispatch(tr.scrollIntoView());
           return true;
         },
@@ -2702,7 +2720,7 @@ const layoutNodes: readonly Node[] = [
     parseHTML: () => [
       { tag: COLUMN_TAG, context: `${LAYOUT}/`, priority: 60 },
       // Out of place, its content stays where it is: no match made up to hold it.
-      { tag: COLUMN_TAG, context: `doc/|${PAGE}/|${LAYOUT_COLUMN}/`, skip: true, priority: 60 },
+      { tag: COLUMN_TAG, context: `doc/|${PAGE}/|${SHEET}/|${LAYOUT_COLUMN}/`, skip: true, priority: 60 },
     ],
     renderHTML: ({ node }) => [COLUMN_TAG, { ...node.attrs.attributes }, 0],
   }),
@@ -2797,7 +2815,7 @@ const boxNodes: readonly Node[] = [
           const tr = closeHistory(editor.state.tr);
           if (index === 0) {
             if (!isEmptyFrame(box)) return false;
-            deleteFrameIn(tr, { pos, node: box }, true);
+            deleteBlockIn(tr, { pos, node: box }, true);
             editor.view.dispatch(tr.scrollIntoView());
             return true;
           }
@@ -3105,6 +3123,107 @@ interface PageHeads {
 const pageHeadsOf = (editor: Editor): PageHeads =>
   (editor.storage as unknown as Readonly<Record<string, PageHeads>>)[PAGE] as PageHeads;
 
+/** The head of each page and each reference sheet, by its element: shows its number (from 1) of all of its kind. */
+const headNumbers = new WeakMap<Element, (n: number, count: number) => void>();
+
+/**
+ * What the heads of a page and of a reference sheet have alike: the number, the title's field in a row of its own and
+ * "Paper", a list of the page's own paper or its document's (no attribute), which does what `EditorAdapter.setPagePaper`
+ * does. `named` makes a button named by its text and the number, so each head's has a name of its own; `draw` puts those
+ * of `buttons` the host lists (`pageActions`) after the number, in its order. What is not listed is not drawn at all; its
+ * adapter's method stays for the host's own controls. The number and the field stay put, so a title being typed keeps
+ * the focus; `write` puts what is typed on the page or the sheet, and Enter goes on to the text under it.
+ */
+function pageHead(
+  editor: Editor,
+  getPos: () => number | undefined,
+  t: (key: string, params?: MessageParams) => string,
+  ui: { readonly lang: string; readonly dir: 'ltr' | 'rtl' },
+) {
+  const dom = document.createElement('div');
+  dom.className = 'astl-page-head';
+  dom.contentEditable = 'false';
+  const id = `astl-page-head-${++pageHeads}`;
+  const number = Object.assign(document.createElement('span'), {
+    className: 'astl-page-number',
+    id: `${id}-number`,
+    ...ui,
+  });
+  const named = (suffix: string, text: string): HTMLButtonElement => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button',
+      className: `astl-page-${suffix}`,
+      id: `${id}-${suffix}`,
+      textContent: text,
+      ...ui,
+    });
+    button.setAttribute('aria-labelledby', `${button.id} ${number.id}`);
+    button.dataset.action = suffix;
+    return button;
+  };
+  const field = Object.assign(document.createElement('div'), { className: 'astl-page-field' });
+  const input = Object.assign(document.createElement('input'), { className: 'astl-page-label' });
+  field.append(input);
+  dom.append(number, field);
+  let visits = 0;
+  input.addEventListener('focus', () => {
+    visits += 1;
+  });
+  input.addEventListener('keydown', (event) => {
+    const pos = getPos();
+    if (event.key !== 'Enter' || event.isComposing || typeof pos !== 'number') return;
+    event.preventDefault();
+    editor.view.focus();
+    const { doc, tr } = editor.state;
+    editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(pos + 1))).scrollIntoView());
+  });
+  const paper = Object.assign(document.createElement('label'), { className: 'astl-page-paper', ...ui });
+  const paperName = Object.assign(document.createElement('span'), {
+    id: `${id}-paper`,
+    textContent: t('paper.label'),
+  });
+  const paperList = Object.assign(document.createElement('select'), { id: `${id}-paper-list` });
+  paperList.setAttribute('aria-labelledby', `${paperName.id} ${number.id}`);
+  paperList.dataset.action = 'paper';
+  for (const value of ['', ...PAPERS]) {
+    const option = Object.assign(document.createElement('option'), {
+      value,
+      textContent: t(value === '' ? 'paper.document' : `paper.${value}`),
+    });
+    paperList.append(option);
+  }
+  paper.append(paperName, paperList);
+  // Found by its place: its id may be missing.
+  paperList.addEventListener('change', () => {
+    const pos = getPos();
+    const value = PAPERS.find((one) => one === paperList.value) ?? null;
+    const tr = editor.state.tr;
+    if (typeof pos === 'number' && setPaperAt(tr, pos, value)) editor.view.dispatch(tr);
+  });
+  return {
+    dom,
+    number,
+    named,
+    field,
+    input,
+    paper,
+    paperList,
+    write(attributes: Attributes): void {
+      const pos = getPos();
+      if (typeof pos !== 'number') return;
+      const tr = editor.state.tr.setNodeAttribute(pos, 'attributes', attributes);
+      // What is typed in one visit to the field is one undo step. An attribute has no place in the text, by which the
+      // history would see that a letter follows the one before: it takes what one composition writes together.
+      editor.view.dispatch(tr.setMeta('composition', `${id} ${visits}`));
+    },
+    draw(buttons: Partial<Readonly<Record<PageAction, HTMLElement>>>): void {
+      const shown = pageHeadsOf(editor).actions.flatMap((action) => buttons[action] ?? []);
+      for (const button of Object.values(buttons)) if (!shown.includes(button)) button.remove();
+      field.before(...shown);
+    },
+  };
+}
+
 /** Draws the page heads of `editor` with these buttons from now on (`<astl-editor>`'s `pageActions`). */
 export function setPageActions(editor: Editor, actions: readonly string[]): void {
   const heads = pageHeadsOf(editor);
@@ -3129,15 +3248,16 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   // UI texts in the content: in the UI language.
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
-  /** The head of each page, by the page's element: shows the page's number (from 1) of all. */
-  const heads = new WeakMap<Element, (page: number, pages: number) => void>();
   const numbering = new Plugin({
     view(view) {
       const number = () => {
-        const pages = view.state.doc.childCount;
-        view.state.doc.forEach((node, offset, index) => {
+        const { doc } = view.state;
+        const pages = contentCount(doc);
+        doc.forEach((_, offset, index) => {
           const dom = view.nodeDOM(offset);
-          if (node.type.name === PAGE && dom instanceof Element) heads.get(dom)?.(index + 1, pages);
+          const show = dom instanceof Element ? headNumbers.get(dom) : undefined;
+          if (index < pages) show?.(index + 1, pages);
+          else show?.(index - pages + 1, doc.childCount - pages);
         });
       };
       number();
@@ -3162,28 +3282,9 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
         const drawn = pageHeadsOf(editor);
         const dom = document.createElement('section');
         dom.className = 'astl-page';
-        const head = document.createElement('div');
-        head.className = 'astl-page-head';
-        head.contentEditable = 'false';
-        const id = `astl-page-head-${++pageHeads}`;
-        const number = Object.assign(document.createElement('span'), {
-          className: 'astl-page-number',
-          id: `${id}-number`,
-          ...ui,
-        });
-        /** A button named by its text and the page's number, so each page's has a name of its own. */
-        const named = (suffix: string, text: string): HTMLButtonElement => {
-          const button = Object.assign(document.createElement('button'), {
-            type: 'button',
-            className: `astl-page-${suffix}`,
-            id: `${id}-${suffix}`,
-            textContent: text,
-            ...ui,
-          });
-          button.setAttribute('aria-labelledby', `${button.id} ${number.id}`);
-          button.dataset.action = suffix;
-          return button;
-        };
+        const head = pageHead(editor, getPos, t, ui);
+        const { number, named, field, input, paper, paperList } = head;
+        input.placeholder = t('surface.pageTitle');
         const addTitle = named('add-title', t('surface.pageAddTitle'));
         addTitle.prepend(lineIcon('add', 'astl-icon'));
         // "Check this page", pressed while the page has `check`: its own Check in practice, then its help.
@@ -3198,47 +3299,9 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
         join.dataset.action = 'join';
         const remove = named('delete', t('surface.pageDelete'));
         remove.hidden = true;
-        const field = Object.assign(document.createElement('div'), {
-          className: 'astl-page-field',
-          hidden: true,
-        });
-        const input = Object.assign(document.createElement('input'), {
-          className: 'astl-page-label',
-          placeholder: t('surface.pageTitle'),
-        });
         const removeTitle = named('remove-title', t('surface.pageRemoveTitle'));
-        // "Paper": the page's own, or its document's (no attribute), named by its words and the page's number.
-        const paper = Object.assign(document.createElement('label'), { className: 'astl-page-paper', ...ui });
-        const paperName = Object.assign(document.createElement('span'), {
-          id: `${id}-paper`,
-          textContent: t('paper.label'),
-        });
-        const paperList = Object.assign(document.createElement('select'), { id: `${id}-paper-list` });
-        paperList.setAttribute('aria-labelledby', `${paperName.id} ${number.id}`);
-        paperList.dataset.action = 'paper';
-        for (const value of ['', ...PAPERS]) {
-          const option = Object.assign(document.createElement('option'), {
-            value,
-            textContent: t(value === '' ? 'paper.document' : `paper.${value}`),
-          });
-          paperList.append(option);
-        }
-        paper.append(paperName, paperList);
-        const buttons: Readonly<Record<PageAction, HTMLElement>> = {
-          'add-title': addTitle,
-          check,
-          paper,
-          join,
-          delete: remove,
-        };
-        field.append(input);
-        head.append(number, field);
-        // What is not listed is not drawn at all; its adapter's method stays for the host's own controls. The number and
-        // the field stay put, so a title being typed keeps the focus.
         const draw = () => {
-          const shown = drawn.actions.map((action) => buttons[action]);
-          for (const button of Object.values(buttons)) if (!shown.includes(button)) button.remove();
-          field.before(...shown);
+          head.draw({ 'add-title': addTitle, check, paper, join, delete: remove });
           if (drawn.actions.includes('add-title')) field.append(removeTitle);
           else removeTitle.remove();
         };
@@ -3253,7 +3316,7 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           removeTitle.hidden = !titled;
         };
         let shown = '';
-        heads.set(dom, (page, pages) => {
+        headNumbers.set(dom, (page, pages) => {
           if (`${page}/${pages}` === shown) return;
           shown = `${page}/${pages}`;
           number.textContent = t('surface.pageNumber', { page, pages });
@@ -3267,24 +3330,12 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           sync();
           input.focus();
         });
-        // What is typed in one visit to the field is one undo step. An attribute has no place in the text, by which the
-        // history would see that a letter follows the one before: it takes what one composition writes together.
-        let visits = 0;
         input.addEventListener('focus', () => {
           editing = true;
-          visits += 1;
         });
         input.addEventListener('blur', () => {
           editing = false;
           sync();
-        });
-        input.addEventListener('keydown', (event) => {
-          const pos = getPos();
-          if (event.key !== 'Enter' || event.isComposing || typeof pos !== 'number') return;
-          event.preventDefault();
-          editor.view.focus();
-          const { doc, tr } = editor.state;
-          editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(pos + 1))).scrollIntoView());
         });
         removeTitle.addEventListener('click', () => {
           const pos = getPos();
@@ -3316,18 +3367,6 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           pageStep(tr, { key: on ? 'surface.pageCheckOn' : 'surface.pageCheckOff', params: { page } });
           editor.view.dispatch(tr);
         });
-        // The same step as `EditorAdapter.setPagePaper` for this page, found by its place.
-        paperList.addEventListener('change', () => {
-          const pos = getPos();
-          if (typeof pos !== 'number') return;
-          const value = paperList.value;
-          const tr = editor.state.tr;
-          if (!paperPageAt(tr, pos, (PAPERS as readonly string[]).includes(value) ? (value as Paper) : null))
-            return;
-          const page = editor.state.doc.resolve(pos).index(0) + 1;
-          pageStep(tr, { key: 'surface.pagePaperSet', params: { page, paper: value || 'document' } });
-          editor.view.dispatch(tr);
-        });
         join.addEventListener('click', () => {
           const pos = getPos();
           if (typeof pos !== 'number' || editor.state.doc.resolve(pos).index(0) === 0) return;
@@ -3352,16 +3391,12 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
         paint(attributes);
         check.setAttribute('aria-pressed', String(Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE)));
         paperList.value = paperOf(attributes);
-        dom.append(head, contentDOM);
+        dom.append(head.dom, contentDOM);
         input.value = attributes.label ?? '';
         sync();
         input.addEventListener('input', () => {
-          const pos = getPos();
-          if (typeof pos !== 'number') return;
           const { label: _, ...rest } = attributes;
-          const next = input.value === '' ? rest : { ...rest, label: input.value };
-          const tr = editor.state.tr.setNodeAttribute(pos, 'attributes', next);
-          editor.view.dispatch(tr.setMeta('composition', `${number.id} ${visits}`));
+          head.write(input.value === '' ? rest : { ...rest, label: input.value });
         });
         const render = (attrs: Record<string, unknown>) => {
           attributes = attrs.attributes as Attributes;
@@ -3377,8 +3412,8 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           update: updater(PAGE, render),
           // The head (the number, the buttons, the title field) is not document content: ProseMirror must leave its
           // events and mutations alone.
-          stopEvent: (event) => head.contains(event.target as HTMLElement),
-          ignoreMutation: (m) => head.contains(m.target),
+          stopEvent: (event) => head.dom.contains(event.target as HTMLElement),
+          ignoreMutation: (m) => head.dom.contains(m.target),
           destroy: () => drawn.redraws.delete(draw),
         };
       },
@@ -3386,14 +3421,94 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
 }
 
 /**
- * The document: loose blocks and layouts (one implicit page; an empty document gets a paragraph), or pages. `attributes`
- * are those of `<astl-doc>` as written: its content language, direction and look (set in the inspector). `rules` are its
- * `<astl-style>` elements, as the attributes of each: on the node, so undo covers them.
+ * `<astl-reference>` with a head as a page's: its number among the sheets (`surface.referenceNumber`), "Paper" and
+ * "Delete sheet" (`surface.referenceDelete`) where the host lists them (`pageActions`), and its title, named by its
+ * number (`surface.referenceTitleOf`, placeholder `surface.referenceTitle`). A sheet needs a title: its field always
+ * shows, and emptied it leaves an empty `label`, for the issues to ask for one. Never selected whole: Delete at the end
+ * of the content before it selected the sheet, for a second one to delete.
+ */
+export function referenceNode(authoring: Authoring): Node {
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
+  return Node.create({
+    name: SHEET,
+    content: PAGE_CONTENT,
+    defining: true,
+    isolating: true,
+    selectable: false,
+    // Required, so ProseMirror takes a paragraph, not a sheet, for what comes by itself at the end of the content before
+    // the sheets (the line typed at the gap cursor after a diagram).
+    addAttributes: () => ({
+      attributes: { isRequired: true, rendered: false, parseHTML: attributesOf },
+    }),
+    parseHTML: () => [{ tag: REFERENCE_TAG }],
+    renderHTML: ({ node }) => [REFERENCE_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, getPos, editor }) => {
+        const { redraws } = pageHeadsOf(editor);
+        const dom = document.createElement('section');
+        dom.className = 'astl-reference';
+        const head = pageHead(editor, getPos, t, ui);
+        const { input } = head;
+        input.placeholder = t('surface.referenceTitle');
+        input.required = true;
+        let shown = '';
+        headNumbers.set(dom, (n, count) => {
+          if (`${n}/${count}` === shown) return;
+          shown = `${n}/${count}`;
+          head.number.textContent = t('surface.referenceNumber', { n, count });
+          input.setAttribute('aria-label', t('surface.referenceTitleOf', { n }));
+        });
+        const remove = head.named('delete', t('surface.referenceDelete'));
+        remove.addEventListener('click', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const tr = editor.state.tr;
+          removeReferenceAt(tr, pos);
+          editor.view.dispatch(tr);
+          // The button went with its sheet: the editor takes the focus.
+          editor.view.focus();
+        });
+        const draw = () => head.draw({ paper: head.paper, delete: remove });
+        redraws.add(draw);
+        draw();
+        const contentDOM = document.createElement('div');
+        // The sheet's look is for its content, not for the controls in its head.
+        const paint = painter(contentDOM, REFERENCE_TAG);
+        let attributes: Attributes = {};
+        const render = (attrs: Record<string, unknown>) => {
+          attributes = attrs.attributes as Attributes;
+          paint(attributes);
+          const label = attributes.label ?? '';
+          if (input.value !== label) input.value = label;
+          head.paperList.value = paperOf(attributes);
+        };
+        render(node.attrs);
+        input.addEventListener('input', () => head.write({ ...attributes, label: input.value }));
+        dom.append(head.dom, contentDOM);
+        return {
+          dom,
+          contentDOM,
+          update: updater(SHEET, render),
+          // As in a page's head: nothing in it is document content.
+          stopEvent: (event) => head.dom.contains(event.target as HTMLElement),
+          ignoreMutation: (m) => head.dom.contains(m.target),
+          destroy: () => redraws.delete(draw),
+        };
+      },
+  });
+}
+
+/**
+ * The document: loose blocks and layouts (one implicit page; an empty document gets a paragraph), or pages, then its
+ * reference sheets. `attributes` are those of `<astl-doc>` as written: its content language, direction and look (set in
+ * the inspector). `rules` are its `<astl-style>` elements, as the attributes of each: on the node, so undo covers them.
  */
 export const docNode: Node = Node.create({
   name: 'doc',
   topNode: true,
-  content: `(${PAGE_CONTENT} | astlPage+)`,
+  content: `(${PAGE_CONTENT} | ${PAGE}+) ${SHEET}*`,
   addAttributes: () => ({
     attributes: { default: {}, rendered: false },
     rules: { default: [], rendered: false },
@@ -3411,29 +3526,39 @@ function pageStep(tr: Transaction, change: SurfaceChange): void {
   closeHistory(tr).setMeta(PAGE_CHANGE, change).scrollIntoView();
 }
 
-/** The first page with the id `id`: its position, node and index, or null. */
-function findPage(doc: PMNode, id: string | undefined): { pos: number; node: PMNode; index: number } | null {
+/** The first page, or the first reference sheet (`type`), with the id `id`: its position, node and index, or null. */
+function findPage(
+  doc: PMNode,
+  id: string | undefined,
+  type: string = PAGE,
+): { pos: number; node: PMNode; index: number } | null {
   let found: { pos: number; node: PMNode; index: number } | null = null;
   doc.forEach((node, pos, index) => {
     const own = (node.attrs.attributes as Attributes | undefined)?.id;
-    if (found === null && id !== undefined && node.type.name === PAGE && own === id)
+    if (found === null && id !== undefined && node.type.name === type && own === id)
       found = { pos, node, index };
   });
   return found;
 }
 
-/** A document without pages becomes one page in `tr`, with a fresh id from `taken`: its content moves one in. */
+/** The number (from 1) of the sheet at `pos` among the sheets of `doc`. */
+const sheetNumber = (doc: PMNode, pos: number): number => doc.resolve(pos).index(0) - contentCount(doc) + 1;
+
+/**
+ * A document without pages becomes one page in `tr`, with a fresh id from `taken`: its content moves one in, its sheets
+ * stay after it.
+ */
 function intoPages(tr: Transaction, taken: Set<string>): void {
   const { doc } = tr;
   const type = doc.type.schema.nodes[PAGE];
   if (type === undefined || doc.firstChild?.type === type) return;
-  const range = doc.resolve(0).blockRange(doc.resolve(doc.content.size));
+  const range = doc.resolve(0).blockRange(doc.resolve(contentEnd(doc)));
   if (range !== null) tr.wrap(range, [{ type, attrs: { attributes: { id: freshId('page', taken) } } }]);
 }
 
 /**
  * A page break at the cursor in `tr` (`EditorAdapter.splitPage`): the new page's id, or null, changing nothing, when
- * the cursor is in no page's content.
+ * the cursor is in no page's content (in a reference sheet, too).
  */
 export function splitPageIn(tr: Transaction): string | null {
   const { doc, selection } = tr;
@@ -3444,6 +3569,7 @@ export function splitPageIn(tr: Transaction): string | null {
   // The depth of the node whose blocks the cursor is among: its page, or a document without pages.
   const top = paged ? 1 : 0;
   if (page === undefined || paragraph === undefined || $from.depth < top) return null;
+  if ($from.depth > 0 && $from.node(1).type.name === SHEET) return null;
   // In a paragraph or a heading directly on the page: at the cursor (at its start before it, at its end after it).
   // In any other block: after the block on the page. Between blocks (a selected one counts): there.
   let at = selection instanceof NodeSelection && $from.depth === top ? selection.to : $from.pos;
@@ -3491,7 +3617,7 @@ export function addPageIn(tr: Transaction, after?: string): string {
   const taken = idsIn(tr.doc);
   intoPages(tr, taken);
   const target = findPage(tr.doc, after);
-  const at = target === null ? tr.doc.content.size : target.pos + target.node.nodeSize;
+  const at = target === null ? contentEnd(tr.doc) : target.pos + target.node.nodeSize;
   const id = freshId('page', taken);
   tr.insert(at, page.create({ attributes: { id } }, paragraph.create()));
   tr.setSelection(TextSelection.create(tr.doc, at + 2));
@@ -3531,7 +3657,7 @@ export function setPageCheckIn(tr: Transaction, check: boolean, id?: string): bo
   if (changed.length === 0) return false;
   pageStep(
     tr,
-    id !== undefined || tr.doc.childCount === 1
+    id !== undefined || contentCount(tr.doc) === 1
       ? { key: check ? 'surface.pageCheckOn' : 'surface.pageCheckOff', params: { page: changed[0] ?? 1 } }
       : { key: check ? 'surface.pagesCheckOn' : 'surface.pagesCheckOff', params: {} },
   );
@@ -3544,30 +3670,34 @@ function paperOf(attributes: Attributes): string {
   return (PAPERS as readonly string[]).includes(own) ? own : '';
 }
 
-/** Sets the paper of the page at `pos` (null: none of its own) in `tr`; false, changing nothing, when it has it already. */
-function paperPageAt(tr: Transaction, pos: number, paper: Paper | null): boolean {
+/**
+ * Sets the paper of the page or the reference sheet at `pos` (null: none of its own) in `tr`: one undo step, said on the
+ * notice line; false, changing nothing, when it has it already.
+ */
+function setPaperAt(tr: Transaction, pos: number, paper: Paper | null): boolean {
   const node = tr.doc.nodeAt(pos);
-  if (node?.type.name !== PAGE) return false;
+  if (node === null) return false;
   const attributes = node.attrs.attributes as Attributes;
   if ((attributes[PAPER_ATTRIBUTE] ?? null) === paper) return false;
   const { [PAPER_ATTRIBUTE]: _, ...rest } = attributes;
   tr.setNodeAttribute(pos, 'attributes', paper === null ? rest : { ...rest, [PAPER_ATTRIBUTE]: paper });
+  const set = { paper: paper ?? 'document' };
+  pageStep(
+    tr,
+    node.type.name === SHEET
+      ? { key: 'surface.referencePaperSet', params: { n: sheetNumber(tr.doc, pos), ...set } }
+      : { key: 'surface.pagePaperSet', params: { page: tr.doc.resolve(pos).index(0) + 1, ...set } },
+  );
   return true;
 }
 
 /**
- * Sets the paper of the page `id` in `tr` (`EditorAdapter.setPagePaper`, and the page head's "Paper" through
- * `paperPageAt`): one undo step, said on the notice line; false, changing nothing, when it was so already or for an id
- * that is not a page's.
+ * Sets the paper of the page or the reference sheet `id` in `tr` (`EditorAdapter.setPagePaper`, and "Paper" in its head
+ * through `setPaperAt`); false, changing nothing, when it was so already or for an id that is neither's.
  */
 export function setPagePaperIn(tr: Transaction, paper: Paper | null, id: string): boolean {
-  const target = findPage(tr.doc, id);
-  if (target === null || !paperPageAt(tr, target.pos, paper)) return false;
-  pageStep(tr, {
-    key: 'surface.pagePaperSet',
-    params: { page: target.index + 1, paper: paper ?? 'document' },
-  });
-  return true;
+  const target = findPage(tr.doc, id) ?? findPage(tr.doc, id, SHEET);
+  return target !== null && setPaperAt(tr, target.pos, paper);
 }
 
 /**
@@ -3598,13 +3728,56 @@ function removePageAt(tr: Transaction, pos: number): boolean {
   const { doc } = tr;
   const index = doc.resolve(pos).index(0);
   const page = doc.child(index);
-  if (doc.childCount === 1) return false;
+  if (contentCount(doc) === 1) return false;
   // Before the page, nothing moves: the page before starts where it did, the next one where this one did.
   const start = index === 0 ? pos : pos - doc.child(index - 1).nodeSize;
   tr.delete(pos, pos + page.nodeSize);
   tr.setSelection(Selection.near(tr.doc.resolve(start + 1)));
   pageStep(tr, { key: 'surface.pageDeleted', params: { n: index + 1 } });
   return true;
+}
+
+/**
+ * An empty reference sheet after the sheet `after`, else after the last one, so after the pages or the content of a
+ * document without them, in `tr` (`EditorAdapter.addReference`), the cursor in its paragraph: its id.
+ */
+export function addReferenceIn(tr: Transaction, after?: string): string {
+  const { nodes } = tr.doc.type.schema;
+  const [sheet, paragraph] = [nodes[SHEET], nodes.paragraph];
+  if (sheet === undefined || paragraph === undefined) throw new Error('the schema has no reference sheets');
+  const target = findPage(tr.doc, after, SHEET);
+  const at = target === null ? tr.doc.content.size : target.pos + target.node.nodeSize;
+  const id = freshId('reference', idsIn(tr.doc));
+  tr.insert(at, sheet.create({ attributes: { id, label: '' } }, paragraph.create()));
+  tr.setSelection(TextSelection.create(tr.doc, at + 2));
+  pageStep(tr, { key: 'surface.referenceAdded', params: { n: sheetNumber(tr.doc, at) } });
+  return id;
+}
+
+/**
+ * Deletes the reference sheet `id` with its content in `tr` (`EditorAdapter.removeReference`): false, changing nothing,
+ * for an id that is not a sheet's.
+ */
+export function removeReferenceIn(tr: Transaction, id: string): boolean {
+  const target = findPage(tr.doc, id, SHEET);
+  if (target !== null) removeReferenceAt(tr, target.pos);
+  return target !== null;
+}
+
+/**
+ * Deletes the sheet at `pos` with its content, the cursor at the start of the sheet before it, or of the next one for
+ * the first, or, when it was the only one, at the end of the content before it.
+ */
+function removeReferenceAt(tr: Transaction, pos: number): void {
+  const { doc } = tr;
+  const index = doc.resolve(pos).index(0);
+  const n = sheetNumber(doc, pos);
+  tr.delete(pos, pos + doc.child(index).nodeSize);
+  const start = n === 1 ? pos : pos - doc.child(index - 1).nodeSize;
+  tr.setSelection(
+    start === tr.doc.content.size ? Selection.atEnd(tr.doc) : Selection.near(tr.doc.resolve(start + 1)),
+  );
+  pageStep(tr, { key: 'surface.referenceDeleted', params: { n } });
 }
 
 /** Joins the page at `pos` to the one before it, the cursor kept, or at the start of the joined content (`place`). */
@@ -3642,7 +3815,7 @@ function nextPageAt(selection: Selection): number | null {
     inLayout($to)
   )
     return null;
-  if ($to.depth < 2 || $to.node(1).type.name !== PAGE || $to.index(0) === $to.node(0).childCount - 1)
+  if ($to.depth < 2 || $to.node(1).type.name !== PAGE || $to.index(0) === contentCount($to.node(0)) - 1)
     return null;
   for (let depth = 1; depth < $to.depth; depth++) {
     if ($to.index(depth) !== $to.node(depth).childCount - 1) return null;
@@ -4100,11 +4273,10 @@ function idsIn(doc: PMNode): Set<string> {
 }
 
 /**
- * A pasted or dropped page or component whose id another page or component has gets a fresh one, made as the insert
- * menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. Pages and components share one id
- * namespace; the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a
- * drag) keeps its id: the original is gone when it lands. A page that a pasted page splits keeps its id in its first
- * half.
+ * A pasted or dropped page, reference sheet or component whose id another one has gets a fresh one, made as the insert
+ * menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. They all share one id namespace;
+ * the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a drag) keeps
+ * its id: the original is gone when it lands. A page that a pasted page splits keeps its id in its first half.
  *
  * Picture files pasted or dropped go through the host's upload and the picture dialog (`hooks`), which asks for the
  * alt text; without an upload nothing is inserted and `hooks.refuse` says why. Pasted with text (a word processor's
@@ -4120,14 +4292,14 @@ function pastedIdsExtension(
   const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
   const prefixOf = (name: string): string => {
     const tag = tags.get(name);
-    if (tag === undefined) return 'page';
+    if (tag === undefined) return name === SHEET ? 'reference' : 'page';
     const prefix = authoring.descriptor(tag)?.idPrefix ?? tag.replace(/^astl-/, '');
     return isSourceId(`${prefix}-1`) ? prefix : 'item';
   };
   const fresh = (state: EditorState, ranges: readonly [number, number][]): Transaction | null => {
     const owners: { readonly node: PMNode; readonly pos: number; readonly pasted: boolean }[] = [];
     state.doc.descendants((node, pos) => {
-      const page = node.type.name === 'astlPage';
+      const page = node.type.name === PAGE || node.type.name === SHEET;
       if (!page && !tags.has(node.type.name)) return true;
       // Starting in a pasted range: pasted, or the second half of a page the paste split (it has the page's id).
       const pasted = ranges.some(([from, to]) => pos >= from && pos < to);
@@ -4615,6 +4787,7 @@ export function astrolabeExtensions(
     contentAttributes,
     docNode,
     pageNode(authoring, options.pageActions),
+    referenceNode(authoring),
     ...layoutNodes,
     currentLayoutExtension((node) => types.has(node.type.name)),
     ...boxNodes,

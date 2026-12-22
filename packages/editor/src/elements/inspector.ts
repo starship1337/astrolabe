@@ -939,7 +939,8 @@ export class AstlInspector extends AuthoringElement {
     if (authoring === null || adapter === null || place === null) return nothing;
     // A block component, or a Check element: a block of its own.
     if (tag !== CHECK_TAG && authoring.descriptor(tag)?.manifest.display !== 'block') return nothing;
-    const page = authoring.outline(adapter.getSource()).pages.find((p) => p.id === place.page);
+    const { pages, references } = authoring.outline(adapter.getSource());
+    const page = [...pages, ...references].find((p) => p.id === place.page);
     const button = (name: keyof typeof ACTION_ICONS, off: boolean, run: () => void) =>
       html`<button type="button" class=${name} data-action=${name} aria-label=${this.t(`inspector.${name}`)}
         title=${this.t(`inspector.${name}`)} aria-disabled=${off ? 'true' : nothing}

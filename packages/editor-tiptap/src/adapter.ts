@@ -12,6 +12,7 @@ import {
   type EditorFormula,
   type EditorSelection,
   inertStyles,
+  REFERENCE_TAG,
   STYLE_TAG,
   TASK_TAG,
 } from '@astl/core';
@@ -24,6 +25,8 @@ import {
   BADGE,
   BOX,
   CHECK_NODE,
+  contentCount,
+  contentEnd,
   cursorIn,
   headCount,
   isBlockOf,
@@ -33,6 +36,7 @@ import {
   moveBlockIn,
   RULE,
   removeBlockIn,
+  SHEET,
   SUBTASK,
   TASK,
 } from './blocks.js';
@@ -40,10 +44,12 @@ import { DIAGRAM_BLOCK_NODE, emptyDiagramNodeAt } from './diagrams.js';
 import { LATEX, MATH } from './formulas.js';
 import {
   addPageIn,
+  addReferenceIn,
   attributesOf,
   mergePageIn,
   nodeName,
   removePageIn,
+  removeReferenceIn,
   setPageCheckIn,
   setPagePaperIn,
   splitPageIn,
@@ -158,17 +164,19 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   const isComponent = (node: PMNode): boolean => types.has(node.type.name);
   /** A component or a Check element: what the kit selects, reads and replaces by id, never inserts into. */
   const isElement = (node: PMNode): boolean => tags.has(node.type.name);
+  /** A page or a reference sheet: what holds blocks at the top of the document. */
+  const isTop = (node: PMNode): boolean => node.type.name === 'astlPage' || node.type.name === SHEET;
   const toSelection = (node: PMNode): EditorSelection | null => {
     const id = node.attrs.attributes.id;
     return typeof id === 'string' && id !== '' ? { id, tag: tags.get(node.type.name) ?? '' } : null;
   };
 
-  /** A page or a component by source id, with its position. */
+  /** A page, a reference sheet or a component by source id, with its position. */
   const find = (id: string): { node: PMNode; pos: number } | null => {
     let found: { node: PMNode; pos: number } | null = null;
     editor.state.doc.descendants((node, pos) => {
       if (found !== null) return false;
-      if ((isElement(node) || node.type.name === 'astlPage') && node.attrs.attributes.id === id) {
+      if ((isElement(node) || isTop(node)) && node.attrs.attributes.id === id) {
         found = { node, pos };
       }
       return found === null;
@@ -196,7 +204,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     return null;
   };
 
-  /** Where `select` puts the cursor: on an atom, or at the start of a block or a page. */
+  /** Where `select` puts the cursor: on an atom, or at the start of a block, a page or a reference sheet. */
   const placeAt = (id: string): Selection | null => {
     const hit = find(id);
     if (hit === null) return null;
@@ -217,7 +225,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     const after = pos + rule.nodeSize;
     const $after = doc.resolve(after);
     const paragraph = editor.schema.nodes.paragraph;
-    if ($after.nodeAfter === null && paragraph !== undefined) tr.insert(after, paragraph.create());
+    if ($after.index() === contentCount($after.parent) && paragraph !== undefined)
+      tr.insert(after, paragraph.create());
     else if ($after.nodeAfter?.isTextblock !== true) return;
     editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after + 1)));
   };
@@ -343,7 +352,17 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const rules = doc === null ? [] : [...doc.children].filter((el) => el.localName === STYLE_TAG);
       for (const rule of rules) rule.remove();
       const kept = rules.map(attributesOf);
-      const content = withWholeBoxes(parser.parse(doc ?? body).content, kept);
+      // Its sheets come after its pages or its content, wherever they are written: on a page, or in another sheet.
+      const sheets = [...(doc ?? body).querySelectorAll(REFERENCE_TAG)];
+      for (const sheet of sheets) sheet.remove();
+      const type = editor.schema.nodes[SHEET];
+      const last = sheets.flatMap((sheet) =>
+        type === undefined
+          ? []
+          : parser.parse(sheet, { topNode: type.create({ attributes: attributesOf(sheet) }) }),
+      );
+      const written = parser.parse(doc ?? body).content.append(Fragment.from(last));
+      const content = withWholeBoxes(written, kept);
       const tr = editor.state.tr;
       // A change of the document's own attributes (its look, from the inspector) keeps the content and the cursor.
       if (!content.eq(editor.state.doc.content)) tr.replaceWith(0, editor.state.doc.content.size, content);
@@ -406,7 +425,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
         // Blocks go after the element the cursor is in on its page, in its column, its frame, its task or its sub-task,
         // or in the place of an empty paragraph; from a frame's or a task's head, first in it.
         const { $from } = current;
-        let top = doc.firstChild?.type.name === 'astlPage' ? 1 : 0;
+        let top = $from.depth > 0 && isTop($from.node(1)) ? 1 : 0;
         for (let depth = $from.depth; depth > top; depth--) {
           if ([LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes($from.node(depth).type.name)) top = depth;
         }
@@ -420,7 +439,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
             : node.type.name === 'paragraph' && node.content.size === 0
               ? { from: $from.before(top + 1), to: $from.after(top + 1) }
               : $from.after(top + 1);
-        } else at = current.to;
+        } else at = Math.min(current.to, contentEnd(doc));
       }
       editor
         .chain()
@@ -469,11 +488,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       // The focus first, which scrolls nothing: ProseMirror scrolls only to a selection that is the browser's too, and a
       // host's list of pages, just clicked, has taken it.
       editor.view.focus();
-      if (hit.node.type.name === 'astlPage') {
-        // A page is gone to, not only shown: its head at the top, under a toolbar that stays in view (styles.ts).
+      if (isTop(hit.node)) {
+        // A page or a sheet is gone to, not only shown: its head at the top, under a toolbar that stays in view
+        // (styles.ts).
         editor.view.dispatch(tr);
-        const page = editor.view.nodeDOM(hit.pos);
-        if (page instanceof Element) page.scrollIntoView({ block: 'start' });
+        const top = editor.view.nodeDOM(hit.pos);
+        if (top instanceof Element) top.scrollIntoView({ block: 'start' });
       } else editor.view.dispatch(tr.scrollIntoView());
     },
     onChange(listener) {
@@ -521,6 +541,25 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const changed = setPagePaperIn(tr, paper, page);
       if (changed) editor.view.dispatch(tr);
       return changed;
+    },
+    addReference(after) {
+      const tr = editor.state.tr;
+      const id = addReferenceIn(tr, after);
+      editor.view.dispatch(tr);
+      // Its title is what to write first. In a moment: a toolbar gives the focus back to the text when its command is
+      // done.
+      queueMicrotask(() => {
+        const added = editor.isDestroyed ? null : find(id);
+        const dom = added === null ? null : editor.view.nodeDOM(added.pos);
+        if (dom instanceof Element) dom.querySelector<HTMLElement>('.astl-page-label')?.focus();
+      });
+      return id;
+    },
+    removeReference(id) {
+      const tr = editor.state.tr;
+      const removed = removeReferenceIn(tr, id);
+      if (removed) editor.view.dispatch(tr);
+      return removed;
     },
     format(format, href) {
       if (!allowed().includes(format)) return false;

@@ -15,6 +15,7 @@ import {
   HELP_TAGS,
   INSTRUCTION_TAG,
   PAGE_TAG,
+  REFERENCE_TAG,
   STYLE_TAG,
   SUBTASK_TAG,
   TASK_LABEL_TAG,
@@ -301,7 +302,7 @@ export interface ScannedElementRange extends ScannedElement {
   readonly range: ElementRange;
 }
 
-/** Pages and components with their ranges (internal form of `scanElements`). */
+/** Pages, reference sheets and components with their ranges (internal form of `scanElements`). */
 export function scanRanges(source: string): ScannedElementRange[] {
   const out: ScannedElementRange[] = [];
   const walk = (ranges: readonly ElementRange[]) => {
@@ -332,9 +333,9 @@ export function scanRanges(source: string): ScannedElementRange[] {
       if (name === PAGE_TAG || (isCustom(name) && name !== DOC_TAG)) {
         const id = attributeValue(range.startTag, 'id');
         out.push({ tag: name, id, start: range.start, end: range.end, range });
-        // Components do not nest: custom elements inside one are its children (options, alternatives). A page and a
-        // task hold components.
-        if (name !== PAGE_TAG && name !== TASK_TAG) continue;
+        // Components do not nest: custom elements inside one are its children (options, alternatives). A page, a
+        // reference sheet and a task hold components.
+        if (name !== PAGE_TAG && name !== REFERENCE_TAG && name !== TASK_TAG) continue;
       }
       walk(range.children);
     }
@@ -344,18 +345,18 @@ export function scanRanges(source: string): ScannedElementRange[] {
 }
 
 /**
- * Pages (`astl-page`), tasks (`astl-task`) and components in document order, with offsets into `source`, for
- * text-based adapters. A component is any custom element outside another component (so a misspelt tag is found too),
- * but for the tags of the format: a layout, a frame, a diagram and its boxes, a task's head and sub-tasks are looked
- * through, named styles are skipped; custom elements inside a component are its children, and inside a page or a task
- * what they hold. Tolerant of messy input: comments, quoted `>` in attributes, any case, unclosed or self-closed
- * elements.
+ * Pages (`astl-page`), reference sheets (`astl-reference`), tasks (`astl-task`) and components in document order, with
+ * offsets into `source`, for text-based adapters. A component is any custom element outside another component (so a
+ * misspelt tag is found too), but for the tags of the format: a layout, a frame, a diagram and its boxes, a task's head
+ * and sub-tasks are looked through, named styles are skipped; custom elements inside a component are its children, and
+ * inside a page, a sheet or a task what they hold. Tolerant of messy input: comments, quoted `>` in attributes, any
+ * case, unclosed or self-closed elements.
  */
 export function scanElements(source: string): ScannedElement[] {
   return scanRanges(source).map(({ tag, id, start, end }) => ({ tag, id, start, end }));
 }
 
-/** Every `id` attribute value in the source (pages, components and local child ids). */
+/** Every `id` attribute value in the source (pages, reference sheets, components and local child ids). */
 export function usedIds(source: string): Set<string> {
   const ids = new Set<string>();
   for (const tag of tokenize(source)) {

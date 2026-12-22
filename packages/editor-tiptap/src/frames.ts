@@ -31,6 +31,8 @@ import {
   BOX,
   BOX_LABEL,
   BOX_TITLE,
+  cursorFrom,
+  deleteBlockIn,
   headCount,
   INSTRUCTION,
   isHead,
@@ -152,12 +154,6 @@ export function setFrameTagIn(tr: Transaction, at: FrameAt, on: boolean): boolea
   return true;
 }
 
-/** The cursor at the first place for text from `pos` on (`dir` 1), or back from it (-1), or the nearest one. */
-const cursorFrom = (tr: Transaction, pos: number, dir: 1 | -1 = 1) => {
-  const $pos = tr.doc.resolve(Math.min(pos, tr.doc.content.size));
-  tr.setSelection(Selection.findFrom($pos, dir, true) ?? Selection.near($pos, dir));
-};
-
 /**
  * Replaces the frame with its content, in place: its title becomes a heading and its tag a paragraph before it, when
  * they hold anything.
@@ -181,24 +177,10 @@ export function unwrapFrameIn(tr: Transaction, at: FrameAt): boolean {
   return true;
 }
 
-/**
- * Deletes the frame with its content; on a page with nothing else, an empty paragraph takes its place. The cursor goes
- * to what follows, or with `back` (Backspace) to the end of what came before.
- */
-export function deleteFrameIn(tr: Transaction, at: FrameAt, back = false): boolean {
-  const end = at.pos + at.node.nodeSize;
-  const parent = tr.doc.resolve(at.pos).parent;
-  const paragraph = tr.doc.type.schema.nodes.paragraph;
-  if (parent.childCount === 1 && paragraph !== undefined) tr.replaceWith(at.pos, end, paragraph.create());
-  else tr.delete(at.pos, end);
-  cursorFrom(tr, at.pos, back ? -1 : 1);
-  return true;
-}
-
 /** Runs an edit on the frame at `at` (`EditorStyles.editFrame`). */
 export function editFrameIn(tr: Transaction, at: FrameAt, edit: EditorFrameEdit): boolean {
   if (edit === 'unwrap') return unwrapFrameIn(tr, at);
-  if (edit === 'delete') return deleteFrameIn(tr, at);
+  if (edit === 'delete') return deleteBlockIn(tr, at);
   if ('tag' in edit) return setFrameTagIn(tr, at, edit.tag);
   return setFrameLookIn(tr, at, edit.attribute, edit.value);
 }

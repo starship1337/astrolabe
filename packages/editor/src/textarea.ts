@@ -2,11 +2,20 @@
  * The reference EditorAdapter: the source edited as text in a `<textarea>`. Elements are found with `scanElements`,
  * edits are string splices, so the author's formatting outside the edited element is never touched.
  */
-import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG, TASK_TAG } from '@astl/core';
+import {
+  DOC_TAG,
+  type EditorAdapter,
+  type EditorSelection,
+  PAGE_TAG,
+  REFERENCE_TAG,
+  TASK_TAG,
+} from '@astl/core';
 import {
   addPageSource,
+  addReferenceSource,
   mergePageSource,
   type PageEdit,
+  removeReferenceSource,
   setPageCheckSource,
   splitPageSource,
 } from './pages.js';
@@ -21,6 +30,13 @@ export interface TextareaAdapter extends EditorAdapter {
   mergePage(id: string): boolean;
   /** `check` set or cleared on a page or on every page, in the source text (`EditorAdapter.setPageCheck`). */
   setPageCheck(check: boolean, page?: string): boolean;
+  /**
+   * An empty reference sheet after the sheet `after`, in the source text (`EditorAdapter.addReference`), the caret
+   * between the quotes of its empty `label`.
+   */
+  addReference(after?: string): string;
+  /** The reference sheet `id` deleted from the source text (`EditorAdapter.removeReference`), the caret where it stood. */
+  removeReference(id: string): boolean;
   /** Removes the textarea listeners and every subscription. */
   destroy(): void;
 }
@@ -32,13 +48,14 @@ function same(a: EditorSelection | null, b: EditorSelection | null): boolean {
 }
 
 /** What a caret can be on, for the inspector: a component, a Check element, a badge, a task. */
-const isComponent = (el: ScannedElement) => el.tag !== PAGE_TAG;
-/** What a snippet goes after, never into: what holds no blocks (a task holds them, as a page does). */
-const isClosed = (el: ScannedElement) => el.tag !== PAGE_TAG && el.tag !== TASK_TAG;
+const isComponent = (el: ScannedElement) => el.tag !== PAGE_TAG && el.tag !== REFERENCE_TAG;
+/** What a snippet goes after, never into: what holds no blocks (a task holds them, as a page and a sheet do). */
+const isClosed = (el: ScannedElement) => isComponent(el) && el.tag !== TASK_TAG;
 
 /**
  * Where an insertion may go without breaking the source: never inside a tag or comment, never inside a component
- * (it goes after it: components do not nest), never outside `<astl-doc>` (it goes to the end of the last page).
+ * (it goes after it: components do not nest), never outside `<astl-doc>` (it goes to the end of the last page, or of the
+ * content before the reference sheets).
  */
 function insertionRange(source: string, start: number, end: number): [number, number] {
   const elements = scanElements(source);
@@ -61,7 +78,8 @@ function insertionRange(source: string, start: number, end: number): [number, nu
   const page = pages[pages.length - 1];
   const pageClose =
     page && tags.find((tag) => tag.type === 'end' && tag.name === PAGE_TAG && tag.end === page.end);
-  const at = pageClose?.start ?? close?.start ?? source.length;
+  const sheet = elements.find((el) => el.tag === REFERENCE_TAG);
+  const at = pageClose?.start ?? sheet?.start ?? close?.start ?? source.length;
   return [at, at];
 }
 
@@ -179,6 +197,16 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
     },
     setPageCheck(check, page) {
       const edit = setPageCheckSource(textarea.value, check, textarea.selectionStart, page);
+      if (edit !== null) apply(edit);
+      return edit !== null;
+    },
+    addReference(after) {
+      const edit = addReferenceSource(textarea.value, after);
+      apply(edit);
+      return edit.id;
+    },
+    removeReference(id) {
+      const edit = removeReferenceSource(textarea.value, id);
       if (edit !== null) apply(edit);
       return edit !== null;
     },

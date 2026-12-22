@@ -8,6 +8,7 @@ export type {
   OutlineCheck,
   OutlineComponent,
   OutlinePage,
+  OutlineReference,
   PickPicture,
   PictureFields,
   PreviewOptions,
