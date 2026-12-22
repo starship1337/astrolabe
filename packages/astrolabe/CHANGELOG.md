@@ -1,5 +1,22 @@
 # @astl/astrolabe
 
+## 0.31.1
+
+### Patch Changes
+
+- 3e4de2f: A second `defineEditor` call keeps the `latex`, `groundColors`, `featured` and `menuMessages` of the first one: it put
+  the defaults back, and with them a new surface into every editor on the page. So a page can pass a
+  `lazyLatexConverter()` of its own once, and check again when it has loaded.
+- Updated dependencies [4e8a085]
+  - @astl/core@0.31.1
+  - @astl/engine@0.31.1
+  - @astl/editor@0.31.1
+  - @astl/components@0.31.1
+  - @astl/editor-tiptap@0.31.1
+  - @astl/player@0.31.1
+  - @astl/server@0.31.1
+  - @astl/tokens@0.31.1
+
 ## 0.31.0
 
 ### Patch Changes
