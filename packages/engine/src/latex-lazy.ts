@@ -1,8 +1,8 @@
 /**
  * A LaTeX converter that loads `@astl/engine/latex` on first use, for browsers: an editor or a page without formulas
  * never downloads it. Until it is there, `convert` gives null (and starts loading it): `validate` leaves the formulas
- * unchecked and `compile` waits for `ready`. An editor that wants its issues complete checks again once `ready`
- * resolves.
+ * unchecked and says so (`pending`), and `compile` waits for `ready`. A page that lists the issues checks again once
+ * `ready` resolves, as `<astl-editor>` does.
  */
 import type { LatexConverter } from '@astl/core';
 

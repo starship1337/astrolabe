@@ -17,7 +17,10 @@ import * as kit from './kit/index.js';
 import { latexConverter } from './latex.js';
 import { lazyLatexConverter } from './latex-lazy.js';
 
-/** A gap in text (`x-blank`), and a list (`x-list`) of items with rich inline text and notes of text only. */
+/**
+ * A gap in text (`x-blank`), and a list (`x-list`) of items with rich inline text, none of them empty or the same as
+ * another, and notes of text only.
+ */
 const blankManifest: ComponentManifest = {
   tag: 'x-blank',
   version: 1,
@@ -58,14 +61,22 @@ const listManifest: ComponentManifest = {
   scoring: null,
   variants: null,
   slotKinds: [],
-  issues: [],
+  issues: ['ITEM_EMPTY', 'ITEM_DUPLICATE'],
   messages: 'test.list',
   a11y: { pattern: 'none', keys: [] },
   cssParts: [],
 };
 const list: ComponentDefinition = {
   manifest: listManifest,
-  validate: () => undefined,
+  validate: (el, ctx) => {
+    const seen = new Set<string>();
+    for (const item of kit.children(el, 'x-item')) {
+      const label = kit.label(item);
+      if (label === '') ctx.report('ITEM_EMPTY', {}, { child: item });
+      else if (seen.has(label)) ctx.report('ITEM_DUPLICATE', {}, { child: item });
+      seen.add(label);
+    }
+  },
   toView: (el, ctx) => kit.publicView(el, listManifest, ctx),
   slots: () => [],
 };
@@ -302,10 +313,44 @@ describe('a LaTeX formula', () => {
   it('Given a lazy converter, Then validate leaves formulas unchecked until it loads, and compile waits for it', async () => {
     const lazy = engineWith(lazyLatexConverter());
     const wrong = doc('<p><astl-latex>\\frac{3}{</astl-latex></p>');
-    expect(lazy.validate(wrong)).toEqual({ ok: true, issues: [] });
+    expect(lazy.validate(wrong)).toEqual({ ok: true, issues: [], pending: true });
     const result = await lazy.compile(doc('<p><astl-latex>\\frac{3}{8}</astl-latex></p>'));
     expect(result.ok && result.view).toContain(FRACTION);
     expect(issues(wrong, lazy)).toEqual([`${EngineIssue.LATEX_INVALID} {"at":10}`]);
+    expect(lazy.validate(wrong).pending).toBeUndefined();
+  });
+
+  it('Given a converter still loading, Then what holds only a formula is not empty, and two formulas are two', () => {
+    const loading = engineWith({ convert: () => null });
+    const only = (tex: string) => `<astl-latex>${tex}</astl-latex>`;
+    const items = (...texs: string[]) =>
+      doc(`<x-list id="l1">${texs.map((tex) => `<x-item>${only(tex)}</x-item>`).join('')}</x-list>`);
+    expect(issues(items('\\frac{1}{2}', '\\frac{1}{4}'), loading)).toEqual([]);
+    expect(issues(items('x^{2}', 'x^{2}'), loading)).toEqual(['ITEM_DUPLICATE']);
+    expect(issues(items(''), loading)).toEqual(['ITEM_EMPTY']);
+    // What the engine itself asks of a page, a reference sheet, a hint and a document.
+    const pages =
+      `<astl-doc lang="en"><astl-page id="p1"><p>${only('x')}</p></astl-page><astl-page id="p2">` +
+      `<p><x-blank id="g1" answer="cat"><astl-hint>${only('y')}</astl-hint></x-blank></p></astl-page>` +
+      `<astl-reference id="r1" label="Rules"><p>${only('z')}</p></astl-reference></astl-doc>`;
+    expect(issues(pages, loading)).toEqual([]);
+    const alone = `<astl-doc lang="en">${only('x')}</astl-doc>`;
+    expect(issues(alone, loading)).toEqual(issues(alone));
+  });
+
+  it('Given a converter still loading, Then a mind map node is as long as its words, never as its LaTeX', () => {
+    const loading = engineWith({ convert: () => null });
+    const map = (node: string) =>
+      doc(
+        `<astl-diagram id="d1" shape="mindmap"><astl-node>A half</astl-node><astl-node>${node}</astl-node></astl-diagram>`,
+      );
+    const formula = `<astl-latex>${'\\frac{1}{2}+'.repeat(5)}\\frac{1}{2}</astl-latex>`;
+    const words = 'Three halves are as much as one whole and one more half of it, see';
+    const long = [`${EngineIssue.DIAGRAM_NODE_LONG} {"max":60}`];
+    for (const on of [engine, loading]) {
+      expect(issues(map(formula), on)).toEqual([]);
+      expect(issues(map(`${words} ${formula}`), on)).toEqual(long);
+    }
   });
 
   it('Given a lazy converter that cannot load, Then compile reports LATEX_UNAVAILABLE, never a view without the formula', async () => {

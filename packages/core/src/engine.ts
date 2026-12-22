@@ -60,7 +60,8 @@ export interface EngineOptions {
 
 /**
  * LaTeX to MathML, for `<astl-latex>`. `validate` takes what `convert` gives at once: while a converter that loads
- * lazily is not there yet (null), its formulas go unchecked; `compile` waits for `ready` and checks them.
+ * lazily is not there yet (null), its formulas go unchecked (`ValidationReport.pending`), and nothing is wrong because
+ * of them: a card with only a formula is not empty. `compile` waits for `ready` and checks them.
  */
 export interface LatexConverter {
   /**
@@ -114,6 +115,11 @@ export interface ValidationReport {
   /** True when there are no errors (warnings allowed). */
   readonly ok: boolean;
   readonly issues: readonly Issue[];
+  /**
+   * True while formulas went unchecked because the LaTeX converter was still loading (`LatexConverter.ready`): more
+   * issues may come once it is there. Left out when everything was checked.
+   */
+  readonly pending?: boolean;
 }
 
 export type CompileResult =

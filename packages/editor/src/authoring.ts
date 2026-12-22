@@ -880,11 +880,14 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     return { checks, automatic: uncovered.filter((run) => run.length > 1) };
   };
 
-  /** The last outline: an inspector asks for it on every render, for the same source. */
+  /**
+   * The last outline: an inspector asks for it on every render, for the same source. One made while formulas were still
+   * unchecked is not kept: its counts change once the converter is there.
+   */
   let outlined: { readonly source: string; readonly outline: Outline } | null = null;
   const outline = (source: string): Outline => {
     if (outlined?.source === source) return outlined.outline;
-    const { issues } = engine.validate(source);
+    const { issues, pending } = engine.validate(source);
     const idOf = (node: ElementNode) => (Object.hasOwn(node.attrs, 'id') ? (node.attrs.id ?? null) : null);
     /** The Check element of the page that checks a question, by the question's id. */
     type CheckOf = ReadonlyMap<string, string>;
@@ -1036,7 +1039,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     }
     const points = sum(pages.map((p) => p.points));
     const result = { pages, references, ...count(issues, () => true), points };
-    outlined = { source, outline: result };
+    if (pending !== true) outlined = { source, outline: result };
     return result;
   };
 

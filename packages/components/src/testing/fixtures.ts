@@ -18,6 +18,7 @@ import {
   fitsAnswer,
   type GradeOptions,
   type GroupVerdict,
+  type LatexConverter,
   type Metadata,
   type Severity,
 } from '@astl/core';
@@ -155,21 +156,26 @@ export function fixtureUrl(fixture: Fixture): URL {
   return new URL(fixture.folder, import.meta.url);
 }
 
-let engine: Engine | undefined;
-
-/** An engine with the built-in and the test-only components, the style templates and the conformance secret. */
 /** The manifest of a built-in or test-only component, by tag. */
 export function manifestOf(tag: string): ComponentManifest | undefined {
   return [...builtInDefinitions, ...testDefinitions].find((d) => d.manifest.tag === tag)?.manifest;
 }
 
-export function conformanceEngine(): Engine {
-  engine ??= createEngine({
+/** An engine with the built-in and the test-only components, the style templates and the conformance secret. */
+export function createConformanceEngine(latex: LatexConverter): Engine {
+  return createEngine({
     components: [...builtInDefinitions, ...testDefinitions],
     secret: CONFORMANCE_SECRET,
     styleTemplates: builtInStyleTemplates,
-    latex: latexConverter,
+    latex,
   });
+}
+
+let engine: Engine | undefined;
+
+/** The engine the goldens are made with: it has its LaTeX converter at once, as a server does. */
+export function conformanceEngine(): Engine {
+  engine ??= createConformanceEngine(latexConverter);
   return engine;
 }
 

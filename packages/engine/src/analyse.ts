@@ -283,7 +283,9 @@ export interface Analysis {
   readonly issues: readonly Issue[];
   /** null when the analysis stopped before reading the document (size, root, format). */
   readonly doc: DocRecord | null;
-  /** A LaTeX formula met while the converter was still loading: it went unchecked, and the tree lacks it. */
+  /**
+   * A LaTeX formula met while the converter was still loading: it went unchecked, and stands in the tree as its LaTeX.
+   */
   readonly latexPending: boolean;
 }
 
@@ -586,9 +588,13 @@ interface DiagramNode {
   readonly text: string;
 }
 
-/** The text of sanitised content, components' content included. */
-function textIn(nodes: readonly Node[]): string {
-  return nodes.map((node) => (node.type === 'text' ? node.value : textIn(node.children))).join('');
+/** The text of sanitised content, components' content included; without what stands in `except`. */
+function textIn(nodes: readonly Node[], except?: ReadonlySet<Node>): string {
+  return nodes
+    .map((node) =>
+      node.type === 'text' ? node.value : except?.has(node) ? '' : textIn(node.children, except),
+    )
+    .join('');
 }
 
 /** A number as a chart's `min`, `max`, `step` and `per` are written: digits, a dot, a sign. */
@@ -663,8 +669,8 @@ class Analyser {
   private inlined = 0;
   /** The colour pairs already warned about: one rule on every paragraph is one thing to fix. */
   private readonly lowContrast = new Set<string>();
-  /** A LaTeX formula met while the converter was still loading. */
-  private latexPending = false;
+  /** The LaTeX formulas met while the converter was still loading, as they stand in the tree. */
+  private readonly pendingFormulas = new Set<Node>();
   /** The colours of the page, or none; everything below is compared with them only if there are any. */
   private readonly page: Colours;
   private readonly tracksColours: boolean;
@@ -926,7 +932,7 @@ class Analyser {
   private result(doc: DocRecord | null): Analysis {
     // Array sort is stable, so issues of one node keep the order they were found in.
     const issues = [...this.found].sort((a, b) => a.order - b.order).map((f) => f.issue);
-    return { ok: this.errors === 0, issues, doc, latexPending: this.latexPending };
+    return { ok: this.errors === 0, issues, doc, latexPending: this.pendingFormulas.size > 0 };
   }
 
   private add(
@@ -1451,7 +1457,9 @@ class Analyser {
   /**
    * A formula in LaTeX: where a `math` element may stand, holding text (an element in it goes, its text staying),
    * turned into a `math` element by the converter, so the view holds MathML only. What the converter refuses is its
-   * issue, and the formula goes; while a lazy converter is loading it goes unchecked, unless it was waited for.
+   * issue, and the formula goes. While a lazy converter is loading the formula goes unchecked, unless it was waited
+   * for: a `math` element with its LaTeX stands for it, so what holds only a formula is not taken for empty, nor two of
+   * them for the same. No view is made from that (`latexPending`).
    */
   private visitLatex(el: ElementNode, scope: Scope, where: Where): Node[] {
     if (!this.formulaPlace(scope)) {
@@ -1489,8 +1497,9 @@ class Analyser {
       return [];
     }
     if (result === null) {
-      this.latexPending = true;
-      return [];
+      const formula = element(MATH_TAG, attrs, [{ type: 'text', value: tex }]);
+      this.pendingFormulas.add(formula);
+      return [formula];
     }
     if (!result.ok) {
       if (result.code === EngineIssue.LATEX_UNSUPPORTED)
@@ -2049,7 +2058,8 @@ class Analyser {
       id,
       parent,
       where: at,
-      text: textIn(children).trim(),
+      // A formula still to be converted is longer in LaTeX than it will be.
+      text: textIn(children, this.pendingFormulas).trim(),
     };
   }
 

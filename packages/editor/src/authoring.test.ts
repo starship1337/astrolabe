@@ -1,5 +1,6 @@
 import { type Issue, isOpaqueId, type StyleTemplate } from '@astl/core';
 import { createEngine, leakProbe, refResolver } from '@astl/engine';
+import { latexConverter } from '@astl/engine/latex';
 import { describe, expect, it } from 'vitest';
 import { categoriseDefinition } from '../../components/src/categorise/definition.js';
 import { categoriseEditor } from '../../components/src/categorise/editor.js';
@@ -1089,6 +1090,23 @@ describe('assignIds', () => {
 });
 
 describe('outline', () => {
+  it('counts again once the LaTeX converter has loaded, and keeps what it counted from then on', () => {
+    let here = false;
+    const late = createEngine({
+      components: [gapDefinition],
+      secret: SECRET,
+      latex: { convert: (tex, display) => (here ? latexConverter.convert(tex, display) : null) },
+    });
+    const kit = createAuthoring({ engine: late, descriptors: [gapEditor], locale: 'en' });
+    const source =
+      '<astl-doc lang="en"><p><astl-latex>\\frac{1}{</astl-latex> <astl-gap id="g1" answer="half"></astl-gap></p></astl-doc>';
+    expect(kit.outline(source).errors).toBe(0);
+    here = true;
+    const counted = kit.outline(source);
+    expect(counted.errors).toBe(1);
+    expect(kit.outline(source)).toBe(counted);
+  });
+
   it('lists pages, labels, blocks, components, points and issue counts', () => {
     const broken = DOC.replace('answer="0.5"', 'answer=""').replace(
       '<astl-option id="c" correct>',

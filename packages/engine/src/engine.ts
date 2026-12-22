@@ -296,8 +296,8 @@ export function createEngine(options: EngineOptions): Engine {
   return {
     manifests: registered.map((d) => d.manifest),
     validate(source) {
-      const { ok, issues } = analyse(source, analyseOptions);
-      return { ok, issues };
+      const { ok, issues, latexPending } = analyse(source, analyseOptions);
+      return latexPending ? { ok, issues, pending: true } : { ok, issues };
     },
     async compile(source: string, compileOptions: CompileOptions = {}): Promise<CompileResult> {
       if (hmac === null) {
