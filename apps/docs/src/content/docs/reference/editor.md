@@ -36,8 +36,8 @@ creates it.
 ## defineEditor
 
 `defineEditor(options)` registers what every `<astl-editor>` offers and defines `<astl-editor>` with the kit
-elements. Nothing is defined on import. A second call adds to the first; a tag, a look or a slot kind already
-registered by another object throws, as two copies would otherwise mix silently.
+elements. Nothing is defined on import. A second call adds to the first and keeps the options it leaves out; a tag, a
+look or a slot kind already registered by another object throws, as two copies would otherwise mix silently.
 
 | Option | Type and meaning, and the default in `@astl/astrolabe/editor` |
 |---|---|

@@ -23,6 +23,7 @@ import {
   loadFormulaDialog,
   loadStyleElements,
 } from './editor.js';
+import { lazyLatexConverter } from './engine.js';
 
 const ink: StyleTemplate = {
   name: 'ink',
@@ -152,6 +153,9 @@ it('warns about text the page does not let anyone read, on the light theme by de
   defineEditor({ groundColors: { surface: '#000000', ink: '#ffffff' } });
   const onBlack = await mount(pale);
   expect(codes(onBlack, pale)).not.toContain('STYLE_LOW_CONTRAST');
+  // A later call without them keeps the colours.
+  defineEditor();
+  expect(codes(onBlack, pale)).not.toContain('STYLE_LOW_CONTRAST');
 });
 
 /** `<astl-editor>` on its own TipTap surface. */
@@ -164,6 +168,22 @@ async function mountSurface(source: string): Promise<AstlEditor> {
 }
 
 const PLAIN = '<astl-doc lang="en"><p>One two</p></astl-doc>';
+
+it("`latex`: a host's own converter tells it when the formulas are checked, and a later call keeps it and the surface", async () => {
+  const wrong = '<astl-doc lang="en"><p><astl-latex>\\frac{1</astl-latex></p></astl-doc>';
+  const latex = lazyLatexConverter();
+  defineEditor({ latex });
+  const editor = await mountSurface(wrong);
+  await latex.ready?.();
+  expect(codes(editor, wrong)).toContain('LATEX_INVALID');
+
+  const same = surface(editor);
+  defineEditor();
+  await settled(editor);
+  expect(surface(editor)).toBe(same);
+  // Another converter would leave the formula unchecked until it had loaded.
+  expect(codes(editor, wrong)).toContain('LATEX_INVALID');
+});
 
 it('`fonts` reaches the font menus; the same list keeps the surface, a new one replaces it, a refused stack throws', async () => {
   defineEditor();

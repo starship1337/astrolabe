@@ -130,8 +130,8 @@ export const DEFAULT_FEATURED: readonly string[] = [];
 export const loadMenuMessages = async (): Promise<readonly MessageCatalog[]> =>
   (await import('@astl/components/menu-messages')).builtInMenuMessages;
 
-/** One converter for every call: the same object again keeps the editors' surfaces, as any option does. */
-const latex = lazyLatexConverter();
+/** Whether a call has set the defaults that hold one value each: a later call leaves them, as every option it leaves out. */
+let defaultsSet = false;
 
 /**
  * Defines `<astl-editor>` with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates`, the light
@@ -139,7 +139,7 @@ const latex = lazyLatexConverter();
  * the built-ins' `menuMessages` and `featured: DEFAULT_FEATURED`, a LaTeX converter that loads with the first formula
  * (`latex`), and as `editors` and `elements` the built-in entries of the `components` tags (so a
  * subset of components brings its own editors and elements). An option replaces its default (extend with
- * `[...builtInDefinitions, mine]`); a second call adds.
+ * `[...builtInDefinitions, mine]`); a second call adds, and keeps what the first one set.
  */
 export function defineEditor(options: Partial<DefineEditorOptions> = {}): void {
   const components = options.components ?? builtInDefinitions;
@@ -147,13 +147,18 @@ export function defineEditor(options: Partial<DefineEditorOptions> = {}): void {
   const { surface, ink } = tokens.themes.light;
   defineBaseEditor({
     styleTemplates: builtInStyleTemplates,
-    groundColors: { surface, ink },
-    featured: DEFAULT_FEATURED,
-    menuMessages: loadMenuMessages,
-    latex,
+    ...(defaultsSet
+      ? {}
+      : {
+          groundColors: { surface, ink },
+          featured: DEFAULT_FEATURED,
+          menuMessages: loadMenuMessages,
+          latex: lazyLatexConverter(),
+        }),
     ...options,
     components,
     editors: options.editors ?? builtInEditors.filter((editor) => tags.has(editor.manifest.tag)),
     elements: options.elements ?? builtInElements.filter((element) => tags.has(element.tag)),
   });
+  defaultsSet = true;
 }
