@@ -1,6 +1,6 @@
 {
   "name": "@astl/devkit",
-  "version": "0.30.3",
+  "version": "0.31.0",
   "description": "astl CLI: validate, compile and run conformance fixtures.",
   "keywords": [
     "astrolabe",
