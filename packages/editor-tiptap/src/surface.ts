@@ -58,6 +58,8 @@ export function createSurface(
       scrollThreshold: { top, right: 0, bottom: 0, left: 0 },
       scrollMargin: { top: top + 5, right: 5, bottom: 5, left: 5 },
     });
+    // The same for a picked page, which comes to the top (styles.ts).
+    mount.style.setProperty('--covered', `${top}px`);
   });
   const destroy = () => {
     covered.disconnect();

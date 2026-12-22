@@ -147,6 +147,8 @@ const baseSurfaceStyles: CSSResult = css`
      and wrap under it when it does not fit: on a phone, on every page alike. */
   .astl-surface .astl-page {
     padding-block-end: var(--astl-space-2);
+    /* A page picked in a host's list stops under a toolbar that stays in view, as the caret does (surface.ts). */
+    scroll-margin-block-start: calc(var(--covered, 0px) + 5px);
   }
   .astl-surface .astl-page + .astl-page {
     margin-block-start: var(--astl-space-5);

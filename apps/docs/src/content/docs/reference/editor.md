@@ -572,11 +572,11 @@ astl-editor {
 }
 ```
 
-What the editor scrolls into view (the caret, an element or a page picked through the adapter's `select`) then stops
-just below the toolbar, not under it: the editor reads the toolbar's sticky offset and height whenever its size
-changes (one row or two). Outside the editor, read the property with
-`getComputedStyle(editor).getPropertyValue('--astl-editor-toolbar-block-size')`, or the toolbar's box from
-`editor.toolbar`.
+What the editor scrolls to (the caret, an element or a page picked through the adapter's `select`) then stops just below
+the toolbar, not under it: the editor reads the toolbar's sticky offset and height whenever its size changes (one row or
+two). A picked page always comes to the top; an element that is in view already stays where it is. Outside the editor,
+read the property with `getComputedStyle(editor).getPropertyValue('--astl-editor-toolbar-block-size')`, or the toolbar's
+box from `editor.toolbar`.
 
 `panels` decides the side column. With `panels=""` there is none, and the surface takes the width; put your own
 `<astl-inspector>` (or `<astl-issues>`) where you want it, with the editor's `authoring` and `adapter` once it is
@@ -662,7 +662,7 @@ The host drives pages through the adapter: the TipTap adapter has the five metho
 ```ts
 const { pages } = editor.authoring.outline(editor.value); // [{ id, label, check, errors, warnings, points, components, blocks }]
 const adapter = editor.adapter; // TipTap's once its surface is open, or the one you set
-adapter?.select('intro'); // the cursor to the start of the page "intro"
+adapter?.select('intro'); // the page "intro" to the top, the cursor at its start
 adapter?.splitPage?.(); // a page break at the cursor: the new page's id, or null when there is no page there
 adapter?.addPage?.('intro'); // an empty page after the page "intro" (else after the last one): its id
 adapter?.mergePage?.('page-2'); // joins it to the page before: false for the first page or an unknown id

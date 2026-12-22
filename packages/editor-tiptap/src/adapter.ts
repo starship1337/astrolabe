@@ -462,10 +462,19 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     },
     getSelection: selection,
     select(id) {
+      const hit = find(id);
       const placed = placeAt(id);
-      if (placed === null) return;
-      editor.view.dispatch(editor.state.tr.setSelection(placed).scrollIntoView());
+      if (hit === null || placed === null) return;
+      const tr = editor.state.tr.setSelection(placed);
+      // The focus first, which scrolls nothing: ProseMirror scrolls only to a selection that is the browser's too, and a
+      // host's list of pages, just clicked, has taken it.
       editor.view.focus();
+      if (hit.node.type.name === 'astlPage') {
+        // A page is gone to, not only shown: its head at the top, under a toolbar that stays in view (styles.ts).
+        editor.view.dispatch(tr);
+        const page = editor.view.nodeDOM(hit.pos);
+        if (page instanceof Element) page.scrollIntoView({ block: 'start' });
+      } else editor.view.dispatch(tr.scrollIntoView());
     },
     onChange(listener) {
       const run = () => listener();

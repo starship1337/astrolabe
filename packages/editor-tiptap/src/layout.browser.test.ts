@@ -176,6 +176,52 @@ describe('the bands and the work row', () => {
     expect(Math.abs((await backToQuestion(editor, column)) - 5)).toBeLessThanOrEqual(1.5);
   });
 
+  describe('what a host picks in a list of its own, while the text has no cursor', () => {
+    /** A host's button beside the editor, which takes the focus as a click on it does. */
+    const list = () => document.body.appendChild(document.createElement('button'));
+    const scrolled = async (value: string) => {
+      const mounted = await mountEditor({ value });
+      mounted.column.style.blockSize = '400px';
+      // The toolbar's size is read on the next frame.
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return mounted;
+    };
+
+    it.each([
+      ['just below a sticky toolbar', true],
+      ['to the top, with a toolbar that scrolls away', false],
+    ])('scrolls a page %s, the first time and each time after', async (_, sticky) => {
+      if (sticky) style('astl-editor::part(toolbar) { position: sticky; inset-block-start: 0; z-index: 2; }');
+      const page = (id: string) =>
+        `<astl-page id="${id}" label="${id}">${'<p>More to scroll through.</p>'.repeat(20)}</astl-page>`;
+      const { editor, column } = await scrolled(
+        `<astl-doc lang="en">${['p1', 'p2', 'p3'].map(page).join('')}</astl-doc>`,
+      );
+      const button = list();
+      const top = (sticky ? box('toolbar', editor).height : 0) + 5;
+      // Down past the edge, up, and down to one that shows below already.
+      for (const n of [3, 2, 3]) {
+        button.focus();
+        editor.adapter?.select(`p${n}`);
+        const at = editor.querySelectorAll('.astl-page')[n - 1]?.getBoundingClientRect().top ?? Number.NaN;
+        expect(Math.abs(at - column.getBoundingClientRect().top - top), `page ${n}`).toBeLessThanOrEqual(1.5);
+        expect(editor.contains(document.activeElement)).toBe(true);
+      }
+    });
+
+    it('scrolls an element into view, the first time too', async () => {
+      const text = '<p>More to scroll through.</p>'.repeat(30);
+      const { editor, column } = await scrolled(DOC.replace('<p>A cat', `${text}<p>A cat`));
+      list().focus();
+      editor.adapter?.select('q1');
+      const caret = document.getSelection()?.getRangeAt(0).getClientRects()[0];
+      const view = column.getBoundingClientRect();
+      expect(caret?.top).toBeGreaterThan(view.top);
+      expect(caret?.bottom).toBeLessThanOrEqual(view.bottom);
+    });
+  });
+
   it('name the work row, and its two host columns, parts a host restyles', async () => {
     style('astl-editor::part(work) { background: rgb(1, 2, 3); } astl-editor::part(end) { opacity: 0.5; }');
     const { editor } = await mountEditor({ value: DOC });

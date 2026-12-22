@@ -660,7 +660,10 @@ export interface EditorAdapter {
   replaceElement(id: string, html: string): void;
   /** The component at the cursor, or null. */
   getSelection(): EditorSelection | null;
-  /** Moves the cursor to an element by source id (a component or a page) and focuses the editor. */
+  /**
+   * Moves the cursor to an element by source id (a component or a page), focuses the editor and scrolls to the element,
+   * so that it shows; a page, as near the top as the editor can bring it.
+   */
   select(id: string): void;
   /** Subscribe to document changes. Returns an unsubscribe function. */
   onChange(listener: () => void): () => void;

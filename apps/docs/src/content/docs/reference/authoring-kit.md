@@ -240,7 +240,7 @@ themselves on first use. Each asks for a form or the rules with the event `astl-
 | `insert(html, options?)` | insert an instantiated template at the cursor, never into a component (after it). A rich-text editor puts a snippet of blocks after the element the cursor is in on its page, or in the place of an empty paragraph. With `{ replaceSelection: true }`, an inline snippet takes the place of the selected text |
 | `getElement(id)` / `replaceElement(id, html)` | one component element as source HTML, read and replaced in place |
 | `getSelection()` | `{ id, tag }` of the component at the cursor, or `null` |
-| `select(id)` | move the cursor to a component or a page and focus the editor |
+| `select(id)` | move the cursor to a component or a page, focus the editor and scroll to it, so that it shows; a page, as near the top as the editor can bring it |
 | `onChange(listener)` / `onSelectionChange(listener)` | subscriptions; each returns an unsubscribe function |
 | `editsSource` (optional) | `true` when the editor shows and edits the source HTML as text (the textarea adapter, a code editor): `<astl-editor>` then names its view "HTML" and offers no HTML view of its own |
 | `wrap(tag)` (optional) | runs the `wrap` command of a type on the selection (`EditorDescriptor.wrap`); returns whether the document changed |
