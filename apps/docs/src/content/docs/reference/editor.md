@@ -635,10 +635,10 @@ without it has the warning `PAGE_HELP_UNCHECKED`, which this click ends.
 
 A title is optional: a page without a `label` shows no title field, and the player gives it a generated heading nobody
 sees ([the player](/reference/player/#untitled-pages)). "Add title" shows the field, with the placeholder "Page title"
-and the name "Title of page 2" (no visible label), and puts the cursor in it. Left empty, the field goes again when it
-loses the focus, and the document is not touched. A page with a title shows the field with a "Remove title" button
-beside it: it removes the label in one undo step, hides the field, moves the focus to "Add title" and says "Removed the
-title of page 2" on the notice line.
+and the name "Title of page 2" (no visible label), and puts the cursor in it. A title typed in one go is one undo step,
+and Enter goes on to the text under it. Left empty, the field goes again when it loses the focus, and the document is
+not touched. A page with a title shows the field with a "Remove title" button beside it: it removes the label in one
+undo step, hides the field, moves the focus to "Add title" and says "Removed the title of page 2" on the notice line.
 
 - Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "Elements", breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a

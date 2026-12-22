@@ -3267,12 +3267,24 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           sync();
           input.focus();
         });
+        // What is typed in one visit to the field is one undo step. An attribute has no place in the text, by which the
+        // history would see that a letter follows the one before: it takes what one composition writes together.
+        let visits = 0;
         input.addEventListener('focus', () => {
           editing = true;
+          visits += 1;
         });
         input.addEventListener('blur', () => {
           editing = false;
           sync();
+        });
+        input.addEventListener('keydown', (event) => {
+          const pos = getPos();
+          if (event.key !== 'Enter' || event.isComposing || typeof pos !== 'number') return;
+          event.preventDefault();
+          editor.view.focus();
+          const { doc, tr } = editor.state;
+          editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(pos + 1))).scrollIntoView());
         });
         removeTitle.addEventListener('click', () => {
           const pos = getPos();
@@ -3348,7 +3360,8 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           if (typeof pos !== 'number') return;
           const { label: _, ...rest } = attributes;
           const next = input.value === '' ? rest : { ...rest, label: input.value };
-          editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', next));
+          const tr = editor.state.tr.setNodeAttribute(pos, 'attributes', next);
+          editor.view.dispatch(tr.setMeta('composition', `${number.id} ${visits}`));
         });
         const render = (attrs: Record<string, unknown>) => {
           attributes = attrs.attributes as Attributes;

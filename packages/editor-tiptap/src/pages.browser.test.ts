@@ -353,6 +353,34 @@ describe.each([
     expect(fields(editor)).toEqual([true, false, false]);
   });
 
+  it('take a title typed in one go as one undo step, a second visit to the field as another', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    const input = editor.querySelector('.astl-page-label') as HTMLInputElement;
+    const type = async (text: string) => {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      await userEvent.keyboard(text);
+    };
+    await type(' na start');
+    await userEvent.click(editor.querySelector('.astl-page p') as HTMLElement);
+    await type('!');
+    expect(labels(editor)[0]).toBe('Rozgrzewka na start!');
+    expect(editor.adapter?.undo?.()).toBe(true);
+    expect(labels(editor)[0]).toBe('Rozgrzewka na start');
+    expect(editor.adapter?.undo?.()).toBe(true);
+    expect(labels(editor)[0]).toBe('Rozgrzewka');
+    expect(editor.value).toBe(threePages);
+  });
+
+  it('go from the title to the text under it with Enter', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    await userEvent.click(addTitleButtons(editor)[0] as HTMLElement);
+    await userEvent.keyboard('Dalej{Enter}');
+    expect(caret(editor)).toEqual({ page: 2, block: 'Dwa.', offset: 0 });
+    await userEvent.keyboard('Raz, ');
+    expect(editor.value).toBe(threePages.replace('id="p2"><p>', 'id="p2" label="Dalej"><p>Raz, '));
+  });
+
   it('remove a title in one undo step: the field goes, the focus moves to "Add title", the notice line says it', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
     // A title typed just before is a step of its own: removing it undoes alone.
