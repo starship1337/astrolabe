@@ -33,6 +33,13 @@ async function strictPolicy(page: Page): Promise<void> {
 }
 
 /**
+ * ProseMirror writes its own selection into the text 20 ms after the text takes the focus (`handlers.focus` of
+ * prosemirror-view), so what faster keys than a person's select before that is lost. A timer as long, set later, runs
+ * after it.
+ */
+const focusSettled = (page: Page) => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+/**
  * Clicks a paragraph of the surface and moves the caret to the end of its line from the keyboard: End, which on
  * macOS scrolls instead, so there Cmd+Right. Then checks that the caret is in the paragraph, after its last character.
  */
@@ -262,6 +269,7 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   await page.keyboard.press('Tab');
   await expect(surface(page)).toBeFocused();
   await expect.poll(() => caret(page)).toBe('|An elephant is grey+1.');
+  await focusSettled(page);
 
   // Bold: select a word, Shift+Tab to the toolbar, the arrow keys to Bold, Enter; the text keeps the focus and the
   // selection.
@@ -277,6 +285,7 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   await expect(surface(page)).toBeFocused();
   await expect.poll(() => caret(page)).toBe('An [elephant] is grey+1.');
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await focusSettled(page);
 
   // A gap from a word: the word becomes the gap's answer, and its chip shows it.
   await page.keyboard.press('ArrowDown');
