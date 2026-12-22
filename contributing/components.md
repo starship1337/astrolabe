@@ -160,6 +160,9 @@ and `llms.txt`, so editors and agents learn a component from it:
   messages folder, and gets its markers and budget in `check-bundles.mjs`.
 - A module that a lazy chunk loads by dynamic import stays a dynamic entry: import it dynamically from every other
   place too. A lazy module's own look lives in that module, never in the shared module of styles.
+- An element that shows a plain control until its module is here hands the new one what the student is doing: the text
+  as typed, the selection and the focus (`#goOn` in `gap/element.ts`). See it in the built bundle with the chunk's
+  request held back (`page.route('**/chunks/<name>-*', ...)`).
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found mid-run,
   it makes Vite reload the browser and test files fail to import.
 - Build (`pnpm build`) as soon as the first chunk of a new element exists, not at the end. Measure a budget change

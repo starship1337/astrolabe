@@ -35,13 +35,19 @@ function polish(): ElementContext {
   };
 }
 
-async function mount(markup: string): Promise<GapElement> {
+/** Puts a gap on the page, not yet drawn. */
+function put(markup: string): GapElement {
   const host = document.createElement('p');
   host.lang = 'pl';
   host.innerHTML = `Odpowiedź: ${markup}.`;
   const gap = host.querySelector('astl-gap') as GapElement;
   gap.attach(polish());
   document.body.append(host);
+  return gap;
+}
+
+async function mount(markup: string): Promise<GapElement> {
+  const gap = put(markup);
   await gap.updateComplete;
   return gap;
 }
@@ -146,6 +152,26 @@ describe('formula gap', () => {
     expect(tabs(gap).every((tab) => tab.tabIndex === -1)).toBe(true);
     for (const part of ['formula', 'panel', 'preview', 'tabs', 'tab', 'palette', 'key'])
       expect(root(gap).querySelector(`[part~="${part}"]`), part).not.toBeNull();
+  });
+
+  it('Given a slow connection, When the student types before the field has come, Then it goes on from there: the text as typed, the caret and the focus', async () => {
+    const gap = put('<astl-gap id="g" type="math" size="8"></astl-gap>');
+    const seen = changes(gap);
+    // The first update draws a plain field; the module of the formula field comes later.
+    for (let k = 0; k < 50 && root(gap)?.querySelector('input') == null; k++) await Promise.resolve();
+    const plain = root(gap).querySelector('input') as HTMLInputElement;
+    expect(field(gap)).toBeNull();
+    plain.focus();
+    plain.value = 'x+1';
+    plain.dispatchEvent(new InputEvent('input'));
+    plain.setSelectionRange(1, 1);
+    await gap.updateComplete;
+    expect(field(gap).value).toBe('x+1');
+    expect(active(gap)).toBe(field(gap));
+    await userEvent.keyboard('^2');
+    expect(field(gap).value).toBe('x^2+1');
+    expect(seen.at(-1)).toBe('x^{2}+1');
+    expect(panel(gap).hidden).toBe(false);
   });
 
   it('When the student types 3/4*x^2, Then the panel shows the preview, "*" is the dot and the value is LaTeX', async () => {

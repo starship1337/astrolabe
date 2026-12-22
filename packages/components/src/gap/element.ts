@@ -894,7 +894,7 @@ export class GapElement extends InlineFieldElement {
   #loadField(notation: 'maths' | 'chemistry'): void {
     if (this.#formulaLoading !== null) return;
     this.#formulaLoading = import('@astl/player/formula-field').then(
-      (field) => {
+      async (field) => {
         const root = this.renderRoot;
         if (root instanceof ShadowRoot) {
           const sheets = field.formulaFieldStyles
@@ -918,12 +918,25 @@ export class GapElement extends InlineFieldElement {
           this.#decimalComma,
         );
         this.requestUpdate();
+        const plain = root instanceof ShadowRoot ? root.activeElement : null;
+        if (plain instanceof HTMLInputElement) await this.#goOn(plain, this.#formula);
       },
       () => {
         // A chunk that failed (offline, a new deployment) may load on the next update.
         this.#formulaLoading = null;
       },
     );
+  }
+
+  /** The student types in the plain field: the formula field goes on with the text as typed, the focus and caret. */
+  async #goOn(plain: HTMLInputElement, formula: FormulaField.FormulaField): Promise<void> {
+    const { value, selectionStart, selectionEnd } = plain;
+    formula.setText(value);
+    this.updateValue(value.trim() === '' ? '' : formula.read(value).latex);
+    await super.getUpdateComplete();
+    const input = this.renderRoot.querySelector<HTMLInputElement>('.formula-input');
+    input?.focus();
+    input?.setSelectionRange(selectionStart, selectionEnd);
   }
 
   protected override async getUpdateComplete(): Promise<boolean> {
