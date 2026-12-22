@@ -451,6 +451,14 @@ describe.each([
     expect(await status(editor)).toBe(deleted(1));
   });
 
+  it('keep their numbers when a browser extension styles the text and the pages are drawn again', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    const first = editor.querySelector('.astl-page');
+    for (const line of editor.querySelectorAll<HTMLElement>('.astl-page p')) line.style.color = 'red';
+    await waitFor(() => editor.querySelector('.astl-page') !== first);
+    expect(heads(editor, texts)).toEqual(all(3));
+  });
+
   it('number the pages again after a page break before them', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
     await caretBefore(editor, 'Jeden.');

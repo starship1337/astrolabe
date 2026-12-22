@@ -3123,7 +3123,7 @@ export function setPageActions(editor: Editor, actions: readonly string[]): void
  * focus empty, without touching the document. The buttons are named by their text and the number, the join button by
  * the page before, so each control has a name of its own, and each has `data-action` (`add-title`, `check`, `join`,
  * `delete`, `remove-title`). `actions` are the buttons drawn, in order: "Remove title" goes with "Add title". A node
- * view never learns its index: a plugin numbers the heads after every change of the document.
+ * view never learns its index: a plugin numbers the heads.
  */
 export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE_ACTIONS): Node {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
@@ -3141,11 +3141,9 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
         });
       };
       number();
-      return {
-        update: (current, previous) => {
-          if (current.state.doc !== previous.doc) number();
-        },
-      };
+      // After every update, not only a change of the document: ProseMirror draws a page again when something else
+      // touched its elements (a browser extension that styles the text), and a head just drawn has no number yet.
+      return { update: number };
     },
   });
   return Node.create({
