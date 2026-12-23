@@ -1,0 +1,17 @@
+{
+  "writing.bold": "Pogrubienie",
+  "writing.italic": "Kursywa",
+  "writing.underline": "Podkreślenie",
+  "writing.bullets": "Lista",
+  "writing.numbers": "Lista numerowana",
+  "writing.formula": "Wzór i obliczenia",
+  "writing.formula.field": "Wzór w odpowiedzi",
+  "writing.formula.is": "Wzór {formula}. Enter go otwiera.",
+  "writing.hint": "Napisz odpowiedź",
+  "writing.words": "{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}",
+  "writing.words.of": "{count} z {least, plural, one {# słowa} few {# słów} many {# słów} other {# słowa}}",
+  "writing.words.enough": "{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}, wystarczy",
+  "writing.full": "W tej odpowiedzi nie ma już miejsca. Usuń coś, czego nie potrzebujesz.",
+  "writing.saved": "Zapisane w tej przeglądarce",
+  "writing.task": "Zadanie"
+}

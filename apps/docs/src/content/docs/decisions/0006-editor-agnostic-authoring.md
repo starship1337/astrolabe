@@ -23,3 +23,5 @@ Any editor works; the kit stays small. Integrations own their node mapping, guid
 - Amended 2026-10-29: `@astl/editor-tiptap` ships `<astl-editor>` with TipTap as the default surface and is the
   only package that imports TipTap; `@astl/editor` stays free of any WYSIWYG engine
   ([0011](/decisions/0011-defaults-umbrella-lazy-elements/)).
+- Amended 2026-12-23: this is about authors' editors. Students write a formatted answer in an editor of
+  `@astl/components` on ProseMirror, loaded on demand ([0012](/decisions/0012-formatted-answers-on-prosemirror/)).

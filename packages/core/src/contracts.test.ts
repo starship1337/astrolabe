@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countWords,
   fitsAnswer,
   isAnswers,
   MAX_ANSWER_COUNT,
@@ -62,6 +63,21 @@ describe('answer lengths', () => {
     expect(fitsAnswer('🌳'.repeat(2001), 'open')).toBe(false);
     expect(fitsAnswer('x'.repeat(4001), 'open')).toBe(false);
     expect(fitsAnswer('')).toBe(true);
+  });
+});
+
+describe('countWords', () => {
+  it.each([
+    ['', 0],
+    ['  \n ', 0],
+    ['Ala ma kota.', 3],
+    ['  Ala\tma\n\nkota  ', 3],
+    // A dash, a sum's sign or a bullet is no word; a number is one, and so are words with a hyphen or an apostrophe.
+    ['- Tak - powiedział. 2 + 3 = 5', 5],
+    ["biało-czerwony don't 3,14", 3],
+    ['żółć Łódź', 2],
+  ])('of %j is %i', (text, words) => {
+    expect(countWords(text)).toBe(words);
   });
 });
 

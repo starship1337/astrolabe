@@ -12,7 +12,8 @@ import { choiceElement } from '../../../components/src/choice/element.js';
 import { orderElement } from '../../../components/src/order/element.js';
 import { fixtures } from '../../../components/src/testing/fixtures.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
-import { cleanMath, mathText } from './math.js';
+import { cleanMath } from './math.js';
+import { mathText } from './math-text.js';
 
 const viewOf = (name: string): string => {
   const view = fixtures.find((f) => f.name === name)?.view;

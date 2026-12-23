@@ -1,4 +1,4 @@
-/** The board's icons, 24 by 24: strokes in the button's own colour. */
+/** The icons of the board and of what its controls serve, 24 by 24: strokes in the button's own colour. */
 import { html, type TemplateResult } from 'lit';
 
 const circle = (x: number, y: number, rx: number, ry = rx): string =>
@@ -30,8 +30,10 @@ export type Icon =
   | 'dashed'
   | 'task';
 
-/** Paths, and a stroke's width where it is not 1.9. */
-const ICONS: Readonly<Record<Icon, readonly [d: string, width?: number]>> = {
+/** An icon of one's own: its paths, and a stroke's width where it is not 1.9. */
+export type OwnIcon = readonly [d: string, width?: number];
+
+const ICONS: Readonly<Record<Icon, OwnIcon>> = {
   select: ['M5.5 3.8l12.7 7.3-5.6 1.6-2.8 5.2z'],
   pen: ['M4.5 19.5l1-4.2L16.6 4.2a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5zM14.4 6.4l3.2 3.2'],
   eraser: [
@@ -60,8 +62,8 @@ const ICONS: Readonly<Record<Icon, readonly [d: string, width?: number]>> = {
   task: ['M6 3.8h12v16.4H6zM9 8.2h6M9 12h6M9 15.8h3.5'],
 };
 
-export function drawIcon(icon: Icon): TemplateResult {
-  const [d, width = 1.9] = ICONS[icon];
+export function drawIcon(icon: Icon | OwnIcon): TemplateResult {
+  const [d, width = 1.9] = typeof icon === 'string' ? ICONS[icon] : icon;
   return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
     ><path d=${d} stroke-width=${width}></path
   ></svg>`;

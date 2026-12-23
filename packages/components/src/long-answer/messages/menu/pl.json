@@ -1,4 +1,5 @@
 {
   "editor.description": "Odpowiedź własnymi słowami, oceniana przez nauczyciela.",
-  "editor.template.write.description": "Pytanie, na które uczeń odpowiada kilkoma zdaniami, a czyta je nauczyciel"
+  "editor.template.write.description": "Pytanie, na które uczeń odpowiada kilkoma zdaniami, a czyta je nauczyciel",
+  "editor.template.solve.description": "Zadanie z obliczeniami, linijka pod linijką, które czyta nauczyciel"
 }

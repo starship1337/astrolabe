@@ -19,3 +19,4 @@ sidebar:
 | [0009](/decisions/0009-toolchain/) | TypeScript 7, pnpm 12 with a release-age guard, Vitest browser mode, Biome | accepted |
 | [0010](/decisions/0010-components-variants-style-templates/) | Components, element versions, presentation variants, host-registered style templates | accepted, amended |
 | [0011](/decisions/0011-defaults-umbrella-lazy-elements/) | One install with everything on (the `@astl/astrolabe` umbrella), `<astl-editor>` on TipTap, lazy elements, options replace defaults | accepted, amended |
+| [0012](/decisions/0012-formatted-answers-on-prosemirror/) | Students write formatted answers in an editor on ProseMirror, loaded on demand; the answer is text | accepted |

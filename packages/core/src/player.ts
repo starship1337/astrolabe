@@ -45,6 +45,11 @@ export interface ElementContext {
   readonly number: number;
   /** Per-attempt seed for UI shuffles; null = keep the view order. */
   readonly seed: string | null;
+  /**
+   * The player keeps the student's work in this browser now (`persist`): an element may say so. Read it at each render:
+   * it changes, and the player then has every Lit element render again.
+   */
+  readonly kept?: boolean;
 }
 
 export interface PlayerElementApi {

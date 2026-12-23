@@ -58,7 +58,7 @@ WYSIWYG editor.
 | `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers; `/interaction`: `PickAndPlace`, `RovingFocus`, `arrowDelta` for elements; `/board`: the board a drawing is made on; `/controls`: its bars of buttons, its window and its formula dock, for other work in a frame | core, tokens, lit |
 | `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, the textarea adapter; no WYSIWYG engine | core, engine, player, tokens, lit |
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
-| `components` | built-ins, one folder per type | core, engine (definitions), player (elements), tokens (a native select's chevron) |
+| `components` | built-ins, one folder per type | core, engine (definitions), player (elements), tokens (a native select's chevron), `@tiptap/pm` (ProseMirror, for the editor of a formatted long answer only) |
 | `devkit` | `astl` CLI | core, engine, components, tokens |
 | `astrolabe` | the umbrella, published as `@astl/astrolabe`: default-wired entries (`@astl/astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
 
@@ -78,8 +78,11 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
-  `@astl/editor` stays free of any WYSIWYG engine, and no package ships another (no ProseMirror, CKEditor,
-  Lexical). Other integrations live in `examples/` or with the host.
+  `@astl/editor` stays free of any WYSIWYG engine, and no package ships another (no CKEditor, Lexical). Other
+  integrations live in `examples/` or with the host. The editor of a student's formatted answer
+  (`components/src/long-answer/writing.ts`) works on the same engine, ProseMirror, through `@tiptap/pm`: its element
+  loads it with `import()`, with the first such answer to write, so no element, definition or list of built-ins holds
+  it ([ADR 0012](apps/docs/src/content/docs/decisions/0012-formatted-answers-on-prosemirror.md)).
 - Core code never names a component type. Adding a component changes zero files outside its folder, plus one line
   in each built-in list (`packages/components/src/{definitions,elements,editors,manifests,menu-messages}.ts`); hosts and tests take
   the lists from there. Then `pnpm fix` regenerates the README components table and `llms.txt` from the manifests

@@ -1596,7 +1596,10 @@ describe('named starters', () => {
 
   it('lists the named starters of a type, none for a type without or an unknown tag', () => {
     const kit = starters('pl');
-    expect(kit.templates(LONG).map((template) => template.id)).toEqual(['write-your-answer']);
+    expect(kit.templates(LONG).map((template) => template.id)).toEqual([
+      'write-your-answer',
+      'solve-step-by-step',
+    ]);
     expect(starters('pl', { ...longAnswerEditor, templates: [] }).templates(LONG)).toEqual([]);
     expect(kit.templates('astl-nope')).toEqual([]);
   });

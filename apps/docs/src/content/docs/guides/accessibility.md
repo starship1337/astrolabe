@@ -67,6 +67,12 @@ button. A drawing is still something to look at: where that would leave a studen
 ([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to write on alone
 (`tools="text formula"`). A picture under the drawing must have an `alt`.
 
+**Formatted answers.** The text of a [formatted answer](/reference/formatted-answers/#the-editor) is a textbox named by
+its question and described by how much is written; where the author asks for a number of words, the count is announced
+once typing pauses. The tools are a toolbar with one stop, and each has a key. A formula is one letter to the arrow
+keys: selected, it is said in words ("Formula 1/2. Enter opens it."), and the focus goes to its field and back to the
+text. Undo and redo say so. The whole window is a modal dialog with the question in it.
+
 **Scratchpad.** The [scratchpad](/reference/player/#scratchpad) is such a board too, for the student alone. Its button
 says whether it is open (`aria-expanded`), and the focus goes to the sheet as it opens and back to the button as it
 closes. Beside the card it is a region named "Scratchpad", over the whole window a modal dialog. As it comes and goes,

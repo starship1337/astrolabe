@@ -1,0 +1,17 @@
+{
+  "writing.bold": "Bold",
+  "writing.italic": "Italic",
+  "writing.underline": "Underline",
+  "writing.bullets": "Bulleted list",
+  "writing.numbers": "Numbered list",
+  "writing.formula": "Formulas and calculations",
+  "writing.formula.field": "Formula in the answer",
+  "writing.formula.is": "Formula {formula}. Enter opens it.",
+  "writing.hint": "Write your answer",
+  "writing.words": "{count, plural, one {# word} other {# words}}",
+  "writing.words.of": "{count} of {least, plural, one {# word} other {# words}}",
+  "writing.words.enough": "{count, plural, one {# word} other {# words}}, enough",
+  "writing.full": "There is no more room in this answer. Delete something you do not need.",
+  "writing.saved": "Saved in this browser",
+  "writing.task": "Question"
+}

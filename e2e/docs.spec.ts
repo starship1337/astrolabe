@@ -37,7 +37,7 @@ import { selectChevron } from '../packages/tokens/src/testing/select.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
-import { checkEach, expectNoSeriousViolations, labels } from './support/player.js';
+import { checkEach, expectNoSeriousViolations, LABELS, labels } from './support/player.js';
 import { decodePng, distance } from './support/png.js';
 
 const docs = (path: string) => DOCS_ORIGIN + path;
@@ -248,6 +248,35 @@ test('Given the scratchpad example, When a visitor sketches on it, answers and r
   await expect(path).toHaveValue('26');
   await open.click();
   await expect(sketch).toHaveCount(1);
+});
+
+test('Given the open answers example, When a visitor works a task out step by step and reloads the page, Then every step is there again', async ({
+  page,
+}) => {
+  await page.goto(docs('/examples/open-answers/'));
+  const live = page.locator('astl-player[data-docs-live]');
+  await live.getByRole('button', { name: LABELS.next }).click();
+  const answer = live.locator('astl-long-answer:visible');
+  await answer.getByRole('textbox').click();
+  await answer.getByRole('button', { name: 'Formulas and calculations' }).click();
+  await expect(answer.getByRole('textbox', { name: 'Formula in the answer' })).toBeFocused();
+  for (const step of ['25*10*1.6=400', '400/20=20']) {
+    await page.keyboard.type(step);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('It takes 20 hours.');
+  const lines = answer.locator('.text p');
+  await expect(lines).toHaveCount(3);
+  // The player saves a moment after the last change.
+  await expect
+    .poll(() => page.evaluate(() => Object.values(localStorage).some((kept) => /20 hours\./.test(kept))))
+    .toBe(true);
+
+  await page.reload();
+  await expect(lines).toHaveCount(3);
+  await expect(lines.nth(1).locator('math')).toHaveText(/^400\s*20\s*=\s*20$/);
+  await expect(lines.last()).toHaveText('It takes 20 hours.');
 });
 
 test('Given the custom component guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({

@@ -47,6 +47,25 @@ export const scratchpadExercise = `<astl-doc lang="en">
   </astl-page>
 </astl-doc>`;
 
+/** Three tasks for a teacher to read: an explanation, a solution step by step and a drawing. */
+export const openExercise = `<astl-doc lang="en">
+  <astl-page id="explain" label="Explain">
+    <astl-long-answer id="ice" tools="format formula" rows="6" minwords="25" placeholder="Ice floats because">
+      <astl-prompt>Why does ice float on water? Use the words <strong>density</strong> and <strong>volume</strong>.</astl-prompt>
+    </astl-long-answer>
+  </astl-page>
+  <astl-page id="solve" label="Work it out">
+    <astl-long-answer id="pool" tools="formula" rows="6">
+      <astl-prompt>A pool is 25 m long, 10 m wide and 1.6 m deep. A pump fills it with 20 m³ of water an hour. How long does that take? Write every step.</astl-prompt>
+    </astl-long-answer>
+  </astl-page>
+  <astl-page id="draw" label="Draw">
+    <astl-drawing id="circuit" rows="14">
+      <astl-prompt>Draw a circuit with a battery, a switch and two bulbs in parallel. Write a name beside each part.</astl-prompt>
+    </astl-drawing>
+  </astl-page>
+</astl-doc>`;
+
 /** The smallest useful exercise: one gap, one closed question (also in the README). */
 export const firstExercise = `<astl-doc lang="en">
   <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>

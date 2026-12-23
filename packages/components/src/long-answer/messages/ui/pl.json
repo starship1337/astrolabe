@@ -1,5 +1,6 @@
 {
   "ui.count": "{count} z {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}",
   "ui.full": "Osiągnięto limit {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}.",
-  "ui.more": "{count, plural, one {Napisz jeszcze co najmniej # znak.} few {Napisz jeszcze co najmniej # znaki.} many {Napisz jeszcze co najmniej # znaków.} other {Napisz jeszcze co najmniej # znaku.}}"
+  "ui.more": "{count, plural, one {Napisz jeszcze co najmniej # znak.} few {Napisz jeszcze co najmniej # znaki.} many {Napisz jeszcze co najmniej # znaków.} other {Napisz jeszcze co najmniej # znaku.}}",
+  "ui.more.words": "{count, plural, one {Napisz jeszcze co najmniej # słowo.} few {Napisz jeszcze co najmniej # słowa.} many {Napisz jeszcze co najmniej # słów.} other {Napisz jeszcze co najmniej # słowa.}}"
 }

@@ -903,8 +903,8 @@ a Polish or an English letter counts one). A drawing slot is unanswered too when
 
 Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A type with `slotKinds: ['open']` (a
 long answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded. Slots of
-the kinds `writing` ([formatted answers](/reference/formatted-answers/): text with bold, lists and formulas) and
-`drawing` ([`<astl-drawing>`](/reference/drawings/#the-board), a board to draw and work out on) work the same way, and
+the kinds `writing` ([formatted answers](/reference/formatted-answers/): a long answer with `tools`, for text with bold,
+lists and formulas) and `drawing` ([`<astl-drawing>`](/reference/drawings/#the-board), a board to draw and work out on) work the same way, and
 the rules below hold for all three.
 
 - Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it). The one

@@ -1,12 +1,22 @@
-import type { ComponentManifest, MessageCatalog } from '@astl/core';
+import { type ComponentManifest, countWords, MAX_WRITING_LENGTH, type MessageCatalog } from '@astl/core';
 import { type ElementRegistration, SingleSlotElement } from '@astl/player';
 import { paperCss } from '@astl/tokens';
-import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
+import {
+  type CSSResult,
+  type CSSResultGroup,
+  css,
+  html,
+  nothing,
+  type PropertyValues,
+  type TemplateResult,
+  unsafeCSS,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
 import { longAnswerManifest } from './manifest.js';
 import { longAnswerUiMessages } from './ui-messages.js';
+import type { TextOptions, Written } from './written.js';
 
 /** MAX_OPEN_ANSWER_LENGTH of @astl/core, in the UTF-16 units `maxlength` counts: never more code points. */
 const MAX_LENGTH = 2000;
@@ -30,16 +40,16 @@ const LINE_RULES = unsafeCSS(
 
 /**
  * `<astl-long-answer>`: a native text area labelled by the slotted prompt, with a character counter and, below a
- * minimum, how many more to write; both describe the box. The author's maximum is the box's own `maxlength`. One open
+ * minimum, how many more to write; both describe the box. The author's maximum is the box's own `maxlength`. One
  * slot, the element id: no verdict and no solution, read-only once handed in.
+ *
+ * With `tools` the answer is formatted text (`@astl/core/writing`), written in an editor (writing.ts), whose module
+ * loads with the first answer to write; where there is nothing to write, only what shows such a text does (written.ts).
+ * Until it is there, and if it never comes, the text area takes the answer: any text is one.
  */
 export class LongAnswerElement extends SingleSlotElement {
   static override manifest: ComponentManifest = longAnswerManifest;
   static override messages: readonly MessageCatalog[] = longAnswerUiMessages;
-  static override shadowRootOptions: ShadowRootInit = {
-    ...LitElement.shadowRootOptions,
-    delegatesFocus: true,
-  };
 
   static override styles: CSSResultGroup = [
     css`
@@ -140,26 +150,134 @@ export class LongAnswerElement extends SingleSlotElement {
   ];
 
   #pause: ReturnType<typeof setTimeout> | undefined;
+  /** What shows a formatted answer, and whether one can write in it. */
+  #text: (Written & { readonly loading?: Promise<void> | null; focus?(beginning?: string): void }) | null =
+    null;
+  #writes = false;
+  #loading: Promise<void> | null = null;
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this.#pause);
   }
 
+  override focus(options?: FocusOptions): void {
+    if (this.#text?.focus !== undefined && !this.disabled) this.#text.focus();
+    else this.renderRoot.querySelector<HTMLElement>('textarea')?.focus(options);
+  }
+
+  // ------------------------------------------------------------------------------------------ formatted answers
+
+  /** Loads what shows a formatted answer: the editor where there is something to write. */
+  #load(): void {
+    const writes = !this.disabled && this.example === null;
+    if (this.#loading !== null || (this.#text !== null && (this.#writes || !writes))) return;
+    const element = this;
+    const options: TextOptions = {
+      report: (value) => this.updateValue(value),
+      announce: (text) => this.announce(text),
+      t: (key, params) => this.t(key, params),
+      get ui() {
+        return element.uiLanguage;
+      },
+      get lang() {
+        return element.contentLang;
+      },
+    };
+    const module = writes
+      ? import('./writing.js').then(({ Writing, writingStyles }) => ({
+          text: new Writing(this, options),
+          styles: writingStyles,
+        }))
+      : import('./written.js').then(({ Written, writtenStyles }) => ({
+          text: new Written(options),
+          styles: writtenStyles,
+        }));
+    this.#loading = module.then(
+      ({ text, styles }) => {
+        this.#loading = null;
+        this.#adopt(styles);
+        this.#text = text;
+        this.#writes = writes;
+        this.requestUpdate();
+        // Who is writing in the text area already goes on in the editor, where they are.
+        const plain = this.renderRoot.querySelector<HTMLTextAreaElement>('textarea:focus');
+        if (plain !== null && !this.disabled) this.#text.focus?.(plain.value.slice(0, plain.selectionEnd));
+      },
+      () => {
+        // A chunk that failed (offline, a new deployment) may load on the next update; the text area is there till then.
+        this.#loading = null;
+        if (this.#text !== null) this.requestUpdate();
+        this.#text = null;
+      },
+    );
+  }
+
+  #adopt(styles: readonly CSSResult[]): void {
+    const root = this.renderRoot as ShadowRoot;
+    const sheets = styles.map(({ styleSheet }) => styleSheet).filter((sheet) => sheet !== undefined);
+    root.adoptedStyleSheets = [...new Set([...root.adoptedStyleSheets, ...sheets])];
+  }
+
+  /** With the modules a formatted answer and its formula field are in. */
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const done = await super.getUpdateComplete();
+    const loading = this.#loading ?? this.#text?.loading ?? null;
+    if (loading === null) return done;
+    await loading;
+    return this.getUpdateComplete();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (this.tokensAttribute('tools').length > 0) this.#load();
+  }
+
+  #renderText(text: Written, rows: number): TemplateResult {
+    const { example } = this;
+    return html`<div part="long-answer">
+      ${text.render({
+        value: example ?? this.value,
+        task: {
+          id: 'prompt',
+          content: html`<div class="prompt" id="prompt" part="prompt"><slot></slot></div>`,
+        },
+        tools: this.tokensAttribute('tools'),
+        rows,
+        placeholder: this.stringAttribute('placeholder'),
+        least: this.numberAttribute('minwords'),
+        kept: this.context.kept === true,
+        locked: this.disabled || example !== null,
+        example: example !== null,
+      })}
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------------------------------------ plain text
+
   /** What describes the box: the counter, and how many more to write while the minimum is not reached. */
   #notes(): { readonly counter: string; readonly hint: string | null } {
-    const max = this.numberAttribute('maxlength') ?? MAX_LENGTH;
+    const max = this.#max;
     const count = this.value.length;
+    const words = (this.numberAttribute('minwords') ?? 0) - countWords(this.value);
     const more = (this.numberAttribute('minlength') ?? 0) - count;
     return {
       counter: count >= max ? this.t('ui.full', { max }) : this.t('ui.count', { count, max }),
-      hint: more > 0 && !this.disabled ? this.t('ui.more', { count: more }) : null,
+      hint: this.disabled
+        ? null
+        : words > 0
+          ? this.t('ui.more.words', { count: words })
+          : more > 0
+            ? this.t('ui.more', { count: more })
+            : null,
     };
   }
 
   protected override render(): TemplateResult {
     const rows = this.numberAttribute('lines') ?? this.numberAttribute('rows') ?? 5;
     const paper = this.stringAttribute('paper') ?? 'plain';
+    if (this.#text !== null && this.tokensAttribute('tools').length > 0)
+      return this.#renderText(this.#text, rows);
     if (this.example !== null) return this.#renderExample(this.example, rows, paper);
     const { counter, hint } = this.#notes();
     const ui = this.uiLanguage;
@@ -171,7 +289,7 @@ export class LongAnswerElement extends SingleSlotElement {
           part="input"
           rows=${rows}
           data-paper=${ifDefined(PAPERS.has(paper) ? paper : undefined)}
-          maxlength=${this.numberAttribute('maxlength') ?? MAX_LENGTH}
+          maxlength=${this.#max}
           placeholder=${ifDefined(this.stringAttribute('placeholder') ?? undefined)}
           lang=${ifDefined(this.contentLang || undefined)}
           spellcheck="false"
@@ -191,6 +309,12 @@ export class LongAnswerElement extends SingleSlotElement {
         <p class="counter" id="counter" part="counter">${counter}</p>
       </div>
     </div>`;
+  }
+
+  /** Most characters the box takes: the author's limit, or that of the slot's kind. */
+  get #max(): number {
+    if (this.tokensAttribute('tools').length > 0) return MAX_WRITING_LENGTH;
+    return this.numberAttribute('maxlength') ?? MAX_LENGTH;
   }
 
   /** A worked example: the prompt, then its answer in the box, by hand; screen readers read "Example: <answer>". */

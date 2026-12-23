@@ -44,6 +44,10 @@ const VIEW = doc(
     `<astl-prompt>Opisz lisa.</astl-prompt></astl-long-answer></astl-page>`,
 );
 const OTHER_VIEW = doc(`<p>Kret to ${gap(GAP)}.</p>`);
+const FORMATTED = doc(
+  `<p>Lis to ${gap(GAP)}.</p>` +
+    `<astl-long-answer id="${ESSAY}" v="1" tools="format"><astl-prompt>Opisz lisa.</astl-prompt></astl-long-answer>`,
+);
 
 const DRAWN = JSON.stringify({
   format: DRAWING_FORMAT,
@@ -736,6 +740,40 @@ describe('the room in storage', () => {
       null,
       { [GAP]: 'ssak', [ESSAY]: 'krótko' },
     ]);
+  });
+
+  it('is said by an answer as it is written, and no longer once nothing is kept', async () => {
+    const player = await visit({ view: FORMATTED });
+    const text = () => inner(player, ESSAY, '.text');
+    const says = () => inner(player, ESSAY, '.saved')?.textContent?.trim() ?? null;
+    expect(says()).toBeNull();
+    // Other work is kept: that says nothing of an answer with nothing in it.
+    await type(player, GAP, 'ssak');
+    await expect.poll(() => kept(keyOf(player))?.answers).toEqual({ [GAP]: 'ssak' });
+    await player.updateComplete;
+    expect(says()).toBeNull();
+    await userEvent.click(text());
+    await userEvent.keyboard('Rudy');
+    await player.updateComplete;
+    await expect.poll(says).toBe('Zapisane w tej przeglądarce');
+
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await userEvent.keyboard(' i');
+    leave();
+    await expect.poll(says).toBeNull();
+    expect($(player, '.problem')).not.toBeNull();
+    blocked.mockRestore();
+    leave();
+    await userEvent.keyboard(' szybki');
+    leave();
+    await expect.poll(says).toBe('Zapisane w tej przeglądarce');
+    expect($(player, '.problem')).toBeNull();
+
+    // Nor is it said by a player that keeps nothing.
+    player.persist = false;
+    await expect.poll(says).toBeNull();
   });
 
   it('plays all the same where the browser blocks storage, and says that nothing is kept', async () => {

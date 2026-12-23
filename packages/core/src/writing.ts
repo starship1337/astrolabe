@@ -20,6 +20,7 @@
  *
  * `@astl/core/writing`, not in the main entry: only formatted answers need it.
  */
+import { countWords } from './answers.js';
 import { type FormulaNotation, type MathNode, mathNodes, readFormula } from './formula.js';
 
 /** What a text of an answer may be; left out means that it is not. */
@@ -244,12 +245,10 @@ export function writeWriting(lines: readonly WritingLine[]): string {
 
 // --------------------------------------------------------------------------------------------------- the look
 
-/** How many words an answer has: what has a letter or a digit in it, between spaces. A formula is no word. */
+/** How many words an answer has (`countWords`). A formula is no word. */
 export function writingWords(lines: readonly WritingLine[]): number {
-  const text = lines
-    .map(({ parts }) => parts.map((part) => ('text' in part ? part.text : ' ')).join(''))
-    .join('\n');
-  return text.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  const text = lines.map(({ parts }) => parts.map((part) => ('text' in part ? part.text : ' ')).join(''));
+  return countWords(text.join('\n'));
 }
 
 const element = (tag: string, children: readonly MathNode[]): MathNode => ({ tag, attrs: {}, children });

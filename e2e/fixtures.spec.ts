@@ -5,7 +5,7 @@
  * region), with axe on the result and, for the backend, a leak scan of every response. Plus test mode per fixture
  * and every invalid fixture's issues reaching the author.
  */
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { PRACTICE_POLICY, TEST_POLICY } from '../packages/core/dist/index.js';
 import { E2E_SECRET, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { compileExercise, engineFor, IN_BROWSER_SECRET, playableCases, ui } from './support/exercise.js';
@@ -23,6 +23,14 @@ import {
   solveByKeyboard,
   waitReady,
 } from './support/player.js';
+
+/** Waits for what loads after the view: a written answer's editor is a module of its own. */
+const everyPartLoaded = (page: Page) =>
+  player(page).evaluate(async ({ shadowRoot }) => {
+    for (const part of shadowRoot?.querySelectorAll('.canvas *') ?? []) {
+      await (part as { updateComplete?: Promise<unknown> }).updateComplete;
+    }
+  });
 
 const fixtures = allFixtures();
 const staticPath = (fixture: { type: string; name: string }) =>
@@ -66,6 +74,7 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
         });
         await page.goto(STATIC_ORIGIN + path);
         await waitReady(page);
+        await everyPartLoaded(page);
         const loaded = requests.length;
         if (checkable) {
           await solveAndCheckEach(page, play.answers);

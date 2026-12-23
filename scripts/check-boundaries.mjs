@@ -1,13 +1,15 @@
 // Dependency rules from AGENTS.md that TypeScript cannot express. Exits 1 on any violation.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const WYSIWYG = /^(@tiptap\/|prosemirror-|@ckeditor\/|ckeditor|lexical|@lexical\/|quill|slate|@editorjs\/)/;
-/** The one package that ships a WYSIWYG engine, and the one it may use. */
-const TIPTAP_PACKAGE = 'editor-tiptap';
-const TIPTAP = /^@tiptap\//;
-const allowedWysiwyg = (pkg, spec) => pkg === TIPTAP_PACKAGE && TIPTAP.test(spec);
+/**
+ * The packages that ship a WYSIWYG engine, and what they may use of it: TipTap under the authors' editor, and
+ * ProseMirror alone, through TipTap's package of it, under the editor of a student's formatted answer (ADR 0012).
+ */
+const ENGINES = { 'editor-tiptap': /^@tiptap\//, components: /^@tiptap\/pm(\/|$)/ };
+const allowedWysiwyg = (pkg, spec) => ENGINES[pkg]?.test(spec) === true;
 const IMPORT =
   /(?:^|[\s;])(?:import|export)\s[^'"`]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s*['"]([^'"]+)['"]/gm;
 
@@ -115,22 +117,32 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
   }
 }
 
-// The main entry of editor-tiptap reaches TipTap only through a dynamic import (the surface), so `<astl-editor>`
-// with another editor never loads it. Type-only imports are erased and do not count.
-const entry = join(root, 'packages', TIPTAP_PACKAGE, 'src', 'index.ts');
-const seen = new Set();
-for (const queue = [entry]; queue.length > 0; ) {
-  const file = queue.pop();
-  if (seen.has(file)) continue;
-  seen.add(file);
-  for (const m of readFileSync(file, 'utf8').matchAll(IMPORT)) {
-    const spec = m[1] ?? m[3];
-    if (spec === undefined || /\b(?:import|export)\s+type\s/.test(m[0])) continue;
-    if (WYSIWYG.test(spec))
-      report(file, `the main entry imports a WYSIWYG engine without import() (${spec})`);
-    if (spec.startsWith('.')) queue.push(join(dirname(file), spec.replace(/\.js$/, '.ts')));
+/** What `entries` load at once must not hold an engine. Type-only imports are erased and do not count. */
+function expectLazyEngine(what, entries) {
+  const seen = new Set();
+  for (const queue = [...entries]; queue.length > 0; ) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const m of readFileSync(file, 'utf8').matchAll(IMPORT)) {
+      const spec = m[1] ?? m[3];
+      if (spec === undefined || /\b(?:import|export)\s+type\s/.test(m[0])) continue;
+      if (WYSIWYG.test(spec)) report(file, `${what} a WYSIWYG engine without import() (${spec})`);
+      if (spec.startsWith('.')) queue.push(join(dirname(file), spec.replace(/\.js$/, '.ts')));
+    }
   }
 }
+// The surface alone brings TipTap, so `<astl-editor>` with another editor never loads it.
+expectLazyEngine('the main entry imports', [join(root, 'packages', 'editor-tiptap', 'src', 'index.ts')]);
+// And an answer that is formatted text brings its editor, so no other element, no list of the built-ins and no server
+// loads it.
+const components = join(root, 'packages', 'components', 'src');
+expectLazyEngine(
+  'an element, a definition or a list of them imports',
+  files(components).filter((file) =>
+    /^(element|definition|editor|manifest|menu-message)s?\.ts$/.test(basename(file)),
+  ),
+);
 
 if (problems.length > 0) {
   console.error(`Boundary violations:\n${problems.map((p) => `  ${p}`).join('\n')}`);

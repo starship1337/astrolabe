@@ -15,6 +15,8 @@ title: "0011 Defaults: one install, TipTap by default, lazy elements"
 - Amended 2026-11-01: the scope `@astrolabe` belongs to another npm account, so the packages use the scope `@astl`: the
   umbrella is `@astl/astrolabe` (entries `@astl/astrolabe/engine`, `/player`, `/editor` and `/server`), the single
   packages are `@astl/core`, `@astl/player` and so on.
+- Amended 2026-12-23: `@astl/components` depends on `@tiptap/pm` (ProseMirror, not TipTap) for the editor of a formatted
+  answer, behind a dynamic `import()` ([0012](/decisions/0012-formatted-answers-on-prosemirror/)).
 
 ## Context
 Hosts wired everything by hand: `createEngine({ components: builtInDefinitions })`, `definePlayer({ elements })` and

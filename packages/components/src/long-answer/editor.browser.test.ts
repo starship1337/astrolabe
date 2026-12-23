@@ -1,6 +1,7 @@
 /**
- * Authoring a long answer with the kit: the default template and the "Write your answer" starter from the grouped
- * insert menu, the inspector (rows, minimum, maximum, placeholder) and the preview, in English and Polish.
+ * Authoring a long answer with the kit: the default template and the starters ("Write your answer", "Solve it step by
+ * step") from the grouped insert menu, the inspector (the student's tools, rows, limits, placeholder, example) and the
+ * preview, in English and Polish.
  */
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -131,5 +132,96 @@ describe('long answer in the authoring kit', () => {
     await waitFor(() => text(root(answer).querySelector('[part~="counter"]')) === '7 of 50 characters');
     expect(text(root(answer).querySelector('[part~="hint"]'))).toBe('Write at least 13 more characters.');
     await expectNoSeriousViolations(kit.preview);
+  });
+
+  it.each([
+    ['en', 'Solve it step by step', 'A train journey'],
+    ['pl', 'Rozwiąż krok po kroku', 'Podróż pociągiem'],
+  ])(
+    'has a starter to solve step by step, with every tool, and no issues (%s)',
+    async (locale, label, title) => {
+      const kit = await mountKit(START, { authoring: authoringFor(locale), width: 640 });
+      const starter = root(kit.menu).querySelector('[data-template="solve-step-by-step"]') as HTMLElement;
+      expect(text(starter.querySelector('.label'))).toBe(label);
+      await caretAt(kit, '</astl-doc>');
+      starter.click();
+      await settle(kit);
+      expect(kit.textarea.value).toContain(`<h3>${title}</h3>`);
+      expect(kit.textarea.value).toContain(
+        '<astl-long-answer id="answer-1" tools="format formula" rows="8">',
+      );
+      expect(codes(kit)).toEqual([]);
+    },
+  );
+
+  it('gives the student tools: what is for plain text alone goes, and comes back with the last one unticked', async () => {
+    const kit = await mountKit(
+      START.replace(
+        '</astl-doc>',
+        '<astl-long-answer id="why" paper="lines" rows="4" minlength="100" maxlength="800"><astl-prompt>Why?</astl-prompt></astl-long-answer></astl-doc>',
+      ),
+      { authoring: authoringFor('en'), width: 640 },
+    );
+    await caretAt(kit, 'Why?');
+    const tools = () => [
+      ...root(kit.inspector).querySelectorAll<HTMLInputElement>('fieldset[data-name="tools"] input'),
+    ];
+    const tag = () => kit.adapter.getElement('why')?.split('>')[0];
+    const names = () =>
+      [...root(kit.inspector).querySelectorAll<HTMLElement>('[data-name]')].map((el) => el.dataset.name);
+    const tick = async (box: HTMLInputElement | undefined) => {
+      await userEvent.click(box as HTMLInputElement);
+      await settle(kit);
+    };
+    expect(tools().map((box) => [box.value, box.checked, box.disabled])).toEqual([
+      ['format', false, false],
+      ['formula', false, false],
+    ]);
+    expect(names()).toEqual(expect.arrayContaining(['paper', 'minlength', 'maxlength', 'minwords']));
+
+    await tick(tools()[1]);
+    expect(tag()).toBe('<astl-long-answer id="why" rows="4" tools="formula"');
+    expect(names().filter((name) => /^(paper|minlength|maxlength)$/.test(name ?? ''))).toEqual([]);
+    await tick(tools()[0]);
+    expect(tag()).toBe('<astl-long-answer id="why" rows="4" tools="format formula"');
+    await retype(control(kit, 'minwords'), '30');
+    expect(tag()).toContain(' minwords="30"');
+    expect(codes(kit)).toEqual([]);
+    expectTargets(root(kit.inspector), 'inspector', { buttons: 24 });
+    expectNoOverflow(kit);
+    await expectNoSeriousViolations(kit.inspector);
+
+    await kit.preview.refresh();
+    await waitFor(() => kit.preview.state === 'ready');
+    const answer = root(kit.preview.player as AstlPlayer).querySelector('astl-long-answer') as HTMLElement;
+    await waitFor(() => root(answer).querySelector('[role="textbox"]') !== null);
+    expect(text(root(answer).querySelector('[part~="counter"]'))).toBe('0 of 30 words');
+
+    // Any of them can go, the last one too: then it is a plain text area again.
+    await tick(tools()[0]);
+    await tick(tools()[1]);
+    expect(tag()).toBe('<astl-long-answer id="why" rows="4" minwords="30"');
+    expect(names()).toEqual(expect.arrayContaining(['paper', 'minlength', 'maxlength']));
+  });
+
+  it('keeps the lines of a worked example, in the form and in the source', async () => {
+    const kit = await mountKit(
+      START.replace(
+        '</astl-doc>',
+        '<astl-long-answer id="why" example="$s = 80 \\cdot 2$\nIt goes 160 km."><astl-prompt>Why?</astl-prompt></astl-long-answer></astl-doc>',
+      ),
+      { authoring: authoringFor('en'), width: 640 },
+    );
+    await caretAt(kit, 'Why?');
+    const example = control(kit, 'example') as unknown as HTMLTextAreaElement;
+    expect([example.localName, example.value]).toEqual(['textarea', '$s = 80 \\cdot 2$\nIt goes 160 km.']);
+    expect(labelOf(kit, example)).toBe('Worked example');
+    example.focus();
+    example.setSelectionRange(example.value.length, example.value.length);
+    await userEvent.keyboard('{Enter}Far!');
+    await settle(kit);
+    expect(kit.adapter.getElement('why')).toContain(' example="$s = 80 \\cdot 2$\nIt goes 160 km.\nFar!">');
+    expect(codes(kit)).toEqual([]);
+    expectNoOverflow(kit);
   });
 });

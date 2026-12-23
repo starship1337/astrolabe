@@ -135,14 +135,15 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
-  // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams, charts or
-  // drawing boards for theirs, nor a player that keeps nothing in the browser for what does.
+  // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams, charts,
+  // drawing boards or formatted answers for theirs, nor a player that keeps nothing in the browser for what does.
   // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/drawing-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/writing-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/saved-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
@@ -258,6 +259,42 @@ test('Given the strict CSP, When a student draws on a board, writes a formula on
   await expect(sheet).not.toHaveCSS('width', `${box?.width}px`);
   await board.getByRole('button', { name: 'Done' }).click();
   await expect(board.locator('svg.drawing math')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a student writes a formatted answer with a formula, pastes into it and opens its whole window, Then its editor loads with it, all of it is drawn and no policy is violated', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'long-answer/long-answer-formatted');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const answer = player(page).locator('astl-long-answer');
+  const text = answer.getByRole('textbox', { name: /^Show that the sum/ });
+  await expect(text).toHaveAttribute('contenteditable', 'true');
+  expect(scripts.filter((script) => script.includes('/chunks/writing-'))).toHaveLength(1);
+  await text.click();
+  await page.keyboard.type('Take ');
+  await answer.getByRole('button', { name: 'Formulas and calculations' }).click();
+  await expect(answer.locator('.formula-input')).toBeFocused();
+  await page.keyboard.type('3n+3');
+  await page.keyboard.press('Escape');
+  await expect(text).toBeFocused();
+  // From another page, with a look of its own that goes nowhere.
+  await text.evaluate((el) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/html', '<p style="color: red"> and <b style="font-size: 40px">so on</b></p>');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  await expect(text.locator('strong')).toHaveText('so on');
+  await expect(text.locator('[style]')).toHaveCount(0);
+  await answer.getByRole('button', { name: 'Full window' }).click();
+  await expect(answer.getByRole('dialog')).toBeVisible();
+  await expect(text.locator('math')).toBeVisible();
+  // The place of the text in its frame is set through the CSSOM: it fills the window under the bar.
+  const [window, sheet] = [await answer.getByRole('dialog').boundingBox(), await text.boundingBox()];
+  expect(sheet?.height).toBeGreaterThan((window?.height ?? 0) / 2);
+  await answer.getByRole('button', { name: 'Done' }).click();
+  await expect(text.locator('math')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 

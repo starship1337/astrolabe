@@ -454,6 +454,9 @@ importers:
       '@astl/tokens':
         specifier: workspace:*
         version: link:../tokens
+      '@tiptap/pm':
+        specifier: 'catalog:'
+        version: 3.32.0
       lit:
         specifier: 'catalog:'
         version: 3.3.3

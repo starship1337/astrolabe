@@ -1,0 +1,60 @@
+[
+  {
+    "name": "lista, pogrubienie i obliczenia: trafiają do nauczyciela, bez punktów",
+    "answers": {
+      "bieg": "Mięśnie potrzebują wtedy więcej **tlenu**, dlatego:\n* serce bije szybciej,\n* oddech jest głębszy i częstszy niż w spoczynku.",
+      "rower": "$800\\cdot 0,15=120$\n$800-120=680$\nNowa cena to 680 zł."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "wpisane z klawiatury, mniej słów niż trzeba",
+    "answers": {
+      "bieg": "Mięśnie potrzebują więcej tlenu.",
+      "rower": "Obniżka to 120 zł.\nNowa cena to 680 zł."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "jedna odpowiedź, tyle słów, ile trzeba",
+    "answers": {
+      "bieg": "Mięśnie pracują mocniej, więc potrzebują więcej tlenu.\nSerce i płuca muszą go szybciej dostarczać."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "błędne wartości liczą się jako brak odpowiedzi",
+    "answers": {
+      "bieg": 12,
+      "rower": {
+        "cena": 680
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

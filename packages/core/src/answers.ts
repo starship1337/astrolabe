@@ -63,6 +63,10 @@ export function fitsAnswer(value: string, kind?: string): boolean {
   return true;
 }
 
+/** How many words a text has, as a teacher counts them: what has a letter or a digit in it, between spaces. */
+export const countWords = (text: string): number =>
+  text.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+
 /** Type guard for untrusted input (request bodies, storage). */
 export function isAnswers(value: unknown): value is Answers {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;

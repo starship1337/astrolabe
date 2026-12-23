@@ -1,0 +1,66 @@
+[
+  {
+    "name": "a proof in steps, handed in first: stored for the teacher, never graded",
+    "answers": {
+      "proof": "I call the smallest number $n$.\nThe sum of all three:\n$n+(n+1)+(n+2)=3n+3$\nThat is $3(n+1)$, so **it can always be divided by 3**."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "typed line by line",
+    "answers": {
+      "proof": "The middle number is one more than the first.\nThe last one is one more than the middle one.\n\nTheir sum is three times the middle number."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "lists and marks",
+    "answers": {
+      "proof": "**Examples**\n* $1+2+3=6$, *twice three*\n* $7+8+9=24$, <u>eight times three</u>\nIn steps:\n1. I add the numbers.\n2. I divide the sum by 3."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "the text of a plain box: read as it is",
+    "answers": {
+      "proof": " Sums:\r\n- 2 * 3 * 4\r\n\r\n3. May **cost 5 $"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "proof": ["n", "n + 1"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

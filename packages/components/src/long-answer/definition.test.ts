@@ -59,6 +59,29 @@ describe('long answer validation', () => {
     expect(found(answer(' maxlength="1"'))).toEqual([]);
   });
 
+  it('warns of what a formatted answer has no use for, and of nothing else', () => {
+    const tools = ' tools="format formula"';
+    expect(found(answer(`${tools} rows="8" minwords="60" placeholder="I think"`))).toEqual([]);
+    expect(found(answer(`${tools} paper="lines" lines="6" minlength="10" maxlength="300"`))).toEqual(
+      Array.from({ length: 3 }, () => ({
+        code: 'LONG_ANSWER_PLAIN_ONLY',
+        severity: 'warning',
+        path: 'astl-doc > astl-long-answer#la',
+      })),
+    );
+    expect(found(answer(' paper="lines" lines="6" minlength="10" maxlength="300"'))).toEqual([]);
+  });
+
+  it('warns of more words than a plain answer has room for', () => {
+    const codes = (attrs: string) => found(answer(attrs)).map((i) => `${i.code} ${i.severity}`);
+    expect(codes(' minwords="50" maxlength="300"')).toEqual([]);
+    expect(codes(' minwords="51" maxlength="300"')).toEqual(['LONG_ANSWER_WORDS warning']);
+    expect(codes(' minwords="333"')).toEqual([]);
+    expect(codes(' minwords="334"')).toEqual(['LONG_ANSWER_WORDS warning']);
+    // A formatted one has room for all of them.
+    expect(codes(' minwords="2000" tools="format"')).toEqual([]);
+  });
+
   it('leaves manifest rules to the engine: bounds, the one prompt, no scoring', () => {
     const codes = (body: string) => found(body).map((i) => `${i.code} ${i.severity}`);
     for (const attrs of [
@@ -67,6 +90,10 @@ describe('long answer validation', () => {
       ' minlength="2001"',
       ' maxlength="0"',
       ' maxlength="2001"',
+      ' minwords="0"',
+      ' minwords="2001"',
+      ' tools="table"',
+      ' tools=""',
     ]) {
       expect(codes(answer(attrs)), attrs).toEqual(['ATTRIBUTE_INVALID error']);
     }
@@ -99,6 +126,16 @@ describe('long answer slots', () => {
     expect(result.key.groups).toEqual([]);
     expect(result.metadata).toMatchObject({ slots: 1, open: [id], groups: 0, maxScore: 0 });
     expect(result.view).toContain(`<astl-long-answer id="${id}" v="1" rows="3">`);
+  });
+
+  it.each([
+    ['', 'open'],
+    [' tools="format"', 'writing'],
+    [' tools="formula"', 'writing'],
+    [' tools="formula format"', 'writing'],
+  ])('with%s has a slot of the kind that holds it: %s', async (attrs, kind) => {
+    const { key } = await compile(answer(attrs));
+    expect(Object.values(key.slots).map((slot) => slot.kind)).toEqual([kind]);
   });
 
   it('is never graded: any answer scores nothing, and the solution has nothing for it', async () => {
@@ -178,5 +215,19 @@ describe('long answer messages', () => {
     expect(engine.describe(issue, 'pl')).toBe(
       'Długa odpowiedź la wymaga co najmniej 300 znaków, a przyjmuje najwyżej 200.',
     );
+    const said = (attrs: string) =>
+      engine
+        .validate(doc(answer(attrs)))
+        .issues.map((one) => [engine.describe(one, 'en'), engine.describe(one, 'pl')]);
+    expect([...said(' tools="format" paper="lines"'), ...said(' minwords="80" maxlength="300"')]).toEqual([
+      [
+        'Long answer la: “paper” is for plain text and does nothing beside “tools”.',
+        'Długa odpowiedź la: „paper” działa tylko w zwykłym tekście, obok „tools” nic nie robi.',
+      ],
+      [
+        'Long answer la asks for at least 80 words but takes at most 300 characters, which may be too few.',
+        'Długa odpowiedź la wymaga co najmniej 80 słów, a przyjmuje najwyżej 300 znaków, więc może zabraknąć miejsca.',
+      ],
+    ]);
   });
 });

@@ -17,6 +17,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { BROKEN, DRAWINGS } from '../../../core/src/testing/drawings.js';
 import { conformanceEngine } from '../testing/fixtures.js';
+import { named } from '../testing/names.js';
 import { drag, type Point } from '../testing/pointer.js';
 import { drawingElement } from './element.js';
 
@@ -85,24 +86,6 @@ const button = (root: ShadowRoot, name: string): HTMLButtonElement =>
 /** The SVG elements of what is drawn, in order. */
 const drawn = (root: ShadowRoot): string[] =>
   [...root.querySelectorAll('.drawing > g > :not(.picked, .grip)')].map((el) => el.localName);
-
-/** The names the browser gives assistive tech for the nodes of a role on this page. */
-async function named(role: string): Promise<string[]> {
-  interface Frames {
-    readonly frame: { readonly id: string; readonly url: string };
-    readonly childFrames?: readonly Frames[];
-  }
-  interface Nodes {
-    readonly nodes: readonly { readonly role?: { value: string }; readonly name?: { value: string } }[];
-  }
-  const flat = (tree: Frames): Frames['frame'][] => [tree.frame, ...(tree.childFrames ?? []).flatMap(flat)];
-  const { frameTree } = (await cdp().send('Page.getFrameTree')) as { frameTree: Frames };
-  const frameId = flat(frameTree).find((frame) => frame.url === location.href)?.id;
-  const { nodes } = (await cdp().send('Accessibility.getFullAXTree', {
-    ...(frameId === undefined ? {} : { frameId }),
-  })) as Nodes;
-  return nodes.filter((node) => node.role?.value === role).map((node) => node.name?.value ?? '');
-}
 
 describe('the answer', () => {
   it('is what is drawn, for the element’s own slot; a new start empties the sheet', async () => {

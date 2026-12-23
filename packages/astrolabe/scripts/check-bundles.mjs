@@ -3,9 +3,12 @@
 // minification.
 // - Nothing reachable from astrolabe-player.js (HTML + backend) is answer logic: no engine, parse5 or component
 //   definition. astrolabe.js must reach every marker, otherwise the markers are stale and the check proves nothing.
-// - Neither player bundle reaches editor code (TipTap, ProseMirror, an editor package). astrolabe-editor.js reaches all
-//   of it, so the markers are not stale, and TipTap and ProseMirror only through a dynamic import: they are fetched
-//   when an <astl-editor> creates its own surface, never for one with another editor.
+// - Neither player bundle reaches the authors' editor (TipTap, an editor package). astrolabe-editor.js reaches all of
+//   it, so the markers are not stale, and TipTap only through a dynamic import: it is fetched when an <astl-editor>
+//   creates its own surface, never for one with another editor.
+// - ProseMirror, the engine of that surface, is under one thing more: the editor of a student's formatted answer (the
+//   long answer's writing.ts). It is in no first load and in no element's chunk: only these two dynamic imports bring
+//   it, the second with the first formatted answer a student has to write.
 // - No chunk imports an entry: a page that loads astrolabe.js?v=2 would get a second instance of it.
 // - Elements are lazy: no entry loads an element.ts up front, each built-in has its own chunk.
 // - Element chunks carry their type's student strings only (messages/ui/<locale>.json), never the authoring catalog
@@ -55,11 +58,11 @@
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's (the drawing element with its board has a budget of its own), what styles and layouts, the help,
-//   books, the table of contents, reference sheets, the scratchpad (closed and opened), what `persist` keeps,
-//   hand-drawn marks, diagrams, the words around fields, tied words and formulas add to it, and
-//   astrolabe.standalone.js.
+//   books, the table of contents, reference sheets, the scratchpad (closed and opened), what `persist` keeps, the
+//   editor of a formatted answer, hand-drawn marks, diagrams, the words around fields, tied words and formulas add to
+//   it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 
@@ -175,10 +178,20 @@ const BUDGETS = {
   // 97 / 36.5 until 2026-12-23: a board that fills its place, a scratchpad's, came to 98.2 / 37.1, and the board to a
   // chunk of its own, which the two share: 8.1 / 3.9 are left of the element's own. 98.25 / 37.25 until 2026-12-23: the
   // board's window, its formula dock and the words of its buttons in modules of their own, for other work in a frame,
-  // and bars, a formula and a text that stay clear of a phone's screen keyboard came to 100.1 / 37.8.
+  // and bars, a formula and a text that stay clear of a phone's screen keyboard came to 100.1 / 37.8. 100.25 / 38 until
+  // 2026-12-23: the small modules it shares with the editor of a formatted answer in chunks of their own came to 100.6
+  // / 38.7.
   drawing: {
     own: { raw: 8.5 * KIB, gzip: 4.25 * KIB },
-    firstUse: { raw: 100.25 * KIB, gzip: 38 * KIB },
+    firstUse: { raw: 100.75 * KIB, gzip: 38.75 * KIB },
+  },
+  // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
+  // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
+  // ProseMirror (203 / 62 of it), the bars, the window and the formula dock it shares with the board. Measured 36.9 /
+  // 15.1 and 289.1 / 94.8 on 2026-12-23.
+  writing: {
+    read: { raw: 37.5 * KIB, gzip: 15.25 * KIB },
+    written: { raw: 290 * KIB, gzip: 95.25 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -326,10 +339,10 @@ const BUDGETS = {
   // until 2026-12-22: reference sheets (the player's part of them, see `firstLoad`; the engine's check of one and its
   // issues in en and pl; the kit's scan and outline of one, the adapter's two commands, what the insert menu and the
   // toolbar offer in one, their lines in en and pl) came to 862.3 / 268.4. 621 / 191.75 until 2026-12-23: a sign that
-  // starts a term drawn close to it (core's formula module) came to 863.2 / 268.7.
-  // 621.5 / 191.75 until 2026-12-23: a setting that takes away what it rules out in the inspector came to 874.6 /
-  // 272.2.
-  editorFirstLoad: (types) => ({ raw: (622 + 11 * types) * KIB, gzip: (192 + 3.5 * types) * KIB }),
+  // starts a term drawn close to it (core's formula module) came to 863.2 / 268.7. 621.5 / 191.75 until 2026-12-23: a
+  // setting that takes away what it rules out in the inspector came to 874.6 / 272.2. 622 / 192 until 2026-12-23: a
+  // long answer with tools (its issues, its fields and a starter in en and pl) came to 878.5 / 273.5.
+  editorFirstLoad: (types) => ({ raw: (626 + 11 * types) * KIB, gzip: (193.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -400,10 +413,10 @@ const BUDGETS = {
   // stylesheets, with the table of contents and the bar over the card that hold its button. Then everything it needs to
   // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23. 94.75 /
   // 35.75 for the board until the same day: its parts in modules of their own, clear of a phone's screen keyboard, came
-  // to 96.7 / 36.3.
+  // to 96.7 / 36.3; 96.75 / 36.5 until it shared small modules with the editor of a formatted answer: 97.2 / 37.2.
   scratchpad: {
     closed: { raw: 25.5 * KIB, gzip: 9.25 * KIB },
-    opened: { raw: 96.75 * KIB, gzip: 36.5 * KIB },
+    opened: { raw: 97.25 * KIB, gzip: 37.25 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -541,15 +554,17 @@ const BUDGETS = {
   // came to 2260.0 / 658.4. 2260.25 / 658.75 until 2026-12-23: what `persist` keeps (see `firstLoad` and `saved`) came
   // to 2264.8 / 660.1. 2265 / 660.5 until 2026-12-23: the board's parts in modules of their own (see `drawing`) came to
   // 2267.1 / 661.1. 2267.25 / 661.25 until 2026-12-23: a setting that takes away what it rules out (see
-  // `editorFirstLoad`) came to 2267.9 / 661.4.
-  standalone: { raw: 2268 * KIB, gzip: 661.5 * KIB },
+  // `editorFirstLoad`) came to 2267.9 / 661.4. 2268 / 661.5 until 2026-12-23: the editor of formatted answers (see
+  // `writing`; ProseMirror was here already) with its fields and starter in the kit came to 2304.2 / 675.8.
+  standalone: { raw: 2304.5 * KIB, gzip: 676 * KIB },
 };
-/** The WYSIWYG engine of `<astl-editor>`'s own surface. */
-const WYSIWYG_SOURCES = [
-  ['TipTap', /\/@tiptap\//],
-  ['ProseMirror', /\/prosemirror-/],
-];
-const EDITOR_SOURCES = [...WYSIWYG_SOURCES, ['an editor package', /\/editor[^/]*\/src\//]];
+/** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
+const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
+const PROSEMIRROR_SOURCES = [['ProseMirror', /\/prosemirror-/]];
+/** The authors' editor: in no player. */
+const EDITOR_SOURCES = [...TIPTAP_SOURCES, ['an editor package', /\/editor[^/]*\/src\//]];
+/** The editor of a student's formatted answer: the one other thing that brings ProseMirror. */
+const WRITING = '/components/src/long-answer/writing.ts';
 const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
@@ -591,7 +606,9 @@ function closure(key, dynamic) {
 }
 
 const files = (keys) => [...keys].map((k) => manifest[k].file);
-const sourcesOf = (file) => JSON.parse(read(`${file}.map`)).sources;
+/** The modules in a chunk. One that only hands on what another exports has none, and no source map either. */
+const sourcesOf = (file) =>
+  existsSync(new URL(`${file}.map`, dist)) ? JSON.parse(read(`${file}.map`)).sources : [];
 
 /** The markers found in these chunks. */
 function markers(keys, sources, texts = []) {
@@ -650,9 +667,31 @@ if (editing.length !== EDITOR_SOURCES.length) {
     `astrolabe-editor.js reaches ${editing.length} of ${EDITOR_SOURCES.length} editor markers: update the check`,
   );
 }
-const eagerWysiwyg = markers(closure(editor, false), WYSIWYG_SOURCES);
-if (eagerWysiwyg.length > 0) {
-  problems.push(`astrolabe-editor.js loads ${eagerWysiwyg.join(', ')} up front, not behind a dynamic import`);
+const eagerTiptap = markers(closure(editor, false), TIPTAP_SOURCES);
+if (eagerTiptap.length > 0) {
+  problems.push(`astrolabe-editor.js loads ${eagerTiptap.join(', ')} up front, not behind a dynamic import`);
+}
+for (const key of [player, full, editor]) {
+  const { file } = manifest[key];
+  if (markers(closure(key, false), PROSEMIRROR_SOURCES).length > 0) {
+    problems.push(`${file} loads ProseMirror up front, not behind a dynamic import`);
+  }
+  // The dynamic imports whose own load brings the engine: the editor of a formatted answer, and in astrolabe-editor.js
+  // the surface.
+  const bringing = [...closure(key, true)].filter(
+    (k) => manifest[k].isDynamicEntry && markers(closure(k, false), PROSEMIRROR_SOURCES).length > 0,
+  );
+  const others = bringing.filter(
+    (k) =>
+      !`/${manifest[k].src}`.endsWith(WRITING) &&
+      !(key === editor && markers(closure(k, false), TIPTAP_SOURCES).length > 0),
+  );
+  if (others.length > 0) {
+    problems.push(`${file} loads ProseMirror with ${others.map((k) => manifest[k].file).join(', ')}`);
+  }
+  if (bringing.length === others.length) {
+    problems.push(`${file} does not reach the editor of a formatted answer: update the check`);
+  }
 }
 const eagerForm = markers(closure(editor, false), STYLE_FORM_SOURCES);
 if (eagerForm.length > 0) problems.push(`astrolabe-editor.js loads ${eagerForm.join(', ')} up front`);
@@ -893,6 +932,19 @@ for (const key of saving) {
   line('  + kept in the browser', adding.text);
   over('what the browser keeps', adding, BUDGETS.saved);
 }
+// A formatted answer to read, then the editor of one to write.
+for (const [state, what, source] of [
+  ['read', 'a formatted answer', '/long-answer/written.ts'],
+  ['written', 'its editor', '/long-answer/writing.ts'],
+]) {
+  const answers = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith(source));
+  if (answers.length === 0) problems.push(`astrolabe-player.js has no chunk of ${what}`);
+  for (const key of answers) {
+    const adding = adds(key, player);
+    line(`  + ${what}`, adding.text);
+    over(what, adding, BUDGETS.writing[state]);
+  }
+}
 const inks = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/ink.ts'));
 if (inks.length === 0) problems.push('astrolabe-player.js has no chunk of hand-drawn marks');
 for (const key of inks) {
@@ -960,7 +1012,7 @@ for (const key of [...closure(editor, true)].filter((k) => manifest[k].src?.ends
   line('  + LaTeX converter', adds(key, editor).text);
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(
-  (key) => manifest[key].isDynamicEntry && markers(closure(key, false), WYSIWYG_SOURCES).length > 0,
+  (key) => manifest[key].isDynamicEntry && markers(closure(key, false), TIPTAP_SOURCES).length > 0,
 );
 if (surfaces.length === 0) problems.push('astrolabe-editor.js has no TipTap chunk');
 for (const key of surfaces) line('  + TipTap surface', adds(key, editor).text);
@@ -990,5 +1042,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  'bundles ok: no answer logic in astrolabe-player.js, no editor code in either player bundle, TipTap behind a dynamic import, no chunk imports an entry, lazy elements, first loads within budget, astrolabe.standalone.js one classic script within budget',
+  'bundles ok: no answer logic in astrolabe-player.js, no authors’ editor in either player bundle, TipTap and ProseMirror behind dynamic imports, no chunk imports an entry, lazy elements, first loads within budget, astrolabe.standalone.js one classic script within budget',
 );

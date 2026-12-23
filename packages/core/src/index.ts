@@ -1,5 +1,6 @@
 export type { Answers, SlotId } from './answers.js';
 export {
+  countWords,
   DRAWING_SLOT_KIND,
   FLAG_SELECTED,
   fitsAnswer,

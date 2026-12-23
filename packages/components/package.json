@@ -53,6 +53,7 @@
     "@astl/engine": "workspace:*",
     "@astl/player": "workspace:*",
     "@astl/tokens": "workspace:*",
+    "@tiptap/pm": "catalog:",
     "lit": "catalog:"
   }
 }

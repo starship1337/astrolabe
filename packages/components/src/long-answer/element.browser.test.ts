@@ -35,8 +35,11 @@ interface Mounted {
   readonly boxes: HTMLTextAreaElement[];
 }
 
+/** An exercise: a fixture by its id, or a source of its own. */
 async function mount(id: string, policy: AttemptPolicy = PRACTICE_POLICY, locale = 'en'): Promise<Mounted> {
-  const compiled = await compileFixture(getFixture(id));
+  const compiled = await (id.startsWith('<')
+    ? conformanceEngine().compile(id)
+    : compileFixture(getFixture(id)));
   if (!compiled.ok) throw new Error(`${id} does not compile`);
   const local = localChecker(conformanceEngine(), compiled.key, policy);
   const submits: SubmitRequest[] = [];
@@ -110,6 +113,26 @@ describe('the counter and the hint', () => {
     await settled(box);
     expect(described()).toEqual(['80 z 600 znaków']);
     expect(hint(box)).toBeNull();
+  });
+
+  it('ask for the words first, then for the characters, where the author asks for both', async () => {
+    const { boxes } = await mount(
+      '<astl-doc lang="en"><astl-long-answer id="why" minwords="2" minlength="8"><astl-prompt>Why?</astl-prompt></astl-long-answer></astl-doc>',
+    );
+    const box = boxes[0] as HTMLTextAreaElement;
+    const said: string[] = [text(hint(box))];
+    box.focus();
+    for (const typed of ['It', ' is', ' so.']) {
+      await userEvent.keyboard(typed);
+      await settled(box);
+      said.push(text(hint(box)));
+    }
+    expect(said).toEqual([
+      'Write at least 2 more words.',
+      'Write at least 1 more word.',
+      'Write at least 3 more characters.',
+      '',
+    ]);
   });
 
   it('are announced politely once typing pauses, never on every key, nor after leaving the box or a hand-in', async () => {

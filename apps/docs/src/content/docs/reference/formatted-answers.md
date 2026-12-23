@@ -1,11 +1,56 @@
 ---
 title: "Formatted answers"
-description: "The answer of a writing slot: text with bold, lists and formulas that anyone can read as it is, its rules sign by sign, its limits, and how to show one outside the player."
+description: "The editor students write bold text, lists and formulas in, its keys, and its answer: the format of a writing slot sign by sign, its limits, and how to show one outside the player."
 ---
 
-An answer for the teacher may be more than plain text: a word in bold, a list, a formula inside a sentence, a solution
-worked out line by line. Such an answer is the value of a slot of the kind `writing`. Like every answer it is a string,
-and this one can be read as it is: in a teacher's list, in a search, in a prompt for a model.
+[`<astl-long-answer>`](/reference/components/astl-long-answer/) with `tools` is a question answered in an editor: words
+in bold, a list, a formula inside a sentence, a solution worked out line by line. This page is about the editor and
+about the answer it gives.
+
+```html
+<astl-long-answer id="proof" tools="format formula" rows="8">
+  <astl-prompt>Show that the sum of any three consecutive whole numbers can be divided by 3.</astl-prompt>
+</astl-long-answer>
+```
+
+## The editor
+
+The tools stand in a bar above the text. "Full window" opens the same text over the whole window, the question beside it
+or, on a phone, one press away. A formula is typed in the field that formula gaps have, under the text, and shows where
+it goes as it is typed.
+
+- `tools` says what students get: `format` (bold, italics, underline and lists) and `formula` (formulas, calculations
+  and chemistry). Without it the answer is plain text, in the browser's own text area.
+- A solution step by step needs nothing more. A formula alone in its line is a step: `Enter` finishes it and begins the
+  next one under it.
+- `minwords` asks for a number of words, with `tools` or without: the student sees "35 of 40 words" while they write.
+  Nothing blocks a shorter answer.
+- `rows` is the height of the text on the page, in lines; it grows with a longer answer. `placeholder` is a hint in
+  the empty text. `paper`, `minlength` and `maxlength` are for plain text only (`LONG_ANSWER_PLAIN_ONLY`).
+- What is pasted keeps its bold words, its lists and its formulas, as far as the tools go. Colours, links and pictures
+  stay out.
+- What would go over the limit below is not taken: the text stays as it was, and the editor tells the student to delete
+  something.
+- The editor is loaded with the first answer a student has to write with it. Until it is there, and if it cannot be
+  loaded, a plain text area takes the same answer.
+
+| Keys | What they do |
+|---|---|
+| `Ctrl+B`, `Ctrl+I`, `Ctrl+U` | bold, italics, underline (here and below, `⌘` on a Mac) |
+| `*` or `1.` and a space, at the start of a line | a list or a numbered list; also `Ctrl+Shift+8` and `Ctrl+Shift+7` |
+| `Enter` in an empty item | the end of the list |
+| `Ctrl+E` | a formula at the caret, or of the text that is selected; once more, back to the text |
+| `Enter` in the field of a formula | the next line of the solution; in a sentence, back to the text |
+| an arrow key, then `Enter` | selects the formula beside the caret, then opens it |
+| `Escape` | from a formula back to the text; then closes the whole window |
+| `Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y` | undo and redo |
+
+After a hand-in the text is shown as it looks, with nothing to press. It has no verdict and no points.
+
+## The answer
+
+What a student writes is the answer of a slot of the kind `writing`. Like every answer it is a string, and this one can
+be read as it is: in a teacher's list, in a search, in a prompt for a model.
 
 ```text
 Let the smallest of these numbers be $n$. The next two are $n+1$ and $n+2$.

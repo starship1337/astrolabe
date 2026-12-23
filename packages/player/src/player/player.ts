@@ -1404,6 +1404,7 @@ export class AstlPlayer extends LitElement {
     });
 
     let inline = 0;
+    const player = this;
     const attach = ({ element, manifest }: Found): void =>
       element.attach({
         locale,
@@ -1415,6 +1416,9 @@ export class AstlPlayer extends LitElement {
             ? ++inline
             : 0,
         seed: this.#seed(this.policy),
+        get kept() {
+          return player.#saved != null && player.#kept;
+        },
       });
     const mounted: Mounted[] = found.map((one) => {
       attach(one);
@@ -1957,10 +1961,11 @@ export class AstlPlayer extends LitElement {
   async #syncSaved(): Promise<void> {
     const generation = this.#generation;
     this.#saved = undefined;
-    if (!this.persist) return;
+    if (!this.persist) return this.#tellKept();
     const module = await this.#importSaved();
     if (generation !== this.#generation || !this.persist) return;
     this.#saved = module;
+    this.#tellKept();
     if (this.#state !== 'ready') this.#scheduleSnapshot();
   }
 
@@ -2031,7 +2036,14 @@ export class AstlPlayer extends LitElement {
       this.#problem = kept ? null : 'not_saved';
       this.requestUpdate();
     }
+    if (kept === this.#kept) return;
     this.#kept = kept;
+    this.#tellKept();
+  }
+
+  /** What an element says of it (ElementContext.kept) changes with it. */
+  #tellKept(): void {
+    for (const { element } of this.#mounted) (element as Partial<LitElement>).requestUpdate?.();
   }
 
   // Deadline

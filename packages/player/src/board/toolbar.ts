@@ -7,7 +7,7 @@ import { html, type LitElement, nothing, type TemplateResult } from 'lit';
 import { RovingFocus } from '../interaction/roving-focus.js';
 import en from '../messages/controls/en.json' with { type: 'json' };
 import pl from '../messages/controls/pl.json' with { type: 'json' };
-import { drawIcon, type Icon } from './icons.js';
+import { drawIcon, type Icon, type OwnIcon } from './icons.js';
 import type { Strings } from './words.js';
 
 /** The words of the controls that are the same wherever they stand (`controls.*`). */
@@ -15,7 +15,7 @@ export const CONTROL_WORDS: Strings = { en, pl };
 
 export interface Button {
   readonly label: string;
-  readonly icon?: Icon;
+  readonly icon?: Icon | OwnIcon;
   /** Words shown beside the icon: the button needs no tooltip then. */
   readonly words?: string;
   /** What it shows in place of an icon; screen readers have the label. */

@@ -1,0 +1,55 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "mniej słów niż trzeba: też trafia do nauczyciela",
+    "answers": {
+      "pokoj": "Mam duże okno i biurko."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "dokładnie tyle słów, ile trzeba",
+    "answers": {
+      "pokoj": "Mój pokój jest mały, ale jasny. Przy oknie stoi biurko, a nad nim wisi mapa."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "jedno słowo za mało, w dwóch wierszach",
+    "answers": {
+      "pokoj": "Mój pokój jest mały, ale jasny.\nPrzy oknie stoi biurko, nad nim wisi mapa."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "błędne wartości liczą się jako brak odpowiedzi",
+    "answers": {
+      "pokoj": ["okno"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]
