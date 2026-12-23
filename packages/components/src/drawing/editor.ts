@@ -24,7 +24,14 @@ export const drawingEditor: EditorDescriptor = {
     { kind: 'attribute', name: 'paper', label: 'editor.paper' },
     { kind: 'attribute', name: 'rows', label: 'editor.rows', help: 'editor.rowsHelp' },
     { kind: 'attribute', name: 'tools', label: 'editor.tools' },
-    { kind: 'attribute', name: 'src', label: 'editor.src', help: 'editor.srcHelp', accept: 'image/*' },
+    {
+      kind: 'attribute',
+      name: 'src',
+      label: 'editor.src',
+      help: 'editor.srcHelp',
+      accept: 'image/*',
+      alt: 'alt',
+    },
     { kind: 'attribute', name: 'alt', label: 'editor.alt', help: 'editor.altHelp' },
   ],
 };

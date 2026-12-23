@@ -1,12 +1,13 @@
 /**
  * Two inspector field options for media: a `url` attribute field with `accept` uploads a file with the host's
- * `uploadAsset` (here a video's file, poster and captions), and a `multiline` text list edits each child in a text
- * area that keeps its line breaks (an audio's transcript).
+ * `uploadAsset` (here a video's file, poster and captions) and takes a picture from its library (`pickPicture`: the
+ * poster, the picture under a drawing), and a `multiline` text list edits each child in a text area that keeps its
+ * line breaks (an audio's transcript).
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
-import { type UploadAsset, UploadRefused } from './authoring.js';
+import { type PickPicture, type UploadAsset, type UploadedAsset, UploadRefused } from './authoring.js';
 import { EDITOR_NAMESPACE } from './messages.js';
 import {
   authoringWithTests,
@@ -20,6 +21,8 @@ import {
 } from './testing/kit.js';
 
 const VIDEO = '<astl-doc lang="en">\n  <astl-video id="v1" label="A ball rolls"></astl-video>\n</astl-doc>';
+const DRAWING =
+  '<astl-doc lang="en">\n  <astl-drawing id="d1"><astl-prompt>Plan a garden.</astl-prompt></astl-drawing>\n</astl-doc>';
 const AUDIO =
   '<astl-doc lang="en">\n  <astl-audio id="a1" src="https://media.example.org/a.mp3"><astl-transcript>One</astl-transcript></astl-audio>\n</astl-doc>';
 
@@ -154,13 +157,6 @@ describe('a url field with accept', () => {
     const kit = await mountKit(VIDEO, { authoring: authoringWithTests('en'), width: 480 });
     const inspector = await show(kit, 'v1');
     expect(inspector.querySelectorAll('.upload, input[type="file"]')).toHaveLength(0);
-    // A picture library alone offers no upload here: the inspector's fields take files only.
-    const library = await mountKit(VIDEO, {
-      authoring: authoringWithTests('en', { pickPicture: async () => null }),
-      width: 480,
-    });
-    const libraryInspector = await show(library, 'v1');
-    expect(libraryInspector.querySelectorAll('.upload, input[type="file"], [data-library]')).toHaveLength(0);
     const model = authoringWithTests('en', {
       uploadAsset: async () => ({ src: 'https://x.example/' }),
     }).inspect('<astl-video id="v1" label="A"></astl-video>');
@@ -168,6 +164,126 @@ describe('a url field with accept', () => {
       model?.fields.find((f) => f.kind === 'attribute' && f.name === name && f.control === 'text');
     expect(accept('label')).toMatchObject({ accept: null });
     expect(accept('src')).toMatchObject({ accept: 'video/mp4,video/webm' });
+  });
+});
+
+/** A host's library that stays open until the test closes it: what it was opened with, and how it ends. */
+function library() {
+  const openings: {
+    readonly signal: AbortSignal;
+    readonly settle: (result: UploadedAsset | null | Error) => void;
+  }[] = [];
+  const pickPicture: PickPicture = ({ signal }) =>
+    new Promise((resolve, reject) => {
+      const settle = (result: UploadedAsset | null | Error) =>
+        result instanceof Error ? reject(result) : resolve(result);
+      openings.push({ signal, settle });
+    });
+  return { openings, pickPicture };
+}
+
+const onLibrary = (shadow: ShadowRoot, name: string): HTMLButtonElement =>
+  shadow.querySelector(`[data-library="${name}"]`) as HTMLButtonElement;
+
+describe("the host's library at a url field", () => {
+  it('is offered where pictures go, beside the upload or without one, and named by its field', async () => {
+    const { pickPicture } = library();
+    const uploadAsset: UploadAsset = async () => ({ src: 'https://cdn.example.org/a.png' });
+    for (const [options, uploads] of [
+      [{ pickPicture, uploadAsset }, 3],
+      [{ pickPicture }, 0],
+    ] as const) {
+      const kit = await mountKit(VIDEO, { authoring: authoringWithTests('en', options), width: 480 });
+      const inspector = await show(kit, 'v1');
+      expect(
+        [...inspector.querySelectorAll<HTMLElement>('[data-library]')].map((b) => b.dataset.library),
+      ).toEqual(['poster']);
+      expect(inspector.querySelectorAll('input[type="file"]')).toHaveLength(uploads);
+      const named = page.getByRole('button', {
+        name: 'Choose from the library Poster (optional)',
+        exact: true,
+      });
+      await expect.element(named).toBeInTheDocument();
+      const row = [
+        ...(onLibrary(inspector, 'poster').parentElement as HTMLElement).querySelectorAll('button'),
+      ];
+      expect(new Set(row.map((one) => Math.round(one.getBoundingClientRect().top))).size).toBe(1);
+      expectTargets(inspector, 'the card', { buttons: 24 });
+      await expectNoSeriousViolations(kit.inspector);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('writes the address and the alt text of the chosen picture, never over an alt text of its own, and gives the focus back', async () => {
+    const { openings, pickPicture } = library();
+    const authoring = authoringWithTests('en', {
+      pickPicture,
+      uploadAsset: async () => ({ src: 'https://cdn.example.org/river.png', alt: '  A river  ' }),
+    });
+    const kit = await mountKit(DRAWING, { authoring, width: 480 });
+    const inspector = await show(kit, 'd1');
+    const choose = async (result: UploadedAsset | null) => {
+      onLibrary(inspector, 'src').click();
+      openings.at(-1)?.settle(result);
+      await waitFor(() => inspector.activeElement === onLibrary(inspector, 'src'));
+      (inspector.activeElement as HTMLElement).blur();
+    };
+    await choose({ src: ' https://cdn.example.org/plan.png ', alt: 'A plan of a garden' });
+    expect(kit.adapter.getElement('d1')).toContain(
+      '<astl-drawing id="d1" src="https://cdn.example.org/plan.png" alt="A plan of a garden">',
+    );
+    expect(text(inspector.querySelector('.upload [role="status"]'))).toBe('Chosen from the library.');
+    await choose({ src: 'https://cdn.example.org/lake.png', alt: 'A lake' });
+    const lake = 'src="https://cdn.example.org/lake.png" alt="A plan of a garden"';
+    expect(kit.adapter.getElement('d1')).toContain(lake);
+    // Closed without a picture: nothing changes, and nothing is said.
+    await choose(null);
+    expect(kit.adapter.getElement('d1')).toContain(lake);
+    const said = [...inspector.querySelectorAll('.upload :is([role="status"], [role="alert"])')].map(text);
+    expect(said).toEqual(['', '']);
+    // An uploaded picture brings its alt text too, once there is none.
+    kit.adapter.replaceElement(
+      'd1',
+      (kit.adapter.getElement('d1') ?? '').replace('alt="A plan of a garden"', 'alt=" "'),
+    );
+    await settle(kit);
+    pick(inspector.querySelector('input[type="file"]') as HTMLInputElement, 'river.png', 'image/png');
+    await waitFor(() => kit.adapter.getElement('d1')?.includes('alt="A river"'));
+    expect(kit.adapter.getElement('d1')).toContain('src="https://cdn.example.org/river.png"');
+  });
+
+  it('says why nothing was written, and drops a pick that an upload or another pick replaced', async () => {
+    const { openings, pickPicture } = library();
+    const uploads: AbortSignal[] = [];
+    const authoring = authoringWithTests('en', {
+      pickPicture,
+      uploadAsset: (_file, { signal }) => {
+        uploads.push(signal);
+        return new Promise(() => undefined);
+      },
+    });
+    const kit = await mountKit(DRAWING, { authoring, width: 480 });
+    const inspector = await show(kit, 'd1');
+    const before = kit.adapter.getElement('d1');
+    const alert = () => text(inspector.querySelector('.upload [role="alert"]'));
+    for (const [result, said] of [
+      [{ src: 'javascript:alert(1)' }, authoring.t(EDITOR_NAMESPACE, 'picture.pickBlocked')],
+      [new UploadRefused('The library is offline.'), 'The library is offline.'],
+      [new Error('offline'), authoring.t(EDITOR_NAMESPACE, 'picture.pickFailed')],
+    ] as const) {
+      onLibrary(inspector, 'src').click();
+      openings.at(-1)?.settle(result);
+      await waitFor(() => alert() === said);
+    }
+    onLibrary(inspector, 'src').click();
+    const replaced = openings.at(-1);
+    pick(inspector.querySelector('input[type="file"]') as HTMLInputElement, 'slow.png', 'image/png');
+    expect(replaced?.signal.aborted).toBe(true);
+    onLibrary(inspector, 'src').click();
+    expect(uploads.map((signal) => signal.aborted)).toEqual([true]);
+    replaced?.settle({ src: 'https://cdn.example.org/late.png' });
+    await settle(kit);
+    expect(kit.adapter.getElement('d1')).toBe(before);
   });
 });
 

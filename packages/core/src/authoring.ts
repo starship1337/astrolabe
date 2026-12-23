@@ -120,9 +120,15 @@ export type InspectorField =
       readonly help?: string;
       /**
        * A `url` attribute: the files an author may upload for it with the host's `uploadAsset` (a file input's
-       * `accept`, e.g. `video/mp4,video/webm`). Absent, or without an upload, the address is typed.
+       * `accept`, e.g. `video/mp4,video/webm`). One that takes pictures (`image/*`) offers the host's library
+       * (`pickPicture`) too. Absent, or without either, the address is typed.
        */
       readonly accept?: string;
+      /**
+       * With `accept`, the element's attribute that holds the picture's alt text, e.g. `alt`: an uploaded or picked
+       * picture's `UploadedAsset.alt` fills it in while it is empty. Absent: nothing is filled in.
+       */
+      readonly alt?: string;
       /**
        * Choices in a select: the ids of the `tag` children of the element whose id is in this element's attribute
        * `from`, listed by their text (e.g. the words of the bank a drop takes its words from); without `from`, of this

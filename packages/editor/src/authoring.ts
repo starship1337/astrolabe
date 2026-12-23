@@ -146,10 +146,10 @@ export interface AuthoringOptions {
    */
   readonly uploadAsset?: UploadAsset;
   /**
-   * Opens the host's own picture library: the picture dialog and picture fields offer it beside the upload. The
-   * address it gives must pass `urlPolicy`. The picture dialog closes while the library is open, keeping what the
-   * author typed, so a modal of the host's own takes the pointer and the keys; it opens again when the library
-   * settles. Reject with `UploadRefused` to tell the author why.
+   * Opens the host's own picture library: the picture dialog, picture fields and `url` fields that take pictures (a
+   * video's poster) offer it beside the upload. The address it gives must pass `urlPolicy`. The picture dialog closes
+   * while the library is open, keeping what the author typed, so a modal of the host's own takes the pointer and the
+   * keys; it opens again when the library settles. Reject with `UploadRefused` to tell the author why.
    */
   readonly pickPicture?: PickPicture;
   /**
@@ -195,8 +195,9 @@ function readyStyles(
 
 /**
  * A stored picture, as `uploadAsset` and `pickPicture` give it: its address, its size in pixels when known, and the
- * alt text the host suggests for it (its library's, say). The picture dialog and the picture fields fill that alt text
- * in where theirs is empty, and the author may change it there: it is the document's own copy from then on.
+ * alt text the host suggests for it (its library's, say). The picture dialog and the inspector's fields for a picture
+ * fill that alt text in where theirs is empty, and the author may change it there: it is the document's own copy from
+ * then on.
  */
 export interface UploadedAsset {
   readonly src: string;
@@ -215,9 +216,9 @@ export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }
 /**
  * Opens the host's own picture library and resolves with the chosen picture (its address, and its size when known),
  * or null when the author closes it without one. The address must pass `urlPolicy`. Settle once the library has
- * closed: the picture dialog and the picture fields then give the focus back themselves. `signal` aborts when the
- * editor no longer waits for it (the picture dialog was asked for another picture or left the page, the picture field
- * started another upload or pick): the host should then close its library.
+ * closed: the picture dialog and the inspector's fields then give the focus back themselves. `signal` aborts when the
+ * editor no longer waits for it (the picture dialog was asked for another picture or left the page, a field started
+ * another upload or pick): the host should then close its library.
  */
 export type PickPicture = (options: { readonly signal: AbortSignal }) => Promise<UploadedAsset | null>;
 

@@ -341,8 +341,10 @@ const BUDGETS = {
   // toolbar offer in one, their lines in en and pl) came to 862.3 / 268.4. 621 / 191.75 until 2026-12-23: a sign that
   // starts a term drawn close to it (core's formula module) came to 863.2 / 268.7. 621.5 / 191.75 until 2026-12-23: a
   // setting that takes away what it rules out in the inspector came to 874.6 / 272.2. 622 / 192 until 2026-12-23: a
-  // long answer with tools (its issues, its fields and a starter in en and pl) came to 878.5 / 273.5.
-  editorFirstLoad: (types) => ({ raw: (626 + 11 * types) * KIB, gzip: (193.25 + 3.5 * types) * KIB }),
+  // long answer with tools (its issues, its fields and a starter in en and pl) came to 878.5 / 273.5. 626 / 193.25
+  // until 2026-12-23: the host's library at the inspector's fields for a picture's address (a second button, what it
+  // says, the alt text it fills in, the focus given back) came to 880.1 / 273.9.
+  editorFirstLoad: (types) => ({ raw: (627.5 + 11 * types) * KIB, gzip: (193.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -555,8 +557,10 @@ const BUDGETS = {
   // to 2264.8 / 660.1. 2265 / 660.5 until 2026-12-23: the board's parts in modules of their own (see `drawing`) came to
   // 2267.1 / 661.1. 2267.25 / 661.25 until 2026-12-23: a setting that takes away what it rules out (see
   // `editorFirstLoad`) came to 2267.9 / 661.4. 2268 / 661.5 until 2026-12-23: the editor of formatted answers (see
-  // `writing`; ProseMirror was here already) with its fields and starter in the kit came to 2304.2 / 675.8.
-  standalone: { raw: 2304.5 * KIB, gzip: 676 * KIB },
+  // `writing`; ProseMirror was here already) with its fields and starter in the kit came to 2304.2 / 675.8. 2304.5 /
+  // 676 until 2026-12-23: the host's library at the inspector's fields for a picture's address (see `editorFirstLoad`)
+  // came to 2305.6 / 676.2.
+  standalone: { raw: 2306 * KIB, gzip: 676.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

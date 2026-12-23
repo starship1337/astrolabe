@@ -10,7 +10,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import { type Authoring, refusalOf } from '../authoring.js';
+import { type Authoring, refusalOf, suggestedAlt, type UploadedAsset } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   CheckboxesFieldModel,
@@ -66,6 +66,26 @@ const ACTION_ICONS = {
 
 /** The parts of the help for students (`<astl-help-form>`), forwarded so hosts can restyle its disclosure and buttons. */
 const HELP_PARTS = 'help, help-toggle, help-summary, help-body, help-add, help-move, help-remove';
+
+/** What a `url` field says while a file is stored for it, or its library is open, and once that ended. */
+interface FileWords {
+  readonly busy: string | null;
+  readonly done: string;
+  readonly failed: string;
+  readonly blocked: string;
+}
+const UPLOAD_WORDS: FileWords = {
+  busy: 'inspector.uploading',
+  done: 'inspector.uploaded',
+  failed: 'inspector.uploadFailed',
+  blocked: 'inspector.uploadBlocked',
+};
+const LIBRARY_WORDS: FileWords = {
+  busy: null,
+  done: 'picture.picked',
+  failed: 'picture.pickFailed',
+  blocked: 'picture.pickBlocked',
+};
 
 /** Fields that fit beside another in the two-column form: a select, a number or a short text (no upload). */
 const fitsBeside = (field: InspectorFieldModel): boolean =>
@@ -350,6 +370,11 @@ export class AstlInspector extends AuthoringElement {
       .upload p {
         margin-block: var(--astl-space-1) 0;
       }
+      .sources {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--astl-space-2);
+      }
       .error {
         margin: 0;
         padding: var(--astl-space-2);
@@ -367,17 +392,17 @@ export class AstlInspector extends AuthoringElement {
   #model: InspectorModel | null = null;
   #focus: PendingFocus | null = null;
   /**
-   * The last upload of a `url` field: its element and attribute, and what it says (a message key, or with `text` a
-   * host's own words, `UploadRefused`).
+   * The last upload or pick of a `url` field: its element and attribute, and what it says (a message key, or with
+   * `text` a host's own words, `UploadRefused`).
    */
-  #upload: {
+  #file: {
     readonly element: string | null;
     readonly name: string;
     readonly key: string;
     readonly error: boolean;
     readonly text?: string | undefined;
   } | null = null;
-  /** Aborts the upload under way (its `signal`): another pick replaces it. */
+  /** Aborts the upload or the pick under way (its `signal`): another one replaces it. */
   #abort: AbortController | null = null;
 
   /** The inspector model on screen (a component's, or the document's), or null. */
@@ -491,7 +516,7 @@ export class AstlInspector extends AuthoringElement {
     };
     const described = ifDefined(this.#describedBy(field, i));
     return html`<div class=${this.#fieldClass(field)} part="field">
-      <label for="field-${i}" part="label">${field.label}</label>
+      <label id="label-${i}" for="field-${i}" part="label">${field.label}</label>
       ${
         field.multiline
           ? html`<textarea id="field-${i}" dir="auto" data-name=${field.name} .value=${live(field.value)}
@@ -500,66 +525,130 @@ export class AstlInspector extends AuthoringElement {
               .value=${live(field.value)} ?required=${field.required} aria-describedby=${described} @input=${commit} />`
       }
       ${this.#help(field, i)}
-      ${field.accept === null || this.authoring?.uploadAsset == null ? nothing : this.#uploadControl(field, field.accept)}
+      ${field.accept === null ? nothing : this.#fileControl(field, i, field.accept)}
     </div>`;
   }
 
-  /** A button that picks a file for a `url` field and uploads it, and what the last upload says. */
-  #uploadControl(field: TextFieldModel, accept: string): TemplateResult {
-    const said = this.#upload;
+  /**
+   * Under a `url` field: a button that picks a file and uploads it, for pictures one that opens the host's library, as
+   * far as the host has them; and what the last of them says.
+   */
+  #fileControl(field: TextFieldModel, i: number, accept: string): TemplateResult | typeof nothing {
+    const upload = this.authoring?.uploadAsset ?? null;
+    const library = accept.includes('image/') ? (this.authoring?.pickPicture ?? null) : null;
+    if (upload === null && library === null) return nothing;
+    const said = this.#file;
     const status = said?.element === this.#shown && said.name === field.name ? said : null;
     const words = status === null ? '' : (status.text ?? this.t(status.key));
-    const pick = (event: Event) => {
-      const input = event.target as HTMLInputElement;
-      const file = input.files?.[0];
-      input.value = '';
-      if (file !== undefined) void this.#uploadFile(field, file);
-    };
     return html`<div class="upload">
-      <button
-        type="button"
-        aria-label=${this.t('inspector.uploadItem', { label: field.label })}
-        @click=${(event: Event) => ((event.currentTarget as Element).nextElementSibling as HTMLElement).click()}
-      >
-        ${this.t('inspector.upload')}
-      </button>
-      <input type="file" accept=${accept} hidden data-name=${field.name} @change=${pick} />
+      <div class="sources">
+        ${
+          upload === null
+            ? nothing
+            : html`<button
+                  type="button"
+                  aria-label=${this.t('inspector.uploadItem', { label: field.label })}
+                  @click=${(event: Event) => ((event.currentTarget as Element).nextElementSibling as HTMLElement).click()}
+                >
+                  ${this.t('inspector.upload')}
+                </button>
+                <input
+                  type="file"
+                  accept=${accept}
+                  hidden
+                  data-name=${field.name}
+                  @change=${(event: Event) => {
+                    const input = event.target as HTMLInputElement;
+                    const file = input.files?.[0];
+                    input.value = '';
+                    if (file !== undefined)
+                      void this.#fill(field, UPLOAD_WORDS, (options) => upload(file, options));
+                  }}
+                />`
+        }
+        ${
+          library === null
+            ? nothing
+            : html`<button
+                type="button"
+                id="library-${i}"
+                data-library=${field.name}
+                aria-labelledby="library-${i} label-${i}"
+                @click=${() => void this.#pick(field, library)}
+              >
+                ${this.t('picture.library')}
+              </button>`
+        }
+      </div>
       <div role="status">${status !== null && !status.error ? html`<p class="help">${words}</p>` : nothing}</div>
       <div role="alert">${status?.error ? html`<p class="error">${words}</p>` : nothing}</div>
     </div>`;
   }
 
   /**
-   * Uploads a file with the host's `uploadAsset` and writes its address, when the URL policy allows it (asked as the
-   * engine asks: the element's tag and attribute), into the element shown when it started.
+   * Opens the host's library for a field, then gives the focus back to its button: a host's modal restoring its own
+   * cannot see into this shadow root, and the author's place would be lost.
    */
-  async #uploadFile(field: TextFieldModel, file: File): Promise<void> {
-    const authoring = this.authoring;
-    const upload = authoring?.uploadAsset ?? null;
-    if (authoring === null || upload === null) return;
+  async #pick(field: TextFieldModel, library: NonNullable<Authoring['pickPicture']>): Promise<void> {
+    const element = this.#shown;
+    if (!(await this.#fill(field, LIBRARY_WORDS, library))) return;
+    await this.updateComplete;
+    if (this.isConnected && this.#shown === element) {
+      this.renderRoot.querySelector<HTMLElement>(`[data-library="${field.name}"]`)?.focus();
+    }
+  }
+
+  /**
+   * Fills a `url` field with what the host gives for it (a file it stored, a picture of its library), into the element
+   * shown when it started: the address, when the URL policy allows it (asked as the engine asks: the element's tag and
+   * attribute), and a picture's alt text while the element has none. False when another one took its place.
+   */
+  async #fill(
+    field: TextFieldModel,
+    words: FileWords,
+    give: (options: { readonly signal: AbortSignal }) => Promise<UploadedAsset | null | undefined>,
+  ): Promise<boolean> {
+    const { authoring, adapter } = this;
+    if (authoring === null || adapter === null) return false;
     const element = this.#shown;
     const tag = this.#model?.tag ?? '';
     this.#abort?.abort();
     const abort = new AbortController();
     this.#abort = abort;
-    const say = (key: string, error = false, text?: string) => {
-      this.#upload = { element, name: field.name, key, error, text };
+    const say = (key: string | null, error = false, text?: string) => {
+      this.#file = key === null ? null : { element, name: field.name, key, error, text };
       this.requestUpdate();
     };
-    say('inspector.uploading');
+    say(words.busy);
     try {
-      const asset = await upload(file, { signal: abort.signal });
-      if (abort.signal.aborted) return;
+      const asset = await give({ signal: abort.signal });
+      if (abort.signal.aborted) return false;
+      // The author closed the library without a picture: nothing changes.
+      if (asset == null && words === LIBRARY_WORDS) return true;
       const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
       if (src === '' || !authoring.urlPolicy(src, { tag, attribute: field.name })) {
-        say('inspector.uploadBlocked', true);
-        return;
+        say(words.blocked, true);
+        return true;
       }
       this.#apply({ kind: 'attribute', name: field.name, value: src }, element);
-      say('inspector.uploaded');
+      const alt = suggestedAlt(asset);
+      if (field.alt !== undefined && alt !== '' && this.#written(element, field.alt).trim() === '') {
+        this.#apply({ kind: 'attribute', name: field.alt, value: alt }, element);
+      }
+      say(words.done);
     } catch (error) {
-      if (!abort.signal.aborted) say('inspector.uploadFailed', true, refusalOf(error));
+      if (abort.signal.aborted) return false;
+      say(words.failed, true, refusalOf(error));
     }
+    return true;
+  }
+
+  /** What the element holds now in one of its attributes that has a field. */
+  #written(element: string | null, name: string): string {
+    const html = element === null ? null : (this.adapter?.getElement(element) ?? null);
+    const fields = html === null ? [] : (this.authoring?.inspect(html)?.fields ?? []);
+    const field = fields.find((one) => one.kind === 'attribute' && one.name === name);
+    return field !== undefined && 'value' in field && typeof field.value === 'string' ? field.value : '';
   }
 
   /** The element's own text (a badge's), written as it is typed. */

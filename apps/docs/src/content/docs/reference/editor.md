@@ -733,16 +733,17 @@ defineEditor({
 ```
 
 With `pickPicture`, the dialog offers "Choose from the library" beside the upload (alone without one), and so do the
-inspector's [picture fields](/reference/authoring-kit/#inspector-changes). The dialog closes while your library is open,
-keeping what the author typed, so a modal of your own takes the pointer and the keys with no top layer to fight; it
-opens again when the promise settles, with the picture's address and size and the focus on the alt text. Give the
-alt text your library keeps for the picture as `alt`: it fills in the dialog's alt text while that is empty (never
-over what the author typed, never into a decorative picture), and a picture field's element its empty alt attribute;
-the author may change it there, and the document keeps its own copy. Resolve with
-`null` when the author closes the library without a picture: nothing changes. Settle once your library has closed, so
-that its own focus trap is gone: the dialog and the fields then give the focus back themselves (a picture field to its
-library button). `signal` aborts when the editor no longer waits (it asked for another picture, or left the page):
-close your library then. A rejection says the library did not open, or, with `UploadRefused`, says your words.
+inspector's [fields for a picture](/reference/authoring-kit/#inspector-changes): a map to mark, a video's poster, the
+picture under a drawing. The dialog closes while your library is open, keeping what the author typed, so a modal of your
+own takes the pointer and the keys with no top layer to fight; it opens again when the promise settles, with the
+picture's address and size and the focus on the alt text. Give the alt text your library keeps for the picture as `alt`:
+it fills in the dialog's alt text while that is empty (never over what the author typed, never into a decorative
+picture), and in the inspector the element's empty alt attribute; the author may change it there, and the document keeps
+its own copy. Resolve with `null` when the author closes the library without a picture: nothing changes. Settle once
+your library has closed, so that its own focus trap is gone: the dialog and the fields then give the focus back
+themselves (a field to its library button). `signal` aborts when the editor no longer waits (it asked for another
+picture, or left the page): close your library then. A rejection says the library did not open, or, with
+`UploadRefused`, says your words.
 
 ```ts
 defineEditor({

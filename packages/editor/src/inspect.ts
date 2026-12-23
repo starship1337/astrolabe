@@ -39,8 +39,13 @@ export interface TextFieldModel extends FieldTexts {
   /** The written value; '' when absent. */
   readonly value: string;
   readonly required: boolean;
-  /** A `url` attribute's files to upload (the field's `accept`), or null: the address is typed. */
+  /**
+   * The files a `url` attribute takes (the field's `accept`), to upload or, for pictures, to pick from the host's
+   * library; or null: the address is typed.
+   */
   readonly accept: string | null;
+  /** The element's attribute an uploaded or picked picture's alt text fills in while it is empty. */
+  readonly alt?: string;
   /**
    * The notation of a formula the attribute holds now (the field's `formula`, by the element's attribute it names):
    * typed in the formula field students type in. Absent or null: a text box.
@@ -493,7 +498,8 @@ function attributeModel(
   const kind = field.formula?.values[own(el, field.formula.by) ?? ''];
   const formula = kind === 'maths' || kind === 'chemistry' ? kind : null;
   const multiline = field.multiline === true ? { multiline: true } : {};
-  return { ...base, control: 'text', value: written ?? '', required, accept, formula, ...multiline };
+  const alt = accept === null || field.alt === undefined ? {} : { alt: field.alt };
+  return { ...base, control: 'text', value: written ?? '', required, accept, formula, ...alt, ...multiline };
 }
 
 /** The kinds of picture field among `fields`, by the child tag of their zones or pins. */
