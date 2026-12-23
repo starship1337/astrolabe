@@ -1,16 +1,18 @@
 /** A board that fills its place, as a scratchpad beside a card does, and one its element opens and closes itself. */
 import type { DrawingItem } from '@astl/core/drawing';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import {
   all,
   type BoardHost,
   boardWindow,
   button,
+  click,
   drag,
   drawn,
   find,
   finger,
+  keyboard,
   keys,
   mountBoard,
   onSheet,
@@ -22,7 +24,10 @@ import { expectNoSeriousViolations, expectTargetSizes } from '../testing/invaria
 
 beforeAll(() => boardWindow());
 beforeEach(() => boardWindow());
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 const focused = (host: BoardHost): Element | null => (host.renderRoot as ShadowRoot).activeElement;
 const part = (host: BoardHost, selector: string): HTMLElement => find(host, selector) as HTMLElement;
@@ -118,6 +123,26 @@ describe('a board that fills its place', () => {
     } finally {
       await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
     }
+  });
+
+  it('has its formula field at its own end, and shows it where that lies below the window', async () => {
+    const above = document.createElement('div');
+    above.style.setProperty('block-size', '600px');
+    document.body.append(above);
+    const host = await inPlace();
+    await take(host, 'W');
+    window.scrollTo(0, 0);
+    expect(boxOf(host, '.board').bottom).toBeGreaterThan(window.innerHeight);
+    await click(host, [60, 60]);
+    await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+    await settled(host);
+    const field = part(host, '.formula-input').getBoundingClientRect();
+    expect(field.bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(boxOf(host, '.dock').bottom).toBeCloseTo(boxOf(host, '.board').bottom - 2, 0);
+    // A keyboard on the screen: the page scrolls it, and the place keeps its parts where they are.
+    const [bar, dock] = [boxOf(host, '.bar').top, boxOf(host, '.dock').bottom];
+    await keyboard(host, 100, 500);
+    expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([bar, dock]);
   });
 
   it('opens over the whole window under its name, and comes back into its place', async () => {

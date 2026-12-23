@@ -12,12 +12,16 @@ import {
   readDrawing,
   writeDrawing,
 } from '@astl/core/drawing';
-import en from '../../../../player/src/messages/board/en.json' with { type: 'json' };
-import pl from '../../../../player/src/messages/board/pl.json' with { type: 'json' };
+import boardEn from '../../../../player/src/messages/board/en.json' with { type: 'json' };
+import boardPl from '../../../../player/src/messages/board/pl.json' with { type: 'json' };
+import controlsEn from '../../../../player/src/messages/controls/en.json' with { type: 'json' };
+import controlsPl from '../../../../player/src/messages/controls/pl.json' with { type: 'json' };
 import { type ComponentDriver, type Step, shownChildren, text } from '../../testing/driver.js';
 import { drawingManifest } from '../manifest.js';
 
-/** The board's own words: the element has none. */
+/** The board's own words and its controls': the element has none. */
+const en = { ...boardEn, ...controlsEn };
+const pl = { ...boardPl, ...controlsPl };
 type Words = typeof en;
 const wordsIn = (locale: string): Words => (locale === 'pl' ? pl : en);
 
@@ -160,7 +164,7 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
       works:
         button === null
           ? root.querySelector('[data-row="tools"]') !== null
-          : text(button) !== wordsOf(root)['board.window'],
+          : text(button) !== wordsOf(root)['controls.window'],
     };
   },
   expected(component, state): Shown {
@@ -191,8 +195,8 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
       ...(['text', 'formula'] as const)
         .filter((tool) => component.tools.includes(tool))
         .map((tool) => words[`board.tool.${tool}`]),
-      words['board.undo'],
-      words['board.redo'],
+      words['controls.undo'],
+      words['controls.redo'],
       words['board.clear'],
     ];
     const names = [...root.querySelectorAll<HTMLElement>('[data-row="tools"] .tool')].map(

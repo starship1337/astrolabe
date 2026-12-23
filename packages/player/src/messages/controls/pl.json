@@ -1,0 +1,15 @@
+{
+  "controls.tools": "Narzędzia",
+  "controls.undo": "Cofnij",
+  "controls.redo": "Ponów",
+  "controls.undone": "Cofnięto",
+  "controls.redone": "Ponowiono",
+  "controls.window": "Cały ekran",
+  "controls.done": "Gotowe",
+  "controls.task": "Treść",
+  "controls.task.show": "Pokaż treść",
+  "controls.task.hide": "Ukryj treść",
+  "controls.next": "Następna linia",
+  "controls.notation.maths": "Zapis matematyczny",
+  "controls.notation.chemistry": "Zapis chemiczny"
+}

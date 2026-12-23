@@ -70,7 +70,7 @@ export function trimCss(): Plugin {
  * on (`player/src/board/`) with its strings, which come with the drawing element and with an opened scratchpad.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|book|contents|reference|bar|scratchpad|saved|ink|pen|diagram|chart|words|ties|math|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|reference|scratchpad|saved|diagram|chart|board|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|book|contents|reference|bar|scratchpad|saved|ink|pen|diagram|chart|words|ties|math|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|reference|scratchpad|saved|diagram|chart|board|controls|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

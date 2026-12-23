@@ -47,9 +47,9 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       if (pkg === 'player' && (spec.startsWith('@astl/engine') || /definition(\.js)?$/.test(spec))) {
         report(file, `player must not import answer logic (${spec})`);
       }
-      // `@astl/player/interaction` and `@astl/player/board`, which is made with it, are subpaths of their own: they
-      // load with the element chunks that use them, never with the player, so nothing else in the player may import
-      // them, except the scratchpad's module, which loads its board the first time it opens.
+      // `@astl/player/interaction` and what is made with it, `@astl/player/board` and `@astl/player/controls`, are
+      // subpaths of their own: they load with the element chunks that use them, never with the player, so nothing else
+      // in the player may import them, except the scratchpad's module, which loads its board the first time it opens.
       const opensBoard =
         rel === 'player/scratchpad.ts' &&
         spec === '../board/scratchpad.js' &&

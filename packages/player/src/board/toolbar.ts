@@ -5,7 +5,13 @@
 import type { DrawingColor } from '@astl/core/drawing';
 import { html, type LitElement, nothing, type TemplateResult } from 'lit';
 import { RovingFocus } from '../interaction/roving-focus.js';
+import en from '../messages/controls/en.json' with { type: 'json' };
+import pl from '../messages/controls/pl.json' with { type: 'json' };
 import { drawIcon, type Icon } from './icons.js';
+import type { Strings } from './words.js';
+
+/** The words of the controls that are the same wherever they stand (`controls.*`). */
+export const CONTROL_WORDS: Strings = { en, pl };
 
 export interface Button {
   readonly label: string;
@@ -24,6 +30,15 @@ export interface Button {
   readonly expanded?: boolean;
   readonly off?: boolean;
   press(): void;
+}
+
+/** A command key's shortcut, as the tooltip shows it on this computer and as assistive tech reads it. */
+export function chord(letter: string, shift = false): { readonly key: string; readonly shortcut: string } {
+  const mac = /mac|iphone|ipad/i.test(navigator.platform);
+  return {
+    key: mac ? `${shift ? '⇧' : ''}⌘${letter}` : `Ctrl+${shift ? 'Shift+' : ''}${letter}`,
+    shortcut: `${mac ? 'Meta' : 'Control'}+${shift ? 'Shift+' : ''}${letter}`,
+  };
 }
 
 /** A button, a line between two groups of them, free room that parts them, or a name the row shows. */

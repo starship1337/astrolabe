@@ -14,6 +14,7 @@ import {
   drawn,
   find,
   finger,
+  keyboard,
   keys,
   mountBoard,
   press,
@@ -30,6 +31,7 @@ import {
 beforeAll(() => boardWindow());
 beforeEach(() => boardWindow());
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.replaceChildren();
   document.body.removeAttribute('style');
 });
@@ -264,20 +266,26 @@ describe('a place with little room', () => {
       return [top, bottom];
     };
     expect(dialog()).toEqual([0, 760]);
-    const keyboard = vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(440);
-    const told = async (): Promise<void> => {
-      window.visualViewport?.dispatchEvent(new Event('resize'));
-      await settled(host);
-    };
-    await told();
+    await keyboard(host, 0, 440);
     expect(dialog()).toEqual([0, 440]);
     expect(boxOf(host, '.dock').bottom).toBeLessThanOrEqual(440);
     const [view, typed] = [boxOf(host, '.view'), boxOf(host, '.typed')];
     expect(typed.top).toBeGreaterThanOrEqual(view.top);
     expect(typed.bottom).toBeLessThanOrEqual(view.bottom);
-    keyboard.mockRestore();
-    await told();
+    await keyboard(host);
     expect(dialog()).toEqual([0, 760]);
+  });
+
+  it('shows a text written low on the sheet over the keyboard and what stands on the corners', async () => {
+    const host = await onPhone();
+    await press(host, 'Otwórz tablicę');
+    await press(host, 'Tekst');
+    await click(host, [60, 500]);
+    await keyboard(host, 0, 440);
+    const [typed, look] = [boxOf(host, '.typing'), boxOf(host, '.corners > div')];
+    expect(look.bottom).toBeLessThanOrEqual(boxOf(host, '.view').bottom);
+    expect(typed.bottom).toBeLessThan(look.top);
+    expect(typed.top).toBeGreaterThanOrEqual(boxOf(host, '.view').top);
   });
 
   it('a place that does not show yet has the layout it will most likely show in', async () => {
@@ -299,6 +307,51 @@ describe('a place with little room', () => {
     await vi.waitFor(() => expect(names(host, 'window')).toEqual(['Cały ekran']));
     expect(drawn(host)).toMatchObject([{ text: 'a' }]);
     expect(find(host, '.typing')).toBeNull();
+  });
+});
+
+describe('a keyboard over the page', () => {
+  /** On a tablet, with a sheet that goes on below the window. */
+  const onTablet = async (): Promise<BoardHost> => {
+    await boardWindow(800, 1000);
+    return mountBoard({ width: 760, rows: 90 });
+  };
+
+  it('leaves the tools and the formula field in sight', async () => {
+    const host = await onTablet();
+    await press(host, 'Wzór i obliczenia');
+    await click(host, [60, 814]);
+    await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+    await keys(host, '1/2');
+    expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([0, 1000]);
+    await keyboard(host, 80, 560);
+    expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([80, 640]);
+    await keyboard(host);
+    expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([0, 1000]);
+  });
+
+  it('leaves what a text can be set to in sight too, and a text begun as low stands over it', async () => {
+    const host = await onTablet();
+    await press(host, 'Tekst');
+    const corner = (): DOMRect => boxOf(host, '.corners > div');
+    expect(boxOf(host, '.sheet').top + 834).toBeGreaterThan(corner().top);
+    await click(host, [400, 834]);
+    expect(boxOf(host, '.typing').bottom).toBeLessThan(corner().top);
+    await keyboard(host, 0, 560);
+    expect(corner().bottom).toBe(550);
+  });
+
+  it('moves nothing of a board nobody is typing on', async () => {
+    const host = await onTablet();
+    const bar = boxOf(host, '.bar').top;
+    const corners = boxOf(host, '.corners > div').bottom;
+    const field = document.createElement('input');
+    document.body.prepend(field);
+    field.focus();
+    const shift = field.getBoundingClientRect().height;
+    await keyboard(host, 80, 560);
+    expect(boxOf(host, '.bar').top).toBeCloseTo(bar + shift, -1);
+    expect(boxOf(host, '.corners > div').bottom).toBe(corners);
   });
 });
 
@@ -333,6 +386,18 @@ describe('a page that enlarges itself', () => {
     expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
   });
 
+  it('shows a text written low on the sheet over a phone’s keyboard and two rows of what it can be set to', async () => {
+    const host = await larger(390, 760);
+    await press(host, 'Otwórz tablicę');
+    await press(host, 'Tekst');
+    expect(boxOf(host, '.corners > div').height).toBeGreaterThan(2 * 44 * 1.25);
+    await click(host, [60, 280]);
+    await keyboard(host, 0, 440);
+    expect(edges(host, 'dialog')).toEqual([0, 0, 390, 440]);
+    expect(boxOf(host, '.typing').bottom).toBeLessThan(boxOf(host, '.corners > div').top);
+    expect(boxOf(host, '.typing').top).toBeGreaterThanOrEqual(boxOf(host, '.view').top);
+  });
+
   it('has the tools of a phone where no more fits', async () => {
     const host = await larger(820, 1000);
     await press(host, 'Cały ekran');
@@ -356,6 +421,15 @@ describe('a page that enlarges itself', () => {
     await settled(host);
     await press(host, 'Cały ekran');
     await moves(host);
+  });
+
+  it('keeps the tools and the formula field in sight over a keyboard', async () => {
+    const host = await larger(1000, 1000, { rows: 90 });
+    await press(host, 'Wzór i obliczenia');
+    await click(host, [60, 614]);
+    await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+    await keyboard(host, 80, 560);
+    expect([edges(host, '.bar')[1], edges(host, '.dock')[3]]).toEqual([80, 640]);
   });
 });
 
@@ -601,6 +675,11 @@ describe('everyone can use it', () => {
     await vi.waitFor(() => expect(find(host, '.tip')?.lang).toBe('pl'));
     await press(host, 'Cały ekran');
     expect(langs('.tool', '.live', '.strip', '.sheet')).toEqual(['pl', 'pl', 'en', 'en']);
+    // The page's language and the content's may change while the window is open.
+    host.setup = { lang: 'en', content: 'pl' };
+    await settled(host);
+    expect(langs('.tool', '.live', '.strip', '.sheet')).toEqual(['en', 'en', 'pl', 'pl']);
+    expect(button(host, 'Done').checkVisibility()).toBe(true);
   });
 
   it('with nothing that moves by itself, for whom it is too much', async () => {

@@ -52,6 +52,11 @@
       "types": "./dist/board/board.d.ts",
       "default": "./dist/board/board.js"
     },
+    "./controls": {
+      "@astl/source": "./src/board/controls.ts",
+      "types": "./dist/board/controls.d.ts",
+      "default": "./dist/board/controls.js"
+    },
     "./diagram": {
       "@astl/source": "./src/player/diagram.ts",
       "types": "./dist/player/diagram.d.ts",

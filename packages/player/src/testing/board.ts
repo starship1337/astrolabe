@@ -5,6 +5,7 @@
 import type { MessageParams, Paper } from '@astl/core';
 import { DRAWING_FORMAT, type DrawingItem, readDrawing } from '@astl/core/drawing';
 import { css, html, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { visuallyHidden } from '../a11y.js';
 import { Board, type BoardTools, boardStyles } from '../board/board.js';
@@ -80,7 +81,7 @@ export class BoardHost extends LitElement {
   }
 
   get board(): Board {
-    const { lang = 'pl', dir = 'ltr', content = lang } = this.setup;
+    const host = this;
     this.#board ??= new Board(this, {
       report: (value) => {
         this.reported.push(value);
@@ -88,8 +89,13 @@ export class BoardHost extends LitElement {
       },
       announce: (text) => this.said.push(text),
       t: (key: string, _params?: MessageParams) => key,
-      ui: { lang, dir },
-      lang: content,
+      get ui() {
+        const { lang = 'pl', dir = 'ltr' } = host.setup;
+        return { lang, dir };
+      },
+      get lang() {
+        return host.setup.content ?? this.ui.lang;
+      },
       closed: () => this.closed++,
     });
     return this.#board;
@@ -295,4 +301,20 @@ export async function finger(host: WithBoard, from: Point, to: Point): Promise<v
 /** The window the tests of a file run in; the tests' boards go after each test. */
 export async function boardWindow(width = 1280, height = 900): Promise<void> {
   await page.viewport(width, height);
+}
+
+/**
+ * A keyboard on the screen that leaves `height` px of the window from `top` down, as a phone's or a tablet's does: only
+ * the visual viewport gets smaller, and may stand lower. With nothing given it has gone. The browser itself knows
+ * nothing of it: it scrolls to what is typed as if the whole window were in sight. A test file that uses it restores
+ * the mocks after each test.
+ */
+export async function keyboard(host: WithBoard, top?: number, height?: number): Promise<void> {
+  vi.restoreAllMocks();
+  if (top !== undefined && height !== undefined) {
+    vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(top);
+    vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(height);
+  }
+  window.visualViewport?.dispatchEvent(new Event('resize'));
+  await settled(host);
 }

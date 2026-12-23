@@ -303,7 +303,15 @@ describe('the sheet', () => {
   it('fills the window at every zoom, and goes on past it with the drawing', () => {
     expect(sheetInWindow([1200, 700], 1, [rect], null)).toEqual({ width: 1200, height: 700, scale: 1 });
     expect(sheetInWindow([1200, 700], 0.5, [rect], null)).toEqual({ width: 2400, height: 1400, scale: 0.5 });
-    expect(sheetInWindow([120, 160], 1, [rect], null)).toEqual({ width: 160, height: 180, scale: 1 });
+    expect(sheetInWindow([120, 160], 1, [rect], null)).toMatchObject({ width: 160, scale: 1 });
+  });
+
+  it('goes on under what is on it by what the tools on its corners take, at every zoom', () => {
+    const under = (zoom: number): number => {
+      const { height, scale } = sheetInWindow([120, 40], zoom, [rect], null);
+      return Math.round((height - 100) * scale);
+    };
+    expect([0.5, 0.8, 1, 1.5, 2].map(under)).toEqual([132, 132, 132, 132, 160]);
   });
 
   it('is as large zoomed in as at full size: there is all of it to go over', () => {

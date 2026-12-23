@@ -4,6 +4,8 @@ import boardEn from './messages/board/en.json' with { type: 'json' };
 import boardPl from './messages/board/pl.json' with { type: 'json' };
 import contentsEn from './messages/contents/en.json' with { type: 'json' };
 import contentsPl from './messages/contents/pl.json' with { type: 'json' };
+import controlsEn from './messages/controls/en.json' with { type: 'json' };
+import controlsPl from './messages/controls/pl.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import helpEn from './messages/help/en.json' with { type: 'json' };
 import helpPl from './messages/help/pl.json' with { type: 'json' };
@@ -47,6 +49,10 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', boardEn))).toEqual([]);
     expect(compareCatalogs(help('en', boardEn), help('pl', boardPl))).toEqual([]);
     expect(Object.keys(boardEn).filter((key) => key in en)).toEqual([]);
+    // The strings of the controls a board shares with other work in a frame.
+    expect(checkCatalog(help('en', controlsEn))).toEqual([]);
+    expect(compareCatalogs(help('en', controlsEn), help('pl', controlsPl))).toEqual([]);
+    expect(Object.keys(controlsEn).filter((key) => key in en || key in boardEn)).toEqual([]);
     // The scratchpad's strings, loaded with the attribute: its board looks for its own among them.
     expect(checkCatalog(help('en', scratchpadEn))).toEqual([]);
     expect(compareCatalogs(help('en', scratchpadEn), help('pl', scratchpadPl))).toEqual([]);
@@ -68,6 +74,7 @@ describe('astl.player catalogs', () => {
       contentsEn,
       referenceEn,
       boardEn,
+      controlsEn,
       scratchpadEn,
       savedEn,
       pl,
@@ -75,6 +82,7 @@ describe('astl.player catalogs', () => {
       contentsPl,
       referencePl,
       boardPl,
+      controlsPl,
       scratchpadPl,
       savedPl,
     ];

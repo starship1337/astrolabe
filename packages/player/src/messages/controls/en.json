@@ -1,0 +1,15 @@
+{
+  "controls.tools": "Tools",
+  "controls.undo": "Undo",
+  "controls.redo": "Redo",
+  "controls.undone": "Undone",
+  "controls.redone": "Redone",
+  "controls.window": "Full window",
+  "controls.done": "Done",
+  "controls.task": "Question",
+  "controls.task.show": "Show the question",
+  "controls.task.hide": "Hide the question",
+  "controls.next": "Next line",
+  "controls.notation.maths": "Maths notation",
+  "controls.notation.chemistry": "Chemistry notation"
+}

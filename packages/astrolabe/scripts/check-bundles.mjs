@@ -173,10 +173,12 @@ const BUDGETS = {
   // words in en and pl) and the reader of formulas, which a drawing with one needs. The formula field comes with the
   // first formula a student writes on it (`formulaField` below). Measured 96.9 / 36.4 for the first use on 2026-12-23.
   // 97 / 36.5 until 2026-12-23: a board that fills its place, a scratchpad's, came to 98.2 / 37.1, and the board to a
-  // chunk of its own, which the two share: 8.1 / 3.9 are left of the element's own.
+  // chunk of its own, which the two share: 8.1 / 3.9 are left of the element's own. 98.25 / 37.25 until 2026-12-23: the
+  // board's window, its formula dock and the words of its buttons in modules of their own, for other work in a frame,
+  // and bars, a formula and a text that stay clear of a phone's screen keyboard came to 100.1 / 37.8.
   drawing: {
     own: { raw: 8.5 * KIB, gzip: 4.25 * KIB },
-    firstUse: { raw: 98.25 * KIB, gzip: 37.25 * KIB },
+    firstUse: { raw: 100.25 * KIB, gzip: 38 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -394,10 +396,12 @@ const BUDGETS = {
   reference: { raw: 30.5 * KIB, gzip: 10 * KIB },
   // Everything a player with a scratchpad downloads after the first load: its module, its messages in en and pl and its
   // stylesheets, with the table of contents and the bar over the card that hold its button. Then everything it needs to
-  // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23.
+  // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23. 94.75 /
+  // 35.75 for the board until the same day: its parts in modules of their own, clear of a phone's screen keyboard, came
+  // to 96.7 / 36.3.
   scratchpad: {
     closed: { raw: 25.5 * KIB, gzip: 9.25 * KIB },
-    opened: { raw: 94.75 * KIB, gzip: 35.75 * KIB },
+    opened: { raw: 96.75 * KIB, gzip: 36.5 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -533,8 +537,9 @@ const BUDGETS = {
   // drawing element with its board (see `drawing`), its fields and starter in the kit and a list of words as an
   // attribute came to 2245.7 / 655.0. 2246 / 655.25 until 2026-12-23: the scratchpad (see `firstLoad` and `scratchpad`)
   // came to 2260.0 / 658.4. 2260.25 / 658.75 until 2026-12-23: what `persist` keeps (see `firstLoad` and `saved`) came
-  // to 2264.8 / 660.1.
-  standalone: { raw: 2265 * KIB, gzip: 660.5 * KIB },
+  // to 2264.8 / 660.1. 2265 / 660.5 until 2026-12-23: the board's parts in modules of their own (see `drawing`) came to
+  // 2267.1 / 661.1.
+  standalone: { raw: 2267.25 * KIB, gzip: 661.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

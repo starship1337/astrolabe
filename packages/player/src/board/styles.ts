@@ -1,4 +1,4 @@
-/** The board's look, adopted by the root of the element that shows one. */
+/** The look of a board and of the controls it shares with other work in a frame, adopted by the element's root. */
 import { mathCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 import { tipStyles } from './tip.js';
@@ -6,14 +6,16 @@ import { tipStyles } from './tip.js';
 /**
  * The box: tools over the sheet, and over the sheet's lower corners what the tool in hand can be set to and the way to
  * the whole window. On a page the bar and the corners stay in the window while a tall sheet scrolls under them, the bar
- * under what the player keeps there itself (`--astl-sticky-top`). The box clips its corners without being a scroller
- * itself, or nothing in it would stick to the page's.
+ * under what the player keeps there itself (`--astl-sticky-top`), and in what a keyboard on the screen leaves in sight
+ * of the window (window.ts: `--above`, `--covered`). The box clips its corners without being a scroller itself, or
+ * nothing in it would stick to the page's.
  */
 const frame = css`
   .mark {
     block-size: 0;
   }
   .board {
+    --top: max(var(--astl-sticky-top, 0px), var(--above, 0px));
     position: relative;
     display: flex;
     flex-direction: column;
@@ -84,7 +86,7 @@ const buttons = css`
   }
   .board > .bar:first-child {
     position: sticky;
-    inset-block-start: var(--astl-sticky-top, 0);
+    inset-block-start: var(--top);
     z-index: 4;
   }
   .push {
@@ -429,7 +431,7 @@ const typing = css`
 const corners = css`
   .corners {
     position: sticky;
-    inset-block-end: 0;
+    inset-block-end: var(--covered, 0);
     z-index: 3;
     flex: none;
     block-size: 0;
@@ -470,7 +472,7 @@ const corners = css`
   }
   .under {
     position: sticky;
-    inset-block-start: calc(var(--astl-sticky-top, 0px) + var(--astl-target-min) + 9px);
+    inset-block-start: calc(var(--top) + var(--astl-target-min) + 9px);
     z-index: 4;
     block-size: 0;
   }
@@ -524,15 +526,15 @@ const corners = css`
 `;
 
 /**
- * The dock a formula is typed in: under the sheet and, on a page, at the window's edge while the sheet goes on below
- * it, so that the drawing the formula is about stays in sight. The field's panel is part of it: its signs in one row
- * that scrolls, its periodic table no higher than leaves room for the sheet, and no preview, since the board draws the
- * formula where it goes.
+ * The dock a formula is typed in: under the sheet and, on a page, at the window's edge or over a keyboard on the screen
+ * while the sheet goes on below it, so that the drawing the formula is about stays in sight. The field's panel is part
+ * of it: its signs in one row that scrolls, its periodic table no higher than leaves room for the sheet, and no
+ * preview, since the board draws the formula where it goes.
  */
 const dock = css`
   .dock {
     position: sticky;
-    inset-block-end: 0;
+    inset-block-end: var(--covered, 0);
     z-index: 3;
     flex: none;
     padding: 9px 8px 8px;
@@ -559,6 +561,9 @@ const dock = css`
   }
   .dock[data-narrow] .formula-box {
     margin-inline-end: 98px;
+  }
+  .dock[data-narrow]:has(.notation) .formula-box {
+    margin-inline-end: 148px;
   }
   .dock .formula-input {
     box-sizing: border-box;
@@ -607,9 +612,9 @@ const place = css`
     flex: 1;
     min-block-size: 0;
   }
-  .fill > .bar:first-child {
+  .fill > :is(.bar:first-child, .corners, .dock) {
     position: relative;
-    inset-block-start: 0;
+    inset-block: 0 auto;
   }
   .fill > .view {
     overflow: hidden auto;
@@ -696,6 +701,9 @@ const print = css`
     }
   }
 `;
+
+/** The frame, its bars and buttons, the dock and the whole window: for work of another kind, which brings its own. */
+export const controlStyles: readonly CSSResult[] = [frame, buttons, dock, whole, tipStyles, print];
 
 export const boardStyles: readonly CSSResult[] = [
   unsafeCSS(mathCss('.sheet')),

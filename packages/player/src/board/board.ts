@@ -13,15 +13,7 @@
  *
  * Loaded on first use (a dynamic import in the element that shows a board): never in a player's first load.
  */
-import {
-  type Direction,
-  DRAWING_SLOT_KIND,
-  directionOf,
-  fitsAnswer,
-  icuFormatter,
-  type MessageParams,
-  type Paper,
-} from '@astl/core';
+import { DRAWING_SLOT_KIND, fitsAnswer, type MessageParams, type Paper, type Translate } from '@astl/core';
 import {
   DRAWING_COLORS,
   DRAWING_SQUARE,
@@ -39,8 +31,7 @@ import {
   readDrawing,
   writeDrawing,
 } from '@astl/core/drawing';
-import type { FormulaNotation, MathNode } from '@astl/core/formula';
-import { MATHML_NAMESPACE } from '@astl/core/mathml';
+import type { FormulaNotation } from '@astl/core/formula';
 import {
   html,
   type LitElement,
@@ -53,12 +44,13 @@ import {
 import { guard } from 'lit/directives/guard.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { announce } from '../a11y.js';
 import { DRAG_THRESHOLD } from '../interaction/pick-and-place.js';
 import { styles } from '../interaction/styles.js';
 import en from '../messages/board/en.json' with { type: 'json' };
 import pl from '../messages/board/pl.json' with { type: 'json' };
-import type { FormulaField } from '../player/formula-field.js';
+import { FormulaDock } from './dock.js';
+import { Leaving } from './leaving.js';
+import { build } from './nodes.js';
 import { measured, type Written, weightOf } from './ruler.js';
 import {
   boxAround,
@@ -82,7 +74,9 @@ import {
   stretchItem,
 } from './scene.js';
 import { Tip } from './tip.js';
-import { type Button, type RowPart, Toolbars } from './toolbar.js';
+import { type Button, CONTROL_WORDS, chord, type RowPart, Toolbars } from './toolbar.js';
+import { nameOf, type Task, WholeWindow } from './window.js';
+import { type WordsHost, wordsOf } from './words.js';
 
 export { boardStyles } from './styles.js';
 
@@ -91,8 +85,6 @@ const G = DRAWING_SQUARE;
 /** Under this width of its place, in px, the board is a picture and a button; under the next its shapes share one. */
 const CARD = 560;
 const TIGHT = 660;
-/** A window narrower than this many rem has the tools at its bottom, where a thumb reaches them. */
-const PHONE = 45;
 /** The card's picture shows at least this many rows of squares. */
 const CARD_ROWS = 10;
 /** How many changes can be undone. */
@@ -143,8 +135,6 @@ interface Typing {
   readonly edge: number;
   /** How wide a text gets before it wraps; a formula never does. */
   readonly room: number;
-  /** A formula as typed. */
-  readonly source: string;
   /** Its place among the items. */
   readonly index: number;
   /** The board as it was: one step back undoes all of the typing. */
@@ -172,15 +162,10 @@ interface Gesture extends Moves {
 }
 
 /** What a board needs of the element that shows it. */
-export interface BoardOptions {
+export interface BoardOptions extends WordsHost {
   /** Reports the drawing after a change: its value, `''` for an empty board. */
   report(value: string): void;
   announce(text: string): void;
-  /** A message of the element's namespace in the UI language, or the key for one it has not. */
-  t(key: string, params?: MessageParams): string;
-  readonly ui: { readonly lang: string; readonly dir: Direction };
-  /** The content's language, of the question and of what is written: numbers are typed in formulas as it writes them. */
-  readonly lang: string;
   /** The whole window closed. */
   closed?(): void;
 }
@@ -188,11 +173,8 @@ export interface BoardOptions {
 /** What a render of the board takes from its element. */
 export interface BoardView {
   readonly value: string;
-  /**
-   * What the board is for, and named by: a question (its content, with an element of that id in it), over the board on
-   * the page and in a strip under the tools in the whole window; or a name, which only the window shows, in its bar.
-   */
-  readonly task: string | { readonly id: string; readonly content: unknown };
+  /** What the board is for, and named by. */
+  readonly task: Task;
   readonly paper: Paper;
   /**
    * The height of the sheet on the page, in squares; or `fill`, as high as its place leaves, and what is longer scrolls
@@ -210,8 +192,6 @@ export interface BoardView {
   readonly locked: boolean;
 }
 
-const OWN_MESSAGES: Readonly<Record<string, Readonly<Record<string, string>>>> = { en, pl };
-
 /** The colours an item is drawn in: properties of the sheet, which follow the theme (styles.ts). */
 const INKS: Readonly<Record<DrawingColor, string>> = {
   ink: 'var(--pen-ink)',
@@ -219,20 +199,6 @@ const INKS: Readonly<Record<DrawingColor, string>> = {
   red: 'var(--pen-red)',
   green: 'var(--pen-green)',
 };
-
-/** An abstract node as an element: SVG, and MathML from a `math` on. No `style` attributes, so a strict CSP draws it. */
-function build(node: MathNode, space = 'http://www.w3.org/2000/svg'): Node {
-  if (typeof node === 'string') return document.createTextNode(node);
-  const own = node.tag === 'math' ? MATHML_NAMESPACE : space;
-  const el = document.createElementNS(own, node.tag);
-  for (const [name, value] of Object.entries(node.attrs)) el.setAttribute(name, value);
-  el.append(...node.children.map((child) => build(child, own)));
-  return el;
-}
-
-/** What names the board to assistive tech: the element its question has under an id, or a name of its own. */
-const nameOf = (task: BoardView['task']): { readonly id?: string; readonly label?: string } =>
-  typeof task === 'string' ? { label: task } : { id: task.id };
 
 const isWritten = (item: DrawingItem | null): item is Written =>
   item?.type === 'text' || item?.type === 'formula';
@@ -243,20 +209,15 @@ const NONE: ReadonlySet<DrawingItem> = new Set();
 /** What is being typed, a text or a formula, where it goes on the sheet. */
 const TYPED = '.typing, .typed';
 
-/** A command key's shortcut, as the tooltip shows it on this computer and as assistive tech reads it. */
-function chord(letter: string, shift = false): { readonly key: string; readonly shortcut: string } {
-  const mac = /mac|iphone|ipad/i.test(navigator.platform);
-  return {
-    key: mac ? `${shift ? '⇧' : ''}⌘${letter}` : `Ctrl+${shift ? 'Shift+' : ''}${letter}`,
-    shortcut: `${mac ? 'Meta' : 'Control'}+${shift ? 'Shift+' : ''}${letter}`,
-  };
-}
-
 export class Board implements ReactiveController {
   readonly #host: LitElement;
   readonly #options: BoardOptions;
+  readonly #t: Translate;
   readonly #tip: Tip;
   readonly #rows: Toolbars;
+  readonly #window: WholeWindow;
+  readonly #dock: FormulaDock;
+  readonly #leaving: Leaving;
   #view: BoardView | null = null;
 
   // The drawing: its value as last reported or given, its items, what can be undone and done again.
@@ -283,8 +244,6 @@ export class Board implements ReactiveController {
   };
   #picked: ReadonlySet<DrawingItem> = NONE;
   #typing: Typing | null = null;
-  #field: FormulaField | null = null;
-  #loading: Promise<void> | null = null;
   #gesture: Gesture | null = null;
   #trace: Trace = {};
   /** The keyboard's cursor, and the point a line or a shape was begun at with it. */
@@ -303,13 +262,8 @@ export class Board implements ReactiveController {
   #place = 0;
   #size: DrawingPoint = [0, 0];
   #natural: DrawingPoint | null = null;
-  #whole = false;
-  /** The height the board had on the page, kept while it is in the window. */
-  #rest = 0;
-  #task = true;
   #zoom = 1;
-  /** The part of the window a keyboard on the screen leaves, and the point that stays where it is through a zoom. */
-  #visible: { readonly top: number; readonly height: number } | null = null;
+  /** The point that stays where it is through a zoom. */
   #hold: { readonly at: DrawingPoint; readonly client: DrawingPoint } | null = null;
 
   // What the next render does: gives the focus to an element, scrolls one into sight.
@@ -325,15 +279,30 @@ export class Board implements ReactiveController {
   #frame = 0;
   #watched: Element | null = null;
   #listening: AbortController | null = null;
-  /** A pointer is down on the page; the focus left the board while something was typed on it. */
-  #held = false;
-  #left = false;
 
   constructor(host: LitElement, options: BoardOptions) {
+    const words = wordsOf(options, { en, pl }, CONTROL_WORDS);
     this.#host = host;
     this.#options = options;
+    this.#t = words.t;
     this.#tip = new Tip(host.renderRoot as ShadowRoot);
     this.#rows = new Toolbars(host);
+    this.#window = new WholeWindow(host, words, {
+      leave: () => this.#shrink(),
+      // The keyboard comes up over what is about to be typed.
+      fitted: () => {
+        if (this.#typing !== null) this.#reveal = TYPED;
+      },
+    });
+    this.#dock = new FormulaDock(host, this.#rows, words, {
+      typed: (latex, notation) => this.#onFormula(latex, notation),
+      next: () => this.#next(),
+      done: () => this.#done(),
+    });
+    // Once nobody types: what was being typed goes on the board.
+    this.#leaving = new Leaving(host.renderRoot as ShadowRoot, '.board', () => {
+      if (this.#typing !== null) this.#commit();
+    });
     host.addController(this);
   }
 
@@ -343,16 +312,8 @@ export class Board implements ReactiveController {
     this.#tip.start();
     this.#watched = null;
     this.#listening = new AbortController();
-    const options = { capture: true, signal: this.#listening.signal };
-    const release = (): void => {
-      this.#held = false;
-      if (this.#left) this.#leave();
-    };
-    document.addEventListener('pointerdown', () => (this.#held = true), options);
-    document.addEventListener('pointerup', release, options);
-    document.addEventListener('pointercancel', release, options);
-    window.visualViewport?.addEventListener('resize', this.#fit, options);
-    window.visualViewport?.addEventListener('scroll', this.#fit, options);
+    this.#window.listen(this.#listening.signal);
+    this.#leaving.listen(this.#listening.signal);
     this.#wake();
   }
 
@@ -362,8 +323,8 @@ export class Board implements ReactiveController {
     this.#observer.disconnect();
     cancelAnimationFrame(this.#frame);
     this.#settle();
-    if (!this.#whole) return;
-    this.#whole = false;
+    if (!this.whole) return;
+    this.#window.hide();
     this.#options.closed?.();
   }
 
@@ -373,8 +334,7 @@ export class Board implements ReactiveController {
 
   hostUpdated(): void {
     const root = this.#root;
-    const dialog = this.#find<HTMLDialogElement>('.window');
-    if (dialog?.isConnected && !dialog.open) dialog.showModal();
+    this.#window.updated();
     const view = this.#find('.view');
     if (view !== null && view !== this.#watched) {
       this.#watched = view;
@@ -387,8 +347,8 @@ export class Board implements ReactiveController {
       const { at, client } = this.#hold;
       const { scale } = this.#sheet;
       const box = view.getBoundingClientRect();
-      view.scrollLeft = at[0] * scale - (client[0] - box.left) / this.#scale;
-      view.scrollTop = at[1] * scale - (client[1] - box.top) / this.#scale;
+      view.scrollLeft = at[0] * scale - (client[0] - box.left) / this.#window.scale;
+      view.scrollTop = at[1] * scale - (client[1] - box.top) / this.#window.scale;
       this.#hold = null;
     }
     // Whatever had the focus may be gone (a text put on the board, a button of what was picked): the sheet has it then.
@@ -397,20 +357,21 @@ export class Board implements ReactiveController {
       const target = this.#find(this.#focus);
       if (target !== null) {
         this.#focus = null;
-        target.focus({ preventScroll: true });
-        if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)
-          target.setSelectionRange(target.value.length, target.value.length);
+        const field = target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+        // Tools and dock of a board that fills its place do not follow the window: the browser brings the field in sight.
+        target.focus({ preventScroll: !field || this.whole || !this.#framed });
+        if (field) target.setSelectionRange(target.value.length, target.value.length);
       }
     }
     if (this.#reveal !== null) {
       const target = this.#find(this.#reveal);
       if (target !== null) {
         this.#reveal = null;
-        // Over the dock, which covers the lower part of the page's window.
-        const dock = this.#framed ? 0 : (this.#find('.dock')?.offsetHeight ?? 0);
+        // Over what covers the lower part of the page's window: the dock, or what stands on the sheet's corners.
+        const under = (this.#framed ? null : this.#find('.dock')) ?? this.#find('.corners > div');
         target.style.setProperty(
           'scroll-margin-block',
-          `calc(var(--astl-sticky-top, 0px) + var(--astl-target-min) + 26px) ${dock + 16}px`,
+          `calc(var(--astl-sticky-top, 0px) + var(--astl-target-min) + 26px) ${(under?.offsetHeight ?? 0) + 24}px`,
         );
         target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
@@ -419,17 +380,17 @@ export class Board implements ReactiveController {
 
   /** Whether the board is in the whole window. */
   get whole(): boolean {
-    return this.#whole;
+    return this.#window.open;
   }
 
   /** Opens the whole window, the focus on the sheet. */
   open(): void {
-    if (!this.#whole) this.#expand();
+    if (!this.whole) this.#expand();
   }
 
   /** Closes the whole window; what is being typed goes on the board, there and in its place. */
   close(): void {
-    if (this.#whole) {
+    if (this.whole) {
       this.#shrink();
       return;
     }
@@ -452,7 +413,7 @@ export class Board implements ReactiveController {
 
   /** The formula field, while its module loads: what an element's `updateComplete` waits for. */
   get loading(): Promise<void> | null {
-    return this.#field === null ? this.#loading : null;
+    return this.#dock.loading;
   }
 
   get #root(): ShadowRoot {
@@ -467,26 +428,16 @@ export class Board implements ReactiveController {
     this.#host.requestUpdate();
   }
 
-  #t(key: string, params?: MessageParams): string {
-    const hosts = this.#options.t(key, params);
-    if (hosts !== key) return hosts;
-    const { lang } = this.#options.ui;
-    const message = (OWN_MESSAGES[lang.split('-')[0]?.toLowerCase() ?? ''] ?? en)[key as keyof typeof en];
-    return message === undefined ? key : icuFormatter.format(message, params ?? {}, lang);
-  }
-
-  /** Says a message: in the whole window through its own live region, as nothing outside it is read then. */
+  /** Says a message, in the whole window or on the page. */
   #say(key: string, params?: MessageParams): void {
     const text = this.#t(key, params);
-    const region = this.#find('.window[open] > .live');
-    if (region === null) this.#options.announce(text);
-    else announce(region, text);
+    if (!this.#window.say(text)) this.#options.announce(text);
   }
 
   /** Reads how large the board's place is; a hidden one (another page) keeps what it had. */
   #measure(): void {
     // The whole window has a size whatever the place has.
-    const place = this.#find('.mark')?.clientWidth || (this.#whole ? this.#place : 0);
+    const place = this.#find('.mark')?.clientWidth || (this.whole ? this.#place : 0);
     const view = this.#find('.view');
     if (place === 0 || view === null) return;
     const size: DrawingPoint = [view.clientWidth, this.#framed ? view.clientHeight : 0];
@@ -553,7 +504,7 @@ export class Board implements ReactiveController {
     this.#items = items;
     this.#picked = NONE;
     this.#report(items);
-    this.#say(back ? 'board.said.undone' : 'board.said.redone');
+    this.#say(back ? 'controls.undone' : 'controls.redone');
   }
 
   #remove(): void {
@@ -581,7 +532,7 @@ export class Board implements ReactiveController {
       Object.keys(change).every((name) => name === 'color' || FLAGS_OF[item.type].includes(name as Flag))
         ? { ...item, ...change }
         : item;
-    if (this.#typing !== null) this.#type(dress(this.#typing.item), this.#typing.source);
+    if (this.#typing !== null) this.#type(dress(this.#typing.item));
     else if (this.#picked.size > 0)
       this.#change((item) => {
         const dressed = dress(item);
@@ -626,7 +577,7 @@ export class Board implements ReactiveController {
     const items = [this.#typing?.drawn, this.#trace.draft]
       .filter((item) => item !== undefined)
       .concat(this.#items);
-    if (this.#whole) return sheetInWindow(this.#size, this.#zoom, items, this.#picture);
+    if (this.whole) return sheetInWindow(this.#size, this.#zoom, items, this.#picture);
     const rows = this.#view?.rows ?? 0;
     if (rows === 'fill') return sheetInPlace(this.#size, items, this.#picture);
     return sheetOnPage(this.#size[0], this.#card ? CARD_ROWS : rows, items, this.#picture);
@@ -634,7 +585,7 @@ export class Board implements ReactiveController {
 
   /** The sheet scrolls in a frame of its own: the whole window, or a place the board fills. */
   get #framed(): boolean {
-    return this.#whole || this.#view?.rows === 'fill';
+    return this.whole || this.#view?.rows === 'fill';
   }
 
   /** No room to draw in on the page. */
@@ -643,23 +594,7 @@ export class Board implements ReactiveController {
   }
 
   get #phone(): boolean {
-    if (!this.#whole) return false;
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    return this.#windowSize[0] < PHONE * rem;
-  }
-
-  /**
-   * How many times the page enlarges the element (`zoom`, as a host's larger text does). Lengths in its styles, its own
-   * sizes and what it scrolls by are that much larger on the screen, which the browser measures the window and the
-   * pointer in.
-   */
-  get #scale(): number {
-    return this.#host.currentCSSZoom || 1;
-  }
-
-  /** The width and the height of the window in the element's px. */
-  get #windowSize(): DrawingPoint {
-    return [window.innerWidth / this.#scale, window.innerHeight / this.#scale];
+    return this.whole && this.#window.phone;
   }
 
   #has(tool: Tool): boolean {
@@ -723,7 +658,7 @@ export class Board implements ReactiveController {
       this.#touches.set(event.pointerId, [event.clientX, event.clientY]);
     if (this.#pinch !== null && this.#touches.size === 2) {
       const { distance, middle } = this.#fingers();
-      const zoom = this.#whole ? (this.#pinch.zoom * distance) / this.#pinch.distance : this.#zoom;
+      const zoom = this.whole ? (this.#pinch.zoom * distance) / this.#pinch.distance : this.#zoom;
       this.#zoomTo(zoom, this.#pinch.at, middle);
     } else if (this.#gesture?.pointer === event.pointerId) this.#gesture.move?.(event);
     else if (this.#gesture === null && this.#tool === 'eraser' && event.pointerType !== 'touch')
@@ -940,7 +875,7 @@ export class Board implements ReactiveController {
     let last = [start.clientX, start.clientY] as const;
     return {
       move: (event) => {
-        const scale = this.#scale;
+        const { scale } = this.#window;
         this.#find('.view')?.scrollBy((last[0] - event.clientX) / scale, (last[1] - event.clientY) / scale);
         last = [event.clientX, event.clientY];
       },
@@ -969,77 +904,30 @@ export class Board implements ReactiveController {
     const room = item.type === 'text' ? Math.max(8 * G, edge - item.at[0]) : Number.POSITIVE_INFINITY;
     this.#picked = NONE;
     this.#items = before.filter((one) => one !== item);
-    this.#typing = { item, drawn: item, edge, room, index, before, source: '' };
+    this.#typing = { item, drawn: item, edge, room, index, before };
     this.#focus = item.type === 'text' ? '.typing > textarea' : '.formula-input';
     this.#reveal = TYPED;
-    if (item.type === 'formula') this.#fill(item);
+    if (item.type === 'formula') this.#dock.fill(item.latex, item.notation ?? 'maths');
     this.#wake();
   }
 
-  /** The formula field with a formula to type or to go on with; its module loads with the first one. */
-  #fill(item: DrawingFormula): void {
-    const field = this.#field;
-    if (field === null) {
-      this.#load();
-      return;
-    }
-    // Not reported: the field takes another formula, and nobody has typed yet.
-    const typing = this.#typing;
-    this.#typing = null;
-    field.setText('');
-    field.notation = item.notation ?? 'maths';
-    field.restore(item.latex);
-    this.#typing = typing === null ? null : { ...typing, source: field.text };
+  /** The formula in the dock, as far as it is typed. */
+  #onFormula(latex: string, notation: FormulaNotation): boolean {
+    const item = this.#typing?.item;
+    if (item?.type !== 'formula') return false;
+    this.#look = { ...this.#look, notation };
+    return latex.length <= MAX_DRAWING_FORMULA && this.#type({ ...item, latex, notation });
   }
 
-  #load(): void {
-    this.#loading ??= import('../player/formula-field.js').then(
-      ({ FormulaField, formulaFieldStyles }) => {
-        const root = this.#root;
-        const sheets = formulaFieldStyles.map((sheet) => sheet.styleSheet).filter((s) => s !== undefined);
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
-        const host = this.#host;
-        const options = this.#options;
-        const decimal = new Intl.NumberFormat(options.lang || 'en').formatToParts(1.5)[1]?.value;
-        this.#field = new FormulaField(
-          {
-            renderRoot: root,
-            addController: (controller) => host.addController(controller),
-            requestUpdate: () => host.requestUpdate(),
-            report: (latex, source) => {
-              const item = this.#typing?.item;
-              const notation = this.#field?.notation ?? 'maths';
-              if (item?.type === 'formula') this.#type({ ...item, latex, notation }, source);
-            },
-            t: (key, params) => options.t(key, params),
-            get ui() {
-              return options.ui;
-            },
-          },
-          'maths',
-          decimal === ',',
-          { inline: true },
-        );
-        const item = this.#typing?.item;
-        if (item?.type === 'formula') this.#fill(item);
-        this.#wake();
-      },
-      () => {
-        // A chunk that failed (offline, a new deployment) may load with the next formula.
-        this.#loading = null;
-      },
-    );
-  }
-
-  /** What is typed now, unless it is longer than an answer or a formula may be: then it stays as it was. */
-  #type(item: Written, source: string): void {
+  /** What is typed now; one that no longer fits into an answer stays as it was. */
+  #type(item: Written): boolean {
     const typing = this.#typing;
-    if (typing === null) return;
-    const next = { ...typing, item, source, drawn: this.#measured(item, typing.edge, typing.room) };
-    const fits = item.type === 'text' || item.latex.length <= MAX_DRAWING_FORMULA;
-    if (fits && this.#report(this.#all(next))) this.#typing = next;
-    else if (item.type === 'formula') this.#field?.setText(typing.source);
+    if (typing === null) return false;
+    const next = { ...typing, item, drawn: this.#measured(item, typing.edge, typing.room) };
+    const fits = this.#report(this.#all(next));
+    if (fits) this.#typing = next;
     this.#wake();
+    return fits;
   }
 
   /** Puts what is typed on the board, where it is in the value already; without a letter typed nothing stays. */
@@ -1110,22 +998,6 @@ export class Board implements ReactiveController {
     if (this.#typing !== null && target.closest('.bar, .pill, .dock') && !target.matches('input, textarea'))
       event.preventDefault();
   };
-
-  /** Once nobody types: the press that took the focus is over, or the board would grow shorter under the pointer. */
-  #onFocusOut = (): void => {
-    if (this.#typing === null) return;
-    this.#left = true;
-    if (!this.#held) this.#leave();
-  };
-
-  #leave(): void {
-    this.#left = false;
-    // After the click that ends the press.
-    setTimeout(() => {
-      const inside = this.#root.activeElement?.closest('.board') != null;
-      if (this.#typing !== null && !inside && document.hasFocus()) this.#commit();
-    });
-  }
 
   // ------------------------------------------------------------------------------------------------- keys
 
@@ -1262,10 +1134,8 @@ export class Board implements ReactiveController {
   #expand(): void {
     this.#settle();
     // A place the board fills has a height of its own.
-    this.#rest = this.#framed ? 0 : this.#host.offsetHeight;
-    this.#whole = true;
-    this.#size = this.#windowSize;
-    this.#fit();
+    this.#window.show(this.#framed ? 0 : this.#host.offsetHeight);
+    this.#size = this.#window.size;
     // On a phone all of the drawing's width shows, as long as it can still be read.
     const box = boxAround(this.#items);
     const width = box === null ? 0 : box.x + box.width + G;
@@ -1276,22 +1146,11 @@ export class Board implements ReactiveController {
   #shrink(): void {
     this.#settle();
     this.#touches.clear();
-    this.#whole = false;
+    this.#window.hide();
     this.#unfolded = false;
     this.#focus = '[data-row="window"] .tool';
     this.#options.closed?.();
   }
-
-  /** The whole window less a keyboard on the screen, which covers its lower part. */
-  #fit = (): void => {
-    if (!this.#whole) return;
-    const { scale, offsetTop, height } = window.visualViewport ?? { scale: 0, offsetTop: 0, height: 0 };
-    // A page the browser itself has zoomed shows a part of the window at a time.
-    this.#visible = Math.abs(scale - 1) < 0.01 ? { top: offsetTop, height } : null;
-    // The keyboard comes up over what is about to be typed.
-    if (this.#typing !== null) this.#reveal = TYPED;
-    this.#wake();
-  };
 
   /** Zooms, and `at` stays under `client`: the fingers, the pointer, else the middle of the view. */
   #zoomTo(
@@ -1320,7 +1179,7 @@ export class Board implements ReactiveController {
 
   /** Ctrl and the wheel, which is also a trackpad's pinch, zooms; a sheet with nothing past the window stays put. */
   #onWheel = (event: WheelEvent): void => {
-    if (!this.#whole) return;
+    if (!this.whole) return;
     const view = event.currentTarget as HTMLElement;
     if (event.ctrlKey) this.#zoomTo(this.#zoom * Math.exp(-event.deltaY / 200), this.#point(event), event);
     else if (view.scrollHeight > view.clientHeight || view.scrollWidth > view.clientWidth) return;
@@ -1336,7 +1195,7 @@ export class Board implements ReactiveController {
     this.#unfolded = false;
     if (isShape(tool)) this.#shape = tool;
     if (tool !== 'select') this.#picked = NONE;
-    if (tool === 'formula') this.#load();
+    if (tool === 'formula') this.#dock.load();
   }
 
   #toolButton(tool: Tool): Button {
@@ -1380,14 +1239,14 @@ export class Board implements ReactiveController {
     const typing = this.#typing !== null;
     return [
       {
-        label: this.#t('board.undo'),
+        label: this.#t('controls.undo'),
         icon: 'undo',
         ...chord('Z'),
         off: this.#undo.length === 0 && !typing,
         press: () => this.#step(true),
       },
       {
-        label: this.#t('board.redo'),
+        label: this.#t('controls.redo'),
         icon: 'redo',
         ...chord('Z', true),
         off: this.#redo.length === 0 || typing,
@@ -1417,7 +1276,7 @@ export class Board implements ReactiveController {
           : [this.#fresh(tool, [0, 0])];
     if (of.length === 0) return nothing;
     const buttons: RowPart[] = [];
-    if (typing?.type === 'formula' && this.#phone) buttons.push(...this.#notations(typing), 'rule');
+    if (typing?.type === 'formula' && this.#phone) buttons.push(...this.#dock.notations(), 'rule');
     for (const color of DRAWING_COLORS)
       buttons.push({
         label: this.#t(`board.color.${color}`),
@@ -1455,21 +1314,6 @@ export class Board implements ReactiveController {
     return this.#rows.render('look', this.#t('board.look'), 'pill', buttons);
   }
 
-  #notations(item: DrawingFormula): readonly Button[] {
-    return (['maths', 'chemistry'] as const).map((notation) => ({
-      label: this.#t(`board.notation.${notation}`),
-      glyph: notation === 'maths' ? html`x<sup>2</sup>` : html`H<sub>2</sub>O`,
-      look: 'notation',
-      pressed: (item.notation ?? 'maths') === notation,
-      press: () => {
-        this.#look = { ...this.#look, notation };
-        if (this.#field !== null) this.#field.notation = notation;
-        this.#focus = '.formula-input';
-        this.#wake();
-      },
-    }));
-  }
-
   // ------------------------------------------------------------------------------------------------- the view
 
   /** Everything of the element: the question and the board under it, or both in the whole window. */
@@ -1478,33 +1322,15 @@ export class Board implements ReactiveController {
     if (this.#place === 0) {
       // Not laid out yet (a player shows its content once it is ready): as wide as a player's card leaves in this window,
       // so that little moves when it is.
-      this.#place = this.#host.clientWidth || Math.min(this.#windowSize[0] - 64, 692);
-      if (!this.#whole) this.#size = [this.#place, 0];
+      this.#place = this.#host.clientWidth || Math.min(this.#window.size[0] - 64, 692);
+      if (!this.whole) this.#size = [this.#place, 0];
     }
     const { task } = view;
-    if (!this.#whole)
+    if (!this.whole)
       return html`<div class="mark"></div>${typeof task === 'string' ? nothing : task.content}${
         this.#card ? this.#picturesque() : this.#board()
       }`;
-    const { id, label } = nameOf(task);
-    const { top, height } = this.#visible ?? {};
-    const px = (length: number): string => `${length / this.#scale}px`;
-    return html`<div class="mark"></div>
-      <div ${styles({ 'block-size': `${this.#rest}px` })}></div>
-      <dialog
-        class="window"
-        aria-labelledby=${id ?? nothing}
-        aria-label=${label ?? nothing}
-        ${styles(top === undefined || height === undefined ? {} : { '--window-top': px(top), '--window-height': px(height) })}
-        @cancel=${(event: Event) => {
-          event.preventDefault();
-          this.#shrink();
-        }}
-        @close=${() => {
-          if (this.#whole) this.#shrink();
-        }}
-        >${this.#board()}<div class="live astl-vh" aria-live="polite" lang=${this.#options.ui.lang}></div
-      ></dialog>`;
+    return html`<div class="mark"></div>${this.#window.render(task, this.#board())}`;
   }
 
   /** What changed outside: another value (a restored answer, a new start), the question handed in, other tools. */
@@ -1521,7 +1347,7 @@ export class Board implements ReactiveController {
     }
     if (locked && this.#view?.locked === false) {
       this.#settle();
-      this.#whole = false;
+      this.#window.hide();
     }
     if (view.picture?.src !== this.#view?.picture?.src) this.#natural = null;
     this.#view = view;
@@ -1531,15 +1357,15 @@ export class Board implements ReactiveController {
 
   #board(): TemplateResult {
     const view = this.#view as BoardView;
-    const whole = this.#whole;
+    const whole = this.whole;
     const phone = this.#phone;
     const { locked, task } = view;
     const typing = this.#typing?.item;
     const tight = this.#place < TIGHT && !whole;
-    const tools = this.#t('board.tools');
+    const tools = this.#t('controls.tools');
     const history = this.#history();
     const { frame } = this.#trace;
-    const { ui, lang } = this.#options;
+    const { ui } = this.#options;
     return html`<div
       class=${!whole && this.#framed ? 'board fill' : 'board'}
       part="board"
@@ -1547,47 +1373,20 @@ export class Board implements ReactiveController {
       dir=${ui.dir}
       data-own-keys
       ?data-busy=${this.#gesture !== null && frame === undefined && !locked}
+      ${styles(this.#window.edges)}
       @keydown=${this.#onKey}
       @mousedown=${this.#onMouseDown}
-      @focusout=${this.#onFocusOut}
+      @focusout=${this.#leaving.focusOut}
     >
       ${
         whole
           ? html`${this.#rows.render('tools', tools, 'bar top', [
-              typeof task === 'string'
-                ? { name: task }
-                : {
-                    label: this.#t(`board.task.${this.#task ? 'hide' : 'show'}`),
-                    words: this.#t(phone ? 'board.task' : `board.task.${this.#task ? 'hide' : 'show'}`),
-                    icon: 'task',
-                    look: 'words',
-                    expanded: this.#task,
-                    press: () => {
-                      this.#task = !this.#task;
-                      this.#wake();
-                    },
-                  },
+              this.#window.task(task),
               'push',
               ...(locked || phone ? [] : [...this.#tools(false), 'push' as const]),
               ...(locked ? [] : history),
-              {
-                label: this.#t('board.done'),
-                words: this.#t('board.done'),
-                look: 'words done',
-                press: () => this.#shrink(),
-              },
-            ])}
-            ${
-              typeof task === 'string'
-                ? nothing
-                : html`<div
-                    class="strip"
-                    lang=${lang || nothing}
-                    dir=${directionOf(lang)}
-                    ?hidden=${!this.#task || (phone && typing !== undefined)}
-                    >${task.content}</div
-                  >`
-            }`
+              this.#window.done(),
+            ])}${this.#window.strip(task, phone && typing !== undefined)}`
           : locked
             ? nothing
             : html`${this.#rows.render('tools', tools, 'bar', [...this.#tools(tight), 'push', ...history])}`
@@ -1601,7 +1400,7 @@ export class Board implements ReactiveController {
           }${whole ? (phone ? nothing : this.#zooms()) : this.#way()}</div
         ></div
       >
-      ${this.#dock()}
+      ${typing?.type === 'formula' ? this.#dock.render(this.#t('board.formula'), phone ? [] : this.#dock.notations(), phone) : nothing}
       ${phone && !locked && typing?.type !== 'formula' ? this.#rows.render('phone', tools, 'bar bottom', this.#tools(true)) : nothing}
     </div>`;
   }
@@ -1612,7 +1411,7 @@ export class Board implements ReactiveController {
   }
 
   #way(): TemplateResult {
-    const label = this.#t('board.window');
+    const label = this.#t('controls.window');
     return this.#rows.render('window', label, 'pill way', [
       { label, words: label, icon: 'window', look: 'words', press: () => this.#expand() },
     ]);
@@ -1633,7 +1432,7 @@ export class Board implements ReactiveController {
   #picturesque(): TemplateResult {
     const { locked } = this.#view as BoardView;
     const empty = this.#items.length === 0;
-    const words = this.#t(locked ? 'board.window' : empty ? 'board.open' : 'board.goOn');
+    const words = this.#t(locked ? 'controls.window' : empty ? 'board.open' : 'board.goOn');
     const { ui } = this.#options;
     return html`<div class="board card" part="board" lang=${ui.lang} dir=${ui.dir}>
       <div class="view" @click=${() => this.#expand()}>${this.#paper(false)}</div>
@@ -1652,7 +1451,7 @@ export class Board implements ReactiveController {
     const box = this.#picture;
     const { draft, size } = this.#trace;
     const tool = this.#tool;
-    const pans = locked && this.#whole;
+    const pans = locked && this.whole;
     const px = (units: number): string => `${units * scale}px`;
     const { ui, lang } = this.#options;
     return html`<div
@@ -1669,7 +1468,7 @@ export class Board implements ReactiveController {
         ${styles({
           'block-size': px(height),
           '--square': px(G),
-          ...(this.#whole ? { 'inline-size': px(width) } : {}),
+          ...(this.whole ? { 'inline-size': px(width) } : {}),
         })}
         @pointerdown=${works || pans ? this.#onDown : null}
         @pointermove=${this.#onMove}
@@ -1815,50 +1614,10 @@ export class Board implements ReactiveController {
         .value=${live(item.text)}
         @input=${(event: Event) => {
           const text = (event.target as HTMLTextAreaElement).value;
-          this.#type({ ...item, text }, '');
+          this.#type({ ...item, text });
         }}
       ></textarea
     ></div>`;
-  }
-
-  /** Where a formula is typed: under the sheet, so that the drawing it is about stays in sight. */
-  #dock(): TemplateResult | typeof nothing {
-    const item = this.#typing?.item;
-    if (item?.type !== 'formula') return nothing;
-    const phone = this.#phone;
-    return html`<div class="dock" ?data-narrow=${phone}>
-      ${
-        this.#field === null
-          ? html`<div class="gap"></div>`
-          : this.#field.render({
-              label: this.#t('board.formula'),
-              verdict: null,
-              disabled: false,
-              size: 20,
-              lang: this.#options.lang,
-              describedBy: [],
-              inField: nothing,
-              afterField: nothing,
-            })
-      }
-      ${this.#rows.render('formula', this.#t('board.formula'), 'side', [
-        ...(phone ? [] : this.#notations(item)),
-        {
-          label: this.#t('board.next'),
-          icon: 'enter',
-          key: 'Enter',
-          shortcut: 'Enter',
-          press: () => this.#next(),
-        },
-        {
-          label: this.#t('board.done'),
-          icon: 'done',
-          key: 'Esc',
-          shortcut: 'Escape',
-          press: () => this.#done(),
-        },
-      ])}
-    </div>`;
   }
 }
 

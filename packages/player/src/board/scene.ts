@@ -220,10 +220,14 @@ export interface Sheet {
 }
 
 /** How far right and down a sheet's items and the picture under them reach, with room to go on under the items. */
-function extentOf(items: readonly DrawingItem[], picture: DrawingBox | null): readonly [number, number] {
+function extentOf(
+  items: readonly DrawingItem[],
+  picture: DrawingBox | null,
+  room = 4 * G,
+): readonly [number, number] {
   const box = boxAround(items);
   const right = box === null ? 0 : box.x + box.width;
-  const bottom = box === null ? 0 : box.y + box.height + 4 * G;
+  const bottom = box === null ? 0 : box.y + box.height + room;
   return picture === null
     ? [right, bottom]
     : [Math.max(right, picture.x + picture.width), Math.max(bottom, picture.y + picture.height + G)];
@@ -261,9 +265,13 @@ export function sheetInPlace(
   return { width, height: Math.max(high / scale, height), scale };
 }
 
+/** What the tools take on the lower corners of a window as narrow as they come, in two rows, in CSS pixels. */
+const CORNERS = 132;
+
 /**
- * The sheet in the whole window, at a zoom: it fills the window and holds everything. Zoomed in, it is as large as at
- * full size, so there is all of it to go over and the point zoomed at can stay in its place.
+ * The sheet in the whole window, at a zoom: it fills the window and holds everything. Its lowest item can be scrolled up
+ * over the tools on its corners: over a keyboard on a phone there is no more in sight than that. Zoomed in, it is as
+ * large as at full size, so there is all of it to go over and the point zoomed at can stay in its place.
  */
 export function sheetInWindow(
   window: readonly [width: number, height: number],
@@ -271,7 +279,7 @@ export function sheetInWindow(
   items: readonly DrawingItem[],
   picture: DrawingBox | null,
 ): Sheet {
-  const [right, bottom] = extentOf(items, picture);
+  const [right, bottom] = extentOf(items, picture, Math.max(4 * G, CORNERS / zoom));
   const [width, height] = window.map((side) => side / Math.min(1, zoom)) as [number, number];
   return { width: wideAs(width, right), height: Math.max(height, bottom), scale: zoom };
 }
