@@ -135,8 +135,13 @@ export type InspectorField =
        * for an attribute that only one presentation reads (a dropdown's `native`). Absent: shown in every variant.
        */
       readonly variants?: readonly string[];
-      /** Hidden while the element has this attribute (a choice's `opinion` has no points or scoring). */
+      /**
+       * Hidden while the element has this attribute (a choice's `opinion` has no points or scoring). The inspector
+       * takes away what is written in the field when an author sets that attribute.
+       */
       readonly unless?: string;
+      /** The text keeps its line breaks (a worked example of several lines): a text area, not a text box. */
+      readonly multiline?: boolean;
       /**
        * The attribute holds a formula while the element's attribute `by` has one of these values (a gap's `answer`
        * by its `type`): `maths` and `chemistry` take the formula field students type in (its palette and preview) in

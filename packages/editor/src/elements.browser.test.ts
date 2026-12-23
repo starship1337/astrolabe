@@ -1028,6 +1028,38 @@ describe('<astl-inspector>', () => {
     await expectNoSeriousViolations(kit.inspector);
   });
 
+  it('takes away what a setting rules out, with the setting: nothing is left that no field shows', async () => {
+    for (const [source, name, after, back] of [
+      [
+        '<astl-gap id="q" answer="7" example="8" points="2"><astl-alt>seven</astl-alt></astl-gap>',
+        'scratch',
+        '<astl-gap id="q" scratch></astl-gap>',
+        '<astl-gap id="q"></astl-gap>',
+      ],
+      [
+        '<astl-choice id="q" multiple points="2" scoring="partial"><astl-prompt>Which?</astl-prompt>' +
+          '<astl-option id="a" correct>A</astl-option><astl-option id="b">B</astl-option><astl-option id="c" correct>C</astl-option></astl-choice>',
+        'opinion',
+        '<astl-choice id="q" multiple opinion><astl-prompt>Which?</astl-prompt>' +
+          '<astl-option id="a">A</astl-option><astl-option id="b">B</astl-option><astl-option id="c">C</astl-option></astl-choice>',
+        '<astl-choice id="q" multiple><astl-prompt>Which?</astl-prompt>' +
+          '<astl-option id="a">A</astl-option><astl-option id="b">B</astl-option><astl-option id="c">C</astl-option></astl-choice>',
+      ],
+    ] as const) {
+      const kit = await mountKit(`<astl-doc lang="pl"><p>${source}</p></astl-doc>`, { authoring: pl });
+      kit.adapter.select('q');
+      await settle(kit);
+      const box = () => root(kit.inspector).querySelector(`input[data-name="${name}"]`) as HTMLInputElement;
+      box().click();
+      await settle(kit);
+      expect(kit.adapter.getElement('q'), name).toBe(after);
+      box().click();
+      await settle(kit);
+      expect(kit.adapter.getElement('q'), name).toBe(back);
+      document.body.replaceChildren();
+    }
+  });
+
   it('says when an element cannot be edited', async () => {
     const kit = await mountKit('<astl-doc lang="pl"><p><astl-gapp id="x"></astl-gapp></p></astl-doc>', {
       authoring: pl,

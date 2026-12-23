@@ -156,7 +156,8 @@ type InspectorChange =
 Inspector fields come from the `EditorDescriptor` (or from the manifest when it has no `fields`); controls follow
 the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, `select` with translated options from
 `editor.value.<attribute>.<value>`, `checkboxes` for a list of values (`options: [{ value, label, checked }]`, labelled
-as a select's; a change writes the ticked ones with spaces between them, at least one), `text-list`, `child-flag`,
+as a select's; a change writes the ticked ones with spaces between them, and with none left, unless the model says
+`required`, takes the attribute away), `text-list`, `child-flag`,
 `child-text` (a text input per child for a free-text attribute, e.g. the word each clue of a word search hides; an
 empty input removes it, through a `child-attributes` change), `child-choice` (radios of the enum values, or with
 `options: '<tag>'` a select of the ids of those children), `check-targets` (a Check element's only:
@@ -173,6 +174,10 @@ child, or one with that attribute: a timeline's markers), Remove per row and Add
 `from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it
 keeps its own control. An `attribute` field with `variants` shows only while the element shows one of them (its
 `variant` when the manifest has that value, else the default): a select's `native` switch is for its dropdown alone.
+An `attribute` field with `multiline` is a text area that keeps line breaks (a long answer's worked example).
+Any field with `unless` hides while the element has that attribute (a choice's points beside its `opinion`). As an author
+sets the attribute, the inspector takes away what is written in the fields it hides: with an inspector of your own do the
+same, or an issue asks the author to remove what no field shows.
 An `attribute` field with `formula: { by, values }` holds a formula while the element's attribute `by` has one of the
 `values` keys (a gap's `answer` by its `type`): for `maths` and `chemistry` the inspector takes it in the formula field
 students type in (`<astl-formula-input>`, loaded on first use: its palette and preview), for `fraction` a text box,

@@ -46,6 +46,8 @@ export interface TextFieldModel extends FieldTexts {
    * typed in the formula field students type in. Absent or null: a text box.
    */
   readonly formula?: FormulaNotation | null;
+  /** The text keeps its line breaks: a text area. */
+  readonly multiline?: boolean;
 }
 
 export interface NumberFieldModel extends FieldTexts {
@@ -74,13 +76,16 @@ export interface CheckedOption extends InspectorOption {
 
 /**
  * A checkbox for each value a `tokens` attribute may list: ticked when it is written, or in the default while nothing
- * is. A change writes the ticked ones, with spaces between them (an attribute change); at least one stays.
+ * is. A change writes the ticked ones, with spaces between them (an attribute change), and with none left takes the
+ * attribute away.
  */
 export interface CheckboxesFieldModel extends FieldTexts {
   readonly kind: 'attribute';
   readonly control: 'checkboxes';
   readonly name: string;
   readonly options: readonly CheckedOption[];
+  /** At least one stays ticked: the attribute is needed, or without it the element has its default. */
+  readonly required: boolean;
 }
 
 export interface SelectFieldModel extends FieldTexts {
@@ -481,12 +486,14 @@ function attributeModel(
       ...base,
       control: 'checkboxes',
       options: options.map((option) => ({ ...option, checked: ticked.includes(option.value) })),
+      required: required || defaultOf(manifest, spec) !== null,
     };
   }
   const accept = spec.type === 'url' ? (field.accept ?? null) : null;
   const kind = field.formula?.values[own(el, field.formula.by) ?? ''];
   const formula = kind === 'maths' || kind === 'chemistry' ? kind : null;
-  return { ...base, control: 'text', value: written ?? '', required, accept, formula };
+  const multiline = field.multiline === true ? { multiline: true } : {};
+  return { ...base, control: 'text', value: written ?? '', required, accept, formula, ...multiline };
 }
 
 /** The kinds of picture field among `fields`, by the child tag of their zones or pins. */

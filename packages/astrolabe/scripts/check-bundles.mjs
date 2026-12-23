@@ -327,7 +327,9 @@ const BUDGETS = {
   // issues in en and pl; the kit's scan and outline of one, the adapter's two commands, what the insert menu and the
   // toolbar offer in one, their lines in en and pl) came to 862.3 / 268.4. 621 / 191.75 until 2026-12-23: a sign that
   // starts a term drawn close to it (core's formula module) came to 863.2 / 268.7.
-  editorFirstLoad: (types) => ({ raw: (621.5 + 11 * types) * KIB, gzip: (191.75 + 3.5 * types) * KIB }),
+  // 621.5 / 191.75 until 2026-12-23: a setting that takes away what it rules out in the inspector came to 874.6 /
+  // 272.2.
+  editorFirstLoad: (types) => ({ raw: (622 + 11 * types) * KIB, gzip: (192 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -538,8 +540,9 @@ const BUDGETS = {
   // attribute came to 2245.7 / 655.0. 2246 / 655.25 until 2026-12-23: the scratchpad (see `firstLoad` and `scratchpad`)
   // came to 2260.0 / 658.4. 2260.25 / 658.75 until 2026-12-23: what `persist` keeps (see `firstLoad` and `saved`) came
   // to 2264.8 / 660.1. 2265 / 660.5 until 2026-12-23: the board's parts in modules of their own (see `drawing`) came to
-  // 2267.1 / 661.1.
-  standalone: { raw: 2267.25 * KIB, gzip: 661.25 * KIB },
+  // 2267.1 / 661.1. 2267.25 / 661.25 until 2026-12-23: a setting that takes away what it rules out (see
+  // `editorFirstLoad`) came to 2267.9 / 661.4.
+  standalone: { raw: 2268 * KIB, gzip: 661.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

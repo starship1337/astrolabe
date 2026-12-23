@@ -10,7 +10,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import { refusalOf } from '../authoring.js';
+import { type Authoring, refusalOf } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   CheckboxesFieldModel,
@@ -72,7 +72,29 @@ const fitsBeside = (field: InspectorFieldModel): boolean =>
   field.kind === 'attribute' &&
   field.control !== 'checkbox' &&
   field.control !== 'checkboxes' &&
-  !(field.control === 'text' && field.accept !== null);
+  !(field.control === 'text' && (field.accept !== null || field.multiline === true));
+
+/**
+ * What a change rules out in `html`, the element as it was: what is written in the fields that hide while it has the
+ * attribute that the change sets (`unless`). It goes with the change, or an issue would ask the author to remove what no
+ * field shows.
+ */
+function ruledOut(authoring: Authoring, html: string, change: InspectorChange): InspectorChange[] {
+  if (change.kind !== 'attribute' || change.value === null || change.value === false) return [];
+  const model = authoring.inspect(html);
+  const fields = model === null ? [] : (authoring.descriptor(model.tag)?.fields ?? []);
+  return fields.flatMap((field): InspectorChange[] => {
+    if (!('unless' in field) || field.unless !== change.name) return [];
+    if (field.kind === 'attribute') return [{ kind: 'attribute', name: field.name, value: null }];
+    if (field.kind === 'text-list') return [{ kind: 'text-list', tag: field.tag, values: [] }];
+    const { tag, attribute } = field;
+    const shown = model?.fields.find(
+      (one) => one.kind === field.kind && one.tag === tag && one.attribute === attribute,
+    );
+    const children = shown !== undefined && 'children' in shown ? shown.children : [];
+    return children.map(({ index }) => ({ kind: 'child-choice', tag, attribute, index, value: null }));
+  });
+}
 
 const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value;
 const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
@@ -380,7 +402,8 @@ export class AstlInspector extends AuthoringElement {
     if (id === null) return;
     const current = adapter.getElement(id);
     if (current === null) return;
-    const next = authoring.update(current, change);
+    const changes = [change, ...ruledOut(authoring, current, change)];
+    const next = changes.reduce((html, one) => authoring.update(html, one), current);
     if (next !== current) adapter.replaceElement(id, next);
   }
 
@@ -466,19 +489,16 @@ export class AstlInspector extends AuthoringElement {
         value: value === '' && !field.required ? null : value,
       });
     };
+    const described = ifDefined(this.#describedBy(field, i));
     return html`<div class=${this.#fieldClass(field)} part="field">
       <label for="field-${i}" part="label">${field.label}</label>
-      <input
-        id="field-${i}"
-        type="text"
-        dir="auto"
-        autocomplete="off"
-        data-name=${field.name}
-        .value=${live(field.value)}
-        ?required=${field.required}
-        aria-describedby=${ifDefined(this.#describedBy(field, i))}
-        @input=${commit}
-      />
+      ${
+        field.multiline
+          ? html`<textarea id="field-${i}" dir="auto" data-name=${field.name} .value=${live(field.value)}
+              ?required=${field.required} aria-describedby=${described} @input=${commit}></textarea>`
+          : html`<input id="field-${i}" type="text" dir="auto" autocomplete="off" data-name=${field.name}
+              .value=${live(field.value)} ?required=${field.required} aria-describedby=${described} @input=${commit} />`
+      }
       ${this.#help(field, i)}
       ${field.accept === null || this.authoring?.uploadAsset == null ? nothing : this.#uploadControl(field, field.accept)}
     </div>`;
@@ -601,7 +621,7 @@ export class AstlInspector extends AuthoringElement {
     </div>`;
   }
 
-  /** A checkbox per value of the list; the last one ticked cannot be unticked: an empty list says nothing. */
+  /** A checkbox per value of the list. Where one has to stay (`required`), the last one ticked cannot be unticked. */
   #checkboxes(field: CheckboxesFieldModel, i: number): TemplateResult {
     const ticked = field.options.filter((option) => option.checked);
     const write = (value: string, on: boolean) => {
@@ -609,7 +629,7 @@ export class AstlInspector extends AuthoringElement {
       this.#apply({
         kind: 'attribute',
         name: field.name,
-        value: next.map((option) => option.value).join(' '),
+        value: next.map((option) => option.value).join(' ') || null,
       });
     };
     return html`<fieldset data-name=${field.name} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
@@ -621,7 +641,7 @@ export class AstlInspector extends AuthoringElement {
             type="checkbox"
             value=${option.value}
             .checked=${live(option.checked)}
-            ?disabled=${option.checked && ticked.length === 1}
+            ?disabled=${field.required && option.checked && ticked.length === 1}
             @change=${(event: Event) => write(option.value, checkedOf(event))}
           />
           <span>${option.label}</span>

@@ -164,14 +164,19 @@ which uploads it with `uploadAsset` and asks for the alt text, then insert `pict
 ### Inspector models and changes
 
 `inspect(html, source?)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control
-(`text`, `number` with min, max and step, `checkbox`, `select` with translated options from
-`editor.value.<attribute>.<value>`, or with the document a select of what another element holds, e.g. the words of a
-drop's bank, `checkboxes` for a list of values, labelled the same way, e.g. the tools of a drawing), a `text-list`
-(accepted alternatives), `child-flag`s (which options are correct, each labelled by its text), `child-text`s (a
-free-text attribute per child, e.g. the word each clue hides), `child-choice`s (one value of an enum attribute per
+(`text`, of several lines with `multiline`, `number` with min, max and step, `checkbox`, `select` with translated
+options from `editor.value.<attribute>.<value>`, or with the document a select of what another element holds, e.g. the
+words of a drop's bank, `checkboxes` for a list of values, labelled the same way, e.g. the tools of a drawing), a
+`text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its text), `child-text`s
+(a free-text attribute per child, e.g. the word each clue hides), `child-choice`s (one value of an enum attribute per
 child, e.g. whether each statement is true or false; with `options`, the id of another child, e.g. the group of each
 card) or a `child-table` (a row of attribute controls per child, with add and remove, e.g. a crossword's words, or a
 timeline's fields with a select of the events for each).
+
+Some settings rule others out, e.g. an opinion has no points: a field with `unless` in its descriptor is gone from the
+model while the element has that attribute. With an inspector of your own, take its value away when an author sets the
+attribute, as the built-in one does.
+
 `update(html, change)` applies one change and leaves everything else byte-identical:
 
 ```ts

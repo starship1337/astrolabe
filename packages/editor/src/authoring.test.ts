@@ -557,8 +557,10 @@ describe('inspect', () => {
       default: 'top end',
       visibility: 'public',
     } as const;
+    // The same list without a default: nothing has to be ticked.
+    const { default: _, ...marks } = { ...sides, name: 'marked' };
     const { attributes } = gapDefinition.manifest;
-    const manifest = { ...gapDefinition.manifest, attributes: [sides, ...attributes] };
+    const manifest = { ...gapDefinition.manifest, attributes: [sides, marks, ...attributes] };
     const catalog = {
       namespace: manifest.messages,
       locale: 'en',
@@ -588,6 +590,11 @@ describe('inspect', () => {
         { value: 'end', label: 'After', checked: true },
         { value: 'bottom', label: 'bottom', checked: false },
       ],
+      required: true,
+    });
+    expect(field(kit.inspect('<astl-gap id="g"></astl-gap>'), 'marked')).toMatchObject({
+      options: [{ checked: false }, { checked: false }, { checked: false }],
+      required: false,
     });
     const ticked = (attributes: string) => {
       const found = model(attributes);
