@@ -74,8 +74,10 @@ export interface ContentsState {
   readonly counter: string;
   /** Linear navigation: the rows only show. */
   readonly linear: boolean;
-  /** The pages show here; else in the player's bar (or there is one), and only the view's reference sheets do. */
+  /** The pages show here; else in the player's bar (or there is one), and only what else is at hand does. */
   readonly listed: boolean;
+  /** The scratchpad's button, which stands with the contents (player/scratchpad.ts). */
+  readonly scratchpad: TemplateResult | typeof nothing;
   goTo(index: number): void;
 }
 
@@ -101,6 +103,16 @@ export interface Contents {
   rendered?(): void;
   /** Stops following the player's width. */
   destroy(): void;
+}
+
+/** The contents alone, and their parts for the modules that show them with more: the sheets, the scratchpad. */
+export interface PageContents extends Contents {
+  /** The title with the counter, and the list. */
+  panel(state: ContentsState): TemplateResult;
+  /** The dialog that holds the panel on a narrow player. */
+  drawer(state: ContentsState): TemplateResult;
+  /** Opens the drawer, on the page the student is on. */
+  open(): void;
 }
 
 /**
@@ -158,7 +170,7 @@ function ring(share: number): TemplateResult {
   </svg>`;
 }
 
-export function mountContents(host: ContentsHost): Contents {
+export function mountContents(host: ContentsHost): PageContents {
   const { mounted, pages, locale, player } = host;
   const root = player.shadowRoot as ShadowRoot;
   adoptContentsSheet(root);
@@ -238,6 +250,8 @@ export function mountContents(host: ContentsHost): Contents {
       ${close}
     </div>`;
 
+  const panel = (state: ContentsState) => html`${head(state, nothing)} ${list(state)}`;
+
   // Beside the card once the player is wide enough (in the root font size), now and on every resize, unless two pages
   // side by side need the room: then in the drawer.
   let wide = false;
@@ -257,11 +271,47 @@ export function mountContents(host: ContentsHost): Contents {
       ?.style.setProperty('--astl-zoom', `${player.currentCSSZoom || 1}`);
     place();
   };
-  const observer = new ResizeObserver(([entry]) => {
-    if (entry !== undefined) measure(entry.contentRect.width);
+  // A frame later, outside the observer's delivery: where the list stands changes the size it reports. Not while the
+  // player is hidden, nor once it is taken off the page: the list stays where it was.
+  let frame = 0;
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (player.clientWidth > 0) measure(player.clientWidth);
+    });
   });
   observer.observe(player);
   measure(player.clientWidth);
+
+  const open = () => {
+    const dialog = root.querySelector<HTMLDialogElement>('.contents-drawer');
+    dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('.contents-item[aria-current]')?.focus();
+  };
+  const drawer = (state: ContentsState) => {
+    const close = html`<button
+      type="button"
+      class="contents-close"
+      aria-label=${t('contents.close')}
+      @click=${(event: Event) => (event.currentTarget as HTMLElement).closest('dialog')?.close()}
+    >
+      ${CLOSE_ICON}
+    </button>`;
+    return html`<dialog
+      class="contents-drawer"
+      part="contents-drawer"
+      aria-labelledby="contents-title"
+      @click=${(event: Event) => {
+        // The panel fills the dialog: a click on the dialog itself is on its backdrop.
+        if (event.target === event.currentTarget) (event.currentTarget as HTMLDialogElement).close();
+      }}
+    >
+      <div class="contents-panel">
+        ${head(state, close)}
+        <nav aria-labelledby="contents-title">${list(state)}</nav>
+      </div>
+    </dialog>`;
+  };
 
   return {
     get side() {
@@ -298,51 +348,21 @@ export function mountContents(host: ContentsHost): Contents {
     },
     destroy() {
       observer.disconnect();
+      cancelAnimationFrame(frame);
     },
     list,
+    panel,
+    drawer,
+    open,
     render(state) {
       if (side) {
-        return html`<nav class="contents" part="contents" aria-labelledby="contents-title">
-          ${head(state, nothing)} ${list(state)}
-        </nav>`;
+        return html`<nav class="contents" part="contents" aria-labelledby="contents-title">${panel(state)}</nav>`;
       }
-      const close = html`<button
-        type="button"
-        class="contents-close"
-        aria-label=${t('contents.close')}
-        @click=${(event: Event) => (event.currentTarget as HTMLElement).closest('dialog')?.close()}
-      >
-        ${CLOSE_ICON}
-      </button>`;
       return html`<div class="contents-bar">
-        <button
-          type="button"
-          class="contents-button"
-          part="contents-button"
-          aria-haspopup="dialog"
-          @click=${(event: Event) => {
-            const dialog = (event.currentTarget as HTMLElement).nextElementSibling;
-            if (!(dialog instanceof HTMLDialogElement)) return;
-            dialog.showModal();
-            dialog.querySelector<HTMLElement>('.contents-item[aria-current]')?.focus();
-          }}
-        >
+        <button type="button" class="contents-button" part="contents-button" aria-haspopup="dialog" @click=${open}>
           ${LIST_ICON}<span class="contents-open">${t('contents.title')}</span> <span class="contents-counter">${state.counter}</span>
         </button>
-        <dialog
-          class="contents-drawer"
-          part="contents-drawer"
-          aria-labelledby="contents-title"
-          @click=${(event: Event) => {
-            // The panel fills the dialog: a click on the dialog itself is on its backdrop.
-            if (event.target === event.currentTarget) (event.currentTarget as HTMLDialogElement).close();
-          }}
-        >
-          <div class="contents-panel">
-            ${head(state, close)}
-            <nav aria-labelledby="contents-title">${list(state)}</nav>
-          </div>
-        </dialog>
+        ${drawer(state)}
       </div>`;
     },
   };

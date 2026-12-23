@@ -66,6 +66,15 @@ export async function focused(page: Page): Promise<Focus> {
   return named === undefined ? focus : { ...focus, ...named };
 }
 
+/** Presses `key` until the focus is on a control of this name. */
+export async function reach(page: Page, name: string, key: 'Tab' | 'Shift+Tab' = 'Tab'): Promise<void> {
+  for (let step = 0; step < 30; step++) {
+    await page.keyboard.press(key);
+    if ((await focused(page)).text.trim() === name) return;
+  }
+  throw new Error(`"${name}" not reached with ${key}`);
+}
+
 /**
  * Enters `answers` with the keyboard only, from the top of the page: Tab to each control and let its component's
  * driver enter what is pending for it (packages/components/src/<type>/testing/e2e.ts), Enter on "Dalej" while answers
@@ -290,6 +299,13 @@ export async function expectNoSeriousViolations(page: Page): Promise<void> {
       );
   });
   expect(violations).toEqual([]);
+}
+
+/** The page is as wide as the window: nothing makes it scroll sideways. */
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBe(0);
 }
 
 /** Full-page screenshots at desktop and phone sizes, for review by eye. */

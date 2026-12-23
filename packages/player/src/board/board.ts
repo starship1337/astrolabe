@@ -8,6 +8,7 @@
  *   dock under it and drawn where it goes.
  * - The whole window holds the same board, with the question at hand and a zoom. A place narrower than `CARD` has no
  *   room to draw in: the page shows the drawing, and a button under it opens the window.
+ * - A board that fills its place (a scratchpad beside a card) scrolls in it, and two fingers move its sheet.
  * - What is being typed counts as drawn from its first letter, so nothing waits for a last press to be kept.
  *
  * Loaded on first use (a dynamic import in the element that shows a board): never in a player's first load.
@@ -71,6 +72,7 @@ import {
   moveItem,
   onSheet,
   type Sheet,
+  sheetInPlace,
   sheetInWindow,
   sheetOnPage,
   simplify,
@@ -179,18 +181,24 @@ export interface BoardOptions {
   readonly ui: { readonly lang: string; readonly dir: Direction };
   /** The content's language, of the question and of what is written: numbers are typed in formulas as it writes them. */
   readonly lang: string;
+  /** The whole window closed. */
+  closed?(): void;
 }
 
 /** What a render of the board takes from its element. */
 export interface BoardView {
   readonly value: string;
-  /** The question: over the board on the page, in a strip under the tools in the whole window. */
-  readonly task: unknown;
-  /** The id of what names the board, in the element's root: the question's. */
-  readonly labelledBy: string;
+  /**
+   * What the board is for, and named by: a question (its content, with an element of that id in it), over the board on
+   * the page and in a strip under the tools in the whole window; or a name, which only the window shows, in its bar.
+   */
+  readonly task: string | { readonly id: string; readonly content: unknown };
   readonly paper: Paper;
-  /** The height of the sheet on the page, in squares. */
-  readonly rows: number;
+  /**
+   * The height of the sheet on the page, in squares; or `fill`, as high as its place leaves, and what is longer scrolls
+   * in it.
+   */
+  readonly rows: number | 'fill';
   readonly picture: {
     readonly src: string;
     readonly alt: string;
@@ -221,6 +229,10 @@ function build(node: MathNode, space = 'http://www.w3.org/2000/svg'): Node {
   el.append(...node.children.map((child) => build(child, own)));
   return el;
 }
+
+/** What names the board to assistive tech: the element its question has under an id, or a name of its own. */
+const nameOf = (task: BoardView['task']): { readonly id?: string; readonly label?: string } =>
+  typeof task === 'string' ? { label: task } : { id: task.id };
 
 const isWritten = (item: DrawingItem | null): item is Written =>
   item?.type === 'text' || item?.type === 'formula';
@@ -350,7 +362,9 @@ export class Board implements ReactiveController {
     this.#observer.disconnect();
     cancelAnimationFrame(this.#frame);
     this.#settle();
+    if (!this.#whole) return;
     this.#whole = false;
+    this.#options.closed?.();
   }
 
   hostUpdate(): void {
@@ -371,9 +385,10 @@ export class Board implements ReactiveController {
     }
     if (this.#hold !== null && view !== null) {
       const { at, client } = this.#hold;
+      const { scale } = this.#sheet;
       const box = view.getBoundingClientRect();
-      view.scrollLeft = at[0] * this.#zoom - (client[0] - box.left) / this.#scale;
-      view.scrollTop = at[1] * this.#zoom - (client[1] - box.top) / this.#scale;
+      view.scrollLeft = at[0] * scale - (client[0] - box.left) / this.#scale;
+      view.scrollTop = at[1] * scale - (client[1] - box.top) / this.#scale;
       this.#hold = null;
     }
     // Whatever had the focus may be gone (a text put on the board, a button of what was picked): the sheet has it then.
@@ -392,7 +407,7 @@ export class Board implements ReactiveController {
       if (target !== null) {
         this.#reveal = null;
         // Over the dock, which covers the lower part of the page's window.
-        const dock = this.#whole ? 0 : (this.#find('.dock')?.offsetHeight ?? 0);
+        const dock = this.#framed ? 0 : (this.#find('.dock')?.offsetHeight ?? 0);
         target.style.setProperty(
           'scroll-margin-block',
           `calc(var(--astl-sticky-top, 0px) + var(--astl-target-min) + 26px) ${dock + 16}px`,
@@ -400,6 +415,39 @@ export class Board implements ReactiveController {
         target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
     }
+  }
+
+  /** Whether the board is in the whole window. */
+  get whole(): boolean {
+    return this.#whole;
+  }
+
+  /** Opens the whole window, the focus on the sheet. */
+  open(): void {
+    if (!this.#whole) this.#expand();
+  }
+
+  /** Closes the whole window; what is being typed goes on the board, there and in its place. */
+  close(): void {
+    if (this.#whole) {
+      this.#shrink();
+      return;
+    }
+    this.#settle();
+    this.#wake();
+  }
+
+  /** Gives the sheet the focus, once it is drawn. */
+  focus(): void {
+    this.#focus = '.sheet';
+    this.#wake();
+  }
+
+  /** Empties the board, in one step that can be undone; whether anything was on it. */
+  clear(): boolean {
+    this.#commit();
+    this.#picked = NONE;
+    return this.#items.length > 0 && this.#put([]);
   }
 
   /** The formula field, while its module loads: what an element's `updateComplete` waits for. */
@@ -437,10 +485,11 @@ export class Board implements ReactiveController {
 
   /** Reads how large the board's place is; a hidden one (another page) keeps what it had. */
   #measure(): void {
-    const place = this.#find('.mark')?.clientWidth ?? 0;
+    // The whole window has a size whatever the place has.
+    const place = this.#find('.mark')?.clientWidth || (this.#whole ? this.#place : 0);
     const view = this.#find('.view');
     if (place === 0 || view === null) return;
-    const size: DrawingPoint = [view.clientWidth, this.#whole ? view.clientHeight : 0];
+    const size: DrawingPoint = [view.clientWidth, this.#framed ? view.clientHeight : 0];
     if (place === this.#place && size[0] === this.#size[0] && size[1] === this.#size[1]) return;
     this.#place = place;
     this.#size = size;
@@ -505,12 +554,6 @@ export class Board implements ReactiveController {
     this.#picked = NONE;
     this.#report(items);
     this.#say(back ? 'board.said.undone' : 'board.said.redone');
-  }
-
-  #clear(): void {
-    this.#commit();
-    this.#picked = NONE;
-    if (this.#items.length > 0 && this.#put([])) this.#say('board.said.deleted');
   }
 
   #remove(): void {
@@ -583,14 +626,20 @@ export class Board implements ReactiveController {
     const items = [this.#typing?.drawn, this.#trace.draft]
       .filter((item) => item !== undefined)
       .concat(this.#items);
-    return this.#whole
-      ? sheetInWindow(this.#size, this.#zoom, items, this.#picture)
-      : sheetOnPage(this.#size[0], this.#card ? CARD_ROWS : (this.#view?.rows ?? 0), items, this.#picture);
+    if (this.#whole) return sheetInWindow(this.#size, this.#zoom, items, this.#picture);
+    const rows = this.#view?.rows ?? 0;
+    if (rows === 'fill') return sheetInPlace(this.#size, items, this.#picture);
+    return sheetOnPage(this.#size[0], this.#card ? CARD_ROWS : rows, items, this.#picture);
+  }
+
+  /** The sheet scrolls in a frame of its own: the whole window, or a place the board fills. */
+  get #framed(): boolean {
+    return this.#whole || this.#view?.rows === 'fill';
   }
 
   /** No room to draw in on the page. */
   get #card(): boolean {
-    return !this.#whole && this.#place < CARD;
+    return !this.#framed && this.#place < CARD;
   }
 
   get #phone(): boolean {
@@ -646,7 +695,7 @@ export class Board implements ReactiveController {
     if (event.pointerType === 'pen') this.#stylus = true;
     if (event.pointerType === 'touch') {
       this.#touches.set(event.pointerId, [event.clientX, event.clientY]);
-      if (this.#whole && this.#touches.size === 2) {
+      if (this.#framed && this.#touches.size === 2) {
         this.#drop();
         const { distance, middle } = this.#fingers();
         this.#pinch = { distance, zoom: this.#zoom, at: this.#point(middle) };
@@ -674,7 +723,8 @@ export class Board implements ReactiveController {
       this.#touches.set(event.pointerId, [event.clientX, event.clientY]);
     if (this.#pinch !== null && this.#touches.size === 2) {
       const { distance, middle } = this.#fingers();
-      this.#zoomTo((this.#pinch.zoom * distance) / this.#pinch.distance, this.#pinch.at, middle);
+      const zoom = this.#whole ? (this.#pinch.zoom * distance) / this.#pinch.distance : this.#zoom;
+      this.#zoomTo(zoom, this.#pinch.at, middle);
     } else if (this.#gesture?.pointer === event.pointerId) this.#gesture.move?.(event);
     else if (this.#gesture === null && this.#tool === 'eraser' && event.pointerType !== 'touch')
       this.#show({ eraser: this.#point(event) });
@@ -1211,7 +1261,8 @@ export class Board implements ReactiveController {
 
   #expand(): void {
     this.#settle();
-    this.#rest = this.#host.offsetHeight;
+    // A place the board fills has a height of its own.
+    this.#rest = this.#framed ? 0 : this.#host.offsetHeight;
     this.#whole = true;
     this.#size = this.#windowSize;
     this.#fit();
@@ -1228,6 +1279,7 @@ export class Board implements ReactiveController {
     this.#whole = false;
     this.#unfolded = false;
     this.#focus = '[data-row="window"] .tool';
+    this.#options.closed?.();
   }
 
   /** The whole window less a keyboard on the screen, which covers its lower part. */
@@ -1345,7 +1397,9 @@ export class Board implements ReactiveController {
         label: this.#t('board.clear'),
         icon: 'delete',
         off: this.#all().length === 0,
-        press: () => this.#clear(),
+        press: () => {
+          if (this.clear()) this.#say('board.said.deleted');
+        },
       },
     ];
   }
@@ -1425,17 +1479,22 @@ export class Board implements ReactiveController {
       // Not laid out yet (a player shows its content once it is ready): as wide as a player's card leaves in this window,
       // so that little moves when it is.
       this.#place = this.#host.clientWidth || Math.min(this.#windowSize[0] - 64, 692);
-      this.#size = [this.#place, 0];
+      if (!this.#whole) this.#size = [this.#place, 0];
     }
+    const { task } = view;
     if (!this.#whole)
-      return html`<div class="mark"></div>${view.task}${this.#card ? this.#picturesque() : this.#board()}`;
+      return html`<div class="mark"></div>${typeof task === 'string' ? nothing : task.content}${
+        this.#card ? this.#picturesque() : this.#board()
+      }`;
+    const { id, label } = nameOf(task);
     const { top, height } = this.#visible ?? {};
     const px = (length: number): string => `${length / this.#scale}px`;
     return html`<div class="mark"></div>
       <div ${styles({ 'block-size': `${this.#rest}px` })}></div>
       <dialog
         class="window"
-        aria-labelledby=${view.labelledBy}
+        aria-labelledby=${id ?? nothing}
+        aria-label=${label ?? nothing}
         ${styles(top === undefined || height === undefined ? {} : { '--window-top': px(top), '--window-height': px(height) })}
         @cancel=${(event: Event) => {
           event.preventDefault();
@@ -1474,7 +1533,7 @@ export class Board implements ReactiveController {
     const view = this.#view as BoardView;
     const whole = this.#whole;
     const phone = this.#phone;
-    const { locked } = view;
+    const { locked, task } = view;
     const typing = this.#typing?.item;
     const tight = this.#place < TIGHT && !whole;
     const tools = this.#t('board.tools');
@@ -1482,7 +1541,7 @@ export class Board implements ReactiveController {
     const { frame } = this.#trace;
     const { ui, lang } = this.#options;
     return html`<div
-      class="board"
+      class=${!whole && this.#framed ? 'board fill' : 'board'}
       part="board"
       lang=${ui.lang}
       dir=${ui.dir}
@@ -1495,17 +1554,19 @@ export class Board implements ReactiveController {
       ${
         whole
           ? html`${this.#rows.render('tools', tools, 'bar top', [
-              {
-                label: this.#t(`board.task.${this.#task ? 'hide' : 'show'}`),
-                words: this.#t(phone ? 'board.task' : `board.task.${this.#task ? 'hide' : 'show'}`),
-                icon: 'task',
-                look: 'words',
-                expanded: this.#task,
-                press: () => {
-                  this.#task = !this.#task;
-                  this.#wake();
-                },
-              },
+              typeof task === 'string'
+                ? { name: task }
+                : {
+                    label: this.#t(`board.task.${this.#task ? 'hide' : 'show'}`),
+                    words: this.#t(phone ? 'board.task' : `board.task.${this.#task ? 'hide' : 'show'}`),
+                    icon: 'task',
+                    look: 'words',
+                    expanded: this.#task,
+                    press: () => {
+                      this.#task = !this.#task;
+                      this.#wake();
+                    },
+                  },
               'push',
               ...(locked || phone ? [] : [...this.#tools(false), 'push' as const]),
               ...(locked ? [] : history),
@@ -1516,13 +1577,17 @@ export class Board implements ReactiveController {
                 press: () => this.#shrink(),
               },
             ])}
-            <div
-              class="strip"
-              lang=${lang || nothing}
-              dir=${directionOf(lang)}
-              ?hidden=${!this.#task || (phone && typing !== undefined)}
-              >${view.task}</div
-            >`
+            ${
+              typeof task === 'string'
+                ? nothing
+                : html`<div
+                    class="strip"
+                    lang=${lang || nothing}
+                    dir=${directionOf(lang)}
+                    ?hidden=${!this.#task || (phone && typing !== undefined)}
+                    >${task.content}</div
+                  >`
+            }`
           : locked
             ? nothing
             : html`${this.#rows.render('tools', tools, 'bar', [...this.#tools(tight), 'push', ...history])}`
@@ -1583,6 +1648,7 @@ export class Board implements ReactiveController {
     const view = this.#view as BoardView;
     const { width, height, scale } = this.#sheet;
     const { picture, locked } = view;
+    const { id, label } = nameOf(view.task);
     const box = this.#picture;
     const { draft, size } = this.#trace;
     const tool = this.#tool;
@@ -1595,7 +1661,8 @@ export class Board implements ReactiveController {
         lang=${lang || nothing}
         role=${works ? 'application' : 'group'}
         tabindex=${works || pans ? 0 : nothing}
-        aria-labelledby=${view.labelledBy}
+        aria-labelledby=${id ?? nothing}
+        aria-label=${label ?? nothing}
         aria-describedby="board-is"
         data-paper=${view.paper}
         data-tool=${works ? tool : pans ? 'pan' : nothing}

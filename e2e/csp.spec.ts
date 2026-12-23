@@ -523,6 +523,33 @@ test('Given the strict CSP, When a layout has columns with a block component, Th
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student draws on the scratchpad beside the card, then over the whole window, Then its module, its board and their looks come with no policy violation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { scripts } = await strictAttempt(page, 'gap/gap-pages-two');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  expect(scripts.some((script) => script.includes('/chunks/scratchpad-'))).toBe(false);
+  await player(page).evaluate((el) => el.setAttribute('scratchpad', ''));
+  await player(page).getByRole('button', { name: 'Scratchpad', exact: true }).click();
+  const sheet = player(page).locator('astl-scratchpad .sheet');
+  await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
+  await expect(player(page).getByRole('region', { name: 'Scratchpad' })).toHaveCSS('position', 'sticky');
+  for (const items of [1, 2]) {
+    const box = await sheet.boundingBox();
+    const [x, y] = [box?.x ?? 0, (box?.y ?? 0) + items * 80];
+    await page.mouse.move(x + 40, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 240, y + 60, { steps: 8 });
+    await page.mouse.up();
+    await expect(player(page).locator('astl-scratchpad svg.drawing path')).toHaveCount(items);
+    if (items === 1) await player(page).getByRole('button', { name: 'Full window' }).click();
+    await expect(player(page).getByRole('dialog', { name: 'Scratchpad' })).toBeVisible();
+  }
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given a view with styles, When the module of styles cannot be fetched, Then the exercise still plays, unstyled', async ({
   page,
 }) => {

@@ -65,6 +65,11 @@ button. A drawing is still something to look at: where that would leave a studen
 ([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to write on alone
 (`tools="text formula"`). A picture under the drawing must have an `alt`.
 
+**Scratchpad.** The [scratchpad](/reference/player/#scratchpad) is such a board too, for the student alone. Its button
+says whether it is open (`aria-expanded`), and the focus goes to the sheet as it opens and back to the button as it
+closes. Beside the card it is a region named "Scratchpad", over the whole window a modal dialog. As it comes and goes,
+what the student was reading stays where it was on the screen.
+
 **Labels.** Each gap has a name such as "Gap 3", in the UI language. A question's legend is its prompt plus a hint
 ("Choose one answer", "Choose all correct answers").
 

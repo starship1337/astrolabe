@@ -226,7 +226,7 @@ describe('its tools', () => {
     const { player, board, root } = await mount(' rows="50"', PRACTICE_POLICY, sheet);
     player.pageNav = 'contents';
     await player.updateComplete;
-    const bar = player.shadowRoot?.querySelector('.reference-bar') as HTMLElement;
+    const bar = player.shadowRoot?.querySelector('.top-bar') as HTMLElement;
     const tools = () => root.querySelector('[data-row="tools"]')?.getBoundingClientRect() ?? new DOMRect();
     const line = button(root, 'Line');
     window.scrollTo(0, scrollY + board.getBoundingClientRect().top + 300);
@@ -244,7 +244,7 @@ describe('its tools', () => {
     button(root, 'Done').click();
     // Nor has a wide player, with its sheets beside the page.
     await page.viewport(1280, 600);
-    await vi.waitFor(() => expect(player.shadowRoot?.querySelector('.reference-bar')).toBeNull());
+    await vi.waitFor(() => expect(player.shadowRoot?.querySelector('.top-bar')).toBeNull());
     window.scrollTo(0, scrollY + board.getBoundingClientRect().top + 300);
     await vi.waitFor(() => expect([Math.round(tools().top), tools().height > 0]).toEqual([0, true]));
   });

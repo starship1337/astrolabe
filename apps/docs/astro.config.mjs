@@ -141,6 +141,7 @@ export default defineConfig({
             'examples/player',
             'examples/notebook',
             'examples/reference-sheets',
+            'examples/scratchpad',
             'examples/authoring-kit',
             'examples/tiptap',
           ],

@@ -139,6 +139,9 @@ describe('guards', () => {
     expect(isSnapshot(snap)).toBe(true);
     expect(isSnapshot({ ...snap, page: -1 })).toBe(false);
     expect(isSnapshot({ ...snap, format: 2 })).toBe(false);
+    expect(isSnapshot({ ...snap, scratchpad: 'a drawing' })).toBe(true);
+    expect(isSnapshot({ ...snap, scratchpad: 7 })).toBe(false);
+    expect(isSnapshot({ ...snap, scratchpad: null })).toBe(false);
   });
 });
 

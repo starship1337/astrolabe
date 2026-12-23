@@ -15,8 +15,8 @@
  * drawer and the dialog: one copy of their ids, and what plays in one plays on where the browser can move it whole. Its
  * content is styled as the card's (`.canvas`), in the panel in the size of the UI.
  *
- * The buttons that open the drawer stay at the top of the screen while the page scrolls, and a field that takes the
- * focus or a key under them comes out below them.
+ * The buttons that open the drawer stay at the top of the screen while the page scrolls (player/bar.ts), the
+ * scratchpad's among them; beside the card it stands at the panel's foot.
  *
  * Hosts style the parts of the table of contents, and `contents-bar`, `contents-tab`, `reference-button`,
  * `reference-title`, `reference-sheet` and `reference-dialog`.
@@ -27,6 +27,7 @@ import en from '../messages/reference/en.json' with { type: 'json' };
 import pl from '../messages/reference/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
+import { barStyles, contentsButton, renderBar, watchBar } from './bar.js';
 import {
   CLOSE_ICON,
   type Contents,
@@ -34,7 +35,6 @@ import {
   type ContentsState,
   contentsMessages,
   icon,
-  LIST_ICON,
   mountContents,
 } from './contents.js';
 
@@ -83,6 +83,7 @@ export function mountReference(host: ReferenceHost): Contents {
   const { sheets, doc, locale, player } = host;
   const root = player.shadowRoot as ShadowRoot;
   const contents = mountContents(host);
+  const over = watchBar(root);
   adoptReferenceSheet(root);
   const t: Translate = createI18n({
     catalogs: [...playerMessages, ...contentsMessages, ...referenceMessages, ...runtime.catalogs],
@@ -120,9 +121,6 @@ export function mountReference(host: ReferenceHost): Contents {
   let next: string | null = null;
   /** The open sheet and its place when last seen on screen. */
   let seen = '';
-  const card = find('.root > .canvas');
-  /** The bar over the card, which stays at the top of the window: none beside a panel. */
-  let above: HTMLElement | null = null;
 
   const go = (focus: string) => {
     next = focus;
@@ -144,13 +142,6 @@ export function mountReference(host: ReferenceHost): Contents {
   };
   /** The sheets where the open one shows now, scrolled as it was: after a render, and as a dialog opens or closes. */
   const settle = () => {
-    const over = find('.reference-bar');
-    if (over !== above) {
-      if (above !== null) sizes.unobserve(above);
-      above = over;
-      if (over === null) card?.style.removeProperty('--astl-sticky-top');
-      else sizes.observe(over);
-    }
     const place = find(enlarged ? '.reference-large' : '.reference-place');
     if (place === null) return;
     if (sheet.parentElement !== place) move(sheet, place);
@@ -183,8 +174,6 @@ export function mountReference(host: ReferenceHost): Contents {
   const sizes = new ResizeObserver(() => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      // What else stays at the top of the window, a drawing board's tools, stays under the bar.
-      if (above !== null) card?.style.setProperty('--astl-sticky-top', `${above.offsetHeight}px`);
       if (sheet.clientHeight === 0) return;
       host.fit(body);
       reach();
@@ -192,24 +181,6 @@ export function mountReference(host: ReferenceHost): Contents {
   });
   sizes.observe(sheet);
   sizes.observe(body);
-
-  const covered = () => {
-    const bar = contents.side ? null : find('.reference-bar');
-    return bar === null ? 0 : Math.max(0, bar.getBoundingClientRect().bottom);
-  };
-  // Not a page's heading, which the player brings into view itself, nor a field that shows a third of the screen.
-  const uncover = (event: Event) => {
-    const field = event.composedPath()[0];
-    if (!(field instanceof HTMLElement) || field.matches('.canvas, .astl-page-heading')) return;
-    const edge = covered();
-    const { top, bottom } = field.getBoundingClientRect();
-    if (edge === 0 || top >= edge || bottom - edge > innerHeight / 3) return;
-    field.style.setProperty('scroll-margin-block-start', `calc(${edge}px + var(--astl-space-2))`);
-    field.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    field.style.removeProperty('scroll-margin-block-start');
-  };
-  card?.addEventListener('focusin', uncover, { signal });
-  card?.addEventListener('input', uncover, { signal });
 
   // The button takes the focus first (Safari gives a pressed button none): a dialog gives it back to what had it.
   const openDrawer = (event: Event, to: Tab) => {
@@ -398,12 +369,6 @@ export function mountReference(host: ReferenceHost): Contents {
 
   const bar = (state: ContentsState) => {
     const { listed } = state;
-    const [first, last] = state.current;
-    const total = host.pages.length;
-    const counter =
-      last > first
-        ? t('reference.counter.spread', { from: first + 1, to: last + 1, total })
-        : t('reference.counter', { n: first + 1, total });
     const close = html`<button
       type="button"
       class="contents-close"
@@ -412,23 +377,8 @@ export function mountReference(host: ReferenceHost): Contents {
     >
       ${CLOSE_ICON}
     </button>`;
-    return html`<div class="contents-bar reference-bar" part="contents-bar">
-      <div class="reference-buttons">
-        ${
-          listed
-            ? html`<button
-                type="button"
-                class="contents-button"
-                part="contents-button"
-                aria-haspopup="dialog"
-                @click=${(event: Event) => openDrawer(event, 'contents')}
-              >
-                ${LIST_ICON}<span class="reference-line"
-                  ><span class="contents-open">${t('contents.title')}</span> <span class="contents-counter">${counter}</span></span
-                >
-              </button>`
-            : nothing
-        }
+    return renderBar(
+      html`${listed ? contentsButton(t, state, host.pages.length, (event) => openDrawer(event, 'contents')) : nothing}
         <button
           type="button"
           class="contents-button reference-button"
@@ -438,8 +388,8 @@ export function mountReference(host: ReferenceHost): Contents {
         >
           ${SHEET_ICON}<span>${t('reference.title')}</span>
         </button>
-      </div>
-      <dialog
+        ${state.scratchpad}`,
+      html`<dialog
         class="contents-drawer reference-drawer"
         part="contents-drawer"
         aria-label=${t(listed ? 'reference.tabs' : 'reference.title')}
@@ -449,8 +399,8 @@ export function mountReference(host: ReferenceHost): Contents {
       >
         <div class="contents-panel">${panel(state, close)}</div>
         <div class="astl-vh live" aria-live="polite"></div>
-      </dialog>
-    </div>`;
+      </dialog>`,
+    );
   };
 
   return {
@@ -461,14 +411,22 @@ export function mountReference(host: ReferenceHost): Contents {
     room: contents.room,
     fold: contents.fold,
     list: contents.list,
-    covered,
+    covered: over.covered,
     render: (state) =>
       html`${
         contents.side
-          ? html`<div class="contents reference-panel" part="contents" data-own-keys>${panel(state, nothing)}</div>`
+          ? html`<div class="contents reference-panel" part="contents" data-own-keys>
+              ${panel(state, nothing)}
+              ${
+                state.scratchpad === nothing
+                  ? nothing
+                  : html`<div class="contents-foot">${state.scratchpad}</div>`
+              }
+            </div>`
           : bar(state)
       }${large()}`,
     rendered() {
+      over.rendered();
       settle();
       if (next === null) return;
       const target = next;
@@ -477,9 +435,9 @@ export function mountReference(host: ReferenceHost): Contents {
     },
     destroy() {
       contents.destroy();
+      over.destroy();
       sizes.disconnect();
       cancelAnimationFrame(frame);
-      card?.style.removeProperty('--astl-sticky-top');
       off.abort();
     },
   };
@@ -756,58 +714,9 @@ const sheetStyles = css`
   }
 `;
 
-// The buttons over the card, on the canvas's colour, above whatever a component lifts in it. In one line, whatever the
-// text size: the letters give way first in a player too narrow for both names, and the counter goes where it has no
-// room (its line wraps, one line shows). An open sheet takes the whole of a phone's screen, so there it needs no larger
-// view; on a wider one its drawer takes a column of text.
-const barStyles = css`
-  .reference-bar {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 3;
-    margin-block: calc(-1 * var(--astl-space-2));
-    padding-block: var(--astl-space-2);
-    background: var(--astl-canvas);
-  }
-  .root[data-contents='drawer'] > .canvas {
-    isolation: isolate;
-  }
-  .reference-buttons {
-    container-type: inline-size;
-    display: flex;
-    gap: var(--astl-space-2);
-  }
-  .reference-buttons > .contents-button {
-    flex: 1 1 0;
-    flex-wrap: nowrap;
-    gap: 0.5em;
-    inline-size: auto;
-    min-inline-size: 0;
-    padding-inline: 0.75em;
-    font-size: min(var(--astl-size-ui), 5.2cqi);
-    white-space: nowrap;
-  }
-  .reference-buttons > .reference-button {
-    flex: 0 0 auto;
-  }
-  .reference-buttons .contents-icon {
-    inline-size: 1.25em;
-    block-size: 1.25em;
-  }
-  .reference-line {
-    display: flex;
-    flex: 1 1 0;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 0.5em;
-    block-size: 1lh;
-    min-inline-size: 0;
-    overflow: hidden;
-  }
-  .reference-line > .contents-counter {
-    font-size: 0.875em;
-    line-height: calc(1.4 / 0.875);
-  }
+// An open sheet takes the whole of a phone's screen, so there it needs no larger view; on a wider one its drawer takes
+// a column of text.
+const drawerStyles = css`
   .reference-drawer[data-sheet] {
     inline-size: min(100%, 40rem);
   }
@@ -845,7 +754,7 @@ const contrastStyles = css`
   }
 `;
 
-const referenceSheets = [panelStyles, sheetStyles, barStyles, contrastStyles]
+const referenceSheets = [panelStyles, sheetStyles, barStyles, drawerStyles, contrastStyles]
   .map((part) => part.styleSheet)
   .filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
 

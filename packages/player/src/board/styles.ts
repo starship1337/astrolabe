@@ -601,8 +601,32 @@ const dock = css`
   }
 `;
 
+/** A board that fills its place, a column it takes the rest of: its sheet scrolls under tools that stay where they are. */
+const place = css`
+  .fill {
+    flex: 1;
+    min-block-size: 0;
+  }
+  .fill > .bar:first-child {
+    position: relative;
+    inset-block-start: 0;
+  }
+  .fill > .view {
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+  }
+  .fill .sheet[data-tool] {
+    touch-action: none;
+  }
+`;
+
 /** The whole window: the question at hand in a strip under the bar, on a phone the tools under the sheet. */
 const whole = css`
+  .name {
+    padding-inline: 12px;
+    font-size: 1.125em;
+    font-weight: 800;
+  }
   .bar.top {
     flex-wrap: wrap;
     padding-inline: 8px;
@@ -682,6 +706,7 @@ export const boardStyles: readonly CSSResult[] = [
   typing,
   corners,
   dock,
+  place,
   whole,
   card,
   tipStyles,

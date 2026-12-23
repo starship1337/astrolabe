@@ -133,6 +133,8 @@ export interface BookHost {
   readonly player: BookPlayer;
   /** The view a reader starts in before they pick one: two pages for a book (`kind="book"`), else one. */
   readonly start: BookView;
+  /** One page, whatever the player's width: the scratchpad is open beside the card. */
+  single(): boolean;
   /**
    * The width the table of contents takes beside the card, its gap included, in px: also while it is folded into its
    * drawer for a spread; 0 without one, or on a player too narrow for it.
@@ -222,7 +224,7 @@ export function mountBook(host: BookHost): Book {
     const chrome = 2 * (padding + border) + (2 * padding + border);
     const around = outer ? px(outer.paddingInlineStart) + px(outer.paddingInlineEnd) : 0;
     const free = width - around - chrome;
-    const nextFits = free >= 2 * PAGE_MIN_REM * rem;
+    const nextFits = !host.single() && free >= 2 * PAGE_MIN_REM * rem;
     const nextBeside = free - host.room() >= 2 * PAGE_MIN_REM * rem;
     if (nextFits === fits && nextBeside === beside) return;
     // The switch shows or goes with `fits`: the chrome is drawn again even when the view stays.

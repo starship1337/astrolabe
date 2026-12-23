@@ -68,8 +68,10 @@ export class DrawingElement extends SingleSlotElement {
     const src = this.stringAttribute('src');
     return this.#board.render({
       value: this.value,
-      task: html`<div class="prompt" id="prompt" part="prompt"><slot></slot></div>`,
-      labelledBy: 'prompt',
+      task: {
+        id: 'prompt',
+        content: html`<div class="prompt" id="prompt" part="prompt"><slot></slot></div>`,
+      },
       paper: this.stringAttribute('paper') as Paper,
       rows: this.numberAttribute('rows') as number,
       picture:

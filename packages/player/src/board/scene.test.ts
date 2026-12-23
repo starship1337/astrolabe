@@ -12,6 +12,7 @@ import {
   meets,
   moveItem,
   onSheet,
+  sheetInPlace,
   sheetInWindow,
   sheetOnPage,
   simplify,
@@ -284,6 +285,19 @@ describe('the sheet', () => {
 
   it('is never of no size, before its place is known', () => {
     expect(sheetOnPage(0, 14, [], null)).toEqual({ width: 1, height: 280, scale: 1 });
+  });
+
+  it('fills the place it scrolls in, and grows down past it by whole squares', () => {
+    expect(sheetInPlace([568, 433], [rect], null)).toEqual({ width: 568, height: 433, scale: 1 });
+    const low: DrawingItem = { type: 'rect', at: [40, 400], size: [20, 35] };
+    expect(sheetInPlace([568, 433], [low], null)).toEqual({ width: 568, height: 520, scale: 1 });
+  });
+
+  it('shrinks what is wider than that place, and fills it still', () => {
+    const wide: DrawingItem = { type: 'line', from: [0, 100], to: [780, 100] };
+    expect(sheetInPlace([400, 500], [wide], null)).toEqual({ width: 800, height: 1000, scale: 0.5 });
+    expect(sheetInPlace([370, 100], [], picture)).toEqual({ width: 740, height: 340, scale: 0.5 });
+    expect(sheetInPlace([0, 0], [], null)).toEqual({ width: 1, height: 0, scale: 1 });
   });
 
   it('fills the window at every zoom, and goes on past it with the drawing', () => {

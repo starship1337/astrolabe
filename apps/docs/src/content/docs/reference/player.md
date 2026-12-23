@@ -53,6 +53,7 @@ The player loads the first of these that it finds:
 | `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit, and a host with its own switch sets it on every pick. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
 | `book-switch` | `header` or `none`: where the reader's switch between two pages and one shows (property `bookSwitch`). `header`, the default: above the card, while two pages fit. `none`: nowhere, for a host that shows its own ([two pages or one](#two-pages-or-one)). Another value is `header`. A change applies at once. |
 | `page-keys` | `focus`, `page` or `none`: what the arrow keys do (property `pageKeys`). `focus`, the default: ← and → turn the pages (a spread at a time; mirrored right to left) while the focus is in the player, except in a control that uses them itself (a field, a list of options, a slider, a grid, a box that scrolls sideways) or with a modifier key. `page`: also while nothing on the page has the focus, for a host with one player. `none`: the keys do nothing. |
+| `scratchpad` | Boolean: a [scratchpad](#scratchpad) for the student, one drawing board for the whole exercise, at hand on every page (property `scratchpad`). Off by default. Set `persist` with it, or store the snapshots yourself: else a reload empties it. A change applies at once. |
 
 ## Properties
 
@@ -62,7 +63,7 @@ The player loads the first of these that it finds:
 | `policy` | `AttemptPolicy`: which buttons and rules apply. Default `PRACTICE_POLICY`. Changing it reloads the view and keeps the answers. |
 | `checker` | `Checker \| null`: grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
 | `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`). Default `null`. |
-| `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist`, `bookView`, `bookChoice` | The attributes above. |
+| `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist`, `bookView`, `bookChoice`, `scratchpad` | The attributes above. |
 | `state` (read only) | `AttemptState`: `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
 | `viewHash` (read only) | `string \| null`: SHA-256 of the mounted view; `null` before mounting or without WebCrypto. |
 | `page` (read only) | `number`: the 0-based index of the current page. |
@@ -76,10 +77,10 @@ The player loads the first of these that it finds:
 | `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
 | `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
 | `next(): boolean`, `previous(): boolean` | One page forward or back. |
-| `reset(): boolean` | Clears answers and results and goes to the first page; not after a hand-in. |
+| `reset(): boolean` | Clears answers, results and the scratchpad and goes to the first page; not after a hand-in. |
 | `getAnswers(): Answers` | The current answers, by slot id. |
 | `setAnswers(answers): void` | Sets answers without change events (`''` clears). Only what the elements accept is kept. |
-| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later. |
+| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later: the answers, the page, what the elements keep and, in `scratchpad`, what is on the [scratchpad](#scratchpad). |
 
 ## Events
 
@@ -405,6 +406,44 @@ panel. The sizes of the column and of the drawer's list are the table of content
 `--astl-contents-drawer-size`); an open sheet widens the drawer to 40rem. The sheets load as a module of their own, with
 the views that have any; without it (a chunk that fails to load), the exercise plays without them.
 
+## Scratchpad
+
+With the `scratchpad` attribute the student has a [drawing board](/reference/drawings/#the-board) of their own to work
+things out on: one for the whole exercise, at hand on every page. [A live example](/examples/scratchpad/).
+
+- **Its button**, "Scratchpad", stands at the foot of the [table of contents](#table-of-contents) beside the card, else
+  in the row of buttons above the card, after those of the contents and of the [reference sheets](#reference-sheets):
+  under either `page-nav`, and with a view of one page too. The row stays at the top of the screen while the page
+  scrolls.
+- **Beside the card** in a player with room for both, from 972 px at 100% text: a panel as tall as the screen, which
+  stays in view while the page scrolls. The contents go into their drawer and a spread of two pages shows one of them
+  for that time, and what the student was reading stays where it was on the screen. "Full window" on the board makes
+  the most of the room.
+- **Over the whole window** in a narrower player, a phone say, as a drawing board opens there.
+- **What is on it is no answer.** It is never checked nor handed in, and it is in no request, in neither
+  `getAnswers()` nor `astl-change`. It is in the snapshot (`Snapshot.scratchpad`, a string like
+  [a drawing's answer](/reference/drawings/#the-answer) of up to 100,000 characters), beside the answers: `persist` keeps
+  it over a reload, and a host that stores snapshots stores it with them, or leaves that field out.
+- **Under every policy**, a test too, from the start to the review after the hand-in. "Start over" empties it, which
+  "Undo" on the board takes back.
+
+It loads as a module of its own, and the board the first time it opens. When the module fails to load, the exercise plays
+without a scratchpad. When the board does, a message under the button says so and another press tries again; some
+browsers need a reload of the page for that.
+
+While it is open beside the card the player has the custom state `scratchpad`, already as it measures its room. So a host
+that keeps the player in a column gives it more there, and the scratchpad opens beside the card on a wide screen. The
+two take up to 1576px with the player's own space around them, which a host may change (`part="player"`):
+
+```css
+.exercise {
+  max-inline-size: 50rem;
+}
+.exercise:has(> astl-player:state(scratchpad)) {
+  max-inline-size: 1576px;
+}
+```
+
 ## Drawing boards
 
 [`<astl-drawing>`](/reference/components/astl-drawing/) asks for an answer drawn and worked out on
@@ -454,7 +493,8 @@ hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of
 in a view with [reference sheets](#reference-sheets), those too, whatever the `page-nav`, and `contents-bar` (the row of
 buttons above the card), `contents-tab` (each tab), `reference-button` (with `contents-button`: "Reference"),
 `reference-title` (the open sheet's), `reference-sheet` (the sheet, which scrolls) and `reference-dialog` ("Enlarge");
-in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
+with [`scratchpad`](#scratchpad), `contents-bar` too, `scratchpad-button` (with `contents-button`), `scratchpad` (its
+panel beside the card) and `scratchpad-title`; in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 
 ## Element contract
 

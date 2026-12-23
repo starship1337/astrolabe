@@ -48,9 +48,15 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
         report(file, `player must not import answer logic (${spec})`);
       }
       // `@astl/player/interaction` and `@astl/player/board`, which is made with it, are subpaths of their own: they
-      // load with the element chunks that use them, never with the player, so nothing else in the player may import them.
+      // load with the element chunks that use them, never with the player, so nothing else in the player may import
+      // them, except the scratchpad's module, which loads its board the first time it opens.
+      const opensBoard =
+        rel === 'player/scratchpad.ts' &&
+        spec === '../board/scratchpad.js' &&
+        (m[2] !== undefined || /^\s*import type\s/.test(m[0]));
       if (
         pkg === 'player' &&
+        !opensBoard &&
         !/^(interaction|board)\//.test(rel) &&
         /(^|\/)(interaction|board)(\/|\.js$|$)/.test(spec)
       ) {

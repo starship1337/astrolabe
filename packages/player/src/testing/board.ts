@@ -18,6 +18,8 @@ export interface BoardSetup {
   readonly content?: string;
   readonly paper?: Paper;
   readonly rows?: number;
+  /** A board that fills a place of this height, in px, and has a name in place of a question. */
+  readonly fills?: number;
   readonly tools?: readonly BoardTools[];
   readonly locked?: boolean;
   readonly picture?: string;
@@ -44,6 +46,11 @@ export class BoardHost extends LitElement {
       :host {
         display: block;
       }
+      :host([data-fills]) {
+        display: flex;
+        flex-direction: column;
+        block-size: 100%;
+      }
       :focus-visible {
         outline: 3px solid var(--astl-focus);
       }
@@ -55,6 +62,8 @@ export class BoardHost extends LitElement {
   /** Every value reported, and everything announced. */
   readonly reported: string[] = [];
   readonly said: string[] = [];
+  /** How many times the whole window closed. */
+  closed = 0;
   #board: Board | null = null;
 
   constructor() {
@@ -70,9 +79,8 @@ export class BoardHost extends LitElement {
     return done && super.getUpdateComplete();
   }
 
-  protected override render(): TemplateResult {
-    const { lang = 'pl', dir = 'ltr', paper = 'squares', rows = 20, picture, tools } = this.setup;
-    const { content = lang } = this.setup;
+  get board(): Board {
+    const { lang = 'pl', dir = 'ltr', content = lang } = this.setup;
     this.#board ??= new Board(this, {
       report: (value) => {
         this.reported.push(value);
@@ -82,13 +90,21 @@ export class BoardHost extends LitElement {
       t: (key: string, _params?: MessageParams) => key,
       ui: { lang, dir },
       lang: content,
+      closed: () => this.closed++,
     });
-    return this.#board.render({
+    return this.#board;
+  }
+
+  protected override render(): TemplateResult {
+    const { paper = 'squares', rows = 20, fills, picture, tools } = this.setup;
+    return this.board.render({
       value: this.value,
-      task: html`<p id="task">Narysuj plan ogrodu.</p>`,
-      labelledBy: 'task',
+      task:
+        fills === undefined
+          ? { id: 'task', content: html`<p id="task">Narysuj plan ogrodu.</p>` }
+          : 'Brudnopis',
       paper,
-      rows,
+      rows: fills === undefined ? rows : 'fill',
       picture:
         picture === undefined ? null : { src: picture, alt: 'Plan działki', width: null, height: null },
       tools: tools ?? ['draw', 'text', 'formula'],
@@ -97,8 +113,11 @@ export class BoardHost extends LitElement {
   }
 }
 
+/** An element with a board: the one here, or a player's scratchpad. */
+export type WithBoard = LitElement & { readonly value: string };
+
 /** The board after its render, a measured frame and what that changed. */
-export async function settled(host: BoardHost): Promise<void> {
+export async function settled(host: WithBoard): Promise<void> {
   for (let i = 0; i < 2; i++) {
     await host.updateComplete;
     await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -115,6 +134,10 @@ export async function mountBoard(setup: BoardSetup = {}): Promise<BoardHost> {
   place.style.setProperty('inline-size', `${setup.width ?? 900}px`);
   const host = document.createElement('x-board') as BoardHost;
   host.setup = setup;
+  if (setup.fills !== undefined) {
+    place.style.setProperty('block-size', `${setup.fills}px`);
+    host.dataset.fills = '';
+  }
   host.value =
     setup.value ??
     (setup.items === undefined ? '' : JSON.stringify({ format: DRAWING_FORMAT, items: setup.items }));
@@ -125,17 +148,17 @@ export async function mountBoard(setup: BoardSetup = {}): Promise<BoardHost> {
   return host;
 }
 
-export const find = <E extends Element = HTMLElement>(host: BoardHost, selector: string): E | null =>
+export const find = <E extends Element = HTMLElement>(host: WithBoard, selector: string): E | null =>
   host.renderRoot.querySelector<E>(selector);
-export const all = <E extends Element = HTMLElement>(host: BoardHost, selector: string): E[] => [
+export const all = <E extends Element = HTMLElement>(host: WithBoard, selector: string): E[] => [
   ...host.renderRoot.querySelectorAll<E>(selector),
 ];
 
 /** The drawing as reported: what a server would get. */
-export const drawn = (host: BoardHost): readonly DrawingItem[] => readDrawing(host.value) ?? [];
+export const drawn = (host: WithBoard): readonly DrawingItem[] => readDrawing(host.value) ?? [];
 
 /** A button by its name. */
-export function button(host: BoardHost, name: string): HTMLButtonElement {
+export function button(host: WithBoard, name: string): HTMLButtonElement {
   const nameOf = (one: HTMLButtonElement): string =>
     one.ariaLabel ?? (one.querySelector('.astl-vh') ?? one).textContent.trim();
   const found = all<HTMLButtonElement>(host, 'button').find(
@@ -145,13 +168,13 @@ export function button(host: BoardHost, name: string): HTMLButtonElement {
   return found;
 }
 
-export async function press(host: BoardHost, name: string): Promise<void> {
+export async function press(host: WithBoard, name: string): Promise<void> {
   await userEvent.click(button(host, name));
   await settled(host);
 }
 
 /** Keys as `userEvent.keyboard` writes them: `L`, `{ArrowRight}`, `{Shift>}{ArrowUp}{/Shift}`. */
-export async function keys(host: BoardHost, ...pressed: readonly string[]): Promise<void> {
+export async function keys(host: WithBoard, ...pressed: readonly string[]): Promise<void> {
   for (const one of pressed) {
     await userEvent.keyboard(one);
     await settled(host);
@@ -159,13 +182,13 @@ export async function keys(host: BoardHost, ...pressed: readonly string[]): Prom
 }
 
 /** The focus on the sheet, as Tab would bring it there. */
-export async function onSheet(host: BoardHost): Promise<void> {
+export async function onSheet(host: WithBoard): Promise<void> {
   find(host, '.sheet')?.focus();
   await settled(host);
 }
 
 /** A point of the sheet in the coordinates of the top page (the tests run in a frame). */
-function pointOf(host: BoardHost, [x, y]: Point): { x: number; y: number } {
+function pointOf(host: WithBoard, [x, y]: Point): { x: number; y: number } {
   const sheet = find(host, '.sheet') as HTMLElement;
   const box = sheet.getBoundingClientRect();
   const width = (find<SVGSVGElement>(host, 'svg.drawing') as SVGSVGElement).viewBox.baseVal.width;
@@ -178,12 +201,12 @@ const MODIFIERS: Readonly<Record<Held, number>> = { Alt: 1, Shift: 8 };
 
 /** A mouse or a stylus on the sheet, with a key held down or not. */
 export class Pointer {
-  readonly #host: BoardHost;
+  readonly #host: WithBoard;
   readonly #type: 'mouse' | 'pen';
   readonly #modifiers: number;
   #at: Point = [0, 0];
 
-  constructor(host: BoardHost, type: 'mouse' | 'pen' = 'mouse', held: Held | null = null) {
+  constructor(host: WithBoard, type: 'mouse' | 'pen' = 'mouse', held: Held | null = null) {
     this.#host = host;
     this.#type = type;
     this.#modifiers = held === null ? 0 : MODIFIERS[held];
@@ -230,7 +253,7 @@ export class Pointer {
 
 /** A drag over the sheet, first by one unit: a hand begins no other way. */
 export async function drag(
-  host: BoardHost,
+  host: WithBoard,
   from: Point,
   to: Point,
   held: Held | null = null,
@@ -242,7 +265,7 @@ export async function drag(
   await pointer.up();
 }
 
-export async function click(host: BoardHost, at: Point, held: Held | null = null): Promise<void> {
+export async function click(host: WithBoard, at: Point, held: Held | null = null): Promise<void> {
   const pointer = new Pointer(host, 'mouse', held);
   await pointer.down(...at);
   await pointer.up();
@@ -250,7 +273,7 @@ export async function click(host: BoardHost, at: Point, held: Held | null = null
 
 /** Fingers on the sheet: where each of them is now, none once they are all up. */
 export async function touch(
-  host: BoardHost,
+  host: WithBoard,
   type: 'touchStart' | 'touchMove' | 'touchEnd',
   ...fingers: readonly Point[]
 ): Promise<void> {
@@ -261,7 +284,7 @@ export async function touch(
   await settled(host);
 }
 
-export async function finger(host: BoardHost, from: Point, to: Point): Promise<void> {
+export async function finger(host: WithBoard, from: Point, to: Point): Promise<void> {
   await touch(host, 'touchStart', from);
   await touch(host, 'touchMove', [from[0] + 1, from[1]]);
   await touch(host, 'touchMove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);

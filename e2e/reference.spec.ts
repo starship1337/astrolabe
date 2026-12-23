@@ -6,7 +6,13 @@
  */
 import { expect, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN } from './support/env.js';
-import { expectNoSeriousViolations, focused, player, waitReady } from './support/player.js';
+import {
+  expectNoSeriousViolations,
+  expectNoSidewaysScroll,
+  player,
+  reach,
+  waitReady,
+} from './support/player.js';
 
 const FORMULAS = 'Short multiplication formulas';
 const QUADRATIC = 'Quadratic function';
@@ -21,20 +27,6 @@ async function open(page: Page, id: string): Promise<void> {
     p.setAttribute('page-keys', 'page');
   });
 }
-
-/** Presses `key` until the focus is on a control of this name. */
-async function reach(page: Page, name: string, key: 'Tab' | 'Shift+Tab' = 'Tab'): Promise<void> {
-  for (let step = 0; step < 30; step++) {
-    await page.keyboard.press(key);
-    if ((await focused(page)).text.trim() === name) return;
-  }
-  throw new Error(`"${name}" not reached with ${key}`);
-}
-
-const noSidewaysScroll = async (page: Page) =>
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-  ).toBe(0);
 
 test('Given two sheets beside the card, When a keyboard-only student reads one between two answers, Then it stays open, no page turns, and "List" and Escape lead back', async ({
   page,
@@ -77,7 +69,7 @@ test('Given two sheets beside the card, When a keyboard-only student reads one b
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('table', { name: 'How many roots' })).toBeVisible();
   await expectNoSeriousViolations(page);
-  await noSidewaysScroll(page);
+  await expectNoSidewaysScroll(page);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(player(page).getByRole('button', { name: 'Enlarge' })).toBeFocused();
@@ -108,7 +100,7 @@ test('Given a phone, When a keyboard-only student opens a sheet with half an ans
   // Wider than the phone: its box is a stop of the keyboard from the frame after it shows.
   await expect(drawer.locator('.astl-table-scroll')).toHaveAttribute('tabindex', '0');
   await expectNoSeriousViolations(page);
-  await noSidewaysScroll(page);
+  await expectNoSidewaysScroll(page);
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await expect(player(page).getByRole('button', { name: 'Reference' })).toBeFocused();

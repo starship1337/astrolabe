@@ -26,8 +26,8 @@ export interface Button {
   press(): void;
 }
 
-/** A button, a line between two groups of them, or free room that parts them. */
-export type RowPart = Button | 'rule' | 'push';
+/** A button, a line between two groups of them, free room that parts them, or a name the row shows. */
+export type RowPart = Button | 'rule' | 'push' | { readonly name: string };
 
 interface Row {
   readonly roving: RovingFocus;
@@ -64,7 +64,7 @@ export class Toolbars {
   render(name: string, label: string, look: string, parts: readonly RowPart[]): TemplateResult {
     const row = this.#row(name);
     const { roving } = row;
-    const buttons = parts.filter((part) => typeof part === 'object');
+    const buttons = parts.filter((part) => typeof part === 'object' && 'press' in part);
     row.count = buttons.length;
     const stop = Math.min(roving.active, buttons.length - 1);
     const alone = buttons.length === 1;
@@ -75,6 +75,7 @@ export class Toolbars {
       data-row=${name}
       >${parts.map((part) => {
         if (typeof part === 'string') return html`<span class=${part}></span>`;
+        if ('name' in part) return html`<strong class="name">${part.name}</strong>`;
         const i = buttons.indexOf(part);
         const { label, words, glyph, off = false } = part;
         return html`<button

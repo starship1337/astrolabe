@@ -18,6 +18,8 @@ export interface Snapshot {
   readonly submitted: boolean;
   /** Non-answer UI state per element id (e.g. a flashcard index). */
   readonly ui: Readonly<Record<string, JsonValue>>;
+  /** What is on the player's scratchpad, as a drawing (`@astl/core/drawing`): never an answer. Absent while it is empty. */
+  readonly scratchpad?: string;
   /** ISO 8601. */
   readonly savedAt: string;
 }
@@ -35,6 +37,7 @@ export function isSnapshot(value: unknown): value is Snapshot {
     typeof v.submitted === 'boolean' &&
     typeof v.ui === 'object' &&
     v.ui !== null &&
+    (v.scratchpad === undefined || typeof v.scratchpad === 'string') &&
     typeof v.savedAt === 'string'
   );
 }

@@ -214,6 +214,31 @@ describe('<astl-player page-nav="contents">', () => {
     }
   });
 
+  it('marks the content as narrow where the list leaves the card little room, and lets it go with the list', async () => {
+    await page.viewport(820, 900);
+    const player = await mount();
+    const card = () => [
+      $(player, '.root')?.dataset.contents,
+      $(player, '.canvas')?.hasAttribute('data-tight'),
+    ];
+    await expect.poll(card).toEqual(['side', true]);
+    player.pageNav = 'bar';
+    await expect.poll(card).toEqual([undefined, false]);
+    player.pageNav = 'contents';
+    await expect.poll(card).toEqual(['side', true]);
+  });
+
+  it('stays beside the card in a player that is hidden for a while', async () => {
+    await page.viewport(1280, 900);
+    const player = await mount();
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
+    const list = $(player, 'nav.contents');
+    player.style.display = 'none';
+    for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    await player.updateComplete;
+    expect([player.clientWidth, $(player, 'nav.contents') === list]).toEqual([0, true]);
+  });
+
   it('goes to a page from the contents, marks it current and moves the focus to its heading', async () => {
     await page.viewport(1280, 900);
     const player = await mount();

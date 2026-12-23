@@ -4,7 +4,5 @@
   "reference.list": "Lista",
   "reference.back": "Lista materiałów",
   "reference.enlarge": "Powiększ",
-  "reference.close": "Zamknij",
-  "reference.counter": "{n} z {total}",
-  "reference.counter.spread": "{from}-{to} z {total}"
+  "reference.close": "Zamknij"
 }

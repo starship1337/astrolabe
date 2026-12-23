@@ -249,6 +249,19 @@ export function sheetOnPage(
 }
 
 /**
+ * The sheet in a place it scrolls in: it fills the place and grows down with what is on it, by whole squares. What is
+ * wider than the place (drawn in the whole window) shrinks to fit it, as on the page.
+ */
+export function sheetInPlace(
+  [place, high]: readonly [width: number, height: number],
+  items: readonly DrawingItem[],
+  picture: DrawingBox | null,
+): Sheet {
+  const { width, height, scale } = sheetOnPage(place, 0, items, picture);
+  return { width, height: Math.max(high / scale, height), scale };
+}
+
+/**
  * The sheet in the whole window, at a zoom: it fills the window and holds everything. Zoomed in, it is as large as at
  * full size, so there is all of it to go over and the point zoomed at can stay in its place.
  */

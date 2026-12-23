@@ -158,7 +158,7 @@ const noSidewaysScroll = () =>
 const field = (player: AstlPlayer, onPage: number, line: number) =>
   $(player, `#${gapId(onPage, line)}`).shadowRoot?.querySelector('input') as HTMLInputElement;
 /** The buttons over the card on a narrow player. */
-const buttons = (player: AstlPlayer) => $$(player, '.contents-bar .reference-buttons > button');
+const buttons = (player: AstlPlayer) => $$(player, '.contents-bar .top-buttons > button');
 const drawerOf = (player: AstlPlayer) => $<HTMLDialogElement>(player, 'dialog.contents-drawer');
 const dialogOf = (player: AstlPlayer) => $<HTMLDialogElement>(player, 'dialog.reference-dialog');
 
@@ -342,10 +342,10 @@ describe('reference sheets beside the card', () => {
     await page.viewport(700, 700);
     const player = await mount();
     const told = () => $(player, '.root > .canvas').style.getPropertyValue('--astl-sticky-top');
-    await expect.poll(told).toBe(`${$(player, '.reference-bar').offsetHeight}px`);
+    await expect.poll(told).toBe(`${$(player, '.top-bar').offsetHeight}px`);
     await player.load({ view: doc(pages(2)) });
     await player.updateComplete;
-    await expect.poll(() => $$(player, '.reference-bar').length).toBe(0);
+    await expect.poll(() => $$(player, '.top-bar').length).toBe(0);
     expect(told()).toBe('');
   });
 

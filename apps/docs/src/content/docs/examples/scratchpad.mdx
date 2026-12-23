@@ -1,0 +1,34 @@
+---
+title: Scratchpad
+description: Three word problems with a scratchpad at hand - one drawing board for the whole exercise, to sketch and work things out on, kept in the browser and never an answer.
+sidebar:
+  label: Scratchpad
+---
+
+import { Code } from '@astrojs/starlight/components';
+import LivePlayer from '../../../components/LivePlayer.astro';
+import { pageWith, scratchpadExercise } from '../../../lib/examples.ts';
+
+Three word problems, and one scratchpad for all of them. Press "Scratchpad" above the card, sketch the garden with
+"Rectangle" (`R`), work the path out with "Formula and calculations" (`F`), then go back and type the answer. What you
+drew is there on the next page too, and after a reload of this one.
+
+The exercise has a column of this page to itself, so here the scratchpad takes the whole window, as on a phone. In a
+player at least 972px wide it opens beside the card and stays there while the student works.
+
+<LivePlayer source={scratchpadExercise} scratchpad />
+
+## The source
+
+<Code code={pageWith(scratchpadExercise, 'locale="en" scratchpad persist')} lang="html" title="index.html" />
+
+## What it uses
+
+- **The player** with [`scratchpad`](/reference/player/#scratchpad): where it opens, what keeps it, and how a page gives it
+  more room. The exercise says nothing about it, so the same one plays with a scratchpad or without.
+- **`persist`**, which keeps the answers and the scratchpad in this browser. A host that stores
+  [snapshots](/reference/player/#methods) itself gets the scratchpad in them.
+- **[The board](/reference/drawings/#the-board)**: its tools and their letters, and the keys that draw without a mouse.
+
+To ask for a drawing as an answer, one the teacher gets, put an
+[`<astl-drawing>`](/reference/components/astl-drawing/) in the exercise.

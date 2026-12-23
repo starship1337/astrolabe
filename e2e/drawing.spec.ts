@@ -7,7 +7,13 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN } from './support/env.js';
 import { ui } from './support/exercise.js';
 import { recordExchanges } from './support/leaks.js';
-import { expectNoSeriousViolations, LABELS, player, waitReady } from './support/player.js';
+import {
+  expectNoSeriousViolations,
+  expectNoSidewaysScroll,
+  LABELS,
+  player,
+  waitReady,
+} from './support/player.js';
 
 type Point = readonly [x: number, y: number];
 
@@ -30,11 +36,6 @@ const drawn = (page: Page): Promise<readonly Record<string, unknown>[]> =>
     const value = Object.values(answers).find((one) => one !== '') ?? '{"items":[]}';
     return (JSON.parse(value) as { items: Record<string, unknown>[] }).items;
   });
-
-const noSidewaysScroll = async (page: Page): Promise<void> =>
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-  ).toBe(0);
 
 test('Given a test with a board, When a student draws with the mouse, works it out with the keyboard and hands in, Then the answer sent holds both, and the board only shows them', async ({
   page,
@@ -104,7 +105,7 @@ test.describe('on a phone', () => {
   }) => {
     await open(page, 'drawing/drawing-basic', 'practice');
     const board = player(page).locator('astl-drawing');
-    await noSidewaysScroll(page);
+    await expectNoSidewaysScroll(page);
     await board.getByRole('button', { name: 'Open the board' }).tap();
     const window = board.getByRole('dialog');
     await expect(window).toBeVisible();
@@ -137,7 +138,7 @@ test.describe('on a phone', () => {
     ]);
     await expect(board.locator('svg.drawing text')).toHaveText('24 m');
     await expect(board.getByRole('button', { name: 'Continue on the board' })).toBeFocused();
-    await noSidewaysScroll(page);
+    await expectNoSidewaysScroll(page);
     await expectNoSeriousViolations(page);
   });
 });

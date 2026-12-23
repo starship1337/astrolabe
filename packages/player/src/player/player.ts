@@ -76,6 +76,7 @@ import { loadElements, runtime } from '../runtime.js';
 import type { Book } from './book.js';
 import type { Contents, ContentsHost, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
+import type { Scratchpad } from './scratchpad.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
 import {
@@ -240,6 +241,7 @@ export class AstlPlayer extends LitElement {
     bookChoice: { attribute: 'book-choice', reflect: true },
     bookSwitch: { attribute: 'book-switch', reflect: true },
     pageKeys: { attribute: 'page-keys', reflect: true },
+    scratchpad: { type: Boolean },
     persist: { type: Boolean },
   };
 
@@ -310,6 +312,12 @@ export class AstlPlayer extends LitElement {
    * one player; `none` leaves the keys alone.
    */
   declare pageKeys: string;
+  /**
+   * A scratchpad for the student (`scratchpad`): one drawing board for the whole exercise, at hand on every page. It
+   * opens beside the card where the player has room for both, else over the whole window. What is on it is no answer: it
+   * is never checked nor handed in, only kept in the snapshot. A change applies at once.
+   */
+  declare scratchpad: boolean;
 
   #state: AttemptState = 'loading';
   #generation = 0;
@@ -343,6 +351,9 @@ export class AstlPlayer extends LitElement {
   #contents: Contents | null = null;
   /** The book measures its room again once the contents have moved (beside the card, or into a drawer). */
   #sideMoved = false;
+  /** The scratchpad (player/scratchpad.ts), with the attribute; and what is on it, kept with the module or without. */
+  #scratchpad: Scratchpad | null = null;
+  #scratch = '';
   #resize: ResizeObserver | null = null;
   /** How narrow the player is (`narrowStep`); its padding follows. */
   #narrow: 0 | 1 | 2 = 0;
@@ -395,6 +406,7 @@ export class AstlPlayer extends LitElement {
     this.bookChoice = null;
     this.bookSwitch = 'header';
     this.pageKeys = 'focus';
+    this.scratchpad = false;
   }
 
   /** `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. */
@@ -524,7 +536,7 @@ export class AstlPlayer extends LitElement {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (this.#controller === null || this.#pages.length < 2) return;
     // Under an open drawer or dialog the page stays.
-    if (this.renderRoot.querySelector('dialog[open]') !== null) return;
+    if (this.#dialogs().length > 0) return;
     const path = event.composedPath();
     if (path.includes(this)) {
       if (path.some((node) => node instanceof Element && usesArrowKeys(node))) return;
@@ -582,7 +594,8 @@ export class AstlPlayer extends LitElement {
   }
 
   getSnapshot(): Snapshot | null {
-    return this.#controller?.snapshot(this.#uiState()) ?? null;
+    const snapshot = this.#controller?.snapshot(this.#uiState()) ?? null;
+    return snapshot === null || this.#scratch === '' ? snapshot : { ...snapshot, scratchpad: this.#scratch };
   }
 
   override connectedCallback(): void {
@@ -623,8 +636,10 @@ export class AstlPlayer extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    // The canvas's room changes with the narrow step (its padding) and once it shows; a resize measures it itself.
-    const fit = `${this.#narrow}:${this.#controller === null}`;
+    // The canvas's room changes with the narrow step (its padding), once it shows and with what stands beside it; a
+    // resize measures it itself.
+    const beside = [this.#contentsShown() && this.#contents?.side, this.#scratchpad?.side];
+    const fit = `${this.#narrow}:${this.#controller === null}:${beside}`;
     if (fit !== this.#fitted) {
       this.#fitted = fit;
       this.#fitCanvas();
@@ -633,8 +648,10 @@ export class AstlPlayer extends LitElement {
     this.#contents?.rendered?.();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
+    if (changed.has('scratchpad') && this.#controller !== null) void this.#syncScratchpad();
     if (changed.has('bookView') || changed.has('bookChoice')) this.#book?.refresh();
     this.#syncStates();
+    this.#scratchpad?.rendered();
     // After the render that moved the contents, so the book measures the room they take; outside this update.
     if (this.#sideMoved) {
       this.#sideMoved = false;
@@ -669,6 +686,7 @@ export class AstlPlayer extends LitElement {
       data-style-template=${this.#documentTemplate ?? nothing}
       ?data-spread=${this.#spread}
       data-contents=${this.#contentsShown() ? (this.#contents?.side ? 'side' : 'drawer') : nothing}
+      data-scratchpad=${this.#scratchpad?.side ? 'side' : nothing}
       data-narrow=${this.#narrow === 0 ? nothing : this.#narrow}
       aria-busy=${this.#state === 'loading' ? 'true' : 'false'}
     >
@@ -680,6 +698,7 @@ export class AstlPlayer extends LitElement {
           : html`<div class="problem-details" part="problem-details" role="alert">${this.#loadDetails}</div>`
       }
       ${controller === null || !this.#contentsShown() ? nothing : this.#renderContents(controller, t)}
+      ${this.#scratchpad?.render() ?? nothing}
       ${controller === null ? nothing : this.#renderHeader(controller, t)}
       <div class="canvas" part="canvas" tabindex="-1" ?hidden=${controller === null}></div>
       ${controller === null ? nothing : this.#renderResult(controller, t)}
@@ -694,9 +713,9 @@ export class AstlPlayer extends LitElement {
     return this.pageNav === 'contents' && this.#contents !== null && (this.#controller?.pageCount ?? 0) > 1;
   }
 
-  /** Whether the table of contents shows: with the pages, or with the view's reference sheets alone. */
+  /** Whether the table of contents shows: with the pages, or with what else is at hand (sheets, the scratchpad). */
   #contentsShown(): boolean {
-    return this.#listed() || this.#contents?.sheets === true;
+    return this.#listed() || this.#contents?.sheets === true || this.#scratchpad !== null;
   }
 
   #renderContents(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
@@ -706,6 +725,7 @@ export class AstlPlayer extends LitElement {
         counter: this.#counter(c, t),
         linear: c.policy.navigation === 'linear' && !c.readOnly,
         listed: this.#listed(),
+        scratchpad: this.#scratchpad?.button() ?? nothing,
         goTo: (index) => this.goTo(index),
       }) ?? nothing
     );
@@ -1090,6 +1110,9 @@ export class AstlPlayer extends LitElement {
     this.#resize = null;
     this.#contents?.destroy();
     this.#contents = null;
+    this.#scratchpad?.destroy();
+    this.#scratchpad = null;
+    this.#scratch = '';
     this.#headings = [];
     this.#source = null;
     this.#viewHash = null;
@@ -1143,6 +1166,8 @@ export class AstlPlayer extends LitElement {
           return null;
         })
       : null;
+    // And for the scratchpad: without its module the exercise plays without one.
+    const scratching = this.scratchpad ? this.#importScratchpad() : null;
     // And for hand-drawn marks, their look and their drawing: without their module their words show unmarked.
     const inking =
       fragment.querySelector(INK_TAG) !== null
@@ -1360,6 +1385,7 @@ export class AstlPlayer extends LitElement {
     this.#viewHash = viewHash;
     this.#documentTemplate = doc.getAttribute(STYLE_TEMPLATE_ATTRIBUTE);
     this.#mountedLocale = locale;
+    if (controller.restored) this.#scratch = snapshot?.scratchpad ?? '';
 
     for (const { element } of mounted) {
       const ui = controller.restored ? snapshot?.ui[element.id] : undefined;
@@ -1395,6 +1421,7 @@ export class AstlPlayer extends LitElement {
       this.#book = book.mountBook({
         player: this,
         start,
+        single: () => this.#scratchpad?.side ?? false,
         room: () => this.#contents?.room() ?? 0,
         locale: () => this.#mountedLocale ?? this.#uiLocale(),
         changed: () => this.#setSpread(),
@@ -1403,6 +1430,7 @@ export class AstlPlayer extends LitElement {
     }
     const contents = pages.length > 1 ? await contenting : null;
     const reference = sheets.length > 0 ? await referencing : null;
+    const scratchpad = await scratching;
     if (generation !== this.#generation) return;
     if (reference) {
       this.#mountContents((host) =>
@@ -1414,7 +1442,8 @@ export class AstlPlayer extends LitElement {
           fit: (content) => this.#fitCanvas(content),
         }),
       );
-    } else if (contents) this.#mountContents(contents.mountContents);
+    } else if (contents && scratchpad === null) this.#mountContents(contents.mountContents);
+    if (scratchpad) this.#mountScratchpad(scratchpad);
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
     this.#syncClock();
@@ -1530,6 +1559,8 @@ export class AstlPlayer extends LitElement {
           element.feedback = null;
           element.solution = null;
         }
+        this.#scratch = '';
+        this.#scratchpad?.clear();
         this.#removeStored();
         this.#showPage(0, true);
         this.#scheduleSnapshot();
@@ -1701,14 +1732,20 @@ export class AstlPlayer extends LitElement {
 
   /**
    * A host lays its own parts out around the view (a title as wide as two pages) and may show the reader's switch itself
-   * (`book-switch="none"`): `spread` while two pages show, `spread-fits` while the reader may pick two or one. They
-   * follow every render and every change of the book's view.
+   * (`book-switch="none"`): `spread` while two pages show, `spread-fits` while the reader may pick two or one,
+   * `scratchpad` while the scratchpad is open beside the card. They follow every render and every change of the book's
+   * view and of the scratchpad's place.
    */
   #syncStates(): void {
-    if (this.#spread) this.#internals.states.add('spread');
-    else this.#internals.states.delete('spread');
-    if (this.#book?.choosable) this.#internals.states.add('spread-fits');
-    else this.#internals.states.delete('spread-fits');
+    const { states } = this.#internals;
+    for (const [name, on] of [
+      ['spread', this.#spread],
+      ['spread-fits', this.#book?.choosable],
+      ['scratchpad', this.#scratchpad?.side],
+    ] as const) {
+      if (on) states.add(name);
+      else states.delete(name);
+    }
   }
 
   /** Watches the book's room for a spread: the player's width, less the contents beside the card. */
@@ -1752,9 +1789,73 @@ export class AstlPlayer extends LitElement {
     this.#foldContents();
   }
 
-  /** Into the drawer where two pages need the room, and with the pages in the bar, where only the sheets are left. */
+  /**
+   * Into the drawer where two pages or the scratchpad need the room; into the bar over the card with the pages in the
+   * player's own, where only what else is at hand is left, and where that is the scratchpad alone.
+   */
   #foldContents(): void {
-    this.#contents?.fold((this.#book?.fold ?? false) || this.pageNav !== 'contents');
+    const contents = this.#contents;
+    if (contents === null) return;
+    const room = !this.#book?.fold && !this.#scratchpad?.side;
+    contents.fold(!room || this.pageNav !== 'contents' || !(this.#listed() || contents.sheets));
+  }
+
+  /** The scratchpad's module; null when its chunk fails, and the exercise plays without it. */
+  #importScratchpad(): Promise<typeof import('./scratchpad.js') | null> {
+    return import('./scratchpad.js').catch((error) => {
+      console.error(error);
+      return null;
+    });
+  }
+
+  /** Loads the scratchpad when the player gets it, or takes it away; what is on it stays in the snapshot. */
+  async #syncScratchpad(): Promise<void> {
+    const generation = this.#generation;
+    if (this.scratchpad) {
+      const module = await this.#importScratchpad();
+      if (module === null || generation !== this.#generation || !this.scratchpad) return;
+      if (this.#scratchpad !== null || this.#controller === null) return;
+      this.#mountScratchpad(module);
+    } else {
+      this.#scratchpad?.destroy();
+      this.#scratchpad = null;
+    }
+    this.#makeRoom();
+  }
+
+  /** Mounts the scratchpad, and the table of contents that holds its button: the reference sheets' does too. */
+  #mountScratchpad(module: typeof import('./scratchpad.js')): void {
+    if (!this.#contents?.sheets) this.#mountContents(module.mountContents);
+    this.#scratchpad = module.mountScratchpad({
+      player: this,
+      pages: this.#pages,
+      locale: this.#mountedLocale ?? this.#uiLocale(),
+      lang: this.#doc?.lang || (this.#mountedLocale ?? this.#uiLocale()),
+      value: this.#scratch,
+      changed: (value) => {
+        this.#scratch = value;
+        this.#scheduleSnapshot();
+      },
+      covered: () => this.#contents?.covered?.() ?? 0,
+      stay: (index) => {
+        // Where the pages only go forward, going on is the student's own step.
+        if (this.#spread && index >= 0 && this.policy.navigation !== 'linear') this.goTo(index);
+      },
+      states: () => this.#syncStates(),
+      moved: () => this.#makeRoom(),
+      announce: (message) => this.#announce(message),
+    });
+    this.#foldContents();
+  }
+
+  /**
+   * The scratchpad opened beside the card or left it: the contents and the book follow, then the chrome. The book does
+   * before the render, so two pages never show in the room of one, where what the student reads would move.
+   */
+  #makeRoom(): void {
+    this.#foldContents();
+    this.#watchSpread();
+    this.#moved();
   }
 
   /** The contents moved (beside the card, into a drawer, away): the chrome again, then the book's room. */
@@ -1840,7 +1941,8 @@ export class AstlPlayer extends LitElement {
     const key = this.#storageKey(snapshot.viewHash);
     if (key === null) return;
     // Nothing worth restoring: keep storage clean (also what reset leaves behind).
-    const empty = Object.keys(snapshot.answers).length === 0 && snapshot.page === 0 && !snapshot.submitted;
+    const { answers, page, submitted, scratchpad } = snapshot;
+    const empty = Object.keys(answers).length === 0 && page === 0 && !submitted && scratchpad === undefined;
     try {
       if (empty) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify(snapshot));
@@ -1966,16 +2068,25 @@ export class AstlPlayer extends LitElement {
     return theme !== null && THEMES.includes(theme) ? theme : 'auto';
   }
 
+  /** The open dialogs: the player's (a drawer, a sheet's), then the scratchpad's and those of the elements. */
+  #dialogs(): HTMLElement[] {
+    const inside = [this.#query('astl-scratchpad'), ...this.#mounted.map(({ element }) => element)];
+    return [this.renderRoot, ...inside.map((element) => element?.shadowRoot)].flatMap((root) => [
+      ...(root?.querySelectorAll<HTMLElement>('dialog[open]') ?? []),
+    ]);
+  }
+
   /** Says a message: in the dialog on top while one is open, as nothing outside it is read then. */
   #announce(message: string): void {
-    const open = this.renderRoot?.querySelectorAll<HTMLElement>('dialog[open] > .live') ?? [];
-    const region = [...open].at(-1) ?? this.#query('.root > .live');
+    const open = this.#dialogs().map((dialog) => dialog.querySelector<HTMLElement>(':scope > .live'));
+    const region = open.findLast((live) => live !== null) ?? this.#query('.root > .live');
     if (region !== null) announce(region, message);
   }
 
-  /** Closes the drawer and the dialog of a reference sheet: what comes next is on the page. */
+  /** Closes the drawer, the dialog of a reference sheet and the scratchpad's window: what comes next is on the page. */
   #closeDialogs(): void {
     for (const dialog of this.renderRoot.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
+    this.#scratchpad?.leave();
   }
 
   /** The exercise's card: a view with reference sheets has another box with its content's looks (`.canvas`). */

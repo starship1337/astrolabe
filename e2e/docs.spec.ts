@@ -216,6 +216,40 @@ test('Given the reference sheets example, When a visitor opens a sheet and enlar
   await expect(live.getByRole('heading', { name: 'Expand the brackets' })).toBeVisible();
 });
 
+test('Given the scratchpad example, When a visitor sketches on it, answers and reloads the page, Then the sketch and the answer are still there', async ({
+  page,
+}) => {
+  await page.goto(docs('/examples/scratchpad/'));
+  const live = page.locator('astl-player[data-docs-live]');
+  const open = live.getByRole('button', { name: 'Scratchpad', exact: true });
+  const board = live.getByRole('dialog', { name: 'Scratchpad' });
+  const sketch = board.locator('svg.drawing rect');
+  await open.click();
+  await expect(board.locator('.sheet')).toBeFocused();
+  await page.keyboard.press('r');
+  const sheet = await board.locator('.sheet').boundingBox();
+  if (sheet === null) throw new Error('not laid out');
+  await page.mouse.move(sheet.x + 100, sheet.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(sheet.x + 101, sheet.y + 101);
+  await page.mouse.move(sheet.x + 340, sheet.y + 200, { steps: 4 });
+  await page.mouse.up();
+  await expect(sketch).toHaveCount(1);
+  await board.getByRole('button', { name: 'Done' }).click();
+  await expect(open).toBeFocused();
+  const path = live.locator('astl-gap input').first();
+  await path.fill('26');
+  // The player saves a moment after the last change.
+  await expect
+    .poll(() => page.evaluate(() => Object.values(localStorage).some((kept) => /"26"/.test(kept))))
+    .toBe(true);
+
+  await page.reload();
+  await expect(path).toHaveValue('26');
+  await open.click();
+  await expect(sketch).toHaveCount(1);
+});
+
 test('Given the custom component guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({
   page,
 }) => {

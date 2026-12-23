@@ -10,6 +10,8 @@ import helpPl from './messages/help/pl.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 import referenceEn from './messages/reference/en.json' with { type: 'json' };
 import referencePl from './messages/reference/pl.json' with { type: 'json' };
+import scratchpadEn from './messages/scratchpad/en.json' with { type: 'json' };
+import scratchpadPl from './messages/scratchpad/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from './messages.js';
 
 const catalog = (locale: string) => playerMessages.find((c) => c.locale === locale) as MessageCatalog;
@@ -43,6 +45,10 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', boardEn))).toEqual([]);
     expect(compareCatalogs(help('en', boardEn), help('pl', boardPl))).toEqual([]);
     expect(Object.keys(boardEn).filter((key) => key in en)).toEqual([]);
+    // The scratchpad's strings, loaded with the attribute: its board looks for its own among them.
+    expect(checkCatalog(help('en', scratchpadEn))).toEqual([]);
+    expect(compareCatalogs(help('en', scratchpadEn), help('pl', scratchpadPl))).toEqual([]);
+    expect(Object.keys(scratchpadEn).filter((key) => key in en || key in boardEn)).toEqual([]);
   });
 
   it('uses kind verdict words and no em dashes', () => {
@@ -56,11 +62,13 @@ describe('astl.player catalogs', () => {
       contentsEn,
       referenceEn,
       boardEn,
+      scratchpadEn,
       pl,
       helpPl,
       contentsPl,
       referencePl,
       boardPl,
+      scratchpadPl,
     ];
     for (const messages of catalogs) {
       for (const text of Object.values(messages)) {

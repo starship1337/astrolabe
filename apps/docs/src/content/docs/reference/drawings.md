@@ -57,6 +57,9 @@ focus is in the board and nothing is being typed, and the tooltip of the button 
 
 After a hand-in the board shows the drawing with nothing to press but "Full window". It has no verdict and no points.
 
+The student's [scratchpad](/reference/player/#scratchpad) is the same board without a question: all of its tools, on
+squares, as large as it has room for.
+
 ## The answer
 
 What a student draws, writes and works out is the answer of a slot of the kind `drawing`. Like every answer it is a
