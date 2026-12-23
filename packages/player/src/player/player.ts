@@ -829,8 +829,8 @@ export class AstlPlayer extends LitElement {
   }
 
   /**
-   * Slots of ungraded components (open answers: optional, never graded), and how many hold an answer the server keeps:
-   * one longer than its kind allows is never stored, so it never counts as sent.
+   * Slots of ungraded components (open answers and drawings: optional, never graded), and how many hold an answer the
+   * server keeps: one longer than its kind allows is never stored, so it never counts as sent.
    */
   #openAnswers(): { readonly slots: number; readonly answered: number } {
     const answers = this.#controller?.answers ?? {};
@@ -1340,10 +1340,15 @@ export class AstlPlayer extends LitElement {
     const controller = new AttemptController({
       policy: this.policy,
       checker: this.#checkerProxy,
-      pages: pages.map((page, index) => ({
-        id: page.id || `page-${index + 1}`,
-        slotIds: mounted.filter((m) => m.page === index).flatMap((m) => [...m.element.slotIds]),
-      })),
+      pages: pages.map((page, index) => {
+        const own = mounted.filter((m) => m.page === index);
+        const slots = (list: readonly Mounted[]) => list.flatMap((m) => [...m.element.slotIds]);
+        return {
+          id: page.id || `page-${index + 1}`,
+          slotIds: slots(own),
+          ungraded: slots(own.filter((m) => !m.manifest.graded)),
+        };
+      }),
       snapshot,
       viewHash,
     });

@@ -169,16 +169,17 @@ and `llms.txt`, so editors and agents learn a component from it:
   against a fresh build of current main. A raised budget needs its reason in a dated note in `check-bundles.mjs` and
   the new number below.
 
-Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 120 / 41 KiB;
-a type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 43.5 / 14.75 KiB; the
-module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for students at
-most 37.5 / 13.25 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4 KiB, the hand-drawn
-marks at most 6.5 / 3 KiB, diagrams and mind maps at most 23.5 / 9.5 KiB, charts at most 27.5 / 10.5 KiB, the words
-around fields at most 4 / 2 KiB, formulas at most 5.5 / 2.75 KiB (the LaTeX converter only behind a dynamic import,
-never in a player), the formula field with the reader of the students' notation (`@astl/player/formula-field`, which
-the editor's formula dialog and inspector share) at most 52.5 / 19.25 KiB (loaded with the first formula gap); the
-editor's first load 611.5 + 11 KiB raw and 188.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js`
-(everything in one classic script) at most 2133.5 / 619 KiB.
+Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 121.5 / 41.5
+KiB; a type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 44 / 15.25 KiB; the
+module of styles, layouts, badges, frames, tasks, tables and paper at most 38.5 / 12.75 KiB, the help for students at
+most 37.5 / 13.25 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4.25 KiB, the reference
+sheets at most 30 / 9.25 KiB, the hand-drawn marks at most 6.5 / 3 KiB, diagrams and mind maps at most 23.5 / 9.5 KiB,
+charts at most 27.5 / 10.5 KiB, the words around fields at most 4.5 / 2.25 KiB, tied words at most 2.5 / 1.5 KiB,
+formulas at most 5.5 / 2.75 KiB (the LaTeX converter only behind a dynamic import, never in a player), the formula field
+with the reader of the students' notation (`@astl/player/formula-field`, which the editor's formula dialog and inspector
+share) at most 52.5 / 19.25 KiB (loaded with the first formula gap); the editor's first load 621 + 11 KiB raw and
+191.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most
+2178 / 632.5 KiB.
 
 ## The editor side
 

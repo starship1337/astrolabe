@@ -9,6 +9,7 @@ import type { ProblemDetails } from './protocol.js';
 import type { GradeResult, Solution } from './result.js';
 
 export interface CheckRequest {
+  /** What is graded: the player leaves out the answers of ungraded types (open answers, drawings). */
   readonly answers: Answers;
   /** View page id: grade only that page. Omit to grade everything. */
   readonly page?: string;
@@ -42,6 +43,7 @@ export interface CheckResponse extends ResultHelp {
 }
 
 export interface SubmitRequest {
+  /** Every answer, those for a teacher included. */
   readonly answers: Answers;
 }
 

@@ -26,6 +26,8 @@ export interface AttemptPage {
   readonly id: string;
   /** Slots answered on this page, in reading order. */
   readonly slotIds: readonly string[];
+  /** Those of them no check grades (a long answer, a drawing): they are sent with the hand-in alone. */
+  readonly ungraded?: readonly string[];
 }
 
 export interface AttemptControllerOptions {
@@ -93,6 +95,7 @@ export class AttemptController {
   #pendingSubmit: Promise<SubmitResponse> | null = null;
   #listeners = new Set<AttemptListener>();
   #slots: ReadonlySet<string>;
+  #ungraded: ReadonlySet<string>;
 
   constructor(options: AttemptControllerOptions) {
     this.policy = options.policy;
@@ -101,6 +104,7 @@ export class AttemptController {
     this.viewHash = options.viewHash ?? null;
     this.#now = options.now ?? Date.now;
     this.#slots = new Set(this.pages.flatMap((p) => p.slotIds));
+    this.#ungraded = new Set(this.pages.flatMap((p) => p.ungraded ?? []));
     const snapshot = this.#restorable(options.snapshot ?? null);
     this.restored = snapshot !== null;
     if (snapshot) {
@@ -345,7 +349,8 @@ export class AttemptController {
     this.start();
     this.#setState('checking');
     try {
-      const answers = this.answers;
+      const graded = Object.entries(this.#answers).filter(([id]) => !this.#ungraded.has(id));
+      const answers = Object.fromEntries(graded);
       const scope =
         page !== undefined
           ? { page }

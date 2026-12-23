@@ -4,6 +4,7 @@ import {
   isAnswers,
   MAX_ANSWER_COUNT,
   MAX_ANSWER_LENGTH,
+  MAX_DRAWING_LENGTH,
   MAX_OPEN_ANSWER_LENGTH,
   maxAnswerLength,
 } from './answers.js';
@@ -35,13 +36,14 @@ describe('id grammar', () => {
 });
 
 describe('answer lengths', () => {
-  it('are per slot kind: 2000 for open slots, 500 for the others', () => {
-    expect([maxAnswerLength('open'), maxAnswerLength('text'), maxAnswerLength(undefined)]).toEqual([
+  it('are per slot kind: 2000 for open slots, 100,000 for drawings, 500 for the others', () => {
+    expect(['open', 'drawing', 'text', undefined].map(maxAnswerLength)).toEqual([
       MAX_OPEN_ANSWER_LENGTH,
+      MAX_DRAWING_LENGTH,
       MAX_ANSWER_LENGTH,
       MAX_ANSWER_LENGTH,
     ]);
-    expect([MAX_OPEN_ANSWER_LENGTH, MAX_ANSWER_LENGTH]).toEqual([2000, 500]);
+    expect([MAX_OPEN_ANSWER_LENGTH, MAX_DRAWING_LENGTH, MAX_ANSWER_LENGTH]).toEqual([2000, 100_000, 500]);
   });
 
   it('count Unicode code points, so Polish letters and emoji count one each', () => {

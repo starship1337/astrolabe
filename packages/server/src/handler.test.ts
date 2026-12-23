@@ -8,11 +8,14 @@ import {
   type Checker,
   CheckerError,
   type GradeResult,
+  type KeySlot,
+  MAX_DRAWING_LENGTH,
   MAX_REQUEST_BYTES,
   PRACTICE_POLICY,
   type ProblemCodeValue,
   TEST_POLICY,
 } from '@astl/core';
+import { writeDrawing } from '@astl/core/drawing';
 import { localChecker } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,6 +27,7 @@ import {
   resolveCase,
   resolveRef,
 } from '../../components/src/testing/fixtures.js';
+import { BROKEN, DRAWINGS } from '../../core/src/testing/drawings.js';
 import { createGradingHandler, DEADLINE_GRACE_MS, type GradingContext } from './handler.js';
 import { type AttemptRecord, type AttemptStore, createMemoryAttemptStore } from './store.js';
 
@@ -231,7 +235,7 @@ describe('requests', () => {
     await expectProblem(response, 'invalid_request', 400);
   });
 
-  it('a body over 256 KiB: 413 payload_too_large, with or without a truthful Content-Length', async () => {
+  it('a body over 1 MiB: 413 payload_too_large, with or without a truthful Content-Length', async () => {
     const { send, attempt } = await setup();
     const big = JSON.stringify({ answers: { k1: 'x'.repeat(MAX_REQUEST_BYTES) } });
     const declared = await send(`${attempt.id}/check`, {
@@ -245,7 +249,7 @@ describe('requests', () => {
     const stream = new ReadableStream<Uint8Array>({
       pull(controller) {
         pulled++;
-        controller.enqueue(new Uint8Array(64 * 1024).fill(0x20));
+        controller.enqueue(new Uint8Array(MAX_REQUEST_BYTES / 4).fill(0x20));
         if (pulled > 100) controller.close();
       },
     });
@@ -259,7 +263,7 @@ describe('requests', () => {
     expect(pulled).toBeLessThan(10);
   });
 
-  it('a body of exactly 256 KiB is read', async () => {
+  it('a body of exactly 1 MiB is read', async () => {
     const { post } = await setup();
     const shell = JSON.stringify({ answers: { k1: '' } });
     const body = JSON.stringify({ answers: { k1: 'x'.repeat(MAX_REQUEST_BYTES - shell.length) } });
@@ -578,35 +582,60 @@ describe('the same answers as localChecker, for every fixture, policy and gradin
   });
 });
 
-describe('open answers (the built-in long answer)', () => {
+describe('answers for a teacher (the built-in long answer, a drawing)', () => {
   const fixture = getFixture('long-answer/long-answer-mixed-polish');
+
+  /** Hands answers in to an attempt with this key: the result and what is stored. */
+  async function submit(key: AnswerKey, answers: Record<string, string>) {
+    const memory = createMemoryAttemptStore();
+    const handler = createGradingHandler({ engine, attempts: memory, now: () => NOW });
+    const attempt = await memory.create({ key, policy: TEST_POLICY });
+    const request = new Request(`${BASE}/${attempt.id}/submit`, {
+      ...JSON_POST,
+      body: JSON.stringify({ answers }),
+    });
+    const response = await expectJson(await handler(request, { attemptId: attempt.id }));
+    return {
+      result: response.result as GradeResult,
+      stored: (await memory.submission(attempt.id))?.answers,
+    };
+  }
 
   it('stores open answers up to 2000 code points with the submission, grades only the rest, drops longer ones', async () => {
     const key = await keyOf(fixture);
-    const memory = createMemoryAttemptStore();
-    const handler = createGradingHandler({ engine, attempts: memory, now: () => NOW });
-    const submit = async (answers: Record<string, string>) => {
-      const attempt = await memory.create({ key, policy: TEST_POLICY });
-      const request = new Request(`${BASE}/${attempt.id}/submit`, {
-        ...JSON_POST,
-        body: JSON.stringify({ answers }),
-      });
-      const response = await expectJson(await handler(request, { attemptId: attempt.id }));
-      return {
-        result: response.result as GradeResult,
-        stored: (await memory.submission(attempt.id))?.answers,
-      };
-    };
     const capital = await resolveRef('rzeka');
     const city = await resolveRef('dlaczego');
     // 2000 code points in 4000 UTF-16 units: the limit counts code points.
     const essay = '🌳'.repeat(2000);
-    const kept = await submit({ [capital]: 'Wisła', [city]: essay });
+    const kept = await submit(key, { [capital]: 'Wisła', [city]: essay });
     expect([kept.result.score, kept.result.max, kept.result.slots]).toEqual([1, 1, { [capital]: 'correct' }]);
     expect(kept.stored).toEqual({ [capital]: 'Wisła', [city]: essay });
-    const dropped = await submit({ [capital]: 'W'.repeat(501), [city]: `${essay}!` });
+    const dropped = await submit(key, { [capital]: 'W'.repeat(501), [city]: `${essay}!` });
     expect([dropped.result.score, dropped.result.counts.empty]).toEqual([0, 1]);
     expect(dropped.stored).toEqual({});
+  });
+
+  it('stores a drawing up to 100,000 code points, and nothing a client sends in its place', async () => {
+    const written = await keyOf(fixture);
+    const board = await resolveRef('dlaczego');
+    const slot = written.slots[board] as KeySlot;
+    const key = { ...written, slots: { ...written.slots, [board]: { ...slot, kind: 'drawing' } } };
+    const stored = async (value: string) => (await submit(key, { [board]: value })).stored?.[board];
+    /** A drawing of texts, `length` code points long. */
+    const drawing = (length: number) => {
+      const item = (text: string) => ({ type: 'text' as const, at: [0, 0] as const, text });
+      const bare = writeDrawing([item('ą'), ...Array.from({ length: 51 }, () => item('ą'.repeat(1900)))]);
+      return bare.replace('"ą"', `"${'ą'.repeat(length - bare.length + 1)}"`);
+    };
+    expect(await stored(DRAWINGS.garden)).toBe(DRAWINGS.garden);
+    const full = drawing(MAX_DRAWING_LENGTH);
+    expect((await stored(full))?.length).toBe(MAX_DRAWING_LENGTH);
+    expect(await stored(drawing(MAX_DRAWING_LENGTH + 1))).toBeUndefined();
+    for (const [name, value] of BROKEN) expect(await stored(value), name).toBe(value === '' ? '' : undefined);
+    // An exercise with four boards drawn full is one request.
+    const boards = Object.fromEntries(['b1', 'b2', 'b3', 'b4'].map((id) => [id, full]));
+    const four = Object.fromEntries(Object.keys(boards).map((id) => [id, { ...slot, kind: 'drawing' }]));
+    expect((await submit({ ...key, slots: { ...key.slots, ...four } }, boards)).stored).toEqual(boards);
   });
 });
 

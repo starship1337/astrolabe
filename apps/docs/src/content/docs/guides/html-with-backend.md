@@ -91,7 +91,7 @@ than the one your middleware authorised.
 The handler refuses `check` under a test policy (`403 check_not_allowed`), counts practice checks against `maxChecks`
 (`403 checks_exhausted`), closes checks at the policy's deadline, accepts one submit (`409 attempt_closed` after it; a
 submit up to 30 seconds after the deadline still counts, because the player hands in when its countdown ends) and
-returns only what the policy reveals. It accepts `Content-Type: application/json` bodies of at most 256 KiB only, and
+returns only what the policy reveals. It accepts `Content-Type: application/json` bodies of at most 1 MiB only, and
 every response is `no-store`. Store records that do not validate (policy, key, counters, the requested id) and store
 or grading failures end in a generic `500 internal_error`; pass `onError(error, request)` to log them.
 

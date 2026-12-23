@@ -92,8 +92,8 @@ export interface ComponentManifest {
   readonly display: 'inline' | 'block';
   /**
    * Whether the type is scored. Graded types form one scoring group of graded slots. Ungraded types have no scoring
-   * and add nothing to the maximum: they produce no slots (flash cards, media), or only open slots (a long answer),
-   * whose answers are stored with the attempt for a teacher.
+   * and add nothing to the maximum: they produce no slots (flash cards, media), or only slots stored with the attempt
+   * for a teacher (a long answer, a drawing).
    */
   readonly graded: boolean;
   /** Type-specific attributes. The common ones (`id`, `v`, `scoring`, `points`) come from `COMMON_ATTRIBUTES`. */
@@ -113,7 +113,7 @@ export interface ComponentManifest {
   readonly variants: VariantSpec | null;
   /**
    * Slot kinds the definition produces; each must be registered with the engine. Graded types list graded kinds only,
-   * ungraded types ungraded ones only (`open`).
+   * ungraded types ungraded ones only (`open`, `drawing`).
    */
   readonly slotKinds: readonly string[];
   /**

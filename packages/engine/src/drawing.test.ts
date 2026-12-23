@@ -1,0 +1,71 @@
+/**
+ * Drawings written out as SVG documents. The goldens are pictures (`testing/drawings/*.svg`): write them again with
+ * `UPDATE_GOLDENS=1` and look at each one that changed.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { readDrawing } from '@astl/core/drawing';
+import { describe, expect, it } from 'vitest';
+import { BROKEN, DRAWINGS } from '../../core/src/testing/drawings.js';
+import { type DrawingSvgOptions, drawingSvg } from './drawing.js';
+
+const UPDATE = process.env.UPDATE_GOLDENS === '1';
+
+const map =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"%3E%3Crect width="300" height="180" fill="%23e4efe2"/%3E%3C/svg%3E';
+
+const PICTURES: readonly (readonly [name: string, value: string, options: DrawingSvgOptions])[] = [
+  ['garden-squares', DRAWINGS.garden, { paper: 'squares' }],
+  ['forces-dots', DRAWINGS.forces, { paper: 'dots' }],
+  ['experiment-plain', DRAWINGS.experiment, {}],
+  ['handwriting-lines', DRAWINGS.handwriting, { paper: 'lines' }],
+  ['forces-picture', DRAWINGS.forces, { picture: { href: map, width: 300, height: 180 } }],
+];
+
+const TAGS = 'svg|rect|g|path|ellipse|text|tspan|switch|foreignObject|image';
+
+describe('drawingSvg', () => {
+  it.each(PICTURES)('draws %s', (name, value, options) => {
+    const svg = `${drawingSvg(value, options)}\n`;
+    const golden = new URL(`./testing/drawings/${name}.svg`, import.meta.url);
+    if (UPDATE) writeFileSync(golden, svg);
+    expect(svg).toBe(readFileSync(golden, 'utf8'));
+  });
+
+  it.each(BROKEN)('has no picture of %s', (_name, value) => {
+    expect(drawingSvg(value)).toBeNull();
+  });
+
+  it('reaches a square past what is drawn, also left of the sheet and above it', () => {
+    const size = (item: object, options?: DrawingSvgOptions) =>
+      /width="(\d+)" height="(\d+)" viewBox="([^"]+)"/
+        .exec(drawingSvg(JSON.stringify({ format: 'drawing/1', items: [item] }), options) ?? '')
+        ?.slice(1);
+    const rect = (at: readonly number[]) => ({ type: 'rect', at, size: [100, 50] });
+    expect(size(rect([0, 0]))).toEqual(['140', '80', '0 0 140 80']);
+    expect(size(rect([-30, -10]))).toEqual(['140', '100', '-40 -20 140 100']);
+    // The whole of the picture under it shows, whatever is drawn on it.
+    expect(size(rect([0, 0]), { picture: { href: 'map.png', width: 300, height: 180 } })).toEqual([
+      '360',
+      '240',
+      '0 0 360 240',
+    ]);
+  });
+
+  it('writes nothing of a value as markup', () => {
+    const hostile = [
+      { type: 'text', at: [0, 0], text: '</text><script>alert(1)</script>' },
+      { type: 'text', at: [0, 0], text: '"><image href=x onerror=alert(1)>' },
+      { type: 'formula', at: [0, 0], latex: '\\text{</math><script>alert(1)</script>}' },
+      { type: 'formula', at: [0, 0], latex: '\\href{javascript:alert(1)}{x}<b onclick="a">' },
+    ];
+    const value = JSON.stringify({ format: 'drawing/1', items: hostile });
+    expect(readDrawing(value)).toHaveLength(4);
+    const svg = drawingSvg(value, { picture: { href: '"><script>', width: 10, height: 10 } }) ?? '';
+    const tags = [...svg.matchAll(/<\/?([\w-]*)/g)].map((m) => m[1]);
+    expect(tags.filter((tag) => !new RegExp(`^(?:${TAGS}|m[a-z]+)$`).test(tag as string))).toEqual([]);
+    const names = [...svg.matchAll(/<[^>]*>/g)].flatMap((tag) =>
+      [...tag[0].matchAll(/ ([\w:-]+)="[^"]*"/g)].map((m) => m[1] as string),
+    );
+    expect(names.filter((name) => name === 'style' || name.startsWith('on'))).toEqual([]);
+  });
+});

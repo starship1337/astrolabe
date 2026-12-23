@@ -32,6 +32,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./drawing": {
+      "@astl/source": "./src/drawing.ts",
+      "types": "./dist/drawing.d.ts",
+      "default": "./dist/drawing.js"
+    },
     "./latex": {
       "@astl/source": "./src/latex.ts",
       "types": "./dist/latex.d.ts",

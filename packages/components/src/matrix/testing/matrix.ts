@@ -63,6 +63,12 @@ const engine = conformanceEngine();
 const teacherSlots = (model: FixtureModel): readonly string[] =>
   model.components.filter((c) => manifestOf(c.tag)?.graded === false).flatMap((c) => c.slots);
 
+/** What a check sends of a plan's answers: all but the teacher's, which go with the hand-in alone. */
+function checkedAnswers(model: FixtureModel, answers: Answers): Answers {
+  const teachers = new Set(teacherSlots(model));
+  return Object.fromEntries(Object.entries(answers).filter(([id]) => !teachers.has(id)));
+}
+
 /**
  * The UI locale each theme gets at each width: every (width, theme), (width, locale) and (theme, locale) pair occurs
  * at least once, in 9 combinations instead of all 18. A layout or contrast bug needs a pair; one that needs all three
@@ -284,8 +290,8 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
 
           expect(
             mounted.checks.map((c) => c.answers),
-            'sent once, exactly the planned answers',
-          ).toEqual([plan.sent]);
+            'sent once, exactly the planned answers it can check',
+          ).toEqual([checkedAnswers(model, plan.sent)]);
           const result = engine.grade(model.key, plan.sent);
           expect(response.result, 'the checker graded with the engine').toEqual(result);
           expectCaseGrade(model, plan, result);
@@ -368,7 +374,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
           expect(
             second.checks.map((c) => c.answers),
             'checked again with the restored answers',
-          ).toEqual([plan.sent]);
+          ).toEqual([checkedAnswers(model, plan.sent)]);
           expect(response?.result, 'same result as before the reload').toEqual(checked.response.result);
           const graded = engine.grade(model.key, plan.sent);
           await expectShown(

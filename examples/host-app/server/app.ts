@@ -165,7 +165,7 @@ export async function createApp(options: AppOptions): Promise<App> {
     if (token === undefined || req.headers[TOKEN_HEADER] !== token)
       return problem(res, 401, 'unauthorized', 'The attempt could not be identified');
     const body = req.method === 'POST' ? await bodyOf(req, MAX_REQUEST_BYTES) : '';
-    if (body === null) return problem(res, 413, 'payload_too_large', 'The body is larger than 256 KiB');
+    if (body === null) return problem(res, 413, 'payload_too_large', 'The body is larger than 1 MiB');
     const headers = new Headers();
     for (const name of ['content-type', 'accept']) {
       const value = req.headers[name];

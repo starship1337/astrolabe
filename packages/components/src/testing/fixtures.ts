@@ -9,20 +9,19 @@
  * outside this package so `astl conformance` of the built-ins never meets them) bring fixtures the same way.
  */
 
-import {
-  type AnswerKey,
-  type Answers,
-  type CompileResult,
-  type ComponentManifest,
-  type Engine,
-  fitsAnswer,
-  type GradeOptions,
-  type GroupVerdict,
-  type LatexConverter,
-  type Metadata,
-  type Severity,
+import type {
+  AnswerKey,
+  Answers,
+  CompileResult,
+  ComponentManifest,
+  Engine,
+  GradeOptions,
+  GroupVerdict,
+  LatexConverter,
+  Metadata,
+  Severity,
 } from '@astl/core';
-import { createEngine, type RefResolver, refResolver } from '@astl/engine';
+import { createEngine, isStorable, type RefResolver, refResolver } from '@astl/engine';
 import { latexConverter } from '@astl/engine/latex';
 import { testDefinitions } from '../../../player/src/testing/components/index.js';
 import { builtInStyleTemplates } from '../../../tokens/src/index.js';
@@ -199,7 +198,7 @@ export async function resolveCaseIn(c: GradingCase, key?: AnswerKey): Promise<Re
   for (const [ref, value] of Object.entries(c.answers)) {
     const id = await resolveRef(ref);
     const kind = key !== undefined && Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined;
-    if (typeof value !== 'string' || !fitsAnswer(value, kind)) wellFormed = false;
+    if (typeof value !== 'string' || !isStorable(value, kind)) wellFormed = false;
     answers[id] =
       typeof value === 'string' && value.startsWith('@') ? await resolveRef(value.slice(1)) : value;
   }

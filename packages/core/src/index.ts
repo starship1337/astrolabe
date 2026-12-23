@@ -1,10 +1,12 @@
 export type { Answers, SlotId } from './answers.js';
 export {
+  DRAWING_SLOT_KIND,
   FLAG_SELECTED,
   fitsAnswer,
   isAnswers,
   MAX_ANSWER_COUNT,
   MAX_ANSWER_LENGTH,
+  MAX_DRAWING_LENGTH,
   MAX_OPEN_ANSWER_LENGTH,
   maxAnswerLength,
   OPEN_SLOT_KIND,

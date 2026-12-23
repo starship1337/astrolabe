@@ -157,6 +157,32 @@ describe('AttemptController: practice checks', () => {
     expect(attempt.result).toBe(RESULT);
   });
 
+  it('sends a check without the answers nobody grades, and the hand-in with them', async () => {
+    const checker = fakeChecker();
+    const attempt = new AttemptController({
+      policy: PRACTICE_POLICY,
+      checker,
+      pages: [
+        {
+          id: 'kpage00000000000a',
+          slotIds: ['kgap0000000000001', 'kboard00000000001'],
+          ungraded: ['kboard00000000001'],
+        },
+      ],
+    });
+    const answers = { kgap0000000000001: 'ssak', kboard00000000001: 'a drawing' };
+    attempt.setAnswers(answers);
+    await attempt.check();
+    await attempt.checkElement('kgap0000000000001');
+    expect(checker.checks.map((request) => request.answers)).toEqual([
+      { kgap0000000000001: 'ssak' },
+      { kgap0000000000001: 'ssak' },
+    ]);
+    expect(attempt.answers).toEqual(answers);
+    await attempt.submit();
+    expect(checker.submits).toEqual([{ answers }]);
+  });
+
   it('joins a second check call to the running one', async () => {
     const checker = fakeChecker();
     const { attempt } = controller({ checker });

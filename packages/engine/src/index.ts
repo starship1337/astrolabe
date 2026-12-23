@@ -27,6 +27,7 @@ export {
   numberSlot,
   textSlot,
 } from './slot-kinds.js';
+export { isStorable } from './storable.js';
 export type { FractionParts } from './text.js';
 export {
   formatFraction,

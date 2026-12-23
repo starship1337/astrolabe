@@ -93,8 +93,8 @@ export interface Metadata {
   /** Answer slots, open ones included: what a player's `astl-ready` counts. */
   readonly slots: number;
   /**
-   * Ids of the open slots (stored for a teacher, never graded), in reading order, so a server or a teacher's view can
-   * pick these answers out of a submission. They add nothing to `maxScore`.
+   * Ids of the slots stored for a teacher and never graded (`open` and `drawing`: the key says which), in reading
+   * order, so a server or a teacher's view can pick these answers out of a submission. They add nothing to `maxScore`.
    */
   readonly open: readonly string[];
   readonly groups: number;

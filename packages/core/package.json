@@ -42,6 +42,11 @@
       "types": "./dist/declarations.d.ts",
       "default": "./dist/declarations.js"
     },
+    "./drawing": {
+      "@astl/source": "./src/drawing.ts",
+      "types": "./dist/drawing.d.ts",
+      "default": "./dist/drawing.js"
+    },
     "./formula": {
       "@astl/source": "./src/formula.ts",
       "types": "./dist/formula.d.ts",

@@ -47,6 +47,7 @@ flowchart TD
 | `Engine`, `EngineOptions`, `CompileResult`, `ValidationReport` (`engine.ts`) | `@astl/engine` | validate, compile, grade, solution, describe |
 | `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs; the metadata lists the pages (`pages`) and, when there are any, the reference sheets (`references`) |
 | `Answers` (`answers.ts`) | everyone | strings keyed by slot id |
+| `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot, [field by field](/reference/drawings/) |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
 | `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts and explanations |
 | `ProblemDetails`, `ProblemCode`, `ProtocolPath` (`protocol.ts`) | `@astl/server`, yours | HTTP binding of the checker (protocol 1) |
@@ -63,7 +64,7 @@ flowchart TD
 ## Stability
 
 - Contracts are versioned with the packages (semver). Wire formats carry their own versions: content `format`
-  (`<astl-doc format="1">`), element `v`, `AnswerKey.format`, `Snapshot.format`, `PROTOCOL_VERSION`.
+  (`<astl-doc format="1">`), element `v`, `AnswerKey.format`, `Snapshot.format`, `PROTOCOL_VERSION`, a drawing's `format`.
 - Stored views and keys are immutable. A newer player must render every older view version of its elements;
   `ComponentDefinition.migrations` upgrades old sources.
 - Conformance fixtures (`packages/components/src/<type>/fixtures`) are the executable contract for engine ports.

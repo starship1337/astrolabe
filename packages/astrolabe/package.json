@@ -39,6 +39,11 @@
       "types": "./dist/player.d.ts",
       "default": "./dist/player.js"
     },
+    "./drawing": {
+      "@astl/source": "./src/drawing.ts",
+      "types": "./dist/drawing.d.ts",
+      "default": "./dist/drawing.js"
+    },
     "./editor": {
       "@astl/source": "./src/editor.ts",
       "types": "./dist/editor.d.ts",

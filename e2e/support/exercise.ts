@@ -11,14 +11,19 @@ import {
   createI18n,
   type ElementNode,
   type Engine,
-  fitsAnswer,
   type GradeResult,
   type GroupVerdict,
   type MessageParams,
   type Node,
   roundScore,
 } from '../../packages/core/dist/index.js';
-import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
+import {
+  createEngine,
+  isStorable,
+  parseHtml,
+  type RefResolver,
+  refResolver,
+} from '../../packages/engine/dist/index.js';
 import { latexConverter } from '../../packages/engine/dist/latex.js';
 import { playerMessages } from '../../packages/player/dist/messages.js';
 import helpEn from '../../packages/player/src/messages/help/en.json' with { type: 'json' };
@@ -137,7 +142,7 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
       const id = await exercise.resolve(ref);
       const kind = Object.hasOwn(exercise.key.slots, id) ? exercise.key.slots[id]?.kind : undefined;
       // What keys cannot type (an overlong text, a tab or a line break) is left to the other test levels.
-      if (typeof value !== 'string' || !fitsAnswer(value, kind) || /[\t\n\r]/.test(value)) continue next;
+      if (typeof value !== 'string' || !isStorable(value, kind) || /[\t\n\r]/.test(value)) continue next;
       if (value === '') continue;
       values[id] = value.startsWith('@') ? await exercise.resolve(value.slice(1)) : value;
     }

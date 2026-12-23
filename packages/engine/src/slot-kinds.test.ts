@@ -2,6 +2,7 @@ import { DEFAULT_PROFILE, type JsonObject } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import {
   choiceSlot,
+  drawingSlot,
   flagSlot,
   fractionSlot,
   letterSlot,
@@ -137,13 +138,16 @@ describe('letter slot', () => {
   });
 });
 
-describe('open slot', () => {
-  it('is never graded: an empty key, no correct answer, no solution', () => {
-    expect([openSlot.kind, openSlot.graded, openSlot.selection]).toEqual(['open', false, false]);
-    expect(openSlot.isKey({})).toBe(true);
-    expect(openSlot.isKey({ accept: ['x'] } as JsonObject)).toBe(false);
-    expect(openSlot.isCorrect({}, 'anything', ctx)).toBe(false);
-    expect(openSlot.solution({})).toBe('');
+describe('open and drawing slots', () => {
+  it('are never graded: an empty key, no correct answer, no solution', () => {
+    expect([openSlot.kind, drawingSlot.kind]).toEqual(['open', 'drawing']);
+    for (const slot of [openSlot, drawingSlot]) {
+      expect([slot.graded, slot.selection]).toEqual([false, false]);
+      expect(slot.isKey({})).toBe(true);
+      expect(slot.isKey({ accept: ['x'] } as JsonObject)).toBe(false);
+      expect(slot.isCorrect({}, 'anything', ctx)).toBe(false);
+      expect(slot.solution({})).toBe('');
+    }
     expect([textSlot, numberSlot, choiceSlot, flagSlot, letterSlot].map((k) => k.graded ?? true)).toEqual([
       true,
       true,

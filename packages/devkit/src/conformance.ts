@@ -13,13 +13,12 @@ import {
   type AnswerKey,
   type Answers,
   type Engine,
-  fitsAnswer,
   type GradeResult,
   type GroupVerdict,
   isOpaqueId,
   type Node,
 } from '@astl/core';
-import { leakProbe, parseHtml, type RefResolver, refResolver } from '@astl/engine';
+import { isStorable, leakProbe, parseHtml, type RefResolver, refResolver } from '@astl/engine';
 
 export const CONFORMANCE_SECRET = 'astrolabe-conformance-secret';
 export const CONFORMANCE_SALT = 'fixture';
@@ -84,9 +83,9 @@ async function resolveAnswers(c: GradingCase, resolve: RefResolver, key: AnswerK
   let wellFormed = true;
   for (const [ref, value] of Object.entries(c.answers)) {
     const id = await resolve(ref);
-    // Open slots take longer answers than the other kinds (fitsAnswer).
+    // Open slots take longer answers than the other kinds, and a drawing slot only drawings.
     const kind = Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined;
-    if (typeof value !== 'string' || !fitsAnswer(value, kind)) wellFormed = false;
+    if (typeof value !== 'string' || !isStorable(value, kind)) wellFormed = false;
     answers[id] = typeof value === 'string' && value.startsWith('@') ? await resolve(value.slice(1)) : value;
   }
   const options: {
@@ -200,7 +199,7 @@ export async function checkFixture(
       result: graded,
       wellFormed,
       answered: Object.keys(c.answers).length > 0,
-      open: open.length > 0 && open.every(written),
+      open: wellFormed && open.length > 0 && open.every(written),
     });
   }
   if (open.length > 0) {

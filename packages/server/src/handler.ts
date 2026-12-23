@@ -9,7 +9,6 @@ import {
   type AttemptPolicy,
   type CheckRequest,
   type Engine,
-  fitsAnswer,
   type GradeOptions,
   type GradeResult,
   type HintRequest,
@@ -26,7 +25,15 @@ import {
   ProtocolPath,
   type SubmitResponse,
 } from '@astl/core';
-import { areGradedElements, helpShown, hintCount, isGradedElement, nextHint, resultHelp } from '@astl/engine';
+import {
+  areGradedElements,
+  helpShown,
+  hintCount,
+  isGradedElement,
+  isStorable,
+  nextHint,
+  resultHelp,
+} from '@astl/engine';
 import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {
@@ -72,7 +79,7 @@ const PROBLEMS: Readonly<Record<ProblemCodeValue, { readonly status: number; rea
   not_found: { status: 404, title: 'Unknown attempt, page or element' },
   method_not_allowed: { status: 405, title: 'Only POST is allowed' },
   attempt_closed: { status: 409, title: 'The attempt is already submitted' },
-  payload_too_large: { status: 413, title: 'The body is larger than 256 KiB' },
+  payload_too_large: { status: 413, title: 'The body is larger than 1 MiB' },
   internal_error: { status: 500, title: 'Internal server error' },
 };
 
@@ -205,13 +212,13 @@ function parseRequest(action: Action, value: unknown): Parsed | null {
 }
 
 /**
- * The answers a submission stores: those within the length limit of their slot's kind (open answers 2000 code points,
- * the others 500). Longer ones count as unanswered, so they are not kept either.
+ * The answers a submission stores: those their slot's kind may keep (`isStorable`: open answers of 2000 code points,
+ * drawings of 100,000, the others of 500). The rest count as unanswered, so they are not kept either.
  */
 function storable(key: AnswerKey, answers: Answers): Answers {
   return Object.fromEntries(
     Object.entries(answers).filter(([id, value]) =>
-      fitsAnswer(value, Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined),
+      isStorable(value, Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined),
     ),
   );
 }

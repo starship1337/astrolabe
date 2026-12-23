@@ -868,6 +868,7 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |
 | `flag` | `"true"` when an option is selected (one slot per option) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |
+| `drawing` | a drawing for the teacher, at most 100,000 characters: [`drawing/1`](/reference/drawings/) | no |
 
 - Text compares with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
   typographic quotes and dashes folded, capital letters and diacritics as the component says (a gap's `case` and
@@ -894,12 +895,14 @@ c of them correct and P points:
 
 Selection slots (flags): an unselected option gets no verdict, and a group with nothing selected scores 0 with
 verdict `empty`. A slot is unanswered when its answer is missing, empty or longer than its kind allows: 500
-characters, 2000 for an open slot, counted in Unicode code points (so a Polish or an English letter counts one).
+characters, 2000 for an open slot, 100,000 for a drawing, counted in Unicode code points (so a Polish or an English
+letter counts one). A drawing slot is unanswered too when its answer is no drawing.
 
 ### Open answers
 
 Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A type with `slotKinds: ['open']` (a
-long answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded.
+long answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded. Slots of
+the kind `drawing` work the same way, and the rules below hold for both.
 
 - Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it). The one
   exception is an element that a boolean attribute marked `ungraded` in its type's manifest leaves ungraded (a choice's
@@ -929,7 +932,7 @@ long answer) still has answers: its `open` slots are stored with the attempt for
 - The key holds an open slot like any other (`{ "kind": "open", "group": "<the component's id>", "key": {} }`), but no
   scoring group does: it gets no verdict and no solution, and adds nothing to `maxScore`.
 - The metadata counts open slots in `slots` (as `astl-ready` does) and lists their ids in `open`, so a server or a
-  teacher's view can pick these answers out of a submission.
+  teacher's view can pick these answers out of a submission; the key says which are drawings.
 - The player never counts an empty open answer in the hand-in confirmation. After a hand-in, a result with nothing
   graded says the answers went to the teacher (no score); with graded parts too, the score covers those and a line
   says how many answers go to the teacher. A check says answers for the teacher are not checked. With nothing graded

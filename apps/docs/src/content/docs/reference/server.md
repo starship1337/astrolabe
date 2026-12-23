@@ -30,7 +30,7 @@ The handler is a `GradingHandler`: `(request: Request, context: { attemptId: str
   the query or the body. Ids must match `ATTEMPT_ID_PATTERN` (`/^[A-Za-z0-9_-]{1,128}$/`); others get `404`.
 - **The action comes from the URL.** Only the final path segment is read: `check`, `submit` or `hint`. Anything
   else is `404`; methods other than `POST` are `405`.
-- **Bodies.** `Content-Type: application/json` only, at most 256 KiB (`413` above), validated against the protocol
+- **Bodies.** `Content-Type: application/json` only, at most 1 MiB (`413` above), validated against the protocol
   schema (`400` otherwise). Every response is `Cache-Control: no-store`.
 
 ### Rules
@@ -84,16 +84,17 @@ interface AttemptRecord {
 }
 
 interface Submission {
-  readonly answers: Answers; // within their kind's length limit: open answers (2000 code points) included
+  readonly answers: Answers; // those their slot's kind may keep, open answers and drawings included
   readonly response: SubmitResponse; // what the student got; re-grade the answers to release more later
 }
 ```
 
-A submission keeps the open answers (slots of kind `open`, listed in the exercise's `Metadata.open`) for the
-teacher; an answer longer than its kind allows (500 code points, 2000 for open slots) counts as unanswered and is
-not stored (the player does not count it as sent either). Open answers are the student's own text: escape them
-where a teacher reads them, and guard a CSV export against formulas
-([Security](/guides/security/#content)).
+A submission keeps the answers for the teacher (slots of the kinds `open` and `drawing`, listed in the exercise's
+`Metadata.open`); an answer longer than its kind allows (500 code points, 2000 for open slots, 100,000 for drawings), or
+one of a drawing slot that is no drawing, counts as unanswered and is not stored (the player does not count it as sent
+either). Open answers are the student's own text: escape them where a teacher reads them, and guard a CSV export against
+formulas ([Security](/guides/security/#content)). Drawings are shown with `drawingSvg` of `@astl/engine/drawing`
+([Drawings](/reference/drawings/#show-a-drawing-without-the-player)).
 
 Make the writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
 `submitted = false`), so parallel requests can neither exceed `maxChecks`, get the same hint twice nor submit twice.

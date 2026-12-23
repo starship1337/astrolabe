@@ -55,8 +55,8 @@ export interface ProblemDetails {
   readonly code: ProblemCodeValue;
 }
 
-/** Largest request body servers should accept, in bytes. */
-export const MAX_REQUEST_BYTES: number = 256 * 1024;
+/** Largest request body servers should accept, in bytes: a hand-in with several full drawings fits. */
+export const MAX_REQUEST_BYTES: number = 1024 * 1024;
 
 export function isProblemDetails(value: unknown): value is ProblemDetails {
   if (typeof value !== 'object' || value === null) return false;

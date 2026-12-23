@@ -22,7 +22,8 @@ segment, the action.
 | `POST {endpoint}/submit` | `SubmitRequest` | `200` `SubmitResponse` |
 | `POST {endpoint}/hint` | `HintRequest` | `200` `HintResponse` |
 
-- Request and response bodies are JSON (`Content-Type: application/json`), UTF-8, at most 256 KiB.
+- Request and response bodies are JSON (`Content-Type: application/json`), UTF-8, at most 1 MiB. A server that takes
+  less refuses exercises with several large drawings, so check the limits of a proxy in front of it too.
 - `check` exists only under a practice policy. Under a test policy it answers `403` `check_not_allowed`, so a test
   never leaks verdicts before submission. With `element` it grades one interaction only, when the policy's
   `checkScope` is `interaction` (the practice default); it counts against `maxChecks` like any check. With `elements`
@@ -88,10 +89,15 @@ Answers are strings only:
 | `fraction` | a fraction `n/d` or a mixed number `w n/d`; equal in value, or with `exact` the same numbers |
 | `math` | a formula as LaTeX (`\frac{3}{4}`, `\ce{H2O}`); compared in one normal form (`@astl/core/formula`) |
 | `open` | what the student wrote, for the teacher; never graded |
+| `drawing` | what the student drew, for the teacher; never graded: JSON in the format [`drawing/1`](/reference/drawings/) |
 
 A missing key, `""` or a value longer than its slot kind allows counts as unanswered: 500 characters, 2000 for an
-`open` slot, counted in Unicode code points. Unknown slot ids are ignored. A server stores a submission's answers
-within those limits only (open answers included: `Metadata.open` lists their ids).
+`open` slot, 100,000 for a `drawing`, counted in Unicode code points. So does a value of a `drawing` slot that is no
+drawing. Unknown slot ids are ignored. A server stores a submission's answers within those rules only (`isStorable` of
+`@astl/engine`), the ones for the teacher included: `Metadata.open` lists their ids.
+
+A check needs the answers it grades. The player leaves out those of ungraded types (open answers, drawings) and sends
+them with the submit, so a check stays small however much a student has drawn.
 
 ## Errors
 
@@ -108,7 +114,7 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 | 404 | `not_found` | unknown attempt, page or element, or one of `elements` (for `hint`: one without hints) |
 | 405 | `method_not_allowed` | not `POST` |
 | 409 | `attempt_closed` | already submitted |
-| 413 | `payload_too_large` | body over 256 KiB |
+| 413 | `payload_too_large` | body over 1 MiB |
 | 500 | `internal_error` | anything else |
 
 ```json

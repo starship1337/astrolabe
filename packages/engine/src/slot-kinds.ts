@@ -2,6 +2,7 @@
  * Built-in slot kinds. Keys are plain JSON and validated strictly, because they are stored and graded for years.
  */
 import {
+  DRAWING_SLOT_KIND,
   FLAG_SELECTED,
   type JsonObject,
   type NormalisationProfile,
@@ -300,6 +301,9 @@ export const openSlot: SlotKind<OpenKey> = {
   solution: () => '',
 };
 
+/** A drawing (`@astl/core/drawing`, at most 100,000 code points): stored and never graded, like an open answer. */
+export const drawingSlot: SlotKind<OpenKey> = { ...openSlot, kind: DRAWING_SLOT_KIND };
+
 export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   textSlot,
   numberSlot,
@@ -309,4 +313,5 @@ export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   flagSlot,
   letterSlot,
   openSlot,
+  drawingSlot,
 ];

@@ -3,7 +3,9 @@
  * the hand-in confirmation, counted by `astl-ready` like the metadata, and the result's line for the teacher.
  */
 import {
+  type Answers,
   type AttemptPolicy,
+  type Checker,
   type Compilation,
   PlayerEvent,
   PRACTICE_POLICY,
@@ -128,6 +130,30 @@ describe('open answers', () => {
     await player.submit();
     await player.updateComplete;
     expect(text(player, '.result .teacher')).toBe('No answer goes to your teacher to mark.');
+  });
+
+  it('stay with the student in a check, and go with the hand-in', async () => {
+    const compilation = await compiled('long-answer/long-answer-mixed-polish');
+    const { player } = await mount(compilation, PRACTICE_POLICY);
+    const local = player.checker as Checker;
+    const sent: Answers[] = [];
+    player.checker = {
+      check: (request) => {
+        sent.push(request.answers);
+        return local.check(request);
+      },
+      submit: (request) => {
+        sent.push(request.answers);
+        return local.submit(request);
+      },
+    };
+    const gap = compilation.key.groups[0]?.id as string;
+    const open = compilation.metadata.open[0] as string;
+    player.setAnswers({ [gap]: 'Wisła' });
+    await write(player, 'Park nad rzeką.');
+    await player.check();
+    await player.submit();
+    expect(sent).toEqual([{ [gap]: 'Wisła' }, { [gap]: 'Wisła', [open]: 'Park nad rzeką.' }]);
   });
 
   it('in a check: the score of the graded part, and that answers for the teacher are not checked', async () => {

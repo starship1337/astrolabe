@@ -31,8 +31,8 @@ export interface AttemptRecord {
 
 /**
  * What a submit stores: the final answers and the response the student got (re-grade the answers to release more
- * later). The answers are those within their slot kind's length limit, open answers (for the teacher) included:
- * `Metadata.open` lists their slot ids.
+ * later). The answers are those their slot's kind may keep (`isStorable`), the ones for the teacher included (open
+ * answers and drawings): `Metadata.open` lists their slot ids.
  */
 export interface Submission {
   readonly answers: Answers;

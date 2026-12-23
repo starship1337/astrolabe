@@ -488,8 +488,9 @@ const BUDGETS = {
   // list beside the card and the editor's columns as tall as the screen in a page that zooms came to 2145.1 / 623.7.
   // 2145.5 / 624 until 2026-12-22: reference sheets (their module in the player, their heads and commands on the
   // surface; see `reference` and `editorFirstLoad`) came to 2174.3 / 630.9. 2175 / 631.25 until 2026-12-23: a formula
-  // too long to read came to a few bytes over 2175.
-  standalone: { raw: 2176 * KIB, gzip: 631.5 * KIB },
+  // too long to read came to a few bytes over 2175. 2176 / 631.5 until 2026-12-23: answers that are drawings (core's
+  // reader of them, which the engine's `isStorable` asks) came to 2177.2 / 632.0.
+  standalone: { raw: 2178 * KIB, gzip: 632.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
