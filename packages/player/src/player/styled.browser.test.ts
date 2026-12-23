@@ -23,6 +23,7 @@ import { selectElement } from '../../../components/src/select/element.js';
 import { fixtures } from '../../../components/src/testing/fixtures.js';
 import { DEFAULT_STYLES } from '../../../editor/src/style-model.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
+import { markPaper, markTables } from './styled.js';
 import { isStyled, parseView, readView } from './view.js';
 
 const id = (name: string) => `k${name.padEnd(16, 'a')}`;
@@ -1126,6 +1127,20 @@ describe('tables', () => {
     expectInside(player);
   });
 
+  it('Given a wide table that comes to the page long after it was prepared, as in a reference sheet whose module is late, Then it is a stop of the keyboard and fades at the end all the same', async () => {
+    const player = await mount(viewOf('gap-table'), 360);
+    const sheet = document.createElement('div');
+    sheet.innerHTML = `<table><tbody><tr>${'<td>Element</td>'.repeat(18)}</tr></tbody></table>`;
+    markTables(sheet, (key) => key);
+    await frames();
+    canvas(player).append(sheet);
+    await frames();
+    const box = sheet.querySelector<HTMLElement>('.astl-table');
+    expect([box?.hasAttribute('data-wide'), box?.hasAttribute('data-more-end')]).toEqual([true, true]);
+    expect(box?.querySelector('.astl-table-scroll')?.getAttribute('tabindex')).toBe('0');
+    expectInside(player);
+  });
+
   it('Given the player widened again, Then the table goes back to its column and stops being a stop', async () => {
     const player = await mount(viewOf('gap-table'), 300);
     await frames();
@@ -1287,6 +1302,25 @@ describe('paper', () => {
       await expectNoSeriousViolations(player);
       player.remove();
     }
+  });
+
+  it('Given lines that come to the page long after they were prepared, as in a reference sheet whose module is late, Then every block starts on a rule all the same', async () => {
+    const player = await mount(viewOf('gap-paper-lines'), 390);
+    const sheet = document.createElement('div');
+    sheet.innerHTML =
+      '<astl-reference paper="lines"><p>One</p><ul><li>Two</li></ul><p>Three</p></astl-reference>';
+    markPaper(sheet);
+    await frames();
+    canvas(player).append(sheet);
+    await frames();
+    const blocks = [...sheet.querySelectorAll<HTMLElement>('astl-reference > *')];
+    const [first, ...others] = blocks.map((block) => block.getBoundingClientRect().top);
+    const step = line(blocks[0] as HTMLElement);
+    for (const top of others) {
+      const offset = (top - (first as number)) / step;
+      expect(Math.abs(offset - Math.round(offset))).toBeLessThan(0.02);
+    }
+    expect(blocks.map((block) => block.style.marginBlockStart !== '')).toEqual([false, true, true]);
   });
 
   it('Given a frame on lines on a page of squares, Then its text sits on its own rules, and nothing in it overflows', async () => {

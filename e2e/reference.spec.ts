@@ -108,6 +108,23 @@ test('Given a phone, When a keyboard-only student opens a sheet with half an ans
   expect(await page.evaluate(() => scrollY)).toBe(top);
 });
 
+test("Given a slow network, When the sheets' module comes after the exercise is drawn, Then a table wider than the phone is a stop of the keyboard and shows that it goes on", async ({
+  page,
+}) => {
+  await page.route('**/chunks/reference-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 390, height: 700 });
+  await open(page, 'gap/gap-reference-wide-polish');
+  await reach(page, 'Reference');
+  await page.keyboard.press('Enter');
+  const table = player(page).locator('dialog.contents-drawer .astl-table');
+  await expect(table).toBeVisible();
+  await expect(table.locator('.astl-table-scroll')).toHaveAttribute('tabindex', '0');
+  await expect(table).toHaveAttribute('data-more-end');
+});
+
 test('Given a sheet taller than the room under the head of the page, When a student scrolls it to its end with the wheel or the keys, Then its last line is on the screen; enlarged, it ends without the page behind it moving', async ({
   page,
 }) => {

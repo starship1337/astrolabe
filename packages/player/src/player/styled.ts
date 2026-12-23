@@ -577,10 +577,11 @@ export function markPaper(content: ParentNode): void {
     }
   };
   const due = new Set<HTMLElement>();
+  // What is off the page stays followed: a reference sheet may wait there, its first report long past, for its module.
   const observer = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       const box = lined.find((one) => one === target || one === target.parentElement);
-      if (box === undefined || !box.isConnected) observer.unobserve(target);
+      if (box === undefined) observer.unobserve(target);
       else due.add(box);
     }
     // A frame later: the margins written change the box's height, which an update inside the callback would report.
@@ -653,19 +654,13 @@ export function markTables(content: ParentNode, t: (key: string, params?: Messag
     }
   };
   // A frame later: a table laid out at its content width changes size, which an update inside the observer's callback
-  // would report again.
+  // would report again. A table off the page stays followed: a reference sheet may wait there for its module.
   const observer =
     typeof ResizeObserver === 'function'
       ? new ResizeObserver((entries) => {
           for (const { target } of entries) {
-            // A view taken down: nothing more to follow.
-            if (!target.isConnected) observer?.unobserve(target);
-            else {
-              const scroller = (
-                target.localName === TABLE_TAG ? target.parentElement : target
-              ) as HTMLElement;
-              requestAnimationFrame(() => update(scroller));
-            }
+            const scroller = (target.localName === TABLE_TAG ? target.parentElement : target) as HTMLElement;
+            requestAnimationFrame(() => update(scroller));
           }
         })
       : null;
