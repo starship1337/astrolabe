@@ -44,7 +44,7 @@ The player loads the first of these that it finds:
 | `src` | A URL: a view to fetch when no view is given. |
 | `integrity` | A lowercase hex SHA-256: the `viewHash` the fetched `src` must match; a mismatch (or an empty value) shows `integrity_mismatch`. |
 | `endpoint` | A URL: the grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
-| `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load, and a book reader's pick of two pages or one (key `astl:book-view`). Off by default. |
+| `persist` | Boolean: keep the attempt in this browser and bring it back the next time the view loads here ([Work kept in the browser](#work-kept-in-the-browser)), and a book reader's pick of two pages or one (key `astl:book-view`). Off by default. |
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 | `field-look` | `box` or `line`: how the fields in running text look (property `fieldLook`). `box`, the default: a frame round each. `line`: a line under each, as in a notebook, with no frame and no fill (a gap, its letter boxes, a select, a drop); after a check the line takes the verdict's colour and edge, thicker (solid, dashed, dotted: readable without colour), and the focus ring is as ever. It sets the properties the built-in fields read, which a host may set itself, on the player or around it: `--astl-field-edge` (the top and sides, `0px` for none), `--astl-field-line` (the line under the field), `--astl-field-verdict-line` (that line after a check), `--astl-field-radius` and `--astl-field-fill`. A change applies at once. |
 | `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: with the question, a small round "?" in its line that takes no room of its own (see [Hints with the question](#hints-with-the-question)). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
@@ -62,7 +62,7 @@ The player loads the first of these that it finds:
 | `view` | `string`: the view HTML to play. Setting it loads it. Default `''`. |
 | `policy` | `AttemptPolicy`: which buttons and rules apply. Default `PRACTICE_POLICY`. Changing it reloads the view and keeps the answers. |
 | `checker` | `Checker \| null`: grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
-| `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`). Default `null`. |
+| `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`), in the order the student saw (`Snapshot.seed`), whatever the policy's `seed`. It wins over what `persist` kept. Default `null`. |
 | `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist`, `bookView`, `bookChoice`, `scratchpad` | The attributes above. |
 | `state` (read only) | `AttemptState`: `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
 | `viewHash` (read only) | `string \| null`: SHA-256 of the mounted view; `null` before mounting or without WebCrypto. |
@@ -80,7 +80,7 @@ The player loads the first of these that it finds:
 | `reset(): boolean` | Clears answers, results and the scratchpad and goes to the first page; not after a hand-in. |
 | `getAnswers(): Answers` | The current answers, by slot id. |
 | `setAnswers(answers): void` | Sets answers without change events (`''` clears). Only what the elements accept is kept. |
-| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later: the answers, the page, what the elements keep and, in `scratchpad`, what is on the [scratchpad](#scratchpad). |
+| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later: the answers, the page, what the elements keep, the `seed` of the order the student sees and, in `scratchpad`, what is on the [scratchpad](#scratchpad). |
 
 ## Events
 
@@ -93,8 +93,8 @@ All events bubble and are composed (they cross shadow roots). Names are in `Play
 | `astl-page` | `PageDetail`: `{ index: number; count: number; id: string }` | the page changed |
 | `astl-state` | `StateDetail`: `{ state: AttemptState; previous: AttemptState }` | the attempt state changed |
 | `astl-result` | `CheckResponse \| SubmitResponse` | a check or a hand-in finished |
-| `astl-snapshot` | `Snapshot` | there is progress worth saving (debounced, 300 ms) |
-| `astl-error` | `ErrorDetail`: `{ code: string; message: string }` | loading, checking or handing in failed; `message` is in the UI locale |
+| `astl-snapshot` | `Snapshot` | there is progress worth saving: 300 ms after the last change, at once when the page goes out of sight or the student starts over |
+| `astl-error` | `ErrorDetail`: `{ code: string; message: string }` | loading, checking or handing in failed, or the browser keeps nothing (`not_saved`); `message` is in the UI locale |
 | `astl-book-view` | `BookViewDetail`: `{ view: 'spread' \| 'single' }` | the reader of a book picked two pages or one |
 
 ```ts
@@ -117,6 +117,7 @@ catalog.
 | `invalid_request`, `unauthorized`, `check_not_allowed`, `checks_exhausted`, `not_found`, `method_not_allowed`, `attempt_closed`, `payload_too_large`, `internal_error` | a problem from the checker: the [grading protocol](/reference/protocol/#errors) codes |
 | `no_checker` | there is nothing to grade with (no `checker`, no `endpoint`, no compiled source) |
 | `load_failed` | `src` could not be fetched, or a lazy element the view uses did not load |
+| `not_saved` | with `persist`, this browser keeps nothing: its storage is blocked, or full of other data ([Work kept in the browser](#work-kept-in-the-browser)) |
 | `view_invalid` | the view is not one `<astl-doc>` |
 | `integrity_mismatch` | the fetched view does not match `integrity` |
 | `source_needs_compiler` | a source with answers is in the light DOM, but no `compileSource` is registered (use `astrolabe.js`) |
@@ -126,7 +127,7 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Start over" once every question has a result. Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
+| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Start over" once every question has a result, which asks first where it would take a written or drawn answer or a [scratchpad](#scratchpad). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty; shows what `reveal` allows |
 | `review` | none | read only |
 
@@ -463,6 +464,33 @@ a string of up to 100,000 characters, so a host that stores answers needs room f
 no points: after a hand-in the result says that it goes to the teacher, and the board only shows it. The arrow keys move
 the cursor of a board and turn no page (`page-keys`) while the focus is in it.
 
+## Work kept in the browser
+
+With `persist` the player keeps the attempt in this browser (`localStorage`), so a reload or a closed tab costs the
+student nothing. When the same view loads here again, they are where they were: the answers, the drawings, the page, the
+[scratchpad](#scratchpad), and the options, cards and rows in the order they saw. What was typed last is kept too: the
+player saves as the page goes out of sight. Nothing is sent anywhere.
+
+- **A line above the card** says when the work was saved and offers "Start over", for the next student at a shared
+  computer. It asks first. The line goes with the first page turned after a change and with a hand-in, so it never moves
+  a question while the student works on it.
+- **A new attempt at every visit.** What is kept says which attempt it comes from, by the `seed` of its policy. Under
+  another seed it is a new attempt: it goes on with the answers, in the order the student saw, with its checks to itself,
+  and begins empty when the one before it was handed in. Under the same seed, or none, it is the same attempt, and one
+  that was handed in stays so.
+- **A test after an exercise.** A test begins empty where the same view was played in practice, whose answers the
+  student could check. What comes back follows the policy the view loads with, so set the attempt's `policy` before the
+  view.
+- **How long.** There is one entry per view (key `astl:snapshot:<viewHash>`), so a changed exercise begins empty. Work
+  that nobody touched for 30 days goes as the next view loads. When the storage is full, the work of other exercises
+  goes, the oldest first. The same exercise in two tabs shares one entry: the last change stays.
+- **Where the browser keeps nothing**, as with blocked storage, a notice says so once there is work to lose, with an
+  `astl-error` of the code `not_saved`. It goes when the browser keeps the work again.
+
+Set while the student works, `persist` keeps what is there from then on; it brings nothing back until a view loads. To
+keep the work in your own storage instead, listen to `astl-snapshot` and set `snapshot`; what a shared computer keeps is
+in the [security checklist](/guides/security/#attempts).
+
 ## Narrow players
 
 The player sizes its spacing from its own width, in the page's root font size, so it follows larger text, by zoom or
@@ -494,7 +522,8 @@ in a view with [reference sheets](#reference-sheets), those too, whatever the `p
 buttons above the card), `contents-tab` (each tab), `reference-button` (with `contents-button`: "Reference"),
 `reference-title` (the open sheet's), `reference-sheet` (the sheet, which scrolls) and `reference-dialog` ("Enlarge");
 with [`scratchpad`](#scratchpad), `contents-bar` too, `scratchpad-button` (with `contents-button`), `scratchpad` (its
-panel beside the card) and `scratchpad-title`; in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
+panel beside the card) and `scratchpad-title`; with [`persist`](#work-kept-in-the-browser), `saved` (the line about what came back); in a book,
+`book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 
 ## Element contract
 

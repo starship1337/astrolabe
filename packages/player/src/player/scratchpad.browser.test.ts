@@ -762,6 +762,35 @@ describe('the button of the scratchpad', () => {
     expectTargetSizes(shadow(player), 'the bar');
   });
 
+  it('comes also where the host asks for it, or for the contents, while the view loads', async () => {
+    for (const scratchpad of [true, false]) {
+      let load = () => {};
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      const held = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (algorithm, data) => {
+        await new Promise<void>((resolve) => {
+          load = resolve;
+        });
+        return digest(algorithm, data);
+      });
+      const loading = mount({ view: doc(pages(4)), attributes: { scratchpad: null, 'page-nav': null } });
+      await vi.waitFor(() => expect(held).toHaveBeenCalled());
+      held.mockRestore();
+      const player = document.querySelector('astl-player') as AstlPlayer;
+      player.scratchpad = scratchpad;
+      player.pageNav = 'contents';
+      await player.updateComplete;
+      load();
+      await loading;
+      await rest(player);
+      expect([scratchpad, opener(player)?.textContent?.trim()]).toEqual([
+        scratchpad,
+        scratchpad ? 'Brudnopis' : undefined,
+      ]);
+      expect([contentsAt(player), $$(player, '.contents-item').length]).toEqual(['side', 4]);
+      player.remove();
+    }
+  });
+
   it('comes and goes with the attribute at once, and what is on the scratchpad stays', async () => {
     const player = await mount({ view: doc(pages(4)), attributes: { scratchpad: null } });
     await expect.poll(() => contentsAt(player)).toBe('side');

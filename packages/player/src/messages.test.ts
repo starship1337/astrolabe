@@ -10,6 +10,8 @@ import helpPl from './messages/help/pl.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 import referenceEn from './messages/reference/en.json' with { type: 'json' };
 import referencePl from './messages/reference/pl.json' with { type: 'json' };
+import savedEn from './messages/saved/en.json' with { type: 'json' };
+import savedPl from './messages/saved/pl.json' with { type: 'json' };
 import scratchpadEn from './messages/scratchpad/en.json' with { type: 'json' };
 import scratchpadPl from './messages/scratchpad/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from './messages.js';
@@ -49,6 +51,10 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', scratchpadEn))).toEqual([]);
     expect(compareCatalogs(help('en', scratchpadEn), help('pl', scratchpadPl))).toEqual([]);
     expect(Object.keys(scratchpadEn).filter((key) => key in en || key in boardEn)).toEqual([]);
+    // The strings of the line about work brought back, loaded with `persist`.
+    expect(checkCatalog(help('en', savedEn))).toEqual([]);
+    expect(compareCatalogs(help('en', savedEn), help('pl', savedPl))).toEqual([]);
+    expect(Object.keys(savedEn).filter((key) => key in en)).toEqual([]);
   });
 
   it('uses kind verdict words and no em dashes', () => {
@@ -63,12 +69,14 @@ describe('astl.player catalogs', () => {
       referenceEn,
       boardEn,
       scratchpadEn,
+      savedEn,
       pl,
       helpPl,
       contentsPl,
       referencePl,
       boardPl,
       scratchpadPl,
+      savedPl,
     ];
     for (const messages of catalogs) {
       for (const text of Object.values(messages)) {

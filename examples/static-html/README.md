@@ -33,7 +33,8 @@ Then open <http://localhost:4317/examples/static-html/>. (`pnpm dev` starts ever
   how they came out ("2 of 2 correct" above), and the multiple choice has its own. Once every question has a verdict, the
   result counts the points of the whole exercise. The picture above has `gray`, `fish`, and Otter and Trout ticked,
   each checked: the multiple choice is "Partly correct", since it gives a point per option (`scoring="per-option"`).
-- Reload the page: your answers are back (`persist`). "Start over" clears them.
+- Reload the page: your answers are back (`persist`), under a line that says when they were saved. Its "Start over"
+  clears them for the next student.
 - On page 2, type `0,5` and press its "Check": "Not yet", because an English document reads only `0.5`.
 
 ## What it uses

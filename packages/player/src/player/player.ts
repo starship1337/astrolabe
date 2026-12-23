@@ -34,7 +34,6 @@ import {
   type I18n,
   INK_TAG,
   INSTRUCTION_TAG,
-  isSnapshot,
   isUngradedElement,
   type JsonValue,
   MATH_TAG,
@@ -76,6 +75,7 @@ import { loadElements, runtime } from '../runtime.js';
 import type { Book } from './book.js';
 import type { Contents, ContentsHost, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
+import type { SavedLine } from './saved.js';
 import type { Scratchpad } from './scratchpad.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
@@ -121,7 +121,15 @@ export interface LoadInput {
 
 type PageState = 'done' | 'partial' | 'none';
 
-const STORAGE_PREFIX = 'astl:snapshot:';
+/** What the player asks first: to hand in, or to start over, at the foot or from the line about saved work. */
+type Asking = 'submit' | 'reset' | 'saved';
+/** The button a question came from, which has the focus again once the student goes back. */
+const ASKED_BY: Readonly<Record<Asking, string>> = {
+  submit: '.actions .primary',
+  reset: '.actions .reset',
+  saved: '.saved .button',
+};
+
 const SNAPSHOT_DELAY_MS = 300;
 const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];
 /** Minutes left at which the timer is announced. */
@@ -285,7 +293,11 @@ export class AstlPlayer extends LitElement {
    * applies at once.
    */
   declare pageNav: PageNav;
-  /** Keep snapshots in localStorage (per view hash) and restore them on load. */
+  /**
+   * Keeps the attempt in this browser (`persist`), per view, and restores it as the view loads: the answers, the page,
+   * the scratchpad, the order the student saw. A line above the card says when it was saved and offers to start over.
+   * Set later, it keeps what is there from then on.
+   */
   declare persist: boolean;
   /**
    * How a view of several pages shows (`book-view`): `auto` (the default) lets the reader switch between two pages side
@@ -351,6 +363,14 @@ export class AstlPlayer extends LitElement {
   #contents: Contents | null = null;
   /** The book measures its room again once the contents have moved (beside the card, or into a drawer). */
   #sideMoved = false;
+  /** With `persist`, the module that keeps snapshots (player/saved.ts); null when its chunk failed: nothing is kept. */
+  #saved: typeof import('./saved.js') | null | undefined;
+  /** The line about what it brought back, until it goes. */
+  #savedLine: SavedLine | null = null;
+  /** Whether the last snapshot was kept, so that a student hears once that nothing is. */
+  #kept = true;
+  /** The seed of the order a restored snapshot was taken in; undefined where the policy's counts. */
+  #order: string | null | undefined;
   /** The scratchpad (player/scratchpad.ts), with the attribute; and what is on it, kept with the module or without. */
   #scratchpad: Scratchpad | null = null;
   #scratch = '';
@@ -373,7 +393,8 @@ export class AstlPlayer extends LitElement {
   #loadDetails: string | null = null;
   /** Problem code of the last failed check or submit, shown until the next one. */
   #problem: string | null = null;
-  #confirming = false;
+  /** The question that shows. */
+  #asking: Asking | null = null;
   #snapshotTimer: ReturnType<typeof setTimeout> | undefined;
   #clock: ReturnType<typeof setInterval> | undefined;
   #alerted = new Set<number>();
@@ -505,7 +526,7 @@ export class AstlPlayer extends LitElement {
     if (controller === null) return null;
     this.#closeDialogs();
     this.#problem = null;
-    this.#confirming = false;
+    this.#asking = null;
     if (this.#effectiveChecker() === null) {
       this.#showProblem('no_checker');
       return null;
@@ -594,13 +615,22 @@ export class AstlPlayer extends LitElement {
   }
 
   getSnapshot(): Snapshot | null {
-    const snapshot = this.#controller?.snapshot(this.#uiState()) ?? null;
-    return snapshot === null || this.#scratch === '' ? snapshot : { ...snapshot, scratchpad: this.#scratch };
+    const controller = this.#controller;
+    if (controller === null) return null;
+    const snapshot = { ...controller.snapshot(this.#uiState()), seed: this.#seed(controller.policy) };
+    return this.#scratch === '' ? snapshot : { ...snapshot, scratchpad: this.#scratch };
+  }
+
+  /** The seed of the order the student sees: the policy's, but for a restored attempt, which keeps its own. */
+  #seed(policy: AttemptPolicy): string | null {
+    return this.#order === undefined ? policy.seed : this.#order;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     document.addEventListener('keydown', this.#onKeydown);
+    document.addEventListener('visibilitychange', this.#onLeave);
+    window.addEventListener('pagehide', this.#onLeave);
     this.#syncClock();
     this.#resize?.observe(this);
     this.#watchWidth();
@@ -619,6 +649,8 @@ export class AstlPlayer extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener('keydown', this.#onKeydown);
+    document.removeEventListener('visibilitychange', this.#onLeave);
+    window.removeEventListener('pagehide', this.#onLeave);
     this.#flushSnapshot();
     this.#syncClock();
     this.#resize?.disconnect();
@@ -649,6 +681,7 @@ export class AstlPlayer extends LitElement {
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
     if (changed.has('scratchpad') && this.#controller !== null) void this.#syncScratchpad();
+    if (changed.has('persist') && this.#controller !== null) void this.#syncSaved();
     if (changed.has('bookView') || changed.has('bookChoice')) this.#book?.refresh();
     this.#syncStates();
     this.#scratchpad?.rendered();
@@ -699,6 +732,13 @@ export class AstlPlayer extends LitElement {
       }
       ${controller === null || !this.#contentsShown() ? nothing : this.#renderContents(controller, t)}
       ${this.#scratchpad?.render() ?? nothing}
+      ${
+        controller === null
+          ? nothing
+          : this.#asking === 'saved'
+            ? this.#renderQuestion(t, this.#asking)
+            : (this.#savedLine?.render(controller, locale, () => this.#ask('saved')) ?? nothing)
+      }
       ${controller === null ? nothing : this.#renderHeader(controller, t)}
       <div class="canvas" part="canvas" tabindex="-1" ?hidden=${controller === null}></div>
       ${controller === null ? nothing : this.#renderResult(controller, t)}
@@ -902,25 +942,7 @@ export class AstlPlayer extends LitElement {
   #renderActions(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
     // While a test is handed in, its "Hand in" stays (unavailable) so a slow hand-in can show that it waits.
     if (c.readOnly && !(this.#state === 'submitting' && c.policy.mode === 'test')) return nothing;
-    if (this.#confirming) {
-      return html`<div
-        class="confirm"
-        role="group"
-        tabindex="-1"
-        aria-labelledby="confirm-text"
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === 'Escape') this.#cancelConfirm();
-        }}
-      >
-        <p id="confirm-text">${t('confirm.empty', { count: this.#emptyCount() })}</p>
-        <div class="actions">
-          <button type="button" class="button" @click=${() => this.#cancelConfirm()}>${t('confirm.cancel')}</button>
-          <button type="button" class="button primary" @click=${() => void this.submit()}>
-            ${t('confirm.submit')}
-          </button>
-        </div>
-      </div>`;
-    }
+    if (this.#asking !== null && this.#asking !== 'saved') return this.#renderQuestion(t, this.#asking);
     if (c.policy.mode === 'practice') {
       // Nothing to answer (flash cards, media, text alone): no Check and no Start over, which would lead nowhere, but
       // the practice-only line from the start (once a result shows, it says so).
@@ -937,7 +959,9 @@ export class AstlPlayer extends LitElement {
         ${left === null ? nothing : html`<span class="hint">${t('checks.left', { count: left })}</span>`}
         ${
           done
-            ? html`<button type="button" class="button" @click=${() => this.reset()}>${t('action.reset')}</button>`
+            ? html`<button type="button" class="button reset" @click=${() => this.#onReset()}>
+                ${t('action.reset')}
+              </button>`
             : nothing
         }
         ${
@@ -979,15 +1003,56 @@ export class AstlPlayer extends LitElement {
       void this.submit();
       return;
     }
-    this.#confirming = true;
+    this.#ask('submit');
+  }
+
+  /** "Start over" at the foot asks first where it would take what nobody types again in a moment. */
+  #onReset(): void {
+    if (this.#scratch !== '' || this.#openAnswers().answered > 0) this.#ask('reset');
+    else this.reset();
+  }
+
+  #ask(asking: Asking): void {
+    this.#asking = asking;
     this.requestUpdate();
     void this.updateComplete.then(() => this.#query('.confirm')?.focus());
   }
 
-  #cancelConfirm(): void {
-    this.#confirming = false;
-    this.requestUpdate();
-    void this.updateComplete.then(() => this.#query('.actions .primary')?.focus());
+  #renderQuestion(t: Translate, asking: Asking): TemplateResult {
+    const handIn = asking === 'submit';
+    const question = handIn
+      ? t('confirm.empty', { count: this.#emptyCount() })
+      : t('confirm.reset', { scratchpad: this.#scratch === '' ? 'empty' : 'used' });
+    const back = () => {
+      this.#asking = null;
+      this.requestUpdate();
+      void this.updateComplete.then(() => this.#query(ASKED_BY[asking])?.focus());
+    };
+    // The second press of a double one, on what the first one brought up, is no answer.
+    const answer = (act: () => unknown) => (event: MouseEvent) => {
+      if (event.detail < 2) act();
+    };
+    return html`<div
+      class="confirm"
+      role="group"
+      tabindex="-1"
+      aria-labelledby="confirm-text"
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key === 'Escape') back();
+      }}
+    >
+      <p id="confirm-text">${question}</p>
+      <div class="actions">
+        <button type="button" class="button" @click=${answer(back)}>${t('confirm.cancel')}</button>
+        <button
+          type="button"
+          class="button primary"
+          @click=${answer(() => (handIn ? this.submit() : this.reset()))}
+        >
+          ${t(handIn ? 'confirm.submit' : 'confirm.startOver')}
+        </button>
+      </div>
+    </div>`;
   }
 
   #scoreText(t: Translate, result: GradeResult): string {
@@ -1120,7 +1185,8 @@ export class AstlPlayer extends LitElement {
     this.#loadError = null;
     this.#loadDetails = null;
     this.#problem = null;
-    this.#confirming = false;
+    this.#kept = true;
+    this.#asking = null;
     this.#alerted.clear();
     this.#autoSubmitted = false;
     this.#card()?.replaceChildren();
@@ -1166,6 +1232,8 @@ export class AstlPlayer extends LitElement {
           return null;
         })
       : null;
+    // And for what the browser keeps: without its module the exercise begins empty, and says once that nothing is kept.
+    const saving = this.persist ? this.#importSaved() : undefined;
     // And for the scratchpad: without its module the exercise plays without one.
     const scratching = this.scratchpad ? this.#importScratchpad() : null;
     // And for hand-drawn marks, their look and their drawing: without their module their words show unmarked.
@@ -1259,7 +1327,18 @@ export class AstlPlayer extends LitElement {
       math?.cleanMath,
     );
     const viewHash = await sha256Hex(view).catch(() => null);
+    // Asked again, as a host may have set it since.
+    const saved = this.persist ? await (saving ?? this.#importSaved()) : undefined;
     if (generation !== this.#generation) return;
+    this.#saved = saved;
+    let candidate = snapshotOverride;
+    if (candidate === undefined) {
+      const kept = this.snapshot === null ? (saved?.readSaved(viewHash, this.policy) ?? null) : null;
+      this.#savedLine = kept === null ? null : (saved?.savedLine(this, kept) ?? null);
+      candidate = this.snapshot ?? kept?.snapshot ?? null;
+    }
+    let snapshot = AttemptController.restorable(candidate, viewHash);
+    if (snapshotOverride === undefined) this.#order = snapshot?.seed;
     const locale = this.#uiLocale();
     const i18n = this.#i18n();
     const t = i18n.translator(locale, PLAYER_NAMESPACE);
@@ -1335,7 +1414,7 @@ export class AstlPlayer extends LitElement {
           manifest.display === 'inline' && !isExample(element) && !isUngradedElement(manifest, element)
             ? ++inline
             : 0,
-        seed: this.policy.seed,
+        seed: this.#seed(this.policy),
       });
     const mounted: Mounted[] = found.map((one) => {
       attach(one);
@@ -1349,9 +1428,6 @@ export class AstlPlayer extends LitElement {
     canvas.replaceChildren(content);
     ties?.watchTies(doc, ink?.drawInk);
 
-    const candidate =
-      snapshotOverride !== undefined ? snapshotOverride : (this.snapshot ?? this.#storedSnapshot(viewHash));
-    let snapshot = AttemptController.restorable(candidate, viewHash);
     if (snapshot !== null) {
       // A restored answer is what the elements accept (e.g. option ids of an earlier compilation are dropped).
       const accepted: Record<string, string> = {};
@@ -1428,9 +1504,11 @@ export class AstlPlayer extends LitElement {
       });
       this.#watchSpread();
     }
-    const contents = pages.length > 1 ? await contenting : null;
+    // Both asked again: a host may have set them since, or no longer want them.
+    const contents =
+      this.pageNav === 'contents' && pages.length > 1 ? await (contenting ?? this.#importContents()) : null;
     const reference = sheets.length > 0 ? await referencing : null;
-    const scratchpad = await scratching;
+    const scratchpad = this.scratchpad ? await (scratching ?? this.#importScratchpad()) : null;
     if (generation !== this.#generation) return;
     if (reference) {
       this.#mountContents((host) =>
@@ -1443,7 +1521,7 @@ export class AstlPlayer extends LitElement {
         }),
       );
     } else if (contents && scratchpad === null) this.#mountContents(contents.mountContents);
-    if (scratchpad) this.#mountScratchpad(scratchpad);
+    if (scratchpad && this.#scratchpad === null) this.#mountScratchpad(scratchpad);
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
     this.#syncClock();
@@ -1520,6 +1598,7 @@ export class AstlPlayer extends LitElement {
   // Attempt changes
 
   #onChange(change: AttemptChange): void {
+    this.#savedLine = this.#savedLine?.after(change) ?? null;
     switch (change.type) {
       case 'state':
         this.#setState(change.state);
@@ -1530,6 +1609,7 @@ export class AstlPlayer extends LitElement {
         this.#scheduleSnapshot();
         break;
       case 'page':
+        this.#asking = null;
         this.#showPage(change.index, true, change.previous);
         this.#dispatch(PlayerEvent.page, {
           index: change.index,
@@ -1561,9 +1641,9 @@ export class AstlPlayer extends LitElement {
         }
         this.#scratch = '';
         this.#scratchpad?.clear();
-        this.#removeStored();
+        this.#asking = null;
         this.#showPage(0, true);
-        this.#scheduleSnapshot();
+        this.#emitSnapshot();
         break;
     }
     this.requestUpdate();
@@ -1834,6 +1914,7 @@ export class AstlPlayer extends LitElement {
       value: this.#scratch,
       changed: (value) => {
         this.#scratch = value;
+        this.#savedLine?.touch();
         this.#scheduleSnapshot();
       },
       covered: () => this.#contents?.covered?.() ?? 0,
@@ -1862,6 +1943,25 @@ export class AstlPlayer extends LitElement {
   #moved(): void {
     this.#sideMoved = true;
     this.requestUpdate();
+  }
+
+  /** The module that keeps snapshots; null when its chunk fails. */
+  #importSaved(): Promise<typeof import('./saved.js') | null> {
+    return import('./saved.js').catch((error) => {
+      console.error(error);
+      return null;
+    });
+  }
+
+  /** Keeps the attempt from now on, or no longer. What an earlier visit left comes back only as a view loads. */
+  async #syncSaved(): Promise<void> {
+    const generation = this.#generation;
+    this.#saved = undefined;
+    if (!this.persist) return;
+    const module = await this.#importSaved();
+    if (generation !== this.#generation || !this.persist) return;
+    this.#saved = module;
+    if (this.#state !== 'ready') this.#scheduleSnapshot();
   }
 
   #setState(state: AttemptState): void {
@@ -1907,58 +2007,31 @@ export class AstlPlayer extends LitElement {
   }
 
   #flushSnapshot(): void {
-    if (this.#snapshotTimer === undefined) return;
-    clearTimeout(this.#snapshotTimer);
-    this.#emitSnapshot();
+    if (this.#snapshotTimer !== undefined) this.#emitSnapshot();
   }
 
+  /** The page goes out of sight, perhaps for good: a reload, a closed tab, another app on a phone. */
+  #onLeave = (): void => this.#flushSnapshot();
+
   #emitSnapshot(): void {
+    clearTimeout(this.#snapshotTimer);
     this.#snapshotTimer = undefined;
+    const controller = this.#controller;
     const snapshot = this.getSnapshot();
-    if (snapshot === null) return;
-    this.#store(snapshot);
+    if (controller === null || snapshot === null) return;
+    if (this.#saved !== undefined)
+      this.#showKept(this.#saved?.writeSaved(snapshot, controller.policy) ?? false);
     this.#dispatch(PlayerEvent.snapshot, snapshot);
   }
 
-  #storageKey(viewHash: string | null): string | null {
-    return this.persist && viewHash !== null ? `${STORAGE_PREFIX}${viewHash}` : null;
-  }
-
-  // Storage can be missing or blocked (private mode, sandboxed frames): persistence is best effort.
-  #storedSnapshot(viewHash: string | null): Snapshot | null {
-    const key = this.#storageKey(viewHash);
-    if (key === null) return null;
-    try {
-      const raw = localStorage.getItem(key);
-      const value: unknown = raw === null ? null : JSON.parse(raw);
-      return isSnapshot(value) && value.viewHash === viewHash ? value : null;
-    } catch {
-      return null;
+  /** Says once that the browser keeps nothing, and shows it until it does again. */
+  #showKept(kept: boolean): void {
+    if (!kept && this.#kept) this.#showProblem('not_saved');
+    else if (this.#problem === (kept ? 'not_saved' : null)) {
+      this.#problem = kept ? null : 'not_saved';
+      this.requestUpdate();
     }
-  }
-
-  #store(snapshot: Snapshot): void {
-    const key = this.#storageKey(snapshot.viewHash);
-    if (key === null) return;
-    // Nothing worth restoring: keep storage clean (also what reset leaves behind).
-    const { answers, page, submitted, scratchpad } = snapshot;
-    const empty = Object.keys(answers).length === 0 && page === 0 && !submitted && scratchpad === undefined;
-    try {
-      if (empty) localStorage.removeItem(key);
-      else localStorage.setItem(key, JSON.stringify(snapshot));
-    } catch {
-      // Best effort.
-    }
-  }
-
-  #removeStored(): void {
-    const key = this.#storageKey(this.#viewHash);
-    if (key === null) return;
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // Best effort.
-    }
+    this.#kept = kept;
   }
 
   // Deadline

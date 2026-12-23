@@ -28,7 +28,9 @@ counts per verdict, pass or not), the minutes left at 5 and 1 minute before a de
 loading or grading problems.
 
 **Focus management.** Going to another page moves the focus to the page heading. Handing in moves it to the result.
-The confirmation before a hand-in with empty answers takes the focus, and Escape returns it to the button.
+The question before a hand-in with empty answers, or before "Start over" takes what a student wrote or drew, takes the
+focus, and Escape returns it to the button. The line about work brought back (`persist`) goes only as a page turns, so it
+never moves a question under the student's hands.
 
 **Structure.** Page headings are `<h2>`; a page without a label gets a generated "Page 2" heading that is visually
 hidden but still in the accessibility tree and still takes the focus ([untitled pages](/reference/player/#untitled-pages)); the page progress is a `<nav>` with a list, the current page marked with

@@ -49,12 +49,15 @@
 //   players that have one. astrolabe-player.js must reach it, or the marker is stale.
 // - The player's board (player/src/board/) is in no player's first load, nor in the scratchpad's module: it comes with
 //   the drawing element and with an opened scratchpad. astrolabe-player.js must reach it, or the marker is stale.
+// - What the player keeps in the browser (player/saved.ts) is in its first load only behind a dynamic import: it comes
+//   with the players that have `persist`. astrolabe-player.js must reach it, or the marker is stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's (the drawing element with its board has a budget of its own), what styles and layouts, the help,
-//   books, the table of contents, reference sheets, the scratchpad (closed and opened), hand-drawn marks, diagrams, the
-//   words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
+//   books, the table of contents, reference sheets, the scratchpad (closed and opened), what `persist` keeps,
+//   hand-drawn marks, diagrams, the words around fields, tied words and formulas add to it, and
+//   astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -145,8 +148,11 @@ const BUDGETS = {
   // came to 122.1 / 41.6. The board itself comes with its element (`drawing` below). 122.5 / 41.75 until 2026-12-23:
   // the scratchpad (its attribute, what is on it kept in the snapshot, its place in the chrome, the room it takes from
   // the contents and a spread, the import of its module) and messages said in any open dialog, an element's too, came to
-  // 123.7 / 42.1. The rest of it comes with the players that have one (`scratchpad` below).
-  firstLoad: { raw: 124 * KIB, gzip: 42.25 * KIB },
+  // 123.7 / 42.1. The rest of it comes with the players that have one (`scratchpad` below). 124 / 42.25 until
+  // 2026-12-23: "Start over" asking before written and drawn answers go, a restored attempt's order, the snapshot kept
+  // as the page goes out of sight and the word that nothing is kept came to 125.5 / 42.7. What `persist` keeps comes
+  // with the players that have it (`saved` below).
+  firstLoad: { raw: 126 * KIB, gzip: 42.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -392,6 +398,9 @@ const BUDGETS = {
     closed: { raw: 25.5 * KIB, gzip: 9.25 * KIB },
     opened: { raw: 94.75 * KIB, gzip: 35.75 * KIB },
   },
+  // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
+  // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
+  saved: { raw: 3.25 * KIB, gzip: 1.75 * KIB },
   // Everything a view with hand-drawn marks downloads after the first load: their module, which draws them, with their
   // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07. 6 / 2.75 until 2026-12-10: the pen it shares with
   // diagrams (player/pen.ts: the random numbers of a seed, the smooth line through points), a chunk of its own, came to
@@ -522,8 +531,9 @@ const BUDGETS = {
   // reader of them, which the engine's `isStorable` asks) came to 2177.2 / 632.0. 2178 / 632.5 until 2026-12-23: the
   // drawing element with its board (see `drawing`), its fields and starter in the kit and a list of words as an
   // attribute came to 2245.7 / 655.0. 2246 / 655.25 until 2026-12-23: the scratchpad (see `firstLoad` and `scratchpad`)
-  // came to 2260.0 / 658.4.
-  standalone: { raw: 2260.25 * KIB, gzip: 658.75 * KIB },
+  // came to 2260.0 / 658.4. 2260.25 / 658.75 until 2026-12-23: what `persist` keeps (see `firstLoad` and `saved`) came
+  // to 2264.8 / 660.1.
+  standalone: { raw: 2265 * KIB, gzip: 660.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -545,6 +555,8 @@ const TIES_SOURCES = [['the tied words', /\/player\/src\/player\/ties\.ts$/]];
 const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
 /** The scratchpad in the player: loaded with the players that have one, never up front. */
 const SCRATCHPAD_SOURCES = [['the scratchpad', /\/player\/src\/player\/scratchpad\.ts$/]];
+/** What the player keeps in the browser: loaded with the players that have `persist`, never up front. */
+const SAVED_SOURCES = [['what the browser keeps', /\/player\/src\/player\/saved\.ts$/]];
 /** The board a drawing is made on: with the drawing element or an opened scratchpad, never up front. */
 const BOARD_SOURCES = [['the board', /\/player\/src\/board\/board\.ts$/]];
 /** The LaTeX converter: only where an engine is, and only behind a dynamic import (its first formula loads it). */
@@ -716,6 +728,12 @@ if (markers(closure(player, false), SCRATCHPAD_SOURCES).length > 0) {
 if (markers(closure(player, true), SCRATCHPAD_SOURCES).length !== SCRATCHPAD_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the scratchpad: update the check');
 }
+if (markers(closure(player, false), SAVED_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads what the browser keeps up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), SAVED_SOURCES).length !== SAVED_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach what the browser keeps: update the check');
+}
 if (markers(closure(player, false), BOARD_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the board up front, not with the drawing element');
 }
@@ -858,6 +876,13 @@ for (const [state, source] of [
       problems.push('the scratchpad loads its board up front, not as it opens');
     }
   }
+}
+const saving = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/saved.ts'));
+if (saving.length === 0) problems.push('astrolabe-player.js has no chunk of what the browser keeps');
+for (const key of saving) {
+  const adding = adds(key, player);
+  line('  + kept in the browser', adding.text);
+  over('what the browser keeps', adding, BUDGETS.saved);
 }
 const inks = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/ink.ts'));
 if (inks.length === 0) problems.push('astrolabe-player.js has no chunk of hand-drawn marks');

@@ -53,7 +53,7 @@ flowchart TD
 | `ProblemDetails`, `ProblemCode`, `ProtocolPath` (`protocol.ts`) | `@astl/server`, yours | HTTP binding of the checker (protocol 1) |
 | `AttemptPolicy`, `helpPolicy` (`policy.ts`) | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal, and help for students (hints, checks of one interaction, when feedback and explanations come), with defaults by mode |
 | `ElementHelp`, `Feedback`, help tags (`help.ts`) | engine, player | what a view offers of help, what a checker sends of it |
-| `Snapshot` (`snapshot.ts`) | player | restore an attempt after reload, the student's scratchpad with it |
+| `Snapshot` (`snapshot.ts`) | player | restore an attempt after reload, with the student's scratchpad and the order they saw (`seed`) |
 | `PlayerElementApi`, `ElementContext`, `ElementFeedback`, `PlayerEvent` (`player.ts`) | each component element | how `<astl-player>` talks to elements |
 | `SourceCompiler` (`player.ts`) | `astrolabe.js`, yours | turns a light-DOM source with answers into a view and a checker (HTML with answers) |
 | `EditorDescriptor`, `InspectorField`, `EditorAdapter` (`authoring.ts`) | components; your WYSIWYG | editor-agnostic authoring |

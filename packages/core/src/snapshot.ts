@@ -20,6 +20,11 @@ export interface Snapshot {
   readonly ui: Readonly<Record<string, JsonValue>>;
   /** What is on the player's scratchpad, as a drawing (`@astl/core/drawing`): never an answer. Absent while it is empty. */
   readonly scratchpad?: string;
+  /**
+   * The seed of the order the student saw (options, cards, rows): the attempt that goes on with the snapshot shows the
+   * same one, whatever seed its own policy has. Absent in a snapshot that says nothing of it: the policy's then.
+   */
+  readonly seed?: string | null;
   /** ISO 8601. */
   readonly savedAt: string;
 }
@@ -38,6 +43,7 @@ export function isSnapshot(value: unknown): value is Snapshot {
     typeof v.ui === 'object' &&
     v.ui !== null &&
     (v.scratchpad === undefined || typeof v.scratchpad === 'string') &&
+    (v.seed === undefined || v.seed === null || typeof v.seed === 'string') &&
     typeof v.savedAt === 'string'
   );
 }

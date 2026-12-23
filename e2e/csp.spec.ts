@@ -136,13 +136,14 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
   // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams, charts or
-  // drawing boards for theirs.
+  // drawing boards for theirs, nor a player that keeps nothing in the browser for what does.
   // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/drawing-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/saved-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -261,11 +262,13 @@ test('Given the strict CSP, When a student draws on a board, writes a formula on
 });
 
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
-async function strictAttempt(page: Page, exercise: string) {
+async function strictAttempt(page: Page, exercise: string, attributes = '') {
   const backend = await (
     await page.request.get(`${FIXTURES_ORIGIN}/?exercise=${exercise}&mode=practice`)
   ).text();
-  const element = /<astl-player [^>]*><\/astl-player>/.exec(backend)?.[0];
+  const element = /<astl-player [^>]*><\/astl-player>/
+    .exec(backend)?.[0]
+    .replace('<astl-player', `<astl-player ${attributes}`);
   expect(element).toBeDefined();
   const body = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Strict CSP, backend</title>
     <script type="module" src="/astrolabe-player.js"></script></head><body>${element}</body></html>`;
@@ -548,6 +551,23 @@ test('Given the strict CSP, When a student draws on the scratchpad beside the ca
     await expect(player(page).getByRole('dialog', { name: 'Scratchpad' })).toBeVisible();
   }
   expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP and a player that keeps the work in the browser, When the student comes back to it, Then the line about it and its question show with no policy violation', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-basic', 'persist');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  await player(page).locator('astl-gap input').first().fill('Paris');
+  await page.reload();
+  await waitReady(page);
+  await expect(player(page).locator('astl-gap input').first()).toHaveValue('Paris');
+  await expect(player(page).locator('.saved')).toHaveCSS('display', 'flex');
+  await player(page).locator('.saved').getByRole('button', { name: 'Start over' }).click();
+  await expect(player(page).locator('.confirm')).toBeFocused();
+  expect(scripts.filter((script) => script.includes('/chunks/saved-')).length).toBeGreaterThan(0);
+  expect(await violations(page)).toEqual([]);
 });
 
 test('Given a view with styles, When the module of styles cannot be fetched, Then the exercise still plays, unstyled', async ({

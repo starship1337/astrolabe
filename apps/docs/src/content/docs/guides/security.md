@@ -47,6 +47,11 @@ each item says why it matters.
 - **Deadlines on the server.** The player's countdown is a display. The handler closes checks at the deadline and
   accepts a submit up to 30 seconds after it (`DEADLINE_GRACE_MS`), because the player hands in when its countdown
   ends.
+- **What `persist` keeps is there for the next student.** The answers, drawings and scratchpad stay in the browser's
+  `localStorage` when the tab closes, readable to whoever opens the same exercise there and to every script of your
+  origin; never the key nor a result. "Start over" deletes them, and so does a view that loads 30 days after the last
+  change. For shared computers with accounts, leave `persist` out and store the snapshots per student
+  (`astl-snapshot`).
 - **Rate-limit `check`.** Practice policies may allow unlimited checks; limit requests per student in front of the
   handler. Groups scored `all-correct` never say which part is wrong, so checks cannot probe single slots.
 - **Log failures, return nothing.** Pass `onError(error, request)` to `createGradingHandler`: failing stores and

@@ -204,6 +204,12 @@ export default {
 - `endpoint` creates an `httpChecker`. For custom auth headers, set `player.checker = httpChecker({ endpoint, headers })`.
 - Set `player.policy` to the attempt's policy so the player shows the right buttons (a "Check" for each question in practice, "Hand in" in
   tests). The server stays authoritative either way.
+- `persist` keeps the answers in the student's browser, so a reload loses nothing
+  ([Work kept in the browser](/reference/player/#work-kept-in-the-browser)). Where every visit starts an attempt, give
+  each policy a `seed` of its own (`{ ...TEST_POLICY, seed: crypto.randomUUID() }`, the same on the server and on the
+  page): the next attempt goes on with the answers, and begins empty after a hand-in. Where an attempt has a deadline or
+  a number of checks, lead the student back to the one they began instead: a new one would have its time and its checks
+  anew.
 - `astrolabe-player.js` contains no answer logic and no engine.
 
 All attributes, properties, methods and events: [Player reference](/reference/player/).
