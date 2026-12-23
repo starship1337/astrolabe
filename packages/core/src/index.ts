@@ -8,8 +8,10 @@ export {
   MAX_ANSWER_LENGTH,
   MAX_DRAWING_LENGTH,
   MAX_OPEN_ANSWER_LENGTH,
+  MAX_WRITING_LENGTH,
   maxAnswerLength,
   OPEN_SLOT_KIND,
+  WRITING_SLOT_KIND,
 } from './answers.js';
 export type { ElementNode, Node, TextNode } from './ast.js';
 export { childElements, element, isElement, text, textContent } from './ast.js';

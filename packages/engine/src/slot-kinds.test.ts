@@ -10,6 +10,7 @@ import {
   numberSlot,
   openSlot,
   textSlot,
+  writingSlot,
 } from './slot-kinds.js';
 
 const ctx = { lang: 'pl' };
@@ -138,10 +139,11 @@ describe('letter slot', () => {
   });
 });
 
-describe('open and drawing slots', () => {
+describe('open, writing and drawing slots', () => {
   it('are never graded: an empty key, no correct answer, no solution', () => {
-    expect([openSlot.kind, drawingSlot.kind]).toEqual(['open', 'drawing']);
-    for (const slot of [openSlot, drawingSlot]) {
+    const slots = [openSlot, writingSlot, drawingSlot];
+    expect(slots.map((slot) => slot.kind)).toEqual(['open', 'writing', 'drawing']);
+    for (const slot of slots) {
       expect([slot.graded, slot.selection]).toEqual([false, false]);
       expect(slot.isKey({})).toBe(true);
       expect(slot.isKey({ accept: ['x'] } as JsonObject)).toBe(false);

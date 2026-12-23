@@ -1214,17 +1214,17 @@ describe('open slots', () => {
     expect(open.validate(doc(ESSAY)).issues).toEqual([]);
   });
 
-  it('keeps a drawing slot the same way, its kind in the key', async () => {
-    const board: ComponentDefinition = {
+  it.each(['writing', 'drawing'])('keeps a %s slot the same way, its kind in the key', async (kind) => {
+    const other: ComponentDefinition = {
       ...essay,
-      manifest: { ...essayManifest, slotKinds: ['drawing'] },
-      slots: (_el, ctx) => [{ id: ctx.opaque(), kind: 'drawing', key: {} }],
+      manifest: { ...essayManifest, slotKinds: [kind] },
+      slots: (_el, ctx) => [{ id: ctx.opaque(), kind, key: {} }],
     };
-    const engine = createEngine({ components: [blank, board], secret: SECRET });
+    const engine = createEngine({ components: [blank, other], secret: SECRET });
     const result = await engine.compile(doc(ESSAY));
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     const [id = ''] = result.metadata.open;
-    expect(result.key.slots[id]).toMatchObject({ kind: 'drawing', key: {} });
+    expect(result.key.slots[id]).toMatchObject({ kind, key: {} });
     expect([result.metadata.slots, result.metadata.groups, result.metadata.maxScore]).toEqual([1, 0, 0]);
   });
 

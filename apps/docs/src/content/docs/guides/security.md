@@ -100,7 +100,9 @@ each item says why it matters.
   compile when a private value would reach the view. Review a definition before you register it all the same: it
   runs with your secret.
 - **Open answers** are the student's own text: escape them where a teacher reads them, and in a CSV export put a `'`
-  before a value that starts with `=`, `+`, `-` or `@`, so no spreadsheet runs it as a formula.
+  before a value that starts with `=`, `+`, `-` or `@`, so no spreadsheet runs it as a formula. Show
+  [formatted ones](/reference/formatted-answers/#show-one-without-the-player) with `writingHtml`, which escapes them,
+  never with a Markdown renderer.
 
 ### URLs: links and pictures
 

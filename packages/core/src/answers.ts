@@ -5,6 +5,8 @@
  * - Choice slots: the picked value, an opaque option id or a fixed public value (`true` / `false` of a statement).
  * - Flag slots (selection): `'true'` when selected.
  * - Open slots: what the student wrote, kept for a teacher.
+ * - Writing slots: what the student wrote with marks, lists and formulas, a text (`@astl/core/writing`), kept for a
+ *   teacher.
  * - Drawing slots: what the student drew, a scene as JSON (`@astl/core/drawing`), kept for a teacher.
  */
 export type SlotId = string;
@@ -12,8 +14,8 @@ export type SlotId = string;
 export type Answers = Readonly<Record<SlotId, string>>;
 
 /**
- * Longest accepted answer per slot, in Unicode code points, for every slot kind but `open` and `drawing`. Longer values
- * count as unanswered (engine, servers, protocol 1).
+ * Longest accepted answer per slot, in Unicode code points, for every slot kind but `open`, `writing` and `drawing`.
+ * Longer values count as unanswered (engine, servers, protocol 1).
  */
 export const MAX_ANSWER_LENGTH = 500;
 
@@ -22,6 +24,12 @@ export const OPEN_SLOT_KIND = 'open';
 
 /** Longest open answer, in Unicode code points (so Polish and English letters count one each). */
 export const MAX_OPEN_ANSWER_LENGTH = 2000;
+
+/** The built-in slot kind of formatted answers: stored for a teacher like an open answer, never graded. */
+export const WRITING_SLOT_KIND = 'writing';
+
+/** Longest formatted answer, in Unicode code points: an exam's essay, or the longest solution, several times over. */
+export const MAX_WRITING_LENGTH = 20_000;
 
 /** The built-in slot kind of drawings: stored for a teacher like an open answer, never graded. */
 export const DRAWING_SLOT_KIND = 'drawing';
@@ -34,9 +42,13 @@ export const MAX_ANSWER_COUNT = 2000;
 
 export const FLAG_SELECTED = 'true';
 
-/** The longest answer a slot of `kind` accepts, in code points: 2000 (open), 100,000 (drawing) or 500 (the others). */
+/**
+ * The longest answer a slot of `kind` accepts, in code points: 2000 (open), 20,000 (writing), 100,000 (drawing) or 500
+ * (the others).
+ */
 export function maxAnswerLength(kind: string | undefined): number {
   if (kind === DRAWING_SLOT_KIND) return MAX_DRAWING_LENGTH;
+  if (kind === WRITING_SLOT_KIND) return MAX_WRITING_LENGTH;
   return kind === OPEN_SLOT_KIND ? MAX_OPEN_ANSWER_LENGTH : MAX_ANSWER_LENGTH;
 }
 

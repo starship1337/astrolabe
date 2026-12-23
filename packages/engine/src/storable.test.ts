@@ -10,6 +10,10 @@ describe('isStorable', () => {
       false,
     ]);
     expect(isStorable('x'.repeat(501), undefined)).toBe(false);
+    // Whatever a client sends is text: a formatted answer has a length limit only.
+    for (const value of ['', '**a', '{"format":1}', 'ż'.repeat(20_000)])
+      expect(isStorable(value, 'writing')).toBe(true);
+    expect(isStorable('ż'.repeat(20_001), 'writing')).toBe(false);
     for (const [name, value] of Object.entries(DRAWINGS))
       expect(isStorable(value, 'drawing'), name).toBe(true);
     for (const [name, value] of BROKEN) expect(isStorable(value, 'drawing'), name).toBe(value === '');

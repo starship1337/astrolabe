@@ -151,8 +151,9 @@ const BUDGETS = {
   // 123.7 / 42.1. The rest of it comes with the players that have one (`scratchpad` below). 124 / 42.25 until
   // 2026-12-23: "Start over" asking before written and drawn answers go, a restored attempt's order, the snapshot kept
   // as the page goes out of sight and the word that nothing is kept came to 125.5 / 42.7. What `persist` keeps comes
-  // with the players that have it (`saved` below).
-  firstLoad: { raw: 126 * KIB, gzip: 42.75 * KIB },
+  // with the players that have it (`saved` below). 126 / 42.75 until 2026-12-23: formatted answers (their slot kind and
+  // its limit) came to 125.6 / 42.8.
+  firstLoad: { raw: 126 * KIB, gzip: 43 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their

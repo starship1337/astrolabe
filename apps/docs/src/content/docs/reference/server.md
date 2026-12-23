@@ -89,12 +89,14 @@ interface Submission {
 }
 ```
 
-A submission keeps the answers for the teacher (slots of the kinds `open` and `drawing`, listed in the exercise's
-`Metadata.open`); an answer longer than its kind allows (500 code points, 2000 for open slots, 100,000 for drawings), or
-one of a drawing slot that is no drawing, counts as unanswered and is not stored (the player does not count it as sent
-either). Open answers are the student's own text: escape them where a teacher reads them, and guard a CSV export against
-formulas ([Security](/guides/security/#content)). Drawings are shown with `drawingSvg` of `@astl/engine/drawing`
-([Drawings](/reference/drawings/#show-a-drawing-without-the-player)).
+A submission keeps the answers for the teacher (slots of the kinds `open`, `writing` and `drawing`, listed in the
+exercise's `Metadata.open`); an answer longer than its kind allows (500 code points, 2000 for open slots, 20,000 for
+writing, 100,000 for drawings), or one of a drawing slot that is no drawing, counts as unanswered and is not stored (the
+player does not count it as sent either). Open answers are the student's own text: escape them where a teacher reads
+them, and guard a CSV export against formulas ([Security](/guides/security/#content)). Formatted ones are shown with
+`writingHtml` of `@astl/engine/writing`
+([Formatted answers](/reference/formatted-answers/#show-one-without-the-player)), drawings with `drawingSvg` of
+`@astl/engine/drawing` ([Drawings](/reference/drawings/#show-a-drawing-without-the-player)).
 
 Make the writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
 `submitted = false`), so parallel requests can neither exceed `maxChecks`, get the same hint twice nor submit twice.

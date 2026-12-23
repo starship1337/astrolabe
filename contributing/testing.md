@@ -32,7 +32,7 @@ checks).
 - Ungraded types (`manifest.graded: false`) add no points:
   - without slots (flash cards, media) they need no grading cases: fixtures without slots skip the point rules and play
     "nothing to answer" through the matrix and the e2e tests;
-  - with open slots (`slotKinds: ['open']` or `['drawing']`, a long answer) they still have answers to enter and store:
+  - with open slots (`slotKinds: ['open']`, `['writing']` or `['drawing']`) they still have answers to enter and store:
     their fixtures need an empty case and one that writes every open slot (scores count only graded parts), and the
     matrix and the e2e tests enter them by keyboard like any answer. Their drivers count no empty units and show no
     verdict.

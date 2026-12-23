@@ -8,6 +8,7 @@ import {
   type NormalisationProfile,
   OPEN_SLOT_KIND,
   type SlotKind,
+  WRITING_SLOT_KIND,
 } from '@astl/core';
 import { type FormulaNotation, readFormula } from '@astl/core/formula';
 import {
@@ -301,6 +302,9 @@ export const openSlot: SlotKind<OpenKey> = {
   solution: () => '',
 };
 
+/** A formatted answer (`@astl/core/writing`, at most 20,000 code points): stored and never graded, like an open one. */
+export const writingSlot: SlotKind<OpenKey> = { ...openSlot, kind: WRITING_SLOT_KIND };
+
 /** A drawing (`@astl/core/drawing`, at most 100,000 code points): stored and never graded, like an open answer. */
 export const drawingSlot: SlotKind<OpenKey> = { ...openSlot, kind: DRAWING_SLOT_KIND };
 
@@ -313,5 +317,6 @@ export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   flagSlot,
   letterSlot,
   openSlot,
+  writingSlot,
   drawingSlot,
 ];

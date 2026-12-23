@@ -213,7 +213,7 @@ function parseRequest(action: Action, value: unknown): Parsed | null {
 
 /**
  * The answers a submission stores: those their slot's kind may keep (`isStorable`: open answers of 2000 code points,
- * drawings of 100,000, the others of 500). The rest count as unanswered, so they are not kept either.
+ * drawings of 100,000, writing of 20,000, the others of 500). The rest count as unanswered, so they are not kept either.
  */
 function storable(key: AnswerKey, answers: Answers): Answers {
   return Object.fromEntries(

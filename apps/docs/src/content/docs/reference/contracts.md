@@ -47,6 +47,7 @@ flowchart TD
 | `Engine`, `EngineOptions`, `CompileResult`, `ValidationReport` (`engine.ts`) | `@astl/engine` | validate, compile, grade, solution, describe |
 | `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs; the metadata lists the pages (`pages`) and, when there are any, the reference sheets (`references`) |
 | `Answers` (`answers.ts`) | everyone | strings keyed by slot id |
+| `WritingLine`, `readWriting`, `writeWriting` (`writing.ts`, `@astl/core/writing`) | player, engine | the answer of a writing slot, [sign by sign](/reference/formatted-answers/) |
 | `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot, [field by field](/reference/drawings/) |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
 | `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts and explanations |

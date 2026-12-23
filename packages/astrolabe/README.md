@@ -46,6 +46,7 @@ Each entry comes wired with every built-in:
 | `@astl/astrolabe/editor` | `defineEditor()`: `<astl-editor>`, the exercise editor |
 | `@astl/astrolabe/engine` | `createEngine()`: validate, compile and grade with every built-in component |
 | `@astl/astrolabe/server` | the engine and `createGradingHandler`, the grading endpoint |
+| `@astl/astrolabe/writing` | the formatted answers students hand in: read one, or show it as HTML |
 | `@astl/astrolabe/drawing` | the drawings students hand in: read one, or show it as an SVG picture |
 
 ```ts

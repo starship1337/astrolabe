@@ -89,15 +89,16 @@ Answers are strings only:
 | `fraction` | a fraction `n/d` or a mixed number `w n/d`; equal in value, or with `exact` the same numbers |
 | `math` | a formula as LaTeX (`\frac{3}{4}`, `\ce{H2O}`); compared in one normal form (`@astl/core/formula`) |
 | `open` | what the student wrote, for the teacher; never graded |
+| `writing` | what the student wrote with marks, lists and formulas, for the teacher; never graded: [text with a few signs](/reference/formatted-answers/) |
 | `drawing` | what the student drew, for the teacher; never graded: JSON in the format [`drawing/1`](/reference/drawings/) |
 
 A missing key, `""` or a value longer than its slot kind allows counts as unanswered: 500 characters, 2000 for an
-`open` slot, 100,000 for a `drawing`, counted in Unicode code points. So does a value of a `drawing` slot that is no
-drawing. Unknown slot ids are ignored. A server stores a submission's answers within those rules only (`isStorable` of
-`@astl/engine`), the ones for the teacher included: `Metadata.open` lists their ids.
+`open` slot, 20,000 for a `writing` slot, 100,000 for a `drawing`, counted in Unicode code points. So does a value of a
+`drawing` slot that is no drawing. Unknown slot ids are ignored. A server stores a submission's answers within those
+rules only (`isStorable` of `@astl/engine`), the ones for the teacher included: `Metadata.open` lists their ids.
 
 A check needs the answers it grades. The player leaves out those of ungraded types (open answers, drawings) and sends
-them with the submit, so a check stays small however much a student has drawn.
+them with the submit, so a check stays small however much a student has written or drawn.
 
 ## Errors
 

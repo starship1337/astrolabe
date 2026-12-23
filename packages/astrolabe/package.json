@@ -54,6 +54,11 @@
       "types": "./dist/server.d.ts",
       "default": "./dist/server.js"
     },
+    "./writing": {
+      "@astl/source": "./src/writing.ts",
+      "types": "./dist/writing.d.ts",
+      "default": "./dist/writing.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

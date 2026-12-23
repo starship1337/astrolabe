@@ -141,7 +141,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
 - Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
-  for the teacher, never graded, at most 2000 code points (500 for the others), and so is `drawing` (at most 100,000: a
+  for the teacher, never graded, at most 2000 code points (500 for the others), and so are `writing` (at most 20,000:
+  text with marks, lists and formulas, core's `writing` subpath, never read as Markdown) and `drawing` (at most 100,000: a
   scene of core's `drawing` subpath; anything else counts as unanswered, engine's `isStorable`). Only ungraded types
   produce them, and the elements of a graded type that a boolean attribute marked `ungraded` in its manifest leaves
   ungraded (a choice's `opinion`, a gap's `scratch`: `open` slots, no verdict, no points, no Check, no help, no field

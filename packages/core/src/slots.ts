@@ -1,7 +1,7 @@
 /**
  * Slot kinds: the open registry of grading semantics. The engine never switches on a kind; it asks the registered
  * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter`, and the ones stored for
- * a teacher and never graded, `open` (text) and `drawing`.
+ * a teacher and never graded, `open` (text), `writing` (formatted text) and `drawing`.
  * Hosts and third parties may register more.
  */
 import type { JsonObject } from './json.js';
@@ -16,7 +16,7 @@ export interface SlotKind<TKey extends JsonObject = JsonObject> {
   /** Selection slots use flag semantics (see scoring.ts). */
   readonly selection: boolean;
   /**
-   * False for a kind that is stored but never graded (the built-in `open` and `drawing`): its slots belong to no scoring
+   * False for a kind that is stored but never graded (the built-in `open`, `writing` and `drawing`): its slots belong to no scoring
    * group, get no verdict and add nothing to the maximum, and only ungraded types (`graded: false`) produce them.
    * Default true: graded types produce only graded kinds.
    */

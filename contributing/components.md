@@ -169,7 +169,7 @@ and `llms.txt`, so editors and agents learn a component from it:
   against a fresh build of current main. A raised budget needs its reason in a dated note in `check-bundles.mjs` and
   the new number below.
 
-Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 126 / 42.75 KiB; a
+Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 126 / 43 KiB; a
 type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 44 / 15.25 KiB, but the
 drawing element's, with the board it is drawn on, 98.25 / 37.25 KiB; the module of styles, layouts, badges, frames,
 tasks, tables and paper at most 38.5 / 12.75 KiB, the help for students at most 37.5 / 13.25 KiB, the books at most 4.5

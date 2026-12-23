@@ -118,6 +118,7 @@ export default defineConfig({
           items: [
             'reference/content-format',
             'reference/protocol',
+            'reference/formatted-answers',
             'reference/drawings',
             'reference/contracts',
             'reference/player',

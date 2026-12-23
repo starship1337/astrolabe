@@ -16,6 +16,7 @@ import {
   readDrawing,
 } from '@astl/core/drawing';
 import { formulaText, type MathNode, readFormula } from '@astl/core/formula';
+import { escaped, markupOf } from './markup.js';
 
 export interface DrawingSvgOptions {
   /** The paper of the question (its `paper`), as its view has it. Default `plain`. */
@@ -35,25 +36,16 @@ const INKS: Readonly<Record<DrawingColor, string>> = {
   green: '#1a7a3c',
 };
 
-const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const escaped = (text: string): string => text.replace(/[&<>"]/g, (ch) => ESCAPES[ch] as string);
-
-function xml(node: MathNode): string {
-  if (typeof node === 'string') return escaped(node);
-  const attrs = Object.entries(node.attrs).map(([name, value]) => ` ${name}="${escaped(value)}"`);
-  return `<${node.tag}${attrs.join('')}>${node.children.map(xml).join('')}</${node.tag}>`;
-}
-
 /** An item as markup; a formula with its text beside it, for renderers that draw no MathML. */
 function markup(item: DrawingItem): string {
   const drawn = drawItem(item, INKS);
-  if (item.type !== 'formula' || typeof drawn === 'string') return xml(drawn);
+  if (item.type !== 'formula' || typeof drawn === 'string') return markupOf(drawn);
   const { 'font-size': font, color, ...box } = drawn.attrs;
   const mathml = 'http://www.w3.org/1998/Math/MathML';
   const [math] = drawn.children as [Exclude<MathNode, string>];
   const formula = readFormula(item.latex, { notation: item.notation ?? 'maths', decimalComma: true });
   const { x, y } = drawingBox(item);
-  return xml({
+  return markupOf({
     tag: 'switch',
     attrs: { 'font-size': font as string },
     children: [
@@ -96,7 +88,7 @@ export function drawingSvg(value: string, options: DrawingSvgOptions = {}): stri
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}" font-family="sans-serif">` +
     `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"></rect>` +
-    (rules === null ? '' : `<g transform="translate(${left} ${top})">${xml(rules)}</g>`) +
+    (rules === null ? '' : `<g transform="translate(${left} ${top})">${markupOf(rules)}</g>`) +
     `${image}${items.map(markup).join('')}</svg>`
   );
 }

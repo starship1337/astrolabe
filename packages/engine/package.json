@@ -42,6 +42,11 @@
       "types": "./dist/latex.d.ts",
       "default": "./dist/latex.js"
     },
+    "./writing": {
+      "@astl/source": "./src/writing.ts",
+      "types": "./dist/writing.d.ts",
+      "default": "./dist/writing.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

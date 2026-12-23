@@ -28,6 +28,7 @@ import {
   resolveRef,
 } from '../../components/src/testing/fixtures.js';
 import { BROKEN, DRAWINGS } from '../../core/src/testing/drawings.js';
+import { WRITINGS } from '../../core/src/testing/writings.js';
 import { createGradingHandler, DEADLINE_GRACE_MS, type GradingContext } from './handler.js';
 import { type AttemptRecord, type AttemptStore, createMemoryAttemptStore } from './store.js';
 
@@ -613,6 +614,17 @@ describe('answers for a teacher (the built-in long answer, a drawing)', () => {
     const dropped = await submit(key, { [capital]: 'W'.repeat(501), [city]: `${essay}!` });
     expect([dropped.result.score, dropped.result.counts.empty]).toEqual([0, 1]);
     expect(dropped.stored).toEqual({});
+  });
+
+  it('stores a formatted answer up to 20,000 code points, whatever stands in it', async () => {
+    const written = await keyOf(fixture);
+    const essay = await resolveRef('dlaczego');
+    const slot = written.slots[essay] as KeySlot;
+    const key = { ...written, slots: { ...written.slots, [essay]: { ...slot, kind: 'writing' } } };
+    const stored = async (value: string) => (await submit(key, { [essay]: value })).stored?.[essay];
+    for (const value of [WRITINGS.proof, '**a <u>b', '🌳'.repeat(20_000)])
+      expect(await stored(value)).toBe(value);
+    expect(await stored('ą'.repeat(20_001))).toBeUndefined();
   });
 
   it('stores a drawing up to 100,000 code points, and nothing a client sends in its place', async () => {
