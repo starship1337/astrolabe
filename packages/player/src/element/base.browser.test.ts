@@ -15,6 +15,8 @@ const manifest: ComponentManifest = {
     { name: 'ratio', type: 'number', min: 0, visibility: 'public' },
     { name: 'label', type: 'string', visibility: 'public' },
     { name: 'flag', type: 'boolean', visibility: 'public' },
+    { name: 'parts', type: 'tokens', values: ['a', 'b', 'c'], default: 'a b', visibility: 'public' },
+    { name: 'sides', type: 'tokens', values: ['x', 'y'], visibility: 'public' },
   ],
   children: [],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
@@ -44,6 +46,10 @@ class Probe extends SingleSlotElement {
       label: this.stringAttribute('label'),
       flag: this.booleanAttribute('flag'),
     };
+  }
+
+  lists() {
+    return [this.tokensAttribute('parts'), this.tokensAttribute('sides')];
   }
 
   edit(value: string) {
@@ -135,6 +141,14 @@ async function probe(attributes = ''): Promise<Probe> {
 }
 
 describe('AstlElement', () => {
+  it('reads a list of values: the known ones in the manifest’s order, the default when there is none', async () => {
+    expect((await probe()).lists()).toEqual([['a', 'b'], []]);
+    expect((await probe(' parts="c  a" sides="y"')).lists()).toEqual([['a', 'c'], ['y']]);
+    // A view from a newer version may name a value this one does not know.
+    expect((await probe(' parts="c d" sides="z"')).lists()).toEqual([['c'], []]);
+    expect((await probe(' parts="" sides=""')).lists()).toEqual([['a', 'b'], []]);
+  });
+
   it('reads attributes typed by the manifest, with defaults and bounds', async () => {
     expect((await probe()).read()).toEqual({ kind: 'a', count: 2, ratio: null, label: null, flag: false });
     expect((await probe(' kind="b" count="5" ratio="0.25" label="x" flag')).read()).toEqual({

@@ -16,6 +16,7 @@ import {
   type ComponentManifest,
   childTagConflict,
   sameChildSpec,
+  tokensOf,
 } from './manifest.js';
 import { type AttemptPolicy, helpPolicy, isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 import { groupMax } from './scoring.js';
@@ -190,6 +191,11 @@ describe('manifest helpers', () => {
       values: ['list', 'cards'],
       default: 'list',
     });
+  });
+
+  it('reads a list of values as HTML does: words between spaces, each once', () => {
+    expect(tokensOf(' draw\n text  draw ')).toEqual(['draw', 'text']);
+    expect([tokensOf(''), tokensOf('  '), tokensOf(null), tokensOf(undefined)]).toEqual([[], [], [], []]);
   });
 
   it('lets types share a child tag only with the same attributes and visibility', () => {

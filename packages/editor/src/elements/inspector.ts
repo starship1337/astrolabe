@@ -13,6 +13,7 @@ import { live } from 'lit/directives/live.js';
 import { refusalOf } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
+  CheckboxesFieldModel,
   CheckboxFieldModel,
   CheckTargetsFieldModel,
   ChildChoiceFieldModel,
@@ -70,6 +71,7 @@ const HELP_PARTS = 'help, help-toggle, help-summary, help-body, help-add, help-m
 const fitsBeside = (field: InspectorFieldModel): boolean =>
   field.kind === 'attribute' &&
   field.control !== 'checkbox' &&
+  field.control !== 'checkboxes' &&
   !(field.control === 'text' && field.accept !== null);
 
 const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value;
@@ -599,6 +601,35 @@ export class AstlInspector extends AuthoringElement {
     </div>`;
   }
 
+  /** A checkbox per value of the list; the last one ticked cannot be unticked: an empty list says nothing. */
+  #checkboxes(field: CheckboxesFieldModel, i: number): TemplateResult {
+    const ticked = field.options.filter((option) => option.checked);
+    const write = (value: string, on: boolean) => {
+      const next = field.options.filter((option) => (option.value === value ? on : option.checked));
+      this.#apply({
+        kind: 'attribute',
+        name: field.name,
+        value: next.map((option) => option.value).join(' '),
+      });
+    };
+    return html`<fieldset data-name=${field.name} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend part="label">${field.label}</legend>
+      ${this.#help(field, i)}
+      ${field.options.map(
+        (option) => html`<label class="check">
+          <input
+            type="checkbox"
+            value=${option.value}
+            .checked=${live(option.checked)}
+            ?disabled=${option.checked && ticked.length === 1}
+            @change=${(event: Event) => write(option.value, checkedOf(event))}
+          />
+          <span>${option.label}</span>
+        </label>`,
+      )}
+    </fieldset>`;
+  }
+
   #select(field: SelectFieldModel, i: number): TemplateResult {
     const commit = (event: Event) => {
       const value = inputValue(event);
@@ -922,6 +953,8 @@ export class AstlInspector extends AuthoringElement {
             return this.#number(field, i);
           case 'checkbox':
             return this.#checkbox(field, i);
+          case 'checkboxes':
+            return this.#checkboxes(field, i);
           case 'select':
             return this.#select(field, i);
         }

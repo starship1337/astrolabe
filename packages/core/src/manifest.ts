@@ -17,15 +17,17 @@ export type Visibility = 'public' | 'private' | 'derived';
  * - `id`: a source id local to the component (e.g. an option id); replaced by an opaque id in the view.
  * - `boolean`: HTML boolean attribute (present = true; `"false"` is invalid).
  * - `url`: checked by the engine's UrlPolicy; a blocked URL is removed with a URL_BLOCKED warning.
+ * - `tokens`: one or more of `values`, with spaces between them and in any order, as in HTML's `class` (`tokensOf` reads
+ *   it). Its `default` is written the same way.
  */
-export type AttributeType = 'string' | 'boolean' | 'integer' | 'number' | 'enum' | 'id' | 'url';
+export type AttributeType = 'string' | 'boolean' | 'integer' | 'number' | 'enum' | 'id' | 'url' | 'tokens';
 
 export interface AttributeSpec {
   readonly name: string;
   readonly type: AttributeType;
   readonly visibility: Visibility;
   readonly required?: boolean;
-  /** Allowed values for `enum`. */
+  /** Allowed values for `enum`, and those `tokens` picks from. */
   readonly values?: readonly string[];
   /** Inclusive bounds for `integer` and `number`. */
   readonly min?: number;
@@ -164,6 +166,11 @@ export function allAttributes(manifest: ComponentManifest): readonly AttributeSp
   const scoring = manifest.scoring === null ? [] : SCORING_ATTRIBUTES;
   const variant = manifest.variants === null ? [] : [variantAttribute(manifest.variants)];
   return [...COMMON_ATTRIBUTES, ...scoring, ...variant, ...manifest.attributes];
+}
+
+/** The values a `tokens` attribute lists, in the order written, each once. */
+export function tokensOf(value: string | null | undefined): string[] {
+  return [...new Set((value ?? '').split(/\s+/u).filter((token) => token !== ''))];
 }
 
 /** Whether elements of the type may stand in a reference sheet: they neither ask anything nor serve what does. */

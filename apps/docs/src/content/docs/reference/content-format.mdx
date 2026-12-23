@@ -849,10 +849,10 @@ Visibility, as declared in the manifest:
 - **derived**: computed by the compiler for the view (authors cannot set it).
 
 Attribute types: `string`, `boolean` (present = true; `"false"` is invalid), `integer`, `number` (a dot as the
-decimal separator, with optional `min` / `max`), `enum`, `id` (a local id, opaque in the view) and `url`. A `url`
-attribute goes through the URL policy like `a[href]`: a blocked URL is removed with a `URL_BLOCKED` warning, an
-allowed one stays in the view when the attribute is public. Manifests cannot declare `lang`, `dir` or `on*`
-attributes.
+decimal separator, with optional `min` / `max`), `enum`, `tokens` (one or more of its values, with spaces between
+them), `id` (a local id, opaque in the view) and `url`. A `url` attribute goes through the URL policy like `a[href]`:
+a blocked URL is removed with a `URL_BLOCKED` warning, an allowed one stays in the view when the attribute is public.
+Manifests cannot declare `lang`, `dir` or `on*` attributes.
 
 ## Slot kinds
 

@@ -155,11 +155,13 @@ type InspectorChange =
 
 Inspector fields come from the `EditorDescriptor` (or from the manifest when it has no `fields`); controls follow
 the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, `select` with translated options from
-`editor.value.<attribute>.<value>`, `text-list`, `child-flag`, `child-text` (a text input per child for a free-text
-attribute, e.g. the word each clue of a word search hides; an empty input removes it, through a `child-attributes`
-change), `child-choice` (radios of the enum values, or with `options: '<tag>'` a select of the ids of those
-children), `check-targets` (a Check element's only: `{ kind: 'check-targets', name: 'for', targets: [{ id, label,
-checked, other }] }`, a checkbox per graded question of its page, written as `for` through an `attribute` change),
+`editor.value.<attribute>.<value>`, `checkboxes` for a list of values (`options: [{ value, label, checked }]`, labelled
+as a select's; a change writes the ticked ones with spaces between them, at least one), `text-list`, `child-flag`,
+`child-text` (a text input per child for a free-text attribute, e.g. the word each clue of a word search hides; an
+empty input removes it, through a `child-attributes` change), `child-choice` (radios of the enum values, or with
+`options: '<tag>'` a select of the ids of those children), `check-targets` (a Check element's only:
+`{ kind: 'check-targets', name: 'for', targets: [{ id, label, checked, other }] }`, a checkbox per graded question of
+its page, written as `for` through an `attribute` change),
 `text` (a badge's only: `{ kind: 'text', name: 'text', label, help, value }`, its text, written whole through a `text` change; its
 shape, fill and colour are `select` fields) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label, options? }], label, help?, item?, present? }`: a row per
 child, named by its text (a child that says nothing by the message `item`, with `n` and the child's attributes, e.g.

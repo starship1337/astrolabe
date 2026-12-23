@@ -16,6 +16,7 @@ import {
   type Node,
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
+  tokensOf,
 } from '@astl/core';
 import type { FormulaNotation } from '@astl/core/formula';
 
@@ -65,6 +66,21 @@ export interface CheckboxFieldModel extends FieldTexts {
   readonly control: 'checkbox';
   readonly name: string;
   readonly checked: boolean;
+}
+
+export interface CheckedOption extends InspectorOption {
+  readonly checked: boolean;
+}
+
+/**
+ * A checkbox for each value a `tokens` attribute may list: ticked when it is written, or in the default while nothing
+ * is. A change writes the ticked ones, with spaces between them (an attribute change); at least one stays.
+ */
+export interface CheckboxesFieldModel extends FieldTexts {
+  readonly kind: 'attribute';
+  readonly control: 'checkboxes';
+  readonly name: string;
+  readonly options: readonly CheckedOption[];
 }
 
 export interface SelectFieldModel extends FieldTexts {
@@ -291,6 +307,7 @@ export type InspectorFieldModel =
   | ContentTextFieldModel
   | NumberFieldModel
   | CheckboxFieldModel
+  | CheckboxesFieldModel
   | SelectFieldModel
   | TextListFieldModel
   | ChildFlagFieldModel
@@ -457,6 +474,15 @@ function attributeModel(
     };
   }
   if (spec.type === 'boolean') return { ...base, control: 'checkbox', checked: written !== null };
+  if (spec.type === 'tokens') {
+    const ticked = tokensOf(written ?? defaultOf(manifest, spec));
+    const options = selectOptions(manifest, spec, texts);
+    return {
+      ...base,
+      control: 'checkboxes',
+      options: options.map((option) => ({ ...option, checked: ticked.includes(option.value) })),
+    };
+  }
   const accept = spec.type === 'url' ? (field.accept ?? null) : null;
   const kind = field.formula?.values[own(el, field.formula.by) ?? ''];
   const formula = kind === 'maths' || kind === 'chemistry' ? kind : null;

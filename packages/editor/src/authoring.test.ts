@@ -549,6 +549,57 @@ describe('inspect', () => {
     expect(names(own.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual(['variant', 'answer']);
   });
 
+  it('gives a list of values a checkbox for each, labelled from the catalogs; unwritten, the default is ticked', () => {
+    const sides = {
+      name: 'sides',
+      type: 'tokens',
+      values: ['top', 'end', 'bottom'],
+      default: 'top end',
+      visibility: 'public',
+    } as const;
+    const { attributes } = gapDefinition.manifest;
+    const manifest = { ...gapDefinition.manifest, attributes: [sides, ...attributes] };
+    const catalog = {
+      namespace: manifest.messages,
+      locale: 'en',
+      messages: {
+        'editor.sides': 'Sides',
+        'editor.value.sides.top': 'Above',
+        'editor.value.sides.end': 'After',
+      },
+    };
+    const kit = createAuthoring({
+      engine: createEngine({ components: [{ ...gapDefinition, manifest }], secret: SECRET }),
+      descriptors: [
+        { ...gapEditor, manifest, fields: undefined, messages: [catalog] } as unknown as typeof gapEditor,
+      ],
+      locale: 'en',
+    });
+    const model = (attributes: string) =>
+      field(kit.inspect(`<astl-gap id="g"${attributes}></astl-gap>`), 'sides');
+    expect(model('')).toEqual({
+      kind: 'attribute',
+      control: 'checkboxes',
+      name: 'sides',
+      label: 'Sides',
+      help: null,
+      options: [
+        { value: 'top', label: 'Above', checked: true },
+        { value: 'end', label: 'After', checked: true },
+        { value: 'bottom', label: 'bottom', checked: false },
+      ],
+    });
+    const ticked = (attributes: string) => {
+      const found = model(attributes);
+      return 'control' in found && found.control === 'checkboxes'
+        ? found.options.filter((o) => o.checked).map((o) => o.value)
+        : null;
+    };
+    expect(ticked(' sides="bottom top"')).toEqual(['top', 'bottom']);
+    // As written, though the engine refuses it: nothing is ticked that is not there.
+    expect([ticked(' sides=""'), ticked(' sides="left end"')]).toEqual([[], ['end']]);
+  });
+
   it('returns null for unknown elements and non-elements', () => {
     expect(pl.inspect('<astl-gapp id="g"></astl-gapp>')).toBeNull();
     expect(pl.inspect('just text')).toBeNull();

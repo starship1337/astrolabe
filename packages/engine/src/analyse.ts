@@ -131,6 +131,7 @@ import {
   TASK_NUMBERING_ATTRIBUTE,
   TASK_NUMBERINGS,
   TASK_TAG,
+  tokensOf,
   URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astl/core';
@@ -2872,7 +2873,7 @@ class Analyser {
     return valid;
   }
 
-  /** ATTRIBUTE_INVALID; for enums the message lists the allowed values. */
+  /** ATTRIBUTE_INVALID; for enums and lists of tokens the message lists the allowed values. */
   private invalid(
     tag: string,
     attribute: string,
@@ -2898,6 +2899,7 @@ class Analyser {
   }
 
   private checkValue(spec: AttributeSpec, value: string, tag: string, where: Where): void {
+    const values = spec.values ?? [];
     let valid: boolean;
     switch (spec.type) {
       case 'string':
@@ -2913,8 +2915,13 @@ class Analyser {
         break;
       }
       case 'enum':
-        valid = (spec.values ?? []).includes(value);
+        valid = values.includes(value);
         break;
+      case 'tokens': {
+        const tokens = tokensOf(value);
+        valid = tokens.length > 0 && tokens.every((token) => values.includes(token));
+        break;
+      }
       case 'id':
         if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag }, where);
         return;
@@ -2922,8 +2929,7 @@ class Analyser {
         // Checked by the URL policy before any value check (a blocked URL is removed, not kept as invalid).
         return;
     }
-    if (!valid)
-      this.invalid(tag, spec.name, value, spec.type, spec.type === 'enum' ? (spec.values ?? []) : [], where);
+    if (!valid) this.invalid(tag, spec.name, value, spec.type, values, where);
   }
 
   private checkRequired(

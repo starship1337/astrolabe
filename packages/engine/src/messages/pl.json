@@ -20,7 +20,7 @@
   "ELEMENT_UNKNOWN": "Nieznany element {tag}. Sprawdź pisownię albo zarejestruj komponent, który go definiuje.",
   "ELEMENT_REMOVED": "Element {tag} jest niedozwolony i został usunięty.",
   "ATTRIBUTE_REMOVED": "Atrybut {attribute} jest niedozwolony w elemencie {tag} i został usunięty.",
-  "ATTRIBUTE_INVALID": "Atrybut {attribute} w elemencie {tag} ma niepoprawną wartość: „{value}”.{type, select, enum { Użyj jednej z wartości: {values}.} other {}}",
+  "ATTRIBUTE_INVALID": "Atrybut {attribute} w elemencie {tag} ma niepoprawną wartość: „{value}”.{type, select, enum { Użyj jednej z wartości: {values}.} tokens { Użyj co najmniej jednej z wartości: {values}, oddzielonych spacjami.} other {}}",
   "ATTRIBUTE_REQUIRED": "Element {tag} wymaga atrybutu {attribute}.",
   "CHILD_UNEXPECTED": "{child, select, text {Element {tag} zawiera luźny tekst, którego nie przyjmuje. Usuń go albo umieść w dozwolonym elemencie.} other {Element {tag} nie przyjmuje <{child}>. Usuń go albo przenieś poza ten element.}}",
   "CHILD_OUTSIDE": "Element <{child}> może być tylko wewnątrz: {parents}. Przenieś go tam albo usuń.",

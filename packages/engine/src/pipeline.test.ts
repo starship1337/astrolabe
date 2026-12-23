@@ -34,6 +34,7 @@ const blankManifest: ComponentManifest = {
     { name: 'answer', type: 'string', visibility: 'private', required: true },
     { name: 'hint', type: 'string', visibility: 'public' },
     { name: 'mode', type: 'enum', values: ['short', 'long'], visibility: 'public' },
+    { name: 'sides', type: 'tokens', values: ['top', 'end', 'bottom'], visibility: 'public' },
     { name: 'wide', type: 'boolean', visibility: 'public' },
     { name: 'count', type: 'integer', min: 1, max: 5, visibility: 'private' },
     { name: 'ratio', type: 'number', min: 0, max: 1, visibility: 'private' },
@@ -285,6 +286,12 @@ describe('generic issues', () => {
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" wide="false"></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" wide="true"></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" mode="medium"></x-blank></p>'), {}],
+    [
+      EngineIssue.ATTRIBUTE_INVALID,
+      doc('<p><x-blank id="b1" answer="c" sides="top left"></x-blank></p>'),
+      {},
+    ],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" sides=" "></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" count="6"></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" count="1.5"></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" ratio="0,5"></x-blank></p>'), {}],
@@ -952,6 +959,27 @@ describe('compile', () => {
         'error',
         { tag: 'astl-doc', attribute: 'kind', value: 'album', type: 'enum', values: 'exercise, book' },
       ],
+    ]);
+  });
+
+  it('takes some of the values a list may hold, in any order, as written; says which there are when one is not', async () => {
+    const sides = (value: string) => doc(`<p><x-blank id="b1" answer="c" sides="${value}"></x-blank></p>`);
+    for (const value of ['top', 'bottom  top', 'end top bottom']) {
+      const result = await compiled(sides(value));
+      expect(result.issues).toEqual([]);
+      expect(result.view).toContain(` sides="${value}"`);
+    }
+    const [issue] = engine.validate(sides('top left')).issues;
+    expect(issue?.params).toEqual({
+      tag: 'x-blank',
+      attribute: 'sides',
+      value: 'top left',
+      type: 'tokens',
+      values: 'top, end, bottom',
+    });
+    expect([engine.describe(issue as Issue, 'en'), engine.describe(issue as Issue, 'pl')]).toEqual([
+      'Attribute sides on element x-blank has an invalid value: “top left”. Use one or more of: top, end, bottom, with spaces between them.',
+      'Atrybut sides w elemencie x-blank ma niepoprawną wartość: „top left”. Użyj co najmniej jednej z wartości: top, end, bottom, oddzielonych spacjami.',
     ]);
   });
 

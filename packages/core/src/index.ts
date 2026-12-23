@@ -268,6 +268,7 @@ export {
   fitsReference,
   SCORING_ATTRIBUTES,
   sameChildSpec,
+  tokensOf,
   variantAttribute,
 } from './manifest.js';
 export type {

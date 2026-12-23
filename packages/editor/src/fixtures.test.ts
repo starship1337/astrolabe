@@ -12,6 +12,7 @@ import {
   PAGE_TAG,
   REFERENCE_TAG,
   textContent,
+  tokensOf,
 } from '@astl/core';
 import { parseHtml } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
@@ -276,6 +277,13 @@ describe.each(fixtures)('$id', (fixture) => {
           ).toEqual(kids(field.tag).map((c) => c.attrs.id ?? ''));
         } else if (field.control === 'checkbox') {
           expect(field.checked, at).toBe(Object.hasOwn(el.attrs, field.name));
+        } else if (field.control === 'checkboxes') {
+          const spec = manifest.attributes.find((a) => a.name === field.name);
+          const words = tokensOf(el.attrs[field.name] ?? String(spec?.default ?? ''));
+          expect(
+            field.options.map((o) => [o.value, o.checked]),
+            at,
+          ).toEqual(spec?.values?.map((value) => [value, words.includes(value)]));
         } else if (Object.hasOwn(el.attrs, field.name)) {
           expect(field.value, at).toBe(el.attrs[field.name]);
         }
@@ -434,7 +442,7 @@ describe.each(fixtures)('$id', (fixture) => {
           expect(parse(set(set(html, !field.checked), field.checked)), at).toBe(parse(html));
         } else {
           const value =
-            field.control === 'select'
+            field.control === 'select' || field.control === 'checkboxes'
               ? (field.options.at(-1)?.value ?? 'x')
               : field.control === 'number'
                 ? '7'
@@ -443,7 +451,11 @@ describe.each(fixtures)('$id', (fixture) => {
           const shown = pl
             .inspect(changed)
             ?.fields.find((f) => f.kind === 'attribute' && f.name === field.name);
-          expect(shown, at).toMatchObject({ value });
+          expect(shown, at).toMatchObject(
+            field.control === 'checkboxes'
+              ? { options: field.options.map((o) => ({ value: o.value, checked: o.value === value })) }
+              : { value },
+          );
           // Only the start tag changes (its end found past quoted values, which may hold a `>`: `answer="A -> B"`).
           const end = (h: string) =>
             h.slice(/^<[^"'>]*(?:(?:"[^"]*"|'[^']*')[^"'>]*)*>/.exec(h)?.[0].length ?? 0);

@@ -183,6 +183,15 @@ function describeFixture(fixture: Fixture): void {
             picture.shadowRoot?.querySelector(`fieldset[data-tag="${field.tag}"]`),
           );
           expect(drawn.some(Boolean), at).toBe(true);
+        } else if (field.kind === 'attribute' && field.control === 'checkboxes') {
+          // One checkbox per value of the list, ticked where the source (or the default) has it.
+          const boxes = [
+            ...shadow.querySelectorAll<HTMLInputElement>(`fieldset[data-name="${field.name}"] input`),
+          ];
+          expect(
+            boxes.map((b) => [text(b.closest('label')), b.value, b.checked]),
+            at,
+          ).toEqual(field.options.map((o) => [o.label, o.value, o.checked]));
         } else {
           const control = shadow.querySelector<HTMLInputElement & HTMLSelectElement>(
             `[data-name="${field.name}"]`,

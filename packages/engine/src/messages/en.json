@@ -20,7 +20,7 @@
   "ELEMENT_UNKNOWN": "Unknown element {tag}. Check the spelling, or register the component that defines it.",
   "ELEMENT_REMOVED": "Element {tag} is not allowed and was removed.",
   "ATTRIBUTE_REMOVED": "Attribute {attribute} is not allowed on element {tag} and was removed.",
-  "ATTRIBUTE_INVALID": "Attribute {attribute} on element {tag} has an invalid value: “{value}”.{type, select, enum { Use one of: {values}.} other {}}",
+  "ATTRIBUTE_INVALID": "Attribute {attribute} on element {tag} has an invalid value: “{value}”.{type, select, enum { Use one of: {values}.} tokens { Use one or more of: {values}, with spaces between them.} other {}}",
   "ATTRIBUTE_REQUIRED": "Element {tag} needs the {attribute} attribute.",
   "CHILD_UNEXPECTED": "{child, select, text {Element {tag} contains loose text it does not accept. Remove it or put it inside an allowed child element.} other {Element {tag} does not accept <{child}>. Remove it or move it out.}}",
   "CHILD_OUTSIDE": "Element <{child}> only goes inside {parents}. Move it into one, or remove it.",

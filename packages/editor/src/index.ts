@@ -64,7 +64,9 @@ export {
   VIEW_PICKED,
 } from './elements/toolbar.js';
 export type {
+  CheckboxesFieldModel,
   CheckboxFieldModel,
+  CheckedOption,
   CheckTargetModel,
   CheckTargetsFieldModel,
   ChildChoiceFieldModel,

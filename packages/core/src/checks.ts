@@ -20,7 +20,7 @@ import {
   TASK_LABEL_TAG,
   TASK_TAG,
 } from './content.js';
-import type { ComponentManifest } from './manifest.js';
+import { type ComponentManifest, tokensOf } from './manifest.js';
 
 export const CHECK_TAG = 'astl-check';
 export const CHECK_FOR_ATTRIBUTE = 'for';
@@ -60,7 +60,7 @@ export function isGradedQuestion(manifest: ComponentManifest, attrs: ElementAttr
 
 /** The ids a `for` names, in order, each once. */
 export function checkFor(value: string | null | undefined): string[] {
-  return [...new Set((value ?? '').split(/\s+/u).filter((id) => id !== ''))];
+  return tokensOf(value);
 }
 
 /**

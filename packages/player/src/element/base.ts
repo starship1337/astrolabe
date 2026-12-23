@@ -23,6 +23,7 @@ import {
   type SlotVerdict,
   type Solution,
   type Translate,
+  tokensOf,
   type Units,
 } from '@astl/core';
 import { html, LitElement, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
@@ -252,6 +253,17 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
       return fallback;
     }
     return value;
+  }
+
+  /** The values a `tokens` attribute lists that the manifest knows, in its order; the default's when there are none. */
+  protected tokensAttribute(name: string): readonly string[] {
+    const spec = this.attributeSpec(name);
+    const known = (text: string | null): readonly string[] => {
+      const tokens = tokensOf(text);
+      return (spec?.values ?? []).filter((value) => tokens.includes(value));
+    };
+    const written = known(this.getAttribute(name));
+    return written.length > 0 ? written : known(String(spec?.default ?? ''));
   }
 
   /** An HTML boolean attribute: present = true. */
