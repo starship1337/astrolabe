@@ -465,3 +465,32 @@ describe('both notations: text made of their own signs', () => {
       );
     });
 });
+
+describe('formulas nobody means, which an answer may hold all the same', () => {
+  /** Reads a formula and draws it, the way a grader and a page do. */
+  const read = (source: string, options: FormulaOptions = pl) => {
+    const started = performance.now();
+    const formula = readFormula(source, options);
+    markup(mathNodes(formula.tree));
+    formulaText(formula);
+    return { codes: formula.problems.map((p) => p.code), took: performance.now() - started };
+  };
+
+  // 23 levels: where each takes twice the time of the one in it, that is seconds, and yet it ends.
+  it.each(['\\frac{', '\\frac{1}{', '\\sqrt[5]{'])('reads %s one in another in no time', (part) => {
+    const { codes, took } = read(part.repeat(23));
+    expect(codes).toContain('unclosed');
+    expect(took).toBeLessThan(500);
+  });
+
+  it.each([
+    ['\u221a', pl],
+    ['x^', pl],
+    ['\u00b0', pl],
+    ['*', chem],
+  ] as const)('gives up on 20,000 characters of %s, without throwing', (part, options) => {
+    const { codes, took } = read(part.repeat(20_000 / part.length), options);
+    expect(codes).toEqual(['too-deep']);
+    expect(took).toBeLessThan(500);
+  });
+});

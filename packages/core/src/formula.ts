@@ -68,6 +68,7 @@ export type FormulaProblem =
   | { readonly code: 'unclosed'; readonly bracket: string }
   | { readonly code: 'unopened'; readonly bracket: string }
   | { readonly code: 'empty' }
+  /** Brackets one in another past any formula's need, or a source too long to read. */
   | { readonly code: 'too-deep' };
 
 export interface Formula {
@@ -92,6 +93,9 @@ export type MathNode =
 
 /** Brackets nested deeper than this are an error: a formula a student types never needs more. */
 const MAX_DEPTH = 32;
+
+/** A source longer than this is an error too, not read at all: the time a formula takes grows faster than its length. */
+const MAX_LENGTH = 2000;
 
 const EMPTY: FormulaNode = { type: 'empty' };
 
@@ -1025,6 +1029,10 @@ function splitArrows(word: string): string[] {
 
 /** Reads what a student typed (or an author's answer, or a stored value) as a formula. Never throws. */
 export function readFormula(source: string, options: FormulaOptions): Formula {
+  if (source.length > MAX_LENGTH) {
+    const tree: FormulaNode = { type: 'error', text: source };
+    return { tree, latex: source, key: source, shown: source, problems: [{ code: 'too-deep' }] };
+  }
   const problems: FormulaProblem[] = [];
   if (options.notation === 'chemistry') {
     const parts = readChemistry(source, problems);
@@ -1278,17 +1286,17 @@ function shownPart(node: FormulaNode, denominator: boolean): string {
   if (node.type === 'fence' && node.open === '(') return `(${shownOf(node)})`;
   if (isSimple(node)) return shownOf(node);
   if (node.type === 'frac' && !denominator) return shownOf(node);
-  // A sign that follows a part (`5!`) only past the run's first part: first, it would follow what stands before.
-  if (
+  // Read once: twice at every level would take a time that doubles with each fraction in a fraction.
+  const text = shownOf(node);
+  // A run the slash takes whole (2x), unless a fraction in it would take part of it, or a space keeps two of its parts
+  // apart (the slash would stop there). A sign that follows a part (`5!`) only past the run's first part: first, it
+  // would follow what stands before.
+  const whole =
     node.type === 'row' &&
-    node.items.every((item, k) => item.type !== 'op' || (POSTFIX.has(item.text) && k > 0))
-  ) {
-    // A run the slash takes whole (2x), unless a fraction in it would take part of it, or a space keeps two of its
-    // parts apart (the slash would stop there).
-    const text = shownOf(node);
-    if (!node.items.some((item) => item.type === 'frac') && !text.includes(' ')) return text;
-  }
-  return `(${shownOf(node)})`;
+    node.items.every((item, k) => item.type !== 'op' || (POSTFIX.has(item.text) && k > 0)) &&
+    !node.items.some((item) => item.type === 'frac') &&
+    !text.includes(' ');
+  return whole ? text : `(${text})`;
 }
 
 /** The text of a script or a root's operand. */
@@ -1357,11 +1365,9 @@ function shownOf(node: FormulaNode): string {
     case 'frac':
       return `${shownPart(node.num, false)}/${shownPart(node.den, true)}`;
     case 'root': {
-      const body = shownOperand(node.body);
-      if (node.index === null) return `√${body}`;
+      if (node.index === null) return `√${shownOperand(node.body)}`;
       const index = node.index.type === 'number' ? node.index.digits : '';
-      if (index === '3') return `∛${body}`;
-      if (index === '4') return `∜${body}`;
+      if (index === '3' || index === '4') return `${index === '3' ? '∛' : '∜'}${shownOperand(node.body)}`;
       return `\\sqrt[${shownOf(node.index)}]{${shownOf(node.body)}}`;
     }
     case 'scripts': {
