@@ -1,0 +1,37 @@
+[
+  {
+    "name": "the two that are drawn",
+    "answers": {
+      "square": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[100,40],\"size\":[60,60]}]}",
+      "route": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"line\",\"from\":[40,40],\"to\":[40,120]},{\"type\":\"line\",\"from\":[40,120],\"to\":[200,120]},{\"type\":\"arrow\",\"from\":[200,120],\"to\":[200,200]},{\"type\":\"ellipse\",\"at\":[180,200],\"size\":[40,40]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "every sheet, each with what it takes",
+    "answers": {
+      "square": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,40],\"size\":[60,60],\"color\":\"blue\",\"thick\":true}]}",
+      "autumn": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"text\",\"at\":[40,20],\"text\":\"Mokre liście\\ni dym z ogniska\",\"size\":[128,52]}]}",
+      "route": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"line\",\"from\":[60,60],\"to\":[60,140]},{\"type\":\"line\",\"from\":[60,140],\"to\":[180,140]},{\"type\":\"text\",\"at\":[190,127],\"text\":\"tutaj\",\"size\":[42,26],\"color\":\"red\"}]}",
+      "half": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"formula\",\"at\":[40,20],\"latex\":\"\\\\frac{2}{4}\",\"size\":[14,46]},{\"type\":\"formula\",\"at\":[40,80],\"latex\":\"0.5\",\"size\":[28,28]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

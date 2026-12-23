@@ -55,7 +55,7 @@ WYSIWYG editor.
 | `engine` | parse, sanitise, validate, compile, grade, slot kinds, profiles, `kit` for definitions, `localChecker`; `/latex`: LaTeX to MathML | core, parse5, temml (in `/latex` only, which browsers load on first use) |
 | `server` | Fetch-API grading endpoint (protocol 1) | core, engine |
 | `tokens` | `--astl-*` CSS tokens and themes, the built-in looks `playful` and `notebook` | nothing |
-| `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers; `/interaction`: `PickAndPlace`, `RovingFocus`, `arrowDelta` for elements | core, tokens, lit |
+| `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers; `/interaction`: `PickAndPlace`, `RovingFocus`, `arrowDelta` for elements; `/board`: the board a drawing is made on | core, tokens, lit |
 | `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, the textarea adapter; no WYSIWYG engine | core, engine, player, tokens, lit |
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements), tokens (a native select's chevron) |
@@ -70,8 +70,9 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   `src/bundles/astrolabe-player.ts`: no engine, server, definitions, editor or editor-tiptap.
 - No student-path file (`components/src/elements.ts`, the umbrella's `src/player.ts` and `src/bundles/*`) imports an
   `element.ts` statically: elements are lazy, one `import()` each.
-- Nothing in `player` outside `src/interaction/` imports `@astl/player/interaction`: the controllers load with
-  the element chunks that use them, never with the first load (the umbrella's `RUNTIME` group leaves them out).
+- Nothing else in `player` imports `src/interaction/` (`@astl/player/interaction`: the controllers) or `src/board/`
+  (`@astl/player/board`: the board of a drawing, made with them): both load with the element chunks that use them,
+  never with the first load (the umbrella's `RUNTIME` group leaves them out).
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;

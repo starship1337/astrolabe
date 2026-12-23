@@ -1,0 +1,275 @@
+/**
+ * A board (`board/board.ts`) in a minimal element, and trusted input on its sheet: a mouse, a stylus and fingers
+ * through the Chrome DevTools Protocol, at points in the sheet's own units. Browser-only, test-only.
+ */
+import type { MessageParams, Paper } from '@astl/core';
+import { DRAWING_FORMAT, type DrawingItem, readDrawing } from '@astl/core/drawing';
+import { css, html, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { cdp, page, userEvent } from 'vitest/browser';
+import { visuallyHidden } from '../a11y.js';
+import { Board, type BoardTools, boardStyles } from '../board/board.js';
+import { installTokens } from './dom.js';
+
+export interface BoardSetup {
+  readonly items?: readonly DrawingItem[];
+  readonly value?: string;
+  /** The language of the board's words, and of the content when it is another. */
+  readonly lang?: string;
+  readonly content?: string;
+  readonly paper?: Paper;
+  readonly rows?: number;
+  readonly tools?: readonly BoardTools[];
+  readonly locked?: boolean;
+  readonly picture?: string;
+  /** The width of the board's place, in px. */
+  readonly width?: number;
+  /** In a place that does not show yet. */
+  readonly hidden?: boolean;
+  readonly dir?: 'ltr' | 'rtl';
+}
+
+type Point = readonly [x: number, y: number];
+type Held = 'Alt' | 'Shift';
+
+export class BoardHost extends LitElement {
+  static override properties: PropertyDeclarations = {
+    value: {},
+    locked: { type: Boolean },
+    setup: { attribute: false },
+  };
+  static override styles = [
+    visuallyHidden,
+    ...boardStyles,
+    css`
+      :host {
+        display: block;
+      }
+      :focus-visible {
+        outline: 3px solid var(--astl-focus);
+      }
+    `,
+  ];
+  declare value: string;
+  declare locked: boolean;
+  declare setup: BoardSetup;
+  /** Every value reported, and everything announced. */
+  readonly reported: string[] = [];
+  readonly said: string[] = [];
+  #board: Board | null = null;
+
+  constructor() {
+    super();
+    this.value = '';
+    this.locked = false;
+    this.setup = {};
+  }
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const done = await super.getUpdateComplete();
+    await this.#board?.loading;
+    return done && super.getUpdateComplete();
+  }
+
+  protected override render(): TemplateResult {
+    const { lang = 'pl', dir = 'ltr', paper = 'squares', rows = 20, picture, tools } = this.setup;
+    const { content = lang } = this.setup;
+    this.#board ??= new Board(this, {
+      report: (value) => {
+        this.reported.push(value);
+        this.value = value;
+      },
+      announce: (text) => this.said.push(text),
+      t: (key: string, _params?: MessageParams) => key,
+      ui: { lang, dir },
+      lang: content,
+    });
+    return this.#board.render({
+      value: this.value,
+      task: html`<p id="task">Narysuj plan ogrodu.</p>`,
+      labelledBy: 'task',
+      paper,
+      rows,
+      picture:
+        picture === undefined ? null : { src: picture, alt: 'Plan działki', width: null, height: null },
+      tools: tools ?? ['draw', 'text', 'formula'],
+      locked: this.locked,
+    });
+  }
+}
+
+/** The board after its render, a measured frame and what that changed. */
+export async function settled(host: BoardHost): Promise<void> {
+  for (let i = 0; i < 2; i++) {
+    await host.updateComplete;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  await host.updateComplete;
+}
+
+export async function mountBoard(setup: BoardSetup = {}): Promise<BoardHost> {
+  if (customElements.get('x-board') === undefined) customElements.define('x-board', BoardHost);
+  installTokens();
+  const place = document.createElement('div');
+  place.dir = setup.dir ?? 'ltr';
+  place.hidden = setup.hidden ?? false;
+  place.style.setProperty('inline-size', `${setup.width ?? 900}px`);
+  const host = document.createElement('x-board') as BoardHost;
+  host.setup = setup;
+  host.value =
+    setup.value ??
+    (setup.items === undefined ? '' : JSON.stringify({ format: DRAWING_FORMAT, items: setup.items }));
+  host.locked = setup.locked ?? false;
+  place.append(host);
+  document.body.append(place);
+  await settled(host);
+  return host;
+}
+
+export const find = <E extends Element = HTMLElement>(host: BoardHost, selector: string): E | null =>
+  host.renderRoot.querySelector<E>(selector);
+export const all = <E extends Element = HTMLElement>(host: BoardHost, selector: string): E[] => [
+  ...host.renderRoot.querySelectorAll<E>(selector),
+];
+
+/** The drawing as reported: what a server would get. */
+export const drawn = (host: BoardHost): readonly DrawingItem[] => readDrawing(host.value) ?? [];
+
+/** A button by its name. */
+export function button(host: BoardHost, name: string): HTMLButtonElement {
+  const nameOf = (one: HTMLButtonElement): string =>
+    one.ariaLabel ?? (one.querySelector('.astl-vh') ?? one).textContent.trim();
+  const found = all<HTMLButtonElement>(host, 'button').find(
+    (one) => nameOf(one) === name && one.checkVisibility(),
+  );
+  if (found === undefined) throw new Error(`no button "${name}"`);
+  return found;
+}
+
+export async function press(host: BoardHost, name: string): Promise<void> {
+  await userEvent.click(button(host, name));
+  await settled(host);
+}
+
+/** Keys as `userEvent.keyboard` writes them: `L`, `{ArrowRight}`, `{Shift>}{ArrowUp}{/Shift}`. */
+export async function keys(host: BoardHost, ...pressed: readonly string[]): Promise<void> {
+  for (const one of pressed) {
+    await userEvent.keyboard(one);
+    await settled(host);
+  }
+}
+
+/** The focus on the sheet, as Tab would bring it there. */
+export async function onSheet(host: BoardHost): Promise<void> {
+  find(host, '.sheet')?.focus();
+  await settled(host);
+}
+
+/** A point of the sheet in the coordinates of the top page (the tests run in a frame). */
+function pointOf(host: BoardHost, [x, y]: Point): { x: number; y: number } {
+  const sheet = find(host, '.sheet') as HTMLElement;
+  const box = sheet.getBoundingClientRect();
+  const width = (find<SVGSVGElement>(host, 'svg.drawing') as SVGSVGElement).viewBox.baseVal.width;
+  const frame = window.frameElement?.getBoundingClientRect();
+  const unit = box.width / width;
+  return { x: box.x + x * unit + (frame?.x ?? 0), y: box.y + y * unit + (frame?.y ?? 0) };
+}
+
+const MODIFIERS: Readonly<Record<Held, number>> = { Alt: 1, Shift: 8 };
+
+/** A mouse or a stylus on the sheet, with a key held down or not. */
+export class Pointer {
+  readonly #host: BoardHost;
+  readonly #type: 'mouse' | 'pen';
+  readonly #modifiers: number;
+  #at: Point = [0, 0];
+
+  constructor(host: BoardHost, type: 'mouse' | 'pen' = 'mouse', held: Held | null = null) {
+    this.#host = host;
+    this.#type = type;
+    this.#modifiers = held === null ? 0 : MODIFIERS[held];
+  }
+
+  async #send(type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', down: boolean): Promise<void> {
+    await cdp().send('Input.dispatchMouseEvent', {
+      type,
+      ...pointOf(this.#host, this.#at),
+      modifiers: this.#modifiers,
+      pointerType: this.#type,
+      button: type === 'mouseMoved' && !down ? 'none' : 'left',
+      buttons: down ? 1 : 0,
+      ...(type === 'mouseMoved' ? {} : { clickCount: 1 }),
+    });
+  }
+
+  async over(...at: Point): Promise<void> {
+    this.#at = at;
+    await this.#send('mouseMoved', false);
+    await settled(this.#host);
+  }
+
+  async down(...at: Point): Promise<void> {
+    this.#at = at;
+    await this.#send('mouseMoved', false);
+    await this.#send('mousePressed', true);
+  }
+
+  /** Moves with the button down, by way of the points given. */
+  async to(...points: readonly Point[]): Promise<void> {
+    for (const at of points) {
+      this.#at = at;
+      await this.#send('mouseMoved', true);
+    }
+    await settled(this.#host);
+  }
+
+  async up(): Promise<void> {
+    await this.#send('mouseReleased', false);
+    await settled(this.#host);
+  }
+}
+
+/** A drag over the sheet, first by one unit: a hand begins no other way. */
+export async function drag(
+  host: BoardHost,
+  from: Point,
+  to: Point,
+  held: Held | null = null,
+  type: 'mouse' | 'pen' = 'mouse',
+): Promise<void> {
+  const pointer = new Pointer(host, type, held);
+  await pointer.down(...from);
+  await pointer.to([from[0] + 1, from[1]], [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], to);
+  await pointer.up();
+}
+
+export async function click(host: BoardHost, at: Point, held: Held | null = null): Promise<void> {
+  const pointer = new Pointer(host, 'mouse', held);
+  await pointer.down(...at);
+  await pointer.up();
+}
+
+/** Fingers on the sheet: where each of them is now, none once they are all up. */
+export async function touch(
+  host: BoardHost,
+  type: 'touchStart' | 'touchMove' | 'touchEnd',
+  ...fingers: readonly Point[]
+): Promise<void> {
+  await cdp().send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: fingers.map((at, id) => ({ ...pointOf(host, at), id })),
+  });
+  await settled(host);
+}
+
+export async function finger(host: BoardHost, from: Point, to: Point): Promise<void> {
+  await touch(host, 'touchStart', from);
+  await touch(host, 'touchMove', [from[0] + 1, from[1]]);
+  await touch(host, 'touchMove', [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
+  await touch(host, 'touchMove', to);
+  await touch(host, 'touchEnd');
+}
+
+/** The window the tests of a file run in; the tests' boards go after each test. */
+export async function boardWindow(width = 1280, height = 900): Promise<void> {
+  await page.viewport(width, height);
+}

@@ -1,6 +1,6 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
 import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
-import { PickAndPlace, type PickMoment } from '@astl/player/interaction';
+import { PickAndPlace, type PickMoment, styles } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -17,7 +17,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { mathStyles } from '../math-styles.js';
 import { centreOf, type Point, readRegion } from '../picture.js';
-import { aspectOf, percent, pictureStyles, renderPicture, renderSlide, styles } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture, renderSlide } from '../picture-view.js';
 import { textOf } from '../text-of.js';
 import { imageDropManifest } from './manifest.js';
 import { imageDropUiMessages } from './ui-messages.js';

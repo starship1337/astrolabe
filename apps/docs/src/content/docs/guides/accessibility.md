@@ -56,6 +56,15 @@ with `aria-expanded` and `aria-controls`; `data="hidden"` keeps the table for as
 exact numbers stand for what others estimate from the drawing. A field in a value cell is the table's: it takes the
 keyboard as anywhere, and nothing in the drawing needs a pointer.
 
+**Drawing boards.** The sheet of a [board](/reference/drawings/#the-board) is one stop of the keyboard, named by its
+question and described by how much is on it, the tool in hand and what the keys do. A letter picks a tool, the arrow
+keys move a cursor over the squares, Space sets a point, a text or a formula there; each step is announced ("Square 5,
+4", "Added: line"). So everything can be drawn without a pointer, the pen going from point to point. The rows of buttons
+are toolbars with one stop each, and the whole window is a modal dialog: Escape closes it and the focus goes back to its
+button. A drawing is still something to look at: where that would leave a student out, ask for the same in words too
+([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to write on alone
+(`tools="text formula"`). A picture under the drawing must have an `alt`.
+
 **Labels.** Each gap has a name such as "Gap 3", in the UI language. A question's legend is its prompt plus a hint
 ("Choose one answer", "Choose all correct answers").
 

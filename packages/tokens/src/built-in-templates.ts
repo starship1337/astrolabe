@@ -6,20 +6,21 @@
 import en from './messages/en.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 import type { StyleTemplateShape, TemplateCatalog, TemplateTheme } from './templates.js';
-import { PALETTE, tokens } from './tokens.js';
+import { type ColorToken, PALETTE, tokens } from './tokens.js';
 
 /**
- * The group palette of a theme. The built-in looks keep it as it is: it passes on their backgrounds too, and groups
- * keep their colours from one look to another.
+ * The group palette of a theme, and a board's pens. The built-in looks keep them as they are: they pass on their
+ * backgrounds too, and groups and drawings keep their colours from one look to another.
  */
 function palette(theme: TemplateTheme): Readonly<Record<string, string>> {
   const colors = tokens.themes[theme];
-  return Object.fromEntries(
-    PALETTE.flatMap((color) => [
-      [color, colors[color]],
-      [`${color}-soft`, colors[`${color}-soft`]],
-    ]),
-  );
+  const kept: readonly ColorToken[] = [
+    ...PALETTE.flatMap((color) => [color, `${color}-soft`] as const),
+    'pen-blue',
+    'pen-red',
+    'pen-green',
+  ];
+  return Object.fromEntries(kept.map((name) => [name, colors[name]]));
 }
 
 /** Label and description of one template from the flat catalogs (`<name>.label`, `<name>.description`). */
@@ -44,6 +45,7 @@ const PROMPTS = [
   'astl-categorise',
   'astl-choice',
   'astl-crossword',
+  'astl-drawing',
   'astl-hotspot',
   'astl-image-drop',
   'astl-image-label',

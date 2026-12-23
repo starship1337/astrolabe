@@ -45,11 +45,14 @@
 //   they come with the views that hold formulas, and with help. astrolabe-player.js must reach them, or the marker is
 //   stale. The LaTeX converter (Temml) is in no player: astrolabe.js and astrolabe-editor.js reach it only through a
 //   dynamic import, with their first formula.
+// - The player's board (player/src/board/) is in no player's first load: it comes with the drawing element.
+//   astrolabe-player.js must reach it, or the marker is stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help, books, the table of contents, reference sheets, hand-drawn marks,
-//   diagrams, the words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
+//   the player's (the drawing element with its board has a budget of its own), what styles and layouts, the help,
+//   books, the table of contents, reference sheets, hand-drawn marks, diagrams, the words around fields, tied words and
+//   formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -135,8 +138,10 @@ const BUDGETS = {
   // their views (`chart` below). 120 / 41 until 2026-12-22: reference sheets (keeping one in the cleaning beside the
   // pages, collecting what it holds apart from the exercise, which components fit one, the import of their module and
   // its place in the chrome, the arrow keys and announcements under an open dialog) came to 121.1 / 41.3. The rest of
-  // them comes with their views (`reference` below).
-  firstLoad: { raw: 121.5 * KIB, gzip: 41.5 * KIB },
+  // them comes with their views (`reference` below). 121.5 / 41.5 until 2026-12-23: drawings (their slot kind and its
+  // limit, a list of words as an attribute, the three pens in every theme, the board's place among the lazy elements)
+  // came to 122.1 / 41.6. The board itself comes with its element (`drawing` below).
+  firstLoad: { raw: 122.5 * KIB, gzip: 41.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -151,6 +156,15 @@ const BUDGETS = {
   // each as wide as what is hidden at its side (scroll-shadow.ts, shared by the crossword, the word search and the
   // timeline), came to the timeline's 43.8 / 15.1.
   elementFirstUse: { raw: 44 * KIB, gzip: 15.25 * KIB },
+  // The drawing element, which is the board it is drawn on: its own chunks (the board with its tools, its window, its
+  // icons, its look and its words in en and pl, and the format of a drawing, which the engine shares) and everything
+  // its first use downloads (the reader of formulas too, which a drawing with one needs). The formula field comes with
+  // the first formula a student writes on it (`formulaField` below). Measured 63.2 / 22.4 and 96.9 / 36.4 on
+  // 2026-12-23.
+  drawing: {
+    own: { raw: 63.25 * KIB, gzip: 22.5 * KIB },
+    firstUse: { raw: 97 * KIB, gzip: 36.5 * KIB },
+  },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
@@ -490,8 +504,10 @@ const BUDGETS = {
   // 2145.5 / 624 until 2026-12-22: reference sheets (their module in the player, their heads and commands on the
   // surface; see `reference` and `editorFirstLoad`) came to 2174.3 / 630.9. 2175 / 631.25 until 2026-12-23: a formula
   // too long to read came to a few bytes over 2175. 2176 / 631.5 until 2026-12-23: answers that are drawings (core's
-  // reader of them, which the engine's `isStorable` asks) came to 2177.2 / 632.0.
-  standalone: { raw: 2178 * KIB, gzip: 632.5 * KIB },
+  // reader of them, which the engine's `isStorable` asks) came to 2177.2 / 632.0. 2178 / 632.5 until 2026-12-23: the
+  // drawing element with its board (see `drawing`), its fields and starter in the kit and a list of words as an
+  // attribute came to 2245.7 / 655.0.
+  standalone: { raw: 2246 * KIB, gzip: 655.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -511,6 +527,8 @@ const CHART_SOURCES = [['the charts', /\/player\/src\/player\/chart\.ts$/]];
 const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
 const TIES_SOURCES = [['the tied words', /\/player\/src\/player\/ties\.ts$/]];
 const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
+/** The board a drawing is made on: with the drawing element, never up front. */
+const BOARD_SOURCES = [['the board', /\/player\/src\/board\/board\.ts$/]];
 /** The LaTeX converter: only where an engine is, and only behind a dynamic import (its first formula loads it). */
 const LATEX_SOURCES = [['the LaTeX converter', /\/temml\//]];
 const STYLE_FORM_SOURCES = [
@@ -674,6 +692,12 @@ if (markers(closure(player, false), MATH_SOURCES).length > 0) {
 if (markers(closure(player, true), MATH_SOURCES).length !== MATH_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach formulas: update the check');
 }
+if (markers(closure(player, false), BOARD_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the board up front, not with the drawing element');
+}
+if (markers(closure(player, true), BOARD_SOURCES).length !== BOARD_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the board: update the check');
+}
 if (markers(closure(player, true), LATEX_SOURCES).length > 0) {
   problems.push('astrolabe-player.js reaches the LaTeX converter: views hold MathML only');
 }
@@ -751,8 +775,10 @@ for (const [key, chunk] of elements) {
   const firstUse = size(needed);
   const own = size(needed.filter((file) => file.startsWith(`chunks/${type}-`)));
   line(`  + ${type}`, `${firstUse.text}   own ${own.text.trim()}`);
-  over(`the ${type} element's own chunks`, own, BUDGETS.element);
-  over(`the first use of ${type}`, firstUse, BUDGETS.elementFirstUse);
+  const budget =
+    type === 'drawing' ? BUDGETS.drawing : { own: BUDGETS.element, firstUse: BUDGETS.elementFirstUse };
+  over(`the ${type} element's own chunks`, own, budget.own);
+  over(`the first use of ${type}`, firstUse, budget.firstUse);
 }
 const styled = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/styled.ts'));
 if (styled.length === 0) problems.push('astrolabe-player.js has no chunk of styles and layouts');

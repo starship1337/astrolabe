@@ -47,10 +47,14 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       if (pkg === 'player' && (spec.startsWith('@astl/engine') || /definition(\.js)?$/.test(spec))) {
         report(file, `player must not import answer logic (${spec})`);
       }
-      // `@astl/player/interaction` is a subpath of its own: it loads with the element chunks that use it, never
-      // with the player, so nothing else in the player may import it.
-      if (pkg === 'player' && !rel.startsWith('interaction/') && /(^|\/)interaction(\/|\.js$|$)/.test(spec)) {
-        report(file, `the player must not import its interaction controllers (${spec})`);
+      // `@astl/player/interaction` and `@astl/player/board`, which is made with it, are subpaths of their own: they
+      // load with the element chunks that use them, never with the player, so nothing else in the player may import them.
+      if (
+        pkg === 'player' &&
+        !/^(interaction|board)\//.test(rel) &&
+        /(^|\/)(interaction|board)(\/|\.js$|$)/.test(spec)
+      ) {
+        report(file, `the player must not import its interaction controllers or its board (${spec})`);
       }
       if (pkg === 'astrolabe') {
         if (spec.startsWith('@astl/devkit'))

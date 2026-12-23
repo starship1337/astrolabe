@@ -120,6 +120,9 @@ export function mountReference(host: ReferenceHost): Contents {
   let next: string | null = null;
   /** The open sheet and its place when last seen on screen. */
   let seen = '';
+  const card = find('.root > .canvas');
+  /** The bar over the card, which stays at the top of the window: none beside a panel. */
+  let above: HTMLElement | null = null;
 
   const go = (focus: string) => {
     next = focus;
@@ -141,6 +144,13 @@ export function mountReference(host: ReferenceHost): Contents {
   };
   /** The sheets where the open one shows now, scrolled as it was: after a render, and as a dialog opens or closes. */
   const settle = () => {
+    const over = find('.reference-bar');
+    if (over !== above) {
+      if (above !== null) sizes.unobserve(above);
+      above = over;
+      if (over === null) card?.style.removeProperty('--astl-sticky-top');
+      else sizes.observe(over);
+    }
     const place = find(enlarged ? '.reference-large' : '.reference-place');
     if (place === null) return;
     if (sheet.parentElement !== place) move(sheet, place);
@@ -173,6 +183,8 @@ export function mountReference(host: ReferenceHost): Contents {
   const sizes = new ResizeObserver(() => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
+      // What else stays at the top of the window, a drawing board's tools, stays under the bar.
+      if (above !== null) card?.style.setProperty('--astl-sticky-top', `${above.offsetHeight}px`);
       if (sheet.clientHeight === 0) return;
       host.fit(body);
       reach();
@@ -196,7 +208,6 @@ export function mountReference(host: ReferenceHost): Contents {
     field.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     field.style.removeProperty('scroll-margin-block-start');
   };
-  const card = find('.root > .canvas');
   card?.addEventListener('focusin', uncover, { signal });
   card?.addEventListener('input', uncover, { signal });
 
@@ -468,6 +479,7 @@ export function mountReference(host: ReferenceHost): Contents {
       contents.destroy();
       sizes.disconnect();
       cancelAnimationFrame(frame);
+      card?.style.removeProperty('--astl-sticky-top');
       off.abort();
     },
   };

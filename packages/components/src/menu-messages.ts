@@ -9,6 +9,7 @@ import { calloutMenuMessages } from './callout/menu-messages.js';
 import { categoriseMenuMessages } from './categorise/menu-messages.js';
 import { choiceMenuMessages } from './choice/menu-messages.js';
 import { crosswordMenuMessages } from './crossword/menu-messages.js';
+import { drawingMenuMessages } from './drawing/menu-messages.js';
 import { dropMenuMessages } from './drop/menu-messages.js';
 import { flashCardsMenuMessages } from './flash-cards/menu-messages.js';
 import { gapMenuMessages } from './gap/menu-messages.js';
@@ -34,6 +35,7 @@ export const builtInMenuMessages: readonly MessageCatalog[] = [
   ...choiceMenuMessages,
   ...crosswordMenuMessages,
   ...timelineMenuMessages,
+  ...drawingMenuMessages,
   ...dropMenuMessages,
   ...flashCardsMenuMessages,
   ...gapMenuMessages,

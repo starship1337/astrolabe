@@ -1,0 +1,23 @@
+[
+  {
+    "name": "both drawn",
+    "answers": {
+      "sun": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"ellipse\",\"at\":[60,40],\"size\":[80,80]}]}",
+      "day": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"line\",\"from\":[20,100],\"to\":[120,40]},{\"type\":\"line\",\"from\":[120,40],\"to\":[220,120]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

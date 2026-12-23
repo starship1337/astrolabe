@@ -1,11 +1,67 @@
 ---
 title: "Drawings"
-description: "The answer of a drawing slot: the format drawing/1 field by field, its limits, and how to show one outside the player."
+description: "The board students draw, write and work out on, its keys, and its answer: the format drawing/1 field by field, its limits, and how to show one outside the player."
 ---
 
-What a student draws, writes and works out on a board is the answer of a slot of the kind `drawing`. Like every answer
-it is a string; this one is JSON: a scene, never a bitmap. So any player shows it again exactly, a server lays it out
-without a browser, and whoever reads it, a person or a model, finds the texts and the formulas in it.
+[`<astl-drawing>`](/reference/components/astl-drawing/) is a question answered on a board: a sheet of squared paper with
+a pen, lines and shapes, texts, formulas and chemistry. This page is about the board and about the answer it gives.
+
+```html
+<astl-drawing id="garden" rows="16">
+  <astl-prompt>Draw a plan of the garden, 24 m long and 10 m wide, and work out the length of the path across it.</astl-prompt>
+</astl-drawing>
+```
+
+## The board
+
+The tools stand in a bar above the sheet; colours, thick and dashed lines, larger and bold writing in one below it. What
+is drawn keeps to the squares, 20 px each, on every paper but `plain` (`Alt` lets go of them), and a line shows its
+length, a shape its sides. The sheet grows down as it fills. "Full window" opens the same board over the whole window,
+with the question at hand. Where the page has no room to draw in, under 560 px, it shows the drawing and a button that
+opens the window: so on a phone.
+
+- `tools` says what students get: `draw` (the pen, lines, arrows and shapes), `text` and `formula`; all of them when it
+  is left out. A board for calculations alone has `tools="formula"`.
+- `paper` is `squares`, `lines`, `dots` or `plain`, and `rows` the height of the sheet in squares.
+- `src` with its `alt` lays a picture under the drawing: a map, a figure, a diagram to complete. Give its `width` and
+  `height` as well: its place is then known before it loads, and to a server that shows the answer over it.
+- An answer that would go over the limit below is not taken: the drawing stays as it was, and the board tells the
+  student to delete something.
+
+Every tool has a letter, the first of its name, in the language of the page around the exercise. It works while the
+focus is in the board and nothing is being typed, and the tooltip of the button shows it.
+
+| Tool | English | Polish |
+|---|---|---|
+| Select and move | `V` | `Z` |
+| Draw | `D` | `R` |
+| Eraser | `E` | `G` |
+| Line | `L` | `L` |
+| Arrow | `A` | `S` |
+| Rectangle | `R` | `P` |
+| Circle and ellipse | `O` | `K` |
+| Text | `T` | `T` |
+| Formula and calculations | `F` | `W` |
+
+| Keys | What they do |
+|---|---|
+| arrow keys | move the cursor on the sheet by a square, or what is selected; with `Shift` by five |
+| `Space` or `Enter` | set the point of a line or a shape, begin a text or a formula at the cursor, select what is there |
+| `Shift` while drawing | straight lines, squares and circles; with a click it adds to what is selected |
+| `Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y` | undo and redo (`⌘` on a Mac) |
+| `Ctrl+D`, `Ctrl+A` | duplicate what is selected, select everything |
+| `Delete` or `Backspace` | delete what is selected |
+| `Enter` in a formula | put it on the sheet and go on in the next line; in an empty line, finish |
+| `Ctrl+Enter` in a text | put it on the sheet |
+| `Escape` | finish what is being typed, let go of what is selected or begun; then close the whole window |
+
+After a hand-in the board shows the drawing with nothing to press but "Full window". It has no verdict and no points.
+
+## The answer
+
+What a student draws, writes and works out is the answer of a slot of the kind `drawing`. Like every answer it is a
+string; this one is JSON: a scene, never a bitmap. So any player shows it again exactly, a server lays it out without a
+browser, and whoever reads it, a person or a model, finds the texts and the formulas in it.
 
 ```json
 {

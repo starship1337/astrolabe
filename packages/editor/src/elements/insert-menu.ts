@@ -74,6 +74,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ],
   ['list-numbers', svg`<path d="M6.5 16V4M3.5 7l3-3 3 3m4 9V4m-3 9l3 3 3-3"/>`],
   ['kanban', svg`<path d="M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z"/>`],
+  // A drawing board: a sheet with a line drawn over it.
+  [
+    'chalkboard',
+    svg`<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M6 13l3.3-5 2.2 3L14 6.8"/>`,
+  ],
   // Help for students: a bulb, an "i" in a circle, a speech bubble.
   [
     'help-hint',

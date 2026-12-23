@@ -48,9 +48,9 @@ An answer is at most 500 characters, 2000 for an `open` slot and 100,000 for a `
 
 **Open answers.** `graded` in a manifest says whether a type is scored. Graded types produce graded slots and add to
 the maximum. Ungraded types (`graded: false`) add nothing to it: they have no slots (flash cards, media), or only
-`open` or `drawing` slots (a long answer). These are in the key (in no scoring group) and listed in `Metadata.open`;
-they get no verdict, the hand-in confirmation never counts them as empty, and the result says the answers went to the
-teacher.
+`open` or `drawing` slots (a long answer, a drawing). These are in the key (in no scoring group) and listed in
+`Metadata.open`; they get no verdict, the hand-in confirmation never counts them as empty, and the result says the
+answers went to the teacher.
 A graded type may leave one element ungraded by an attribute its manifest marks `ungraded` (a choice's `opinion`, a
 question with no correct answer): that element keeps its answers in open slots, with no verdict, points or Check.
 

@@ -86,6 +86,9 @@ export type ColorToken =
   | 'line'
   | 'rule'
   | 'example-ink'
+  | 'pen-blue'
+  | 'pen-red'
+  | 'pen-green'
   | 'outline'
   | 'accent'
   | 'on-accent'
@@ -212,6 +215,10 @@ export const tokens: Tokens = {
       rule: '#c3c9d2',
       // A worked example's answer: pen-blue text, told apart without colour by its handwriting face too.
       'example-ink': '#1f4fa8',
+      // The pens of a board beside its ink; an engine draws an answer in these (`drawingSvg`).
+      'pen-blue': '#1f4fa8',
+      'pen-red': '#c22f1e',
+      'pen-green': '#1a7a3c',
       outline: '#6b7380',
       accent: '#1d55c9',
       'on-accent': '#ffffff',
@@ -239,6 +246,9 @@ export const tokens: Tokens = {
       line: '#3a3f47',
       rule: '#4a515c',
       'example-ink': '#9cc0ff',
+      'pen-blue': '#8fb8ff',
+      'pen-red': '#ff8d80',
+      'pen-green': '#6fd48f',
       outline: '#8a929e',
       accent: '#8bb3ff',
       'on-accent': '#0a1530',
@@ -266,6 +276,9 @@ export const tokens: Tokens = {
       // Grey, not black: a grid of black lines would cross every letter written on it.
       rule: '#8a8a8a',
       'example-ink': '#000000',
+      'pen-blue': '#0b3d91',
+      'pen-red': '#9c0000',
+      'pen-green': '#005a1e',
       outline: '#000000',
       accent: '#000000',
       'on-accent': '#ffffff',
@@ -293,6 +306,9 @@ export const tokens: Tokens = {
     line: 'GrayText',
     rule: 'GrayText',
     'example-ink': 'CanvasText',
+    'pen-blue': 'CanvasText',
+    'pen-red': 'CanvasText',
+    'pen-green': 'CanvasText',
     outline: 'ButtonText',
     accent: 'Highlight',
     'on-accent': 'HighlightText',
@@ -325,6 +341,8 @@ export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__
   ...(['accent-soft', 'success-soft', 'danger-soft', 'warning-soft', 'selected-soft'] as const).flatMap(
     (bg) => [['ink', bg] as const, ['ink-muted', bg] as const],
   ),
+  // A board's sheet is a surface: what is written on it with its pens.
+  ...(['pen-blue', 'pen-red', 'pen-green'] as const).map((fg) => [fg, 'surface'] as const),
   ['on-accent', 'accent'],
   ['on-success', 'success'],
   ['accent', 'accent-soft'],

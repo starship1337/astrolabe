@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+  <title>The front of a small house with a door and one window</title>
+  <rect width="320" height="240" fill="#e8f1fb"/>
+  <rect y="200" width="320" height="40" fill="#9fd48a"/>
+  <polygon points="50,110 160,30 270,110" fill="#c9503f"/>
+  <rect x="70" y="110" width="180" height="90" fill="#f3e0b5"/>
+  <rect x="95" y="135" width="36" height="65" fill="#8a5a33"/>
+  <rect x="175" y="130" width="45" height="38" fill="#ffffff" stroke="#6b7380" stroke-width="4"/>
+</svg>

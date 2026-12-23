@@ -1,0 +1,106 @@
+/**
+ * The board's rows of buttons: a toolbar each, with one tab stop that the arrow keys move (WAI-ARIA APG, toolbar). A
+ * button that does nothing now stays in its place and in the way of the arrow keys, marked with `aria-disabled`.
+ */
+import type { DrawingColor } from '@astl/core/drawing';
+import { html, type LitElement, nothing, type TemplateResult } from 'lit';
+import { RovingFocus } from '../interaction/roving-focus.js';
+import { drawIcon, type Icon } from './icons.js';
+
+export interface Button {
+  readonly label: string;
+  readonly icon?: Icon;
+  /** Words shown beside the icon: the button needs no tooltip then. */
+  readonly words?: string;
+  /** What it shows in place of an icon; screen readers have the label. */
+  readonly glyph?: TemplateResult;
+  /** Class names for its look (styles.ts). */
+  readonly look?: string;
+  readonly ink?: DrawingColor;
+  /** The key that does the same: as its tooltip shows it, and as `aria-keyshortcuts` writes it. */
+  readonly key?: string;
+  readonly shortcut?: string;
+  readonly pressed?: boolean;
+  readonly expanded?: boolean;
+  readonly off?: boolean;
+  press(): void;
+}
+
+/** A button, a line between two groups of them, or free room that parts them. */
+export type RowPart = Button | 'rule' | 'push';
+
+interface Row {
+  readonly roving: RovingFocus;
+  /** How many buttons it has now. */
+  count: number;
+}
+
+export class Toolbars {
+  readonly #host: LitElement;
+  readonly #rows = new Map<string, Row>();
+
+  constructor(host: LitElement) {
+    this.#host = host;
+  }
+
+  #row(name: string): Row {
+    const known = this.#rows.get(name);
+    if (known !== undefined) return known;
+    const host = this.#host;
+    const row: Row = {
+      count: 0,
+      roving: new RovingFocus(host, {
+        axis: 'inline',
+        wrap: true,
+        count: () => row.count,
+        item: (i) => host.renderRoot.querySelectorAll<HTMLElement>(`[data-row="${name}"] .tool`)[i] ?? null,
+      }),
+    };
+    this.#rows.set(name, row);
+    return row;
+  }
+
+  /** The row `name`, with the class names `look`; a button on its own is no toolbar. */
+  render(name: string, label: string, look: string, parts: readonly RowPart[]): TemplateResult {
+    const row = this.#row(name);
+    const { roving } = row;
+    const buttons = parts.filter((part) => typeof part === 'object');
+    row.count = buttons.length;
+    const stop = Math.min(roving.active, buttons.length - 1);
+    const alone = buttons.length === 1;
+    return html`<div
+      class=${look}
+      role=${alone ? nothing : 'toolbar'}
+      aria-label=${alone ? nothing : label}
+      data-row=${name}
+      >${parts.map((part) => {
+        if (typeof part === 'string') return html`<span class=${part}></span>`;
+        const i = buttons.indexOf(part);
+        const { label, words, glyph, off = false } = part;
+        return html`<button
+          type="button"
+          class=${part.look === undefined ? 'tool' : `tool ${part.look}`}
+          data-ink=${part.ink ?? nothing}
+          tabindex=${i === stop ? 0 : -1}
+          aria-label=${glyph !== undefined || words === label ? nothing : label}
+          aria-pressed=${part.pressed ?? nothing}
+          aria-expanded=${part.expanded ?? nothing}
+          aria-disabled=${off ? 'true' : nothing}
+          aria-keyshortcuts=${part.shortcut ?? nothing}
+          data-tip=${words === undefined ? label : nothing}
+          data-key=${part.key ?? nothing}
+          @focus=${() => {
+            if (roving.active !== i) roving.focus(i);
+          }}
+          @keydown=${(event: KeyboardEvent) => roving.keydown(event, i)}
+          @click=${off ? null : () => part.press()}
+          >${part.icon === undefined ? nothing : drawIcon(part.icon)}${words ?? nothing}${
+            glyph === undefined
+              ? nothing
+              : html`<span class="glyph" aria-hidden="true">${glyph}</span><span class="astl-vh">${label}</span>`
+          }</button
+        >`;
+      })}</div
+    >`;
+  }
+}

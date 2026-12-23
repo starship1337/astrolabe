@@ -135,13 +135,14 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
-  // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams or charts for
-  // theirs.
+  // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams, charts or
+  // drawing boards for theirs.
   // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/drawing-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -219,6 +220,44 @@ test('Given the strict CSP, When a view has reference sheets, Then the module th
   await expect(player(page).getByRole('dialog', { name: 'Quadratic function' })).toBeVisible();
   await expect(sheet).toBeVisible();
   expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a student draws on a board, writes a formula on it and opens its whole window, Then its modules load with it, all of it is drawn and no policy is violated', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'drawing/drawing-basic');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  expect(scripts.some((script) => script.includes('/chunks/drawing-'))).toBe(true);
+  expect(scripts.some((script) => script.includes('/chunks/formula-field-'))).toBe(false);
+  const board = player(page).locator('astl-drawing');
+  const sheet = board.locator('.sheet');
+  await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
+  await board.getByRole('button', { name: 'Full window' }).click();
+  await expect(board.getByRole('dialog')).toBeVisible();
+  const box = await sheet.boundingBox();
+  const [x, y] = [box?.x ?? 0, box?.y ?? 0];
+  await page.mouse.move(x + 40, y + 160);
+  await page.mouse.down();
+  await page.mouse.move(x + 240, y + 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(board.locator('svg.drawing path')).toHaveCount(1);
+  await page.keyboard.press('f');
+  await page.mouse.click(x + 320, y + 74);
+  await expect(board.getByRole('textbox', { name: 'Formula on the board' })).toBeFocused();
+  expect(scripts.some((script) => script.includes('/chunks/formula-field-'))).toBe(true);
+  await page.keyboard.type('d^2=24^2+10^2');
+  // Drawn where it was typed: the place of an item is its own style.
+  const typed = await board.locator('.typed math').boundingBox();
+  await page.keyboard.press('Escape');
+  const formula = await board.locator('svg.drawing math').boundingBox();
+  expect(formula?.x).toBeCloseTo(typed?.x ?? 0, 0);
+  expect(formula?.y).toBeCloseTo(typed?.y ?? 0, 0);
+  await board.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(sheet).not.toHaveCSS('width', `${box?.width}px`);
+  await board.getByRole('button', { name: 'Done' }).click();
+  await expect(board.locator('svg.drawing math')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });
 
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */

@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "e9d3e39c4fb3bfc293b4280cb5a87239bd5aaa182414006a9a55c8e11af304ad",
+  "pages": ["k3gxpbchypfusk2lq", "k52ftozlsao4s2rcz"],
+  "slots": {
+    "krui3l5sxyfd2t3gq": {
+      "kind": "text",
+      "group": "krui3l5sxyfd2t3gq",
+      "page": "k3gxpbchypfusk2lq",
+      "key": {
+        "accept": ["triangle"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kmgusd4y25jjzojk4": {
+      "kind": "drawing",
+      "group": "kmgusd4y25jjzojk4",
+      "page": "k3gxpbchypfusk2lq",
+      "key": {}
+    },
+    "ksqp64h5vyffmcatn": {
+      "kind": "drawing",
+      "group": "ksqp64h5vyffmcatn",
+      "page": "k52ftozlsao4s2rcz",
+      "key": {}
+    }
+  },
+  "groups": [
+    {
+      "id": "krui3l5sxyfd2t3gq",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["krui3l5sxyfd2t3gq"],
+      "page": "k3gxpbchypfusk2lq"
+    }
+  ]
+}

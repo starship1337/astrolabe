@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "e9d3e39c4fb3bfc293b4280cb5a87239bd5aaa182414006a9a55c8e11af304ad",
+  "pages": [
+    {
+      "id": "k3gxpbchypfusk2lq",
+      "label": "The shape",
+      "slots": 2,
+      "maxScore": 1
+    },
+    {
+      "id": "k52ftozlsao4s2rcz",
+      "label": "Its area",
+      "slots": 1,
+      "maxScore": 0
+    }
+  ],
+  "elements": {
+    "astl-drawing": 2,
+    "astl-gap": 1
+  },
+  "slots": 3,
+  "open": ["kmgusd4y25jjzojk4", "ksqp64h5vyffmcatn"],
+  "groups": 1,
+  "maxScore": 1,
+  "words": 22,
+  "extra": {}
+}

@@ -622,6 +622,7 @@ describe('with the cursor in a sheet', () => {
     'astl-choice',
     'astl-word-bank',
     'astl-long-answer',
+    'astl-drawing',
     'hint',
     'explanation',
     'feedback',

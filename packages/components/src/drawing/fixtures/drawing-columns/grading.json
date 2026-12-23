@@ -1,0 +1,22 @@
+[
+  {
+    "name": "a wall with its roof",
+    "answers": {
+      "side": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,100],\"size\":[140,80]},{\"type\":\"line\",\"from\":[20,100],\"to\":[200,100]},{\"type\":\"line\",\"from\":[200,100],\"to\":[200,40]},{\"type\":\"line\",\"from\":[200,40],\"to\":[20,40]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

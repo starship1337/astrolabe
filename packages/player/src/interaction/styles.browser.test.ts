@@ -1,10 +1,10 @@
 /**
- * The picture view's `styles`: CSS properties through the CSSOM only, which a strict Content Security Policy allows
- * (a `style` attribute, as Lit's `styleMap` writes on its first render, it blocks).
+ * `styles`: CSS properties through the CSSOM only, which a strict Content Security Policy allows (a `style` attribute,
+ * as Lit's `styleMap` writes on its first render, it blocks).
  */
 import { html, render } from 'lit';
 import { afterEach, expect, it, vi } from 'vitest';
-import { styles } from './picture-view.js';
+import { styles } from './styles.js';
 
 afterEach(() => {
   vi.restoreAllMocks();

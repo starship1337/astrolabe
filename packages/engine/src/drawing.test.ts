@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { readDrawing } from '@astl/core/drawing';
 import { describe, expect, it } from 'vitest';
 import { BROKEN, DRAWINGS } from '../../core/src/testing/drawings.js';
+import { tokens } from '../../tokens/src/index.js';
 import { type DrawingSvgOptions, drawingSvg } from './drawing.js';
 
 const UPDATE = process.env.UPDATE_GOLDENS === '1';
@@ -48,6 +49,25 @@ describe('drawingSvg', () => {
       '360',
       '240',
       '0 0 360 240',
+    ]);
+  });
+
+  it("draws in the light theme's colours, as the board shows them there", () => {
+    const light = tokens.themes.light;
+    const strokes = (color?: string) =>
+      /<path [^>]*stroke="([^"]+)"/.exec(
+        drawingSvg(
+          JSON.stringify({
+            format: 'drawing/1',
+            items: [{ type: 'line', from: [0, 0], to: [20, 0], ...(color === undefined ? {} : { color }) }],
+          }),
+        ) ?? '',
+      )?.[1];
+    expect([undefined, 'blue', 'red', 'green'].map(strokes)).toEqual([
+      light.ink,
+      light['pen-blue'],
+      light['pen-red'],
+      light['pen-green'],
     ]);
   });
 

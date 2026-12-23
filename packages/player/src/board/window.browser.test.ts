@@ -1,0 +1,619 @@
+/** The board in the whole window, as a card where the page has no room, on a phone, and once nobody draws any more. */
+import type { DrawingItem } from '@astl/core/drawing';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cdp, userEvent } from 'vitest/browser';
+import { centre, mouse } from '../../../components/src/testing/pointer.js';
+import {
+  all,
+  type BoardHost,
+  type BoardSetup,
+  boardWindow,
+  button,
+  click,
+  drag,
+  drawn,
+  find,
+  finger,
+  keys,
+  mountBoard,
+  press,
+  settled,
+  touch,
+} from '../testing/board.js';
+import {
+  expectNoSeriousViolations,
+  expectReadableText,
+  expectTargetSizes,
+  expectVerdictBordersOnly,
+} from '../testing/invariants.js';
+
+beforeAll(() => boardWindow());
+beforeEach(() => boardWindow());
+afterEach(() => {
+  document.body.replaceChildren();
+  document.body.removeAttribute('style');
+});
+
+const focused = (host: BoardHost): Element | null => (host.renderRoot as ShadowRoot).activeElement;
+const names = (host: BoardHost, row: string): (string | null)[] =>
+  all(host, `[data-row="${row}"] .tool`).map((one) => one.ariaLabel ?? one.textContent.trim());
+const boxOf = (host: BoardHost, selector: string): DOMRect =>
+  (find(host, selector) as HTMLElement).getBoundingClientRect();
+const zoom = (host: BoardHost): string | undefined => find(host, 'output')?.textContent.trim();
+/** Which point of the sheet is at this one of the window. */
+const under = (host: BoardHost, [x, y]: readonly [x: number, y: number]): readonly number[] => {
+  const sheet = boxOf(host, '.sheet');
+  const { width } = (find<SVGSVGElement>(host, 'svg.drawing') as SVGSVGElement).viewBox.baseVal;
+  return [x - sheet.x, y - sheet.y].map((side) => (side * width) / sheet.width);
+};
+/** The wheel turned there with Ctrl, as a trackpad's pinch is. */
+const pinch = async (
+  host: BoardHost,
+  [clientX, clientY]: readonly [x: number, y: number],
+): Promise<WheelEvent> => {
+  const init = { clientX, clientY, deltaY: -140, ctrlKey: true, bubbles: true, cancelable: true };
+  const wheel = new WheelEvent('wheel', init);
+  find(host, '.view')?.dispatchEvent(wheel);
+  await settled(host);
+  return wheel;
+};
+
+const RECT: DrawingItem = { type: 'rect', at: [100, 100], size: [120, 80] };
+const LINE: DrawingItem = { type: 'line', from: [300, 100], to: [400, 100] };
+/** As much as an answer may hold, short of a few letters. */
+const NEARLY_FULL: readonly DrawingItem[] = Array.from({ length: 48 }, (_, i) => ({
+  type: 'text',
+  at: [20, 20 + 5 * i],
+  text: 'ab '.repeat(666),
+  size: [100, 20],
+}));
+
+const inWindow = async (setup: BoardSetup = {}): Promise<BoardHost> => {
+  const host = await mountBoard(setup);
+  await press(host, 'Cały ekran');
+  return host;
+};
+/** Zoomed in, the point of the sheet under the pointer stays under it while it is dragged. */
+const moves = async (host: BoardHost): Promise<void> => {
+  await pinch(host, [700, 400]);
+  const taken = under(host, [700, 400]);
+  await mouse('mouseMoved', { x: 700, y: 400 });
+  await mouse('mousePressed', { x: 700, y: 400 });
+  await mouse('mouseMoved', { x: 650, y: 380 });
+  await mouse('mouseMoved', { x: 580, y: 330 });
+  await mouse('mouseReleased', { x: 580, y: 330 });
+  await settled(host);
+  expect(under(host, [580, 330])).toEqual(taken.map((side) => expect.closeTo(side, 0)));
+};
+/** On a phone: the window's width, less what the page keeps free beside the board. */
+const onPhone = async (setup: BoardSetup = {}): Promise<BoardHost> => {
+  await boardWindow(390, 760);
+  return mountBoard({ width: 358, ...setup });
+};
+
+describe('the whole window', () => {
+  it('holds the same board, with the question at hand, and gives it back', async () => {
+    const host = await inWindow({ items: [RECT] });
+    const dialog = find<HTMLDialogElement>(host, 'dialog');
+    expect(dialog?.matches(':modal')).toBe(true);
+    expect(dialog?.contains(find(host, '#task'))).toBe(true);
+    expect(dialog?.getAttribute('aria-labelledby')).toBe('task');
+    const { width, height } = boxOf(host, 'dialog');
+    expect([width, height]).toEqual([window.innerWidth, window.innerHeight]);
+    expect(focused(host)).toBe(find(host, '.sheet'));
+    // The page behind keeps its length.
+    expect(host.offsetHeight).toBeGreaterThan(400);
+    await press(host, 'Linia');
+    await drag(host, [300, 100], [400, 100]);
+    await press(host, 'Gotowe');
+    expect(find(host, 'dialog')).toBeNull();
+    expect(focused(host)).toBe(button(host, 'Cały ekran'));
+    expect(drawn(host)).toEqual([RECT, LINE]);
+  });
+
+  it('closes on Escape once there is nothing else to let go of', async () => {
+    const host = await inWindow({ items: [RECT] });
+    await press(host, 'Zaznacz i przesuń');
+    await click(host, [100, 140]);
+    await keys(host, '{Escape}');
+    expect([all(host, '.picked').length, find(host, 'dialog') === null]).toEqual([0, false]);
+    await keys(host, '{Escape}');
+    expect(find(host, 'dialog')).toBeNull();
+  });
+
+  it('keeps what is being typed when it opens and when it closes', async () => {
+    const host = await mountBoard();
+    await press(host, 'Tekst');
+    await click(host, [200, 114]);
+    await keys(host, 'a');
+    await press(host, 'Cały ekran');
+    await press(host, 'Tekst');
+    await click(host, [300, 114]);
+    await keys(host, 'b');
+    await press(host, 'Gotowe');
+    expect(drawn(host)).toMatchObject([{ text: 'a' }, { text: 'b' }]);
+  });
+
+  it('hides the question and shows it again', async () => {
+    const host = await inWindow();
+    expect(button(host, 'Ukryj treść').getAttribute('aria-expanded')).toBe('true');
+    const height = boxOf(host, '.view').height;
+    await press(host, 'Ukryj treść');
+    expect(find(host, '#task')?.checkVisibility()).toBe(false);
+    expect(boxOf(host, '.view').height).toBeGreaterThan(height);
+    await press(host, 'Pokaż treść');
+    expect(find(host, '#task')?.checkVisibility()).toBe(true);
+  });
+
+  it('says what happens on it itself: nothing outside an open window is read', async () => {
+    const host = await inWindow({ items: [RECT] });
+    await keys(host, '{Control>}a{/Control}');
+    await vi.waitFor(() =>
+      expect(find(host, 'dialog [aria-live="polite"]')?.textContent).toBe('Zaznaczono 1 element'),
+    );
+    expect(host.said).toEqual([]);
+  });
+
+  it('zooms by its buttons and the wheel with Ctrl, and what is drawn is as large as it was', async () => {
+    const host = await inWindow({ items: [RECT] });
+    expect(zoom(host)).toBe('100%');
+    await press(host, 'Powiększ');
+    expect(zoom(host)).toBe('125%');
+    await press(host, 'Linia');
+    await drag(host, [300, 100], [400, 100]);
+    expect(drawn(host)[1]).toEqual(LINE);
+    await press(host, 'Pomniejsz');
+    expect(zoom(host)).toBe('100%');
+    const before = under(host, [700, 400]);
+    expect((await pinch(host, [700, 400])).defaultPrevented, 'the page itself does not zoom').toBe(true);
+    expect(zoom(host)).toBe('201%');
+    // The point under the pointer stays there.
+    expect(under(host, [700, 400])).toEqual(before.map((side) => expect.closeTo(side, 0)));
+  });
+
+  it('two fingers zoom it and move it, and draw nothing', async () => {
+    const host = await inWindow({ items: [RECT] });
+    await press(host, 'Linia');
+    await touch(host, 'touchStart', [300, 300]);
+    await touch(host, 'touchStart', [300, 300], [400, 300]);
+    await touch(host, 'touchMove', [250, 300], [450, 300]);
+    await touch(host, 'touchEnd');
+    expect(zoom(host)).toBe('200%');
+    // Nor does a third one, which only holds the tablet.
+    await touch(host, 'touchStart', [300, 300], [400, 300]);
+    await touch(host, 'touchStart', [300, 300], [400, 300], [320, 340]);
+    await touch(host, 'touchMove', [300, 300], [400, 300], [380, 340]);
+    await touch(host, 'touchEnd');
+    expect(host.reported).toEqual([]);
+    // Around what was under the fingers, which is in sight.
+    await finger(host, [300, 300], [400, 300]);
+    expect(drawn(host)[1]).toEqual({ type: 'line', from: [300, 300], to: [400, 300] });
+  });
+});
+
+describe('a place with little room', () => {
+  it('has the shapes under one button, which shows the one last used', async () => {
+    const host = await mountBoard({ width: 640 });
+    expect(names(host, 'tools')).not.toContain('Strzałka');
+    const shapes = (): HTMLButtonElement => button(host, 'Linie i figury');
+    expect(shapes().getAttribute('aria-expanded')).toBe('false');
+    await press(host, 'Linie i figury');
+    expect(shapes().getAttribute('aria-expanded')).toBe('true');
+    expect(names(host, 'shapes')).toEqual(['Linia', 'Strzałka', 'Prostokąt', 'Koło i elipsa']);
+    await press(host, 'Strzałka');
+    expect([find(host, '[data-row="shapes"]'), shapes().getAttribute('aria-pressed')]).toEqual([
+      null,
+      'true',
+    ]);
+    await drag(host, [300, 100], [400, 100]);
+    expect(drawn(host)).toEqual([{ ...LINE, type: 'arrow' }]);
+    // A press on the sheet folds them.
+    await press(host, 'Linie i figury');
+    await drag(host, [300, 140], [400, 140]);
+    expect(find(host, '[data-row="shapes"]')).toBeNull();
+  });
+
+  it('with none at all shows the drawing and a button that opens the window', async () => {
+    const host = await onPhone();
+    expect(names(host, 'window')).toEqual(['Otwórz tablicę']);
+    expect(find(host, '[data-row="tools"]')).toBeNull();
+    // Nothing is drawn by a finger that scrolls the page.
+    await finger(host, [100, 60], [100, 120]);
+    expect(host.value).toBe('');
+    await press(host, 'Otwórz tablicę');
+    expect(find(host, 'dialog')).not.toBeNull();
+    await finger(host, [100, 60], [160, 120]);
+    await press(host, 'Gotowe');
+    expect(drawn(host)).toHaveLength(1);
+    expect(names(host, 'window')).toEqual(['Rysuj i licz dalej']);
+    expect(focused(host)).toBe(button(host, 'Rysuj i licz dalej'));
+    // The picture opens it too.
+    await click(host, [100, 60]);
+    expect(find(host, 'dialog')).not.toBeNull();
+  });
+
+  it('on a phone keeps the tools under the thumb, and the drawing wholly in sight', async () => {
+    const host = await onPhone({ items: [RECT, LINE] });
+    // The card shows all of it.
+    expect(boxOf(host, 'svg.drawing').width).toBeLessThanOrEqual(358);
+    await press(host, 'Rysuj i licz dalej');
+    const bar = boxOf(host, '[data-row="phone"]');
+    expect(bar.bottom).toBe(window.innerHeight);
+    expect(bar.top).toBeGreaterThan(boxOf(host, '.view').top);
+    expect(names(host, 'phone')).toEqual([
+      'Zaznacz i przesuń',
+      'Rysuj',
+      'Gumka',
+      'Linie i figury',
+      'Tekst',
+      'Wzór i obliczenia',
+    ]);
+    const view = find(host, '.view') as HTMLElement;
+    expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
+  });
+
+  it('is as high as a phone’s keyboard leaves of the window, with what is being typed in sight', async () => {
+    const host = await onPhone();
+    await press(host, 'Otwórz tablicę');
+    await press(host, 'Wzór i obliczenia');
+    await click(host, [60, 414]);
+    await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+    await keys(host, '1/2');
+    const dialog = (): readonly number[] => {
+      const { top, bottom } = boxOf(host, 'dialog');
+      return [top, bottom];
+    };
+    expect(dialog()).toEqual([0, 760]);
+    const keyboard = vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(440);
+    const told = async (): Promise<void> => {
+      window.visualViewport?.dispatchEvent(new Event('resize'));
+      await settled(host);
+    };
+    await told();
+    expect(dialog()).toEqual([0, 440]);
+    expect(boxOf(host, '.dock').bottom).toBeLessThanOrEqual(440);
+    const [view, typed] = [boxOf(host, '.view'), boxOf(host, '.typed')];
+    expect(typed.top).toBeGreaterThanOrEqual(view.top);
+    expect(typed.bottom).toBeLessThanOrEqual(view.bottom);
+    keyboard.mockRestore();
+    await told();
+    expect(dialog()).toEqual([0, 760]);
+  });
+
+  it('a place that does not show yet has the layout it will most likely show in', async () => {
+    const wide = await mountBoard({ hidden: true });
+    expect(find(wide, '.card')).toBeNull();
+    // The card of a player takes 760 px, its padding and its border with it.
+    expect(find<SVGSVGElement>(wide, 'svg.drawing')?.viewBox.baseVal.width).toBe(692);
+    expect(find(await onPhone({ hidden: true }), '.card')).not.toBeNull();
+  });
+
+  it('a place that has shrunk under someone’s hand keeps what they had begun', async () => {
+    const host = await mountBoard();
+    await press(host, 'Tekst');
+    await click(host, [200, 114]);
+    await keys(host, 'a');
+    (host.parentElement as HTMLElement).style.setProperty('inline-size', '358px');
+    await vi.waitFor(() => expect(names(host, 'window')).toEqual(['Rysuj i licz dalej']));
+    (host.parentElement as HTMLElement).style.setProperty('inline-size', '900px');
+    await vi.waitFor(() => expect(names(host, 'window')).toEqual(['Cały ekran']));
+    expect(drawn(host)).toMatchObject([{ text: 'a' }]);
+    expect(find(host, '.typing')).toBeNull();
+  });
+});
+
+describe('a page that enlarges itself', () => {
+  /** As a host's larger text does it: everything a quarter larger, the px of the styles too. */
+  const larger = async (width: number, height: number, setup: BoardSetup = {}): Promise<BoardHost> => {
+    await boardWindow(width, height);
+    document.body.style.setProperty('zoom', '1.25');
+    return mountBoard({ width: width / 1.25 - 32, ...setup });
+  };
+  const edges = (host: BoardHost, selector: string): readonly number[] => {
+    const { left, top, right, bottom } = boxOf(host, selector);
+    return [left, top, right, bottom].map(Math.round);
+  };
+
+  it('has a window as large as the screen, on a phone with the tools at its bottom', async () => {
+    const host = await larger(390, 760, { items: [{ ...RECT, size: [300, 80] }] });
+    await press(host, 'Rysuj i licz dalej');
+    expect(edges(host, 'dialog')).toEqual([0, 0, 390, 760]);
+    const [tools, look, bar] = ['[data-row="phone"]', '.corners > div', '.bar.top'].map((part) =>
+      boxOf(host, part),
+    ) as [DOMRect, DOMRect, DOMRect];
+    expect([tools.bottom, look.bottom < tools.top, tools.left >= 0, tools.right <= 390]).toEqual([
+      760,
+      true,
+      true,
+      true,
+    ]);
+    // Its buttons in one row, as in a phone's narrow window, and the drawing wholly in sight.
+    expect(bar.height).toBeLessThan(2 * 44 * 1.25);
+    const view = find(host, '.view') as HTMLElement;
+    expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
+  });
+
+  it('has the tools of a phone where no more fits', async () => {
+    const host = await larger(820, 1000);
+    await press(host, 'Cały ekran');
+    expect([names(host, 'phone').length, names(host, 'tools')]).toEqual([
+      6,
+      ['Ukryj treść', 'Cofnij', 'Ponów', 'Wyczyść tablicę', 'Gotowe'],
+    ]);
+  });
+
+  it('draws under the pointer, zooms around it and moves with it', async () => {
+    const host = await larger(1280, 800, { items: [RECT] });
+    await press(host, 'Cały ekran');
+    expect(edges(host, 'dialog')).toEqual([0, 0, 1280, 800]);
+    await press(host, 'Linia');
+    await drag(host, [300, 100], [400, 100]);
+    expect(drawn(host)[1]).toEqual(LINE);
+    const before = under(host, [700, 400]);
+    await pinch(host, [700, 400]);
+    expect(under(host, [700, 400])).toEqual(before.map((side) => expect.closeTo(side, 0)));
+    host.locked = true;
+    await settled(host);
+    await press(host, 'Cały ekran');
+    await moves(host);
+  });
+});
+
+describe('a board nobody draws on any more', () => {
+  it('goes with the pointer in the whole window', async () => {
+    const host = await mountBoard({ items: [RECT], locked: true });
+    await press(host, 'Cały ekran');
+    await moves(host);
+  });
+
+  it('shows the drawing with nothing to press but the whole window', async () => {
+    const host = await mountBoard({ items: [RECT], locked: true });
+    expect(all(host, '.tool').map((one) => one.textContent.trim())).toEqual(['Cały ekran']);
+    expect(find(host, '.sheet')?.getAttribute('role')).toBe('group');
+    await drag(host, [100, 140], [200, 200]);
+    expect(host.reported).toEqual([]);
+    await press(host, 'Cały ekran');
+    expect(names(host, 'tools')).toEqual(['Ukryj treść', 'Gotowe']);
+    await keys(host, 'l', ' ', '{Delete}', '{Control>}a{/Control}');
+    await drag(host, [100, 140], [200, 200]);
+    expect(host.reported).toEqual([]);
+    await keys(host, '{Escape}');
+    expect(find(host, 'dialog')).toBeNull();
+  });
+
+  it('is so at once when the answer is handed in, with what was being typed on it', async () => {
+    const host = await inWindow();
+    await press(host, 'Tekst');
+    await click(host, [200, 114]);
+    await keys(host, 'a');
+    host.locked = true;
+    await settled(host);
+    expect([find(host, 'dialog'), find(host, '.typing')]).toEqual([null, null]);
+    expect(drawn(host)).toMatchObject([{ text: 'a' }]);
+    expect(find(host, '.drawing text')?.textContent).toBe('a');
+    expect(all(host, '.tool').map((one) => one.textContent.trim())).toEqual(['Cały ekran']);
+  });
+});
+
+describe('the answer', () => {
+  it('given from outside replaces the drawing, and there is nothing to undo', async () => {
+    const host = await mountBoard();
+    await press(host, 'Linia');
+    await drag(host, [300, 100], [400, 100]);
+    host.value = JSON.stringify({ format: 'drawing/1', items: [RECT] });
+    await settled(host);
+    expect(all(host, 'svg.drawing > g > *')).toHaveLength(1);
+    expect(button(host, 'Cofnij').getAttribute('aria-disabled')).toBe('true');
+    host.value = '';
+    await settled(host);
+    expect(all(host, 'svg.drawing > g > *')).toHaveLength(0);
+    // Set, not drawn: nothing is reported.
+    expect(host.reported).toHaveLength(1);
+  });
+
+  it('that would grow too long stays as it was, and the student is told what to do', async () => {
+    const host = await mountBoard({ items: NEARLY_FULL });
+    const before = host.value;
+    await press(host, 'Tekst');
+    await click(host, [600, 114]);
+    await keys(host, 'a');
+    expect(drawn(host)).toHaveLength(49);
+    await userEvent.fill(find(host, '.typing > textarea') as Element, 'b'.repeat(2000));
+    await settled(host);
+    expect(find(host, '.notice')?.textContent).toMatch(/^Na tablicy nie ma już miejsca/);
+    expect(host.said.at(-1)).toMatch(/^Na tablicy nie ma już miejsca/);
+    // What did not fit is not in the field either.
+    expect(find<HTMLTextAreaElement>(host, '.typing > textarea')?.value).toBe('a');
+    await keys(host, '{Backspace}');
+    expect([host.value === before, find(host, '.notice')]).toEqual([true, null]);
+  });
+});
+
+describe('the tooltips', () => {
+  const tip = (host: BoardHost): HTMLElement | null => find(host, '.tip:popover-open');
+
+  it('say what a button does and its key, on a mouse’s hover', async () => {
+    const host = await mountBoard();
+    await userEvent.hover(button(host, 'Strzałka'));
+    await vi.waitFor(() => expect(tip(host)).not.toBeNull());
+    expect([tip(host)?.firstChild?.textContent, find(host, '.tip kbd')?.textContent]).toEqual([
+      'Strzałka',
+      'S',
+    ]);
+    // Over its button, and gone with a press.
+    expect(boxOf(host, '.tip').bottom).toBeLessThanOrEqual(
+      button(host, 'Strzałka').getBoundingClientRect().top,
+    );
+    await press(host, 'Strzałka');
+    expect(tip(host)).toBeNull();
+  });
+
+  it('come with the keyboard’s focus, over the whole window too, and go with Escape', async () => {
+    const host = await mountBoard();
+    button(host, 'Rysuj').focus();
+    await keys(host, '{ArrowRight}');
+    expect(tip(host)?.firstChild?.textContent).toBe('Gumka');
+    await keys(host, '{Escape}');
+    expect([tip(host), focused(host)]).toEqual([null, button(host, 'Gumka')]);
+    await press(host, 'Cały ekran');
+    button(host, 'Ukryj treść').focus();
+    await keys(host, '{ArrowRight}');
+    expect(tip(host)?.firstChild?.textContent).toBe('Zaznacz i przesuń');
+    const { x, y } = boxOf(host, '.tip');
+    expect((host.renderRoot as ShadowRoot).elementFromPoint(x + 3, y + 3)).toBe(tip(host));
+    // The first Escape takes away the tooltip alone, the next one closes the window.
+    await keys(host, '{Escape}');
+    expect([tip(host), find(host, 'dialog[open]') !== null]).toEqual([null, true]);
+    await keys(host, '{Escape}');
+    expect(find(host, 'dialog[open]')).toBeNull();
+  });
+
+  it('wait for a mouse to move: a button that comes under one at rest shows none, nor one just pressed', async () => {
+    const host = await mountBoard();
+    await press(host, 'Cały ekran');
+    const { x, y } = centre(button(host, 'Strzałka'));
+    await keys(host, '{Escape}');
+    await mouse('mouseMoved', { x, y });
+    button(host, 'Cały ekran').focus();
+    await keys(host, '{Enter}');
+    await settled(host);
+    expect([find(host, 'dialog[open]') !== null, tip(host)]).toEqual([true, null]);
+    await mouse('mouseMoved', { x: x + 2, y });
+    expect(tip(host)?.firstChild?.textContent).toBe('Strzałka');
+    await press(host, 'Strzałka');
+    await mouse('mouseMoved', { x: x + 1, y });
+    expect(tip(host)).toBeNull();
+    await mouse('mouseMoved', { x, y: y + 300 });
+    await mouse('mouseMoved', { x, y });
+    expect(tip(host)?.firstChild?.textContent).toBe('Strzałka');
+  });
+});
+
+describe('everyone can use it', () => {
+  const cases: readonly (readonly [string, () => Promise<BoardHost>])[] = [
+    ['on the page, empty', () => mountBoard()],
+    [
+      'with something picked',
+      async () => {
+        const host = await mountBoard({ items: [RECT, LINE] });
+        await press(host, 'Zaznacz i przesuń');
+        await click(host, [100, 140]);
+        return host;
+      },
+    ],
+    [
+      'while a text is typed',
+      async () => {
+        const host = await mountBoard({ items: [RECT] });
+        await press(host, 'Tekst');
+        await click(host, [300, 114]);
+        await keys(host, 'a');
+        return host;
+      },
+    ],
+    [
+      'while a formula is typed',
+      async () => {
+        const host = await mountBoard({ items: [RECT] });
+        await press(host, 'Wzór i obliczenia');
+        await click(host, [300, 114]);
+        await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+        await keys(host, '1/2');
+        return host;
+      },
+    ],
+    ['in the whole window', () => inWindow({ items: [RECT] })],
+    ['as a card', () => onPhone({ items: [RECT] })],
+    [
+      'on a phone',
+      async () => {
+        const host = await onPhone({ items: [RECT] });
+        await press(host, 'Rysuj i licz dalej');
+        return host;
+      },
+    ],
+    [
+      'on the narrowest phone, with a formula',
+      async () => {
+        await boardWindow(320, 640);
+        const host = await mountBoard({ width: 320 });
+        await press(host, 'Otwórz tablicę');
+        await press(host, 'Wzór i obliczenia');
+        await click(host, [40, 114]);
+        await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+        await keys(host, '1/2');
+        return host;
+      },
+    ],
+    ['once handed in', () => mountBoard({ items: [RECT], locked: true })],
+  ];
+  it.each(cases)('%s', async (_, make) => {
+    const host = await make();
+    const root = host.renderRoot as ShadowRoot;
+    await expectNoSeriousViolations(host);
+    expectTargetSizes(root);
+    // The dock is the formula field's own, with an index in a sign's button.
+    for (const part of all(host, '.board > :not(.dock)')) expectReadableText(part);
+    expectVerdictBordersOnly(root);
+    // Nothing reaches past the window or its box, and no button is cut.
+    const box = (find(host, '.board') as HTMLElement).getBoundingClientRect();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    for (const tool of all(host, '.tool').filter((one) => one.checkVisibility())) {
+      const { left, right } = tool.getBoundingClientRect();
+      expect(left, tool.ariaLabel ?? tool.textContent).toBeGreaterThanOrEqual(box.left);
+      expect(right, tool.ariaLabel ?? tool.textContent).toBeLessThanOrEqual(box.right);
+    }
+  });
+
+  it('with the tool in use and the way back as easy to see under the pointer as without it', async () => {
+    const host = await inWindow();
+    const colours = (name: string): string[] => {
+      const { backgroundColor, color } = getComputedStyle(button(host, name));
+      return [backgroundColor, color];
+    };
+    for (const name of ['Rysuj', 'Gotowe']) {
+      const [fill, ink] = colours(name);
+      expect(fill, name).not.toBe(ink);
+      await userEvent.hover(button(host, name));
+      expect(button(host, name).matches(':hover'), name).toBe(true);
+      expect(colours(name), name).toEqual([fill, ink]);
+    }
+  });
+
+  it('covers no more of an empty sheet with its words than they take, line by line', async () => {
+    const host = await mountBoard({ width: 230 });
+    const line = document.createRange();
+    line.selectNodeContents(find(host, '.hint strong > span') as HTMLElement);
+    const words = [...line.getClientRects()];
+    const patches = [...(find(host, '.hint strong > span') as HTMLElement).getClientRects()];
+    expect(words.length).toBeGreaterThan(1);
+    expect(patches.map((patch, i) => Math.round(patch.width - (words[i]?.width ?? 0)))).toEqual(
+      words.map(() => 20),
+    );
+  });
+
+  it('with its own words in the language of the page around, the question and the drawing in theirs', async () => {
+    const host = await mountBoard({ lang: 'pl', content: 'en' });
+    const langs = (...selectors: string[]): (string | undefined)[] =>
+      selectors.map((one) => find(host, one)?.closest<HTMLElement>('[lang]')?.lang);
+    expect(langs('.tool', '.hint', '#board-is', '.sheet')).toEqual(['pl', 'pl', 'pl', 'en']);
+    await userEvent.hover(button(host, 'Linia'));
+    await vi.waitFor(() => expect(find(host, '.tip')?.lang).toBe('pl'));
+    await press(host, 'Cały ekran');
+    expect(langs('.tool', '.live', '.strip', '.sheet')).toEqual(['pl', 'pl', 'en', 'en']);
+  });
+
+  it('with nothing that moves by itself, for whom it is too much', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    try {
+      const host = await mountBoard();
+      await press(host, 'Wzór i obliczenia');
+      await click(host, [300, 114]);
+      expect(getComputedStyle(find(host, '.typed') as Element, '::after').animationName).toBe('none');
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+});

@@ -30,11 +30,32 @@ export const LABELS: ReturnType<typeof labels> = labels();
 
 export const player = (page: Page): Locator => page.locator('astl-player');
 
-/** Waits until the view is mounted (state `ready`, or `active` when progress was restored). */
+/** What the player has announced since `waitReady`, on the page's own `window`. */
+interface Announced {
+  announced: string[];
+}
+
+/**
+ * Waits until the view is mounted (state `ready`, or `active` when progress was restored), and from then on keeps what
+ * the player announces: a component used after a check says its own words in the same live region.
+ */
 export async function waitReady(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const state = (document.querySelector('astl-player') as { state?: string } | null)?.state;
     return state === 'ready' || state === 'active';
+  });
+  await page.evaluate(() => {
+    const announced: string[] = [];
+    (window as unknown as Announced).announced = announced;
+    // The player's own: a drawer or a dialog of reference sheets has a live region too, for while it is open.
+    const live = document.querySelector('astl-player')?.shadowRoot?.querySelector('.root > .live');
+    if (live) {
+      new MutationObserver(() => announced.push(live.textContent)).observe(live, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
   });
 }
 
@@ -155,6 +176,9 @@ export async function solveAndCheckEach(
       await page.keyboard.press('Enter');
       await idle(player(page));
       pressed = true;
+      // The verdict is announced a moment after it shows. No student answers the next question before that, and one
+      // whose component speaks (a drawing board) would take the verdict's place.
+      if (pending.size > 0) await expect(player(page).locator('.root > .live')).not.toBeEmpty();
     } else if (focus.kind === 'button' && focus.text === next) {
       await page.keyboard.press('Enter');
     }
@@ -191,7 +215,7 @@ export async function expectVerdict(
 }
 
 /**
- * Score, verdict counts, every expected group verdict, and the announcement in the live region. With open slots (for
+ * Score, verdict counts, every expected group verdict, and the announcement (since `waitReady`). With open slots (for
  * the teacher), the line about them; with nothing graded beside them, no score; with nothing graded and no open
  * slots, the practice-only line instead of a score.
  */
@@ -223,10 +247,11 @@ export async function expectResult(page: Page, play: Play, locale = 'en'): Promi
   await expect(root.locator('.result .teacher')).toHaveText(teacher === null ? [] : [teacher]);
   const practice = scored || teacher !== null ? null : t('result.practice');
   await expect(root.locator('.result .practice')).toHaveText(practice === null ? [] : [practice]);
-  // The player's own: a drawer or a dialog of reference sheets has a live region too, for while it is open.
-  await expect(root.locator('.root > .live')).toContainText(
-    scored ? t('result.announce', { score }) : (teacher ?? practice ?? ''),
-  );
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as Announced).announced))
+    .toContainEqual(
+      expect.stringContaining(scored ? t('result.announce', { score }) : (teacher ?? practice ?? '')),
+    );
 }
 
 /** Nothing to answer in practice: no Check and no Start over, and the practice-only line from the start. */

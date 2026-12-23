@@ -338,6 +338,17 @@ describe('reference sheets beside the card', () => {
     expect($$(player, '[role="tab"], [class^="reference"]')).toEqual([]);
   });
 
+  it('tells what stays at the top under its bar how high the bar is, while there is one', async () => {
+    await page.viewport(700, 700);
+    const player = await mount();
+    const told = () => $(player, '.root > .canvas').style.getPropertyValue('--astl-sticky-top');
+    await expect.poll(told).toBe(`${$(player, '.reference-bar').offsetHeight}px`);
+    await player.load({ view: doc(pages(2)) });
+    await player.updateComplete;
+    await expect.poll(() => $$(player, '.reference-bar').length).toBe(0);
+    expect(told()).toBe('');
+  });
+
   it('opens a single sheet straight from the tab, with no list to go back to', async () => {
     await page.viewport(1100, 900);
     const player = await mount({ view: doc(pages(2) + FORMULAS) });

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "an arrow for each load, a ring round a patch",
+    "answers": {
+      "lever": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"arrow\",\"from\":[120,180],\"to\":[120,300]},{\"type\":\"arrow\",\"from\":[480,180],\"to\":[480,220]}]}",
+      "moon": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"ellipse\",\"at\":[120,200],\"size\":[100,60]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "arrows with their names",
+    "answers": {
+      "lever": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"arrow\",\"from\":[120,180],\"to\":[120,300],\"color\":\"red\",\"thick\":true},{\"type\":\"text\",\"at\":[136,240],\"text\":\"F₁\",\"size\":[20,26],\"color\":\"red\",\"bold\":true}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

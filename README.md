@@ -125,6 +125,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-timeline` | An axis of years or numbers with fields above it, in which the student picks the letters of events or numbers. | yes | none |
 | `astl-flash-cards` | Cards to learn from, turned over one by one. | no | none |
 | `astl-long-answer` | An answer in the student's own words, marked by the teacher. | no: answers for the teacher | none |
+| `astl-drawing` | A sheet to draw, write and work out on, marked by the teacher. | no: answers for the teacher | none |
 | `astl-mark-words` | The student highlights or crosses out words in a text. | yes | `highlight` (default), `strike` |
 | `astl-callout` | A tip, information or a warning in a box. | no | none |
 | `astl-hotspot` | The student picks the right places on a picture. | yes | none |

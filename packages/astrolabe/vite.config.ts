@@ -62,10 +62,11 @@ export function trimCss(): Plugin {
  * player's module that cleans and draws them (`player/math.ts`), with the views that hold formulas and with help; nor
  * the notation students type formulas in (core's `formula.ts`), with the formula field (`player/formula-field.ts`) that
  * formula gaps and the editor share, and the field on its own with the author's tab (`player/formula-input.ts`); nor
- * drawings (core's `drawing.ts`), which the engine reads and writes out.
+ * drawings: their format (core's `drawing.ts`), which the engine reads and writes out too, and the board they are drawn
+ * on (`player/src/board/`) with its strings, which come with the drawing element.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|drawing)\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|reference|ink|pen|diagram|chart|words|ties|math|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|reference|diagram|chart|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|drawing)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|book|contents|reference|ink|pen|diagram|chart|words|ties|math|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|reference|diagram|chart|board|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

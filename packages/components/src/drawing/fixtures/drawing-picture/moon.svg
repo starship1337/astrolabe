@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <title>A full moon with three dark patches</title>
+  <rect width="320" height="320" fill="#1b2340"/>
+  <circle cx="160" cy="160" r="110" fill="#e9e4d0"/>
+  <ellipse cx="125" cy="125" rx="32" ry="24" fill="#b9b39d"/>
+  <ellipse cx="195" cy="150" rx="22" ry="28" fill="#b9b39d"/>
+  <ellipse cx="150" cy="210" rx="36" ry="16" fill="#b9b39d"/>
+</svg>

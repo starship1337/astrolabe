@@ -355,8 +355,9 @@ With `page-nav="contents"`, a view of several pages shows a table of contents in
 buttons, one row per page:
 - its number, and its title: the page's `label`, else "Page 2" in the UI language;
 - what the page holds, as an icon or two: practice where it has something to answer (an element with slots: a graded
-  component, a long answer), theory where it has nothing to answer (text, pictures, media, flash cards), both where it
-  has something to answer and a block of text of its own (an ungraded element that wraps rich text, such as a callout);
+  component, a long answer, a drawing board), theory where it has nothing to answer (text, pictures, media, flash
+  cards), both where it has something to answer and a block of text of its own (an ungraded element that wraps rich
+  text, such as a callout);
 - on a page with something to answer, a ring around the number that fills as it is answered: how much, never whether
   right.
 
@@ -403,6 +404,25 @@ Sheets take the look of the exercise: its fonts, colours, paper and named styles
 panel. The sizes of the column and of the drawer's list are the table of contents' (`--astl-contents-size`,
 `--astl-contents-drawer-size`); an open sheet widens the drawer to 40rem. The sheets load as a module of their own, with
 the views that have any; without it (a chunk that fails to load), the exercise plays without them.
+
+## Drawing boards
+
+[`<astl-drawing>`](/reference/components/astl-drawing/) asks for an answer drawn and worked out on
+[a board](/reference/drawings/#the-board), which takes the room its column gives it:
+
+- **560 px and over:** the board is on the page. Its tools stay at the top of the screen while a high sheet scrolls,
+  under the player's own bar where one stays there too, and "Full window" opens it over the whole window.
+- **Less, as on a phone:** the page shows the drawing and a button, "Open the board" ("Continue on the board" once
+  there is a drawing). A finger that scrolls the page never draws. In the window it opens, the tools stand at the bottom
+  under the thumb, two fingers move the sheet and zoom, and the board keeps above a keyboard on the screen.
+
+The whole window is a modal dialog of the player's own, not the browser's full screen: it works in a frame, and
+"Done" or Escape leads back to the page. The question stays at hand in it.
+
+A drawing is an answer like any other. `getAnswers()`, `astl-change`, snapshots (`persist`) and the hand-in carry it as
+a string of up to 100,000 characters, so a host that stores answers needs room for that. It is never checked and earns
+no points: after a hand-in the result says that it goes to the teacher, and the board only shows it. The arrow keys move
+the cursor of a board and turn no page (`page-keys`) while the focus is in it.
 
 ## Narrow players
 

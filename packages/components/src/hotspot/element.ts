@@ -6,6 +6,7 @@ import {
   type Units,
 } from '@astl/core';
 import { AstlElement, type ElementRegistration } from '@astl/player';
+import { styles } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -21,7 +22,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
 import { areaOf, boundsOf, centreOf, type Region, readRegion } from '../picture.js';
-import { aspectOf, percent, pictureStyles, renderPicture, styles } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture } from '../picture-view.js';
 import { hotspotManifest } from './manifest.js';
 import { hotspotUiMessages } from './ui-messages.js';
 

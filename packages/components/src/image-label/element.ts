@@ -1,5 +1,6 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
 import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
+import { styles } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -13,7 +14,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
-import { aspectOf, percent, pictureStyles, renderPicture, styles } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture } from '../picture-view.js';
 import { rems, WidthWatch } from '../width-watch.js';
 import { imageLabelManifest } from './manifest.js';
 import { imageLabelUiMessages } from './ui-messages.js';

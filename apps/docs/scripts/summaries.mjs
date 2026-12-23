@@ -56,6 +56,11 @@ const DOCS = [
     'the check, submit and hint endpoints, and help for students',
   ],
   [
+    'Drawings',
+    'apps/docs/src/content/docs/reference/drawings.md',
+    'the board, the format of an answer drawn on it, its limits, and how to show one without the player',
+  ],
+  [
     'Contracts',
     'apps/docs/src/content/docs/reference/contracts.md',
     'every boundary as a TypeScript interface',
@@ -112,7 +117,8 @@ function attributeText(spec) {
   const notes = [];
   if (spec.visibility === 'private') notes.push('private');
   if (spec.required) notes.push('required');
-  if (spec.values) notes.push(spec.values.map(code).join(' | '));
+  if (spec.values)
+    notes.push(`${spec.type === 'tokens' ? 'one or more of ' : ''}${spec.values.map(code).join(' | ')}`);
   else if (spec.type === 'boolean') notes.push('boolean');
   else if (spec.type === 'integer' || spec.type === 'number') {
     const range =

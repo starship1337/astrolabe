@@ -13,6 +13,7 @@ import { userEvent } from 'vitest/browser';
 import { calloutElement } from '../../../components/src/callout/element.js';
 import { categoriseElement } from '../../../components/src/categorise/element.js';
 import { choiceElement } from '../../../components/src/choice/element.js';
+import { drawingElement } from '../../../components/src/drawing/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import { longAnswerElement } from '../../../components/src/long-answer/element.js';
 import { markWordsElement } from '../../../components/src/mark-words/element.js';
@@ -46,6 +47,7 @@ beforeAll(() => {
       matchElement,
       orderElement,
       longAnswerElement,
+      drawingElement,
       selectElement,
     ],
   });
@@ -338,7 +340,8 @@ describe('sizes', () => {
             `<astl-categorise id="${id('sort')}" v="1">${prompt}${parts('astl-category', 'sea', 'sky')}${parts('astl-card', 'gull', 'cod')}</astl-categorise>` +
             `<astl-match id="${id('match')}" v="1">${prompt}${parts('astl-column', 'nest', 'hive')}${parts('astl-row', 'bird', 'bee')}</astl-match>` +
             `<astl-order id="${id('order')}" v="1">${prompt}${parts('astl-item', 'egg', 'chick')}</astl-order>` +
-            `<astl-long-answer id="${id('long')}" v="1">${prompt}</astl-long-answer>`,
+            `<astl-long-answer id="${id('long')}" v="1">${prompt}</astl-long-answer>` +
+            `<astl-drawing id="${id('board')}" v="1">${prompt}</astl-drawing>`,
         ),
         width,
       );
@@ -348,10 +351,15 @@ describe('sizes', () => {
       ]);
       const half = Math.round(find(player, 'p').getBoundingClientRect().width / 2);
       expect(widths).toEqual(
-        ['p', 'astl-choice', 'astl-categorise', 'astl-match', 'astl-order', 'astl-long-answer'].map((tag) => [
-          tag,
-          half,
-        ]),
+        [
+          'p',
+          'astl-choice',
+          'astl-categorise',
+          'astl-match',
+          'astl-order',
+          'astl-long-answer',
+          'astl-drawing',
+        ].map((tag) => [tag, half]),
       );
     },
   );

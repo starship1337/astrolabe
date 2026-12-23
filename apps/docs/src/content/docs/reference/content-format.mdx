@@ -902,7 +902,8 @@ letter counts one). A drawing slot is unanswered too when its answer is no drawi
 
 Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A type with `slotKinds: ['open']` (a
 long answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded. Slots of
-the kind `drawing` work the same way, and the rules below hold for both.
+the kind `drawing` ([`<astl-drawing>`](/reference/drawings/#the-board), a board to draw and work out on) work the same
+way, and the rules below hold for both.
 
 - Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it). The one
   exception is an element that a boolean attribute marked `ungraded` in its type's manifest leaves ungraded (a choice's

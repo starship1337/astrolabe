@@ -1,19 +1,8 @@
-import {
-  type ComponentDefinition,
-  type ElementNode,
-  type Node,
-  OPEN_SLOT_KIND,
-  type ValidateContext,
-} from '@astl/core';
+import { type ComponentDefinition, type ElementNode, OPEN_SLOT_KIND, type ValidateContext } from '@astl/core';
 import { kit } from '@astl/engine';
+import { says } from '../says.js';
 import { longAnswerManifest } from './manifest.js';
 import { longAnswerMessages } from './messages.js';
-
-/** Whether rich content says something: text, or a picture with an alt text. */
-const says = (nodes: readonly Node[]): boolean =>
-  nodes.some((n) =>
-    n.type === 'text' ? n.value.trim() !== '' : n.tag === 'img' ? !!n.attrs.alt?.trim() : says(n.children),
-  );
 
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';

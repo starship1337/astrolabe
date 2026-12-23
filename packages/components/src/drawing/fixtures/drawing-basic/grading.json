@@ -1,0 +1,55 @@
+[
+  {
+    "name": "a plan with the path across it, handed in first: stored for the teacher, never graded",
+    "answers": {
+      "garden": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,60],\"size\":[240,100]},{\"type\":\"line\",\"from\":[40,160],\"to\":[280,60]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "a plan with its lengths and the calculation",
+    "answers": {
+      "garden": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,60],\"size\":[240,100]},{\"type\":\"line\",\"from\":[40,160],\"to\":[280,60],\"color\":\"red\",\"dashed\":true},{\"type\":\"text\",\"at\":[140,28],\"text\":\"24 m\",\"size\":[48,26]},{\"type\":\"text\",\"at\":[292,97],\"text\":\"10 m\",\"size\":[48,26]},{\"type\":\"formula\",\"at\":[40,200],\"latex\":\"24^{2}+10^{2}=c^{2}\",\"size\":[142.5,28]},{\"type\":\"formula\",\"at\":[40,240],\"latex\":\"c=26\",\"size\":[58,28],\"color\":\"green\",\"large\":true}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: no drawing",
+    "answers": {
+      "garden": "a rectangle"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: a number",
+    "answers": {
+      "garden": 26
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

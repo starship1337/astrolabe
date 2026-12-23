@@ -1,5 +1,7 @@
 import { checkCatalog, compareCatalogs, icuFormatter, type MessageCatalog, ProblemCode } from '@astl/core';
 import { describe, expect, it } from 'vitest';
+import boardEn from './messages/board/en.json' with { type: 'json' };
+import boardPl from './messages/board/pl.json' with { type: 'json' };
 import contentsEn from './messages/contents/en.json' with { type: 'json' };
 import contentsPl from './messages/contents/pl.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
@@ -36,6 +38,11 @@ describe('astl.player catalogs', () => {
     expect(Object.keys(referenceEn).filter((key) => key in en || key in helpEn || key in contentsEn)).toEqual(
       [],
     );
+    // The board's strings, loaded with the first element that shows one: asked of its element first, whose fallback is
+    // the player's own strings.
+    expect(checkCatalog(help('en', boardEn))).toEqual([]);
+    expect(compareCatalogs(help('en', boardEn), help('pl', boardPl))).toEqual([]);
+    expect(Object.keys(boardEn).filter((key) => key in en)).toEqual([]);
   });
 
   it('uses kind verdict words and no em dashes', () => {
@@ -43,7 +50,19 @@ describe('astl.player catalogs', () => {
     expect(pl['verdict.partial']).toBe('Częściowo dobrze');
     expect(pl['verdict.incorrect']).toBe('Jeszcze nie');
     expect(pl['verdict.empty']).toBe('Brak odpowiedzi');
-    for (const messages of [en, pl, helpEn, helpPl, contentsEn, contentsPl, referenceEn, referencePl]) {
+    const catalogs = [
+      en,
+      helpEn,
+      contentsEn,
+      referenceEn,
+      boardEn,
+      pl,
+      helpPl,
+      contentsPl,
+      referencePl,
+      boardPl,
+    ];
+    for (const messages of catalogs) {
       for (const text of Object.values(messages)) {
         expect(text).not.toContain(String.fromCharCode(0x2014));
         expect(text).not.toMatch(/\bBłąd\b/);

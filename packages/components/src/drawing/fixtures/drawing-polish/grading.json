@@ -1,0 +1,33 @@
+[
+  {
+    "name": "sama kolba, z klawiatury",
+    "answers": {
+      "kolba": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"line\",\"from\":[60,40],\"to\":[60,100]},{\"type\":\"line\",\"from\":[60,100],\"to\":[20,180]},{\"type\":\"line\",\"from\":[20,180],\"to\":[160,180]},{\"type\":\"line\",\"from\":[160,180],\"to\":[120,100]},{\"type\":\"line\",\"from\":[120,100],\"to\":[120,40]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "pusta tablica",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "kolba, równanie i podpis",
+    "answers": {
+      "kolba": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"pen\",\"path\":\"M80 40l0 60-30 80 120 0-30-80 0-60\"},{\"type\":\"line\",\"from\":[66,140],\"to\":[154,140],\"color\":\"blue\",\"dashed\":true},{\"type\":\"ellipse\",\"at\":[100,110],\"size\":[14,14],\"color\":\"blue\"},{\"type\":\"formula\",\"at\":[200,100],\"latex\":\"\\\\ce{Zn + 2HCl -> ZnCl2 + H2 ^}\",\"size\":[226,28],\"notation\":\"chemistry\"},{\"type\":\"text\",\"at\":[200,160],\"text\":\"wodór, zbiera się\\nnad cieczą\",\"size\":[150,52]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

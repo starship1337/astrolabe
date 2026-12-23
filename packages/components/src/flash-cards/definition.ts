@@ -1,13 +1,8 @@
 import type { ComponentDefinition, ElementNode, Node, ValidateContext } from '@astl/core';
 import { kit } from '@astl/engine';
+import { says } from '../says.js';
 import { flashCardsManifest } from './manifest.js';
 import { flashCardsMessages } from './messages.js';
-
-/** Whether rich content says something: text, or a picture with an alt text. */
-const says = (nodes: readonly Node[]): boolean =>
-  nodes.some((n) =>
-    n.type === 'text' ? n.value.trim() !== '' : n.tag === 'img' ? !!n.attrs.alt?.trim() : says(n.children),
-  );
 
 const hasLink = (nodes: readonly Node[]): boolean =>
   nodes.some((n) => n.type === 'element' && (n.tag === 'a' || hasLink(n.children)));

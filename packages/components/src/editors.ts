@@ -5,6 +5,7 @@ import { calloutEditor } from './callout/editor.js';
 import { categoriseEditor } from './categorise/editor.js';
 import { choiceEditor } from './choice/editor.js';
 import { crosswordEditor } from './crossword/editor.js';
+import { drawingEditor } from './drawing/editor.js';
 import { dropEditor } from './drop/editor.js';
 import { flashCardsEditor } from './flash-cards/editor.js';
 import { gapEditor } from './gap/editor.js';
@@ -39,6 +40,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   timelineEditor,
   flashCardsEditor,
   longAnswerEditor,
+  drawingEditor,
   markWordsEditor,
   calloutEditor,
   hotspotEditor,
