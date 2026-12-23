@@ -300,6 +300,20 @@ describe('maths: MathML', () => {
     );
   });
 
+  it('draws a sign that starts a term close to it, as TeX does, wherever the term stands', () => {
+    // First in its row a browser knows it by itself; after another sign it would leave room on both sides: x = − 5.
+    const prefix = (sign: string) => `<mo form="prefix">${sign}</mo>`;
+    expect(drawn('x = -5')).toBe(`<math><mrow><mi>x</mi><mo>=</mo>${prefix('−')}<mn>5</mn></mrow></math>`);
+    expect(drawn('2*-3')).toContain(`<mo>⋅</mo>${prefix('−')}<mn>3</mn>`);
+    expect(drawn('x = +-2')).toContain(`<mo>=</mo>${prefix('±')}<mn>2</mn>`);
+    expect(drawn('-5')).toBe('<math><mrow><mo>−</mo><mn>5</mn></mrow></math>');
+    // After a sign that belongs to what is before it, a minus takes away.
+    expect(drawn('5!-3')).toContain('<mo>!</mo><mo>−</mo><mn>3</mn>');
+    expect(drawn('a-b')).toContain('<mi>a</mi><mo>−</mo><mi>b</mi>');
+    // In a script no sign has room around it.
+    expect(drawn('a^(2*-3)')).toContain('<mo lspace="0" rspace="0">⋅</mo><mo lspace="0" rspace="0">−</mo>');
+  });
+
   it('draws what is still to be typed as an empty box, and what is not known as an error', () => {
     expect(drawn('3/')).toBe(
       '<math><mfrac><mn>3</mn><mi mathvariant="normal" data-empty="">□</mi></mfrac></math>',

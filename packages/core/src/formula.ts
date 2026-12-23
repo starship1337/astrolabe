@@ -1426,8 +1426,17 @@ function holdsFraction(node: FormulaNode): boolean {
   }
 }
 
-/** One MathML element for a part: a row of several becomes `mrow`. */
-/** One MathML element for a part; in a script (`small`), operators take no room around them, as in TeX (Fe³⁺). */
+/**
+ * Whether a sign starts a term after another sign (x = −5): it stands close to the term, as in TeX. MathML takes a
+ * sign for the start of a term only where it is the first of its row, and leaves room on both its sides elsewhere.
+ */
+const startsTerm = (before: FormulaNode | undefined, item: FormulaNode): boolean =>
+  item.type === 'op' && /^[−+±∓]$/.test(item.text) && before?.type === 'op' && !POSTFIX.has(before.text);
+
+/**
+ * One MathML element for a part: a row of several becomes `mrow`. In a script (`small`), operators take no room around
+ * them, as in TeX (Fe³⁺).
+ */
 function mathOf(node: FormulaNode, small = false): MathNode {
   const inner = (n: FormulaNode) => mathOf(n, small);
   const script = (n: FormulaNode) => mathOf(n, true);
@@ -1435,9 +1444,12 @@ function mathOf(node: FormulaNode, small = false): MathNode {
     case 'row':
       return el(
         'mrow',
-        node.items.flatMap((item, k) =>
-          apartForFunction(node.items[k - 1], item) ? [THIN_SPACE, inner(item)] : [inner(item)],
-        ),
+        node.items.flatMap((item, k) => {
+          const before = node.items[k - 1];
+          if (!small && item.type === 'op' && startsTerm(before, item))
+            return [el('mo', [item.text], { form: 'prefix' })];
+          return apartForFunction(before, item) ? [THIN_SPACE, inner(item)] : [inner(item)];
+        }),
       );
     case 'number':
       return el('mn', [node.comma ? node.digits.replace('.', ',') : node.digits]);
