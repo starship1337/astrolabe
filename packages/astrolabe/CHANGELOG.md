@@ -1,5 +1,22 @@
 # @astl/astrolabe
 
+## 0.31.2
+
+### Patch Changes
+
+- d273bea: A formula with many fractions or roots one in another is read at once: every level used to take twice the time of the
+  one in it, for a student's answer as for an author's. A source of over 2000 characters is no longer read; it counts as a
+  formula that cannot be read (`too-deep`).
+- Updated dependencies [d273bea]
+  - @astl/core@0.31.2
+  - @astl/components@0.31.2
+  - @astl/editor@0.31.2
+  - @astl/editor-tiptap@0.31.2
+  - @astl/engine@0.31.2
+  - @astl/player@0.31.2
+  - @astl/server@0.31.2
+  - @astl/tokens@0.31.2
+
 ## 0.31.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @astl/engine
 
+## 0.31.2
+
+### Patch Changes
+
+- Updated dependencies [d273bea]
+  - @astl/core@0.31.2
+
 ## 0.31.1
 
 ### Patch Changes
