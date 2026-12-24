@@ -1,5 +1,18 @@
 # @astl/server
 
+## 0.33.0
+
+### Patch Changes
+
+- Updated dependencies [85de573]
+- Updated dependencies [1f03752]
+- Updated dependencies [cb24c84]
+- Updated dependencies [b0c356d]
+- Updated dependencies [2bd4d44]
+- Updated dependencies [bdc8203]
+  - @astl/core@0.33.0
+  - @astl/engine@0.33.0
+
 ## 0.32.0
 
 ### Minor Changes

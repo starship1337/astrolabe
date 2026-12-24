@@ -1,5 +1,57 @@
 # @astl/player
 
+## 0.33.0
+
+### Minor Changes
+
+- cb24c84: Several answers in a row of a matching task: `<astl-match multiple>` is a grid of checkboxes, for "which animals live
+  where" or "which statements are true of each planet". A row may fit several columns, or none.
+  
+  - `column` of a row lists all that fit it, with spaces between them (`column="owl fox"`, `column=""` for none).
+  - `scoring`: `per-row` (default) gives a row its share when all its cells are right, a row rightly left blank too;
+    `per-cell` counts every cell; `all`, all or nothing. A check marks what counts: the row, or each ticked cell.
+  - The grid is one Tab stop: the arrow keys move from cell to cell, Space ticks. On a phone each row is a card.
+  - In the authoring kit: the setting "Several answers in a row", a checkbox per column for each row's answers, and the
+    starter of the same name.
+  
+  For components of your own: `items()` of a definition says which slots count together as one item (`ScoringItem`), and
+  `feedback.items` has their verdicts (`itemVerdict(id)`, `emitChange(answers, item)`); a `child-choice` field with
+  `multiple` offers a checkbox per choice. **An inspector of your own** needs a control for it (`control: 'checkboxes'`).
+  **A grader older than this release** counts the cells of a grid scored by the row: upgrade it before the exercises.
+- b0c356d: Steps of making something, of an experiment or of a worked example: `<astl-steps>`.
+  
+  - It holds `<astl-step>`s, each with an optional `<astl-step-title>` and what a page holds (text, pictures, tables,
+    questions, Check elements), numbered by the player. `<astl-materials>`, first, lists what to get ready in a box of its
+    own, "You will need:". Steps go on a page, in a column, a frame or a task, never in other steps.
+  - `variant`: `list` (the default) puts the numbers down the side; `pictures` puts the steps in a row joined by arrows,
+    each under a round picture; `strip` puts the titles in a row of arrow-shaped boxes over a card for each step, in the
+    step's `palette` colour or one by its place. A row is there only where all of it fits: on a phone the steps run down
+    the page.
+  - For screen readers the steps are a list whose items open with their number in words.
+  - In the editor: "Steps" in the toolbar's "Layout" menu, their titles and content written on the page, and a section of
+    the style form for their look, their list of what to get ready, the colours of a strip, and adding, moving and removing
+    steps. For a surface of your own: `EditorStyles.steps` and `editSteps`.
+  
+  Fixed in the text editor, for frames too:
+  
+  - A page's own hints, explanation and feedback stay on the page when the text around them moves into a frame; before, the
+    frame was cut in two.
+  - Enter with a title and the empty line under it selected empties the title and goes to that line; before, it failed.
+
+### Patch Changes
+
+- fdf456c: A formula being typed on a board or in a formatted answer stays in sight when its dock grows: once the field of
+  formulas has come over a slow connection, and with the table of elements open. The dock covered it until the next
+  letter.
+- Updated dependencies [85de573]
+- Updated dependencies [1f03752]
+- Updated dependencies [cb24c84]
+- Updated dependencies [b0c356d]
+- Updated dependencies [2bd4d44]
+- Updated dependencies [bdc8203]
+  - @astl/core@0.33.0
+  - @astl/tokens@0.33.0
+
 ## 0.32.0
 
 ### Minor Changes

@@ -1,5 +1,78 @@
 # @astl/engine
 
+## 0.33.0
+
+### Minor Changes
+
+- 1f03752: Marking words in colours, and letters inside words, in `<astl-mark-words>`:
+  
+  - `<astl-mark-category id palette>`: two to four kinds of word ("nouns", "verbs") after the prompt, each with its own
+    colour and its own style of line. The student picks a colour, then marks words; another colour changes a mark, the
+    same one takes it off. `category` on an `<astl-mark-word>` (private) says where the word belongs; a word without one
+    should stay unmarked. A word counts as right in its own colour only, `per-word` or all or nothing as before.
+  - A letter or a part of a word can be marked without breaking the word: no boxes, one thin line under all that can be
+    chosen, room for a finger, and the word around it said by a screen reader. The hint follows what is marked ("Select
+    the right letters in the words").
+  - In the authoring kit: the table "Colours", the colour of each word, "Mark word" on a letter or a part of a word, and
+    the starters "Mark words in colours" and "Mark letters in words".
+  
+  Fixed in the text editor, for every component with a prompt or options:
+  
+  - "> " typed at the start of an option or a prompt stays text (it put the option in a quote, in a question of its own).
+  - A passage selected and deleted with the keyboard leaves its prompt as a paragraph (it left an empty question).
+  - A word marked in the paragraph right before a passage with a prompt gets a passage of its own (it failed), and no word
+    is marked inside a prompt.
+  - Enter at the start of an option puts the new one before it, so the option keeps its `correct` and its id. Headings and
+    lists, from the toolbar or the keyboard, leave a prompt as it is.
+  
+  For components of your own: the slot kind `mark` (one of several categories, or none), `SlotKind.selects` (which answers
+  select a selection slot), several `place: 'lead'` children in the manifest's order, and in a descriptor `none` of a
+  `child-choice` and `unless` with the tag of a child. **A grader older than this release** refuses keys with `mark` slots:
+  upgrade it before the exercises.
+- cb24c84: Several answers in a row of a matching task: `<astl-match multiple>` is a grid of checkboxes, for "which animals live
+  where" or "which statements are true of each planet". A row may fit several columns, or none.
+  
+  - `column` of a row lists all that fit it, with spaces between them (`column="owl fox"`, `column=""` for none).
+  - `scoring`: `per-row` (default) gives a row its share when all its cells are right, a row rightly left blank too;
+    `per-cell` counts every cell; `all`, all or nothing. A check marks what counts: the row, or each ticked cell.
+  - The grid is one Tab stop: the arrow keys move from cell to cell, Space ticks. On a phone each row is a card.
+  - In the authoring kit: the setting "Several answers in a row", a checkbox per column for each row's answers, and the
+    starter of the same name.
+  
+  For components of your own: `items()` of a definition says which slots count together as one item (`ScoringItem`), and
+  `feedback.items` has their verdicts (`itemVerdict(id)`, `emitChange(answers, item)`); a `child-choice` field with
+  `multiple` offers a checkbox per choice. **An inspector of your own** needs a control for it (`control: 'checkboxes'`).
+  **A grader older than this release** counts the cells of a grid scored by the row: upgrade it before the exercises.
+- b0c356d: Steps of making something, of an experiment or of a worked example: `<astl-steps>`.
+  
+  - It holds `<astl-step>`s, each with an optional `<astl-step-title>` and what a page holds (text, pictures, tables,
+    questions, Check elements), numbered by the player. `<astl-materials>`, first, lists what to get ready in a box of its
+    own, "You will need:". Steps go on a page, in a column, a frame or a task, never in other steps.
+  - `variant`: `list` (the default) puts the numbers down the side; `pictures` puts the steps in a row joined by arrows,
+    each under a round picture; `strip` puts the titles in a row of arrow-shaped boxes over a card for each step, in the
+    step's `palette` colour or one by its place. A row is there only where all of it fits: on a phone the steps run down
+    the page.
+  - For screen readers the steps are a list whose items open with their number in words.
+  - In the editor: "Steps" in the toolbar's "Layout" menu, their titles and content written on the page, and a section of
+    the style form for their look, their list of what to get ready, the colours of a strip, and adding, moving and removing
+    steps. For a surface of your own: `EditorStyles.steps` and `editSteps`.
+  
+  Fixed in the text editor, for frames too:
+  
+  - A page's own hints, explanation and feedback stay on the page when the text around them moves into a frame; before, the
+    frame was cut in two.
+  - Enter with a title and the empty line under it selected empties the title and goes to that line; before, it failed.
+
+### Patch Changes
+
+- Updated dependencies [85de573]
+- Updated dependencies [1f03752]
+- Updated dependencies [cb24c84]
+- Updated dependencies [b0c356d]
+- Updated dependencies [2bd4d44]
+- Updated dependencies [bdc8203]
+  - @astl/core@0.33.0
+
 ## 0.32.0
 
 ### Minor Changes
