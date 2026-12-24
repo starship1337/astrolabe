@@ -118,7 +118,7 @@ async function mouse(type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', at: 
   });
 }
 
-/** A mouse drag from `from` to `to` in a few moves, then the release. */
+/** A mouse drag from `from` to `to` in a few moves, then the release; ends when what was dragged is home again. */
 async function drag(m: Mounted, from: Element, to: Element): Promise<void> {
   const a = point(from);
   const b = point(to);
@@ -135,6 +135,8 @@ async function drag(m: Mounted, from: Element, to: Element): Promise<void> {
   }
   await mouse('mouseReleased', b);
   await settle(m);
+  // It glides there from over the gap it was dropped on: a press on that gap before would land on it.
+  await Promise.all((from.closest('.chip')?.getAnimations() ?? []).map((glide) => glide.finished));
 }
 
 async function click(m: Mounted, el: Element): Promise<void> {
