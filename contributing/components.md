@@ -64,6 +64,9 @@ and `llms.txt`, so editors and agents learn a component from it:
 - **Tokens only.** Colours, sizes and fonts come from `--astl-*` tokens (`packages/tokens`); no raw colour outside
   `tokens`. Every element works in the light, dark and high contrast themes, in forced colours and with
   `prefers-reduced-motion`.
+- **Words on a fill.** Forced colours (Windows contrast themes) paint the page's colour behind every word, so a label in
+  the page's colour on a fill (`--astl-on-accent`, `--astl-surface`) shows as an empty box. The fill's rule sets
+  `forced-color-adjust: none`; a fill that may hold what an author coloured gives way to `Canvas` and `CanvasText` there.
 - **Shared looks first.** A built-in element lists the shared CSS of its kind last in `static styles`: `blockStyles`
   (`block-styles.ts`) or `inlineStyles` (`inline-styles.ts`). A box takes `astl-box` (its border shows `data-verdict`)
   and `astl-ring` (it draws the focus ring of its control). Own rules never restate shared ones; refine one only with

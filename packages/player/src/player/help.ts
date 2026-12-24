@@ -1796,6 +1796,7 @@ const helpSheet = css`
     border-radius: var(--astl-radius-s);
     background: var(--astl-ink);
     color: var(--astl-surface);
+    forced-color-adjust: none;
     font: 600 var(--astl-size-small) / 1.4 var(--astl-font-body);
   }
   .help-label {

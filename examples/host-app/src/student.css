@@ -68,6 +68,8 @@
 .switch a[aria-current="page"] {
   background: var(--astl-accent, Highlight);
   color: var(--astl-on-accent, HighlightText);
+  /* Forced colours paint the page's colour behind the words: on a fill of the accent they would not show. */
+  forced-color-adjust: none;
   font-weight: 700;
 }
 

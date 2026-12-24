@@ -129,6 +129,7 @@ const buttons = css`
   .tool.done {
     background: var(--astl-accent);
     color: var(--astl-on-accent);
+    forced-color-adjust: none;
   }
   .tool[aria-disabled='true'] {
     color: color-mix(in srgb, var(--astl-ink-muted) 55%, transparent);
@@ -305,6 +306,7 @@ const marks = css`
     border-radius: var(--astl-radius-s);
     background: var(--astl-ink);
     color: var(--astl-surface);
+    forced-color-adjust: none;
     font: 700 14px / 1.4 var(--astl-font-body);
     white-space: nowrap;
     pointer-events: none;

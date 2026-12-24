@@ -2,13 +2,13 @@
  * Forced colours (Windows contrast themes): text on accent fills stays readable. Under `forced-colors: active` the
  * browser draws a Canvas backplate behind text; a label in HighlightText on a Highlight fill then vanishes (in the
  * light palette both are white). The screenshots are read pixel by pixel: inside the label's text box the fill must
- * still show, with the glyphs in another colour on it. Docs diagrams draw in the system colours, and one that scrolls
- * on a phone keeps its frame's edge, with no fades. A select's own chevron (a gradient, which forced colours drop)
- * gives way to the platform's arrow.
+ * still show, with the glyphs in another colour on it. A frame's title on a fill gives way to an outline there. Docs
+ * diagrams draw in the system colours, and one that scrolls on a phone keeps its frame's edge, with no fades. A
+ * select's own chevron (a gradient, which forced colours drop) gives way to the platform's arrow.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { selectChevron } from '../packages/tokens/src/testing/select.js';
-import { DOCS_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
+import { DOCS_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN, TIPTAP_ORIGIN } from './support/env.js';
 import { LABELS, player, waitReady } from './support/player.js';
 import { decodePng, distance, type Rgb } from './support/png.js';
 
@@ -26,6 +26,8 @@ async function labelOnFill(control: Locator): Promise<{ readonly fill: number; r
       const range = document.createRange();
       range.selectNodeContents(node);
       // Visually hidden text (a 1px clipped box) is not part of the label on screen.
+      const { width, height } = (node.parentElement as Element).getBoundingClientRect();
+      if (width <= 2 || height <= 2) continue;
       rects.push(...[...range.getClientRects()].filter((r) => r.width > 2 && r.height > 2));
     }
     const left = Math.min(...rects.map((r) => r.left));
@@ -78,6 +80,8 @@ test('Given forced colours, Then the player\'s primary button ("Hand in") and cu
   await expect(primary).not.toHaveAttribute('aria-disabled', 'true');
   await expectReadable(primary, '"Hand in"');
   await expectReadable(player(page).locator('.segment[aria-current="step"]'), 'current page segment');
+  // The example app's own link to the mode it is in: a label on the accent as hosts write it.
+  await expectReadable(page.locator('nav a[aria-current="page"]'), 'the current mode');
 });
 
 test("Given forced colours and a book at 1920 px, Then the spine shows between its two pages and the reader's pressed view shows its label", async ({
@@ -101,6 +105,62 @@ test("Given forced colours and a book at 1920 px, Then the spine shows between i
   }
   expect(marked / image.height).toBeGreaterThan(0.9);
   await expectReadable(player(page).locator('.view[aria-pressed="true"]'), '"Two pages"');
+});
+
+test('Given forced colours, When a student works on a board, Then a tooltip, the size of a shape, the pressed notation and "Done" show their words', async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=drawing%2Fdrawing-basic&mode=practice`);
+  await waitReady(page);
+  const board = player(page).locator('astl-drawing');
+  const button = (name: string) => board.getByRole('button', { name, exact: true });
+  await button('Rectangle').hover();
+  await expectReadable(board.locator('.tip'), "a tool's tooltip");
+  await button('Rectangle').click();
+  const sheet = await board.locator('.sheet').boundingBox();
+  if (sheet === null) throw new Error('not laid out');
+  await page.mouse.move(sheet.x + 41, sheet.y + 58);
+  await page.mouse.down();
+  await page.mouse.move(sheet.x + 279, sheet.y + 161, { steps: 12 });
+  await expectReadable(board.locator('.measure'), 'the size beside the shape');
+  await page.mouse.up();
+  await button('Formula and calculations').click();
+  await page.mouse.click(sheet.x + 60, sheet.y + 200);
+  await expect(button('Maths notation')).toHaveAttribute('aria-pressed', 'true');
+  await expectReadable(button('Maths notation'), 'the pressed notation');
+  await button('Full window').click();
+  await expectReadable(button('Done'), '"Done"');
+});
+
+test("Given forced colours and help with the questions, When the pointer is on a hint's button, Then its tooltip shows its words", async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-help-polish&mode=practice`);
+  await waitReady(page);
+  await player(page).evaluate((el) => el.setAttribute('hint-position', 'top'));
+  await player(page).locator('[part~="hint-button"]').first().hover();
+  await expectReadable(player(page).locator('.astl-help-tip'), 'the tooltip');
+});
+
+test('Given forced colours, Then the title of a frame that stands on its edge as a pill shows, and its tag', async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-box-title-places&mode=practice`);
+  await waitReady(page);
+  const title = player(page).locator('astl-box[title-place="pill"] > astl-box-title');
+  await expectReadable(title, 'the title');
+  await expectReadable(title.locator('astl-box-tag'), 'its tag');
+});
+
+test("Given forced colours, Then the view the author's editor is in shows its name", async ({ page }) => {
+  await forced(page);
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  const view = page.locator('astl-toolbar').getByRole('radio', { name: 'Visual', exact: true });
+  await expect(view).toHaveAttribute('aria-checked', 'true');
+  await expectReadable(view, 'the current view');
 });
 
 test("Given forced colours, When a view has an author's colours, Then the system's colours show, and the author's size and layout stay", async ({

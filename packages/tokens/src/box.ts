@@ -129,6 +129,7 @@ export function boxCss(scope: string, hc: string | null): string {
     `@media (forced-colors:active){${b}{border-color:CanvasText}` +
     `${b}:is([variant='note'],[variant='sketch']){border-color:CanvasText}` +
     `${b}[variant='note']::before,${b}[variant='sketch']::before,${b}[variant='sketch']::after{display:none}` +
-    `${b}:is([title-place='pill'],[title-place='tab'])>astl-box-title{border:var(--astl-box-line) solid CanvasText}}`
+    `${b}:is([title-place='pill'],[title-place='tab'])>astl-box-title{border:var(--astl-box-line) solid CanvasText;` +
+    'background:Canvas;color:CanvasText}}'
   );
 }

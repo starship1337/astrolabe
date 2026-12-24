@@ -387,6 +387,7 @@ const buttonStyles: CSSResult = css`
   .bar .views [aria-checked='true'] {
     background: var(--astl-accent);
     color: var(--astl-on-accent);
+    forced-color-adjust: none;
     font-weight: 600;
   }
 `;

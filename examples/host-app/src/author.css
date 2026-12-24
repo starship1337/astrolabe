@@ -99,6 +99,8 @@ astl-editor::part(preview) {
   border-color: var(--astl-accent, ButtonBorder);
   background: var(--astl-accent, ButtonFace);
   color: var(--astl-on-accent, ButtonText);
+  /* Forced colours paint the page's colour behind the words: on a fill of the accent they would not show. */
+  forced-color-adjust: none;
 }
 
 .host-button:disabled {

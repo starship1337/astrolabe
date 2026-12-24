@@ -89,7 +89,7 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
       header p { flex-basis: 100%; margin: 0; color: var(--astl-ink-muted); }
       nav { display: flex; gap: 8px; }
       nav a { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 16px; border: 2px solid var(--astl-outline); border-radius: 8px; background: var(--astl-surface); color: var(--astl-ink); font-weight: 600; text-decoration: none; }
-      nav a[aria-current="page"] { border-color: var(--astl-accent); background: var(--astl-accent); color: var(--astl-on-accent); }
+      nav a[aria-current="page"] { border-color: var(--astl-accent); background: var(--astl-accent); color: var(--astl-on-accent); forced-color-adjust: none; }
       nav a:focus-visible { outline: 3px solid var(--astl-focus); outline-offset: 2px; }
     </style>
     <script type="module" src="/astrolabe-player.js"></script>
