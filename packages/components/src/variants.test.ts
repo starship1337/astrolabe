@@ -2,8 +2,9 @@
  * Variants change presentation only. Every valid fixture, with every component of a type that has variants set to
  * each variant in turn, compiles to the same answer key and metadata, grades every grading case the same, and gives
  * the same view except for the `variant` attribute itself and what a variant derives for its look (a box gap's
- * `boxes`). A variant may refuse content it cannot show (an answer that does not fit in boxes, several answers in a
- * row where a line joins two things), never grade it otherwise.
+ * `boxes`, the ids of the places a Venn diagram has besides its sets). A variant may refuse content it cannot show (an
+ * answer that does not fit in boxes, several answers in a row where a line joins two things, a card of two sets where
+ * there are only groups), never grade it otherwise.
  */
 import type { Compilation, Node } from '@astl/core';
 import { parseHtml, serializeHtml } from '@astl/engine';
@@ -30,16 +31,33 @@ function withVariant(source: string, tag: string, variant: string | null): strin
   return serializeHtml(visit(parseHtml(source)));
 }
 
-async function compiled(source: string): Promise<Compilation> {
+/** `source` compiled, or null where it has the refusals of a variant that cannot show it, and nothing else wrong. */
+async function compiled(source: string, at: string): Promise<Compilation | null> {
   const result = await engine.compile(source, { salt: CONFORMANCE_SALT });
-  if (!result.ok) throw new Error(`does not compile: ${result.issues.map((i) => i.code).join(', ')}`);
-  return result;
+  if (result.ok) return result;
+  const errors = result.issues.filter((i) => i.severity === 'error').map((i) => i.code);
+  expect(
+    errors.filter((code) => !REFUSALS.has(code)),
+    at,
+  ).toEqual([]);
+  return null;
 }
 
 const withoutHash = ({ viewHash: _, ...rest }: { readonly viewHash: string }) => rest;
 
+/** The view without its variant and what variants derive: of the type's own (a frame, `astl-box`, has one of its own). */
+const withoutVariant = (view: string, tag: string) =>
+  withVariant(view, tag, null).replace(/ (?:boxes="[\d ]+"|(?:both|neither)="\w+")/g, '');
+
 /** Issues by which a variant refuses content it cannot show. */
-const REFUSALS: ReadonlySet<string> = new Set(['GAP_BOXES_MISFIT', 'MATCH_MULTIPLE_LINES']);
+const REFUSALS: ReadonlySet<string> = new Set([
+  'GAP_BOXES_MISFIT',
+  'MATCH_MULTIPLE_LINES',
+  // Two sets of three groups; groups with a card of two sets or of none.
+  'CATEGORISE_VENN_CATEGORIES',
+  'CATEGORISE_CARD_MANY_CATEGORIES',
+  'CATEGORISE_CARD_CATEGORY_UNKNOWN',
+]);
 
 it('covers every built-in with variants: each has fixtures to vary', () => {
   expect(varied.length, 'built-ins with variants').toBeGreaterThan(0);
@@ -54,23 +72,17 @@ it('covers every built-in with variants: each has fixtures to vary', () => {
 describe.each(variedFixtures)('$id', (fixture) => {
   for (const manifest of varied.filter((m) => uses(fixture.source, m.tag))) {
     it(`grades the same under every ${manifest.tag} variant`, async () => {
-      const base = await compiled(withVariant(fixture.source, manifest.tag, null));
+      // Content the default variant cannot show is compared with the source as it is written.
+      const base =
+        (await compiled(withVariant(fixture.source, manifest.tag, null), 'default')) ??
+        (await compiled(fixture.source, 'as written'));
+      if (base === null) throw new Error('the fixture does not compile');
       const cases = await Promise.all(fixture.grading.map(resolveCase));
       for (const variant of manifest.variants?.values ?? []) {
-        const attempt = await engine.compile(withVariant(fixture.source, manifest.tag, variant), {
-          salt: CONFORMANCE_SALT,
-        });
-        if (!attempt.ok) {
-          expect(
-            attempt.issues.map((i) => i.code).filter((code) => !REFUSALS.has(code)),
-            variant,
-          ).toEqual([]);
-          continue;
-        }
-        const result = attempt;
-        // Only the type's own `variant` (a frame, `astl-box`, has one of its own) and what it derives (`boxes`).
-        expect(withVariant(result.view, manifest.tag, null).replace(/ boxes="[\d ]+"/g, ''), variant).toBe(
-          withVariant(base.view, manifest.tag, null),
+        const result = await compiled(withVariant(fixture.source, manifest.tag, variant), variant);
+        if (result === null) continue;
+        expect(withoutVariant(result.view, manifest.tag), variant).toBe(
+          withoutVariant(base.view, manifest.tag),
         );
         expect(result.view).toContain(`variant="${variant}"`);
         expect(withoutHash(result.key), variant).toEqual(withoutHash(base.key));

@@ -1,4 +1,5 @@
 {
-  "editor.description": "Uczeń przyporządkowuje karty do grup.",
-  "template.sort.description": "Dwie grupy i cztery karty do posortowania"
+  "editor.description": "Uczeń przyporządkowuje karty do grup albo do dwóch zachodzących na siebie zbiorów.",
+  "template.sort.description": "Dwie grupy i cztery karty do posortowania",
+  "template.venn.description": "Dwa zachodzące na siebie zbiory i karty do jednego, obu albo żadnego"
 }

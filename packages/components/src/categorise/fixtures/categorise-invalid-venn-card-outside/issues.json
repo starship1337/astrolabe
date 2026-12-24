@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_CARD_OUTSIDE",
+    "severity": "error",
+    "path": "astl-doc > astl-categorise#planets > astl-card#light"
+  }
+]

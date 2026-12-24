@@ -1,0 +1,112 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its place",
+    "answers": {
+      "planets/oceans": "@planets/earth",
+      "planets/moon": "@planets/0.both",
+      "planets/red": "@planets/mars",
+      "planets/orbit": "@planets/0.both",
+      "planets/light": "@planets/0.neither"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "planets": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong place",
+    "answers": {
+      "planets/oceans": "@planets/0.both",
+      "planets/moon": "@planets/earth",
+      "planets/red": "@planets/earth",
+      "planets/orbit": "@planets/mars",
+      "planets/light": "@planets/0.both"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the moon given to Earth alone",
+    "answers": {
+      "planets/oceans": "@planets/earth",
+      "planets/moon": "@planets/earth",
+      "planets/red": "@planets/mars",
+      "planets/orbit": "@planets/0.both",
+      "planets/light": "@planets/0.neither"
+    },
+    "expect": {
+      "score": 4,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "one card in the common part, the rest unsorted",
+    "answers": {
+      "planets/orbit": "@planets/0.both"
+    },
+    "expect": {
+      "score": 1,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "a place the view does not have counts as wrong",
+    "answers": {
+      "planets/oceans": "kaaaaaaaaaaaaaaaa",
+      "planets/moon": "@planets/0.both"
+    },
+    "expect": {
+      "score": 1,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "planets/moon": ["@planets/earth", "@planets/mars"],
+      "planets/red": 7
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  }
+]

@@ -1060,6 +1060,45 @@ describe('<astl-inspector>', () => {
     }
   });
 
+  it('puts a card in both of two sets, or in neither, by checkboxes', async () => {
+    const task = (attributes: string, cards: string) =>
+      `<astl-categorise id="q"${attributes}><astl-category id="fish">Ryba</astl-category>` +
+      `<astl-category id="dolphin">Delfin</astl-category>${cards}</astl-categorise>`;
+    const cards = (first: string, second: string) =>
+      `<astl-card id="a" category="${first}">żyje w wodzie</astl-card><astl-card id="b" category="${second}">ma pióra</astl-card>`;
+    const kit = await mountKit(
+      `<astl-doc lang="pl">${task(' variant="venn"', cards('fish', 'dolphin'))}</astl-doc>`,
+      { authoring: pl },
+    );
+    kit.adapter.select('q');
+    await settle(kit);
+    const form = root(kit.inspector);
+    const legends = () => [...form.querySelectorAll('.fields > fieldset > legend')].map(text);
+    expect(legends()).toEqual(['Zbiory każdej karty', 'Grupy']);
+    expect(text(form.querySelector('fieldset[data-tag="astl-card"] > .help'))).toBe(
+      'Zaznacz oba zbiory, jeśli karta należy do części wspólnej. Karta bez zaznaczonego zbioru trafia poza zbiory.',
+    );
+    const tick = async (card: number, set: string) => {
+      const group = form.querySelectorAll('fieldset[data-tag="astl-card"] fieldset.choice')[card];
+      const label = [...(group?.querySelectorAll('label') ?? [])].find((l) => text(l) === set);
+      label?.querySelector('input')?.click();
+      await settle(kit);
+    };
+    await tick(0, 'Delfin');
+    expect(kit.adapter.getElement('q')).toBe(task(' variant="venn"', cards('fish dolphin', 'dolphin')));
+    // A card with no set ticked is one for the place outside, which an issue asks for until the task has it.
+    const issues = () => issueItems(kit).map((item) => item.dataset.code);
+    expect(issues()).toEqual([]);
+    await tick(1, 'Delfin');
+    expect(kit.adapter.getElement('q')).toBe(task(' variant="venn"', cards('fish dolphin', '')));
+    await expect.poll(issues).toEqual(['CATEGORISE_CARD_OUTSIDE']);
+    control(kit, 'outside')?.click();
+    await settle(kit);
+    expect(kit.adapter.getElement('q')).toBe(task(' variant="venn" outside', cards('fish dolphin', '')));
+    await expect.poll(issues).toEqual([]);
+    expectNoOverflow(kit);
+  });
+
   it('gives the right words to the first colour an author adds, and back with the last one', async () => {
     const PROMPT = '<astl-prompt>Które wyrazy?</astl-prompt>';
     const passage = (colours: string, cat: string, sleeps: string) =>

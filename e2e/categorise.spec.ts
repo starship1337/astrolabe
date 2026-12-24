@@ -5,11 +5,12 @@
  */
 import { expect, type Page, test } from '@playwright/test';
 import { placeCard } from '../packages/components/src/categorise/testing/e2e.js';
-import { STATIC_ORIGIN } from './support/env.js';
+import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { compileExercise, IN_BROWSER_SECRET, scoreText, ui } from './support/exercise.js';
 import { readFixture } from './support/fixtures.mjs';
 import {
   expectNoSeriousViolations,
+  expectNoSidewaysScroll,
   focused,
   labels,
   player,
@@ -112,6 +113,61 @@ test('Given a mouse user, When she drags "Whale" onto "Mammals", Then the card i
     t('ui.announce.drop', { card: 'Whale', group: 'Mammals', placed: 1, total: 6 }, 'en'),
   );
   await expect(player(page).locator('[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('Given two sets with a place outside them, When a keyboard-only student puts "has a moon" in the part they share, "has oceans" in "Earth" and the other cards in their places and checks, Then each card has its verdict where it is', async ({
+  page,
+}) => {
+  await page.goto(
+    `${FIXTURES_ORIGIN}/?${new URLSearchParams({ exercise: 'categorise/categorise-venn', mode: 'practice' })}`,
+  );
+  await waitReady(page);
+  // The places in the order the arrow keys go: Earth, both, Mars, outside.
+  const places = ['Only Earth', 'Both', 'Only Mars', 'Outside both sets'];
+  const place = (name: string) => player(page).getByRole('group', { name, exact: true });
+  const right: Record<string, string> = {
+    'has a moon': 'Both',
+    'has oceans': 'Only Earth',
+    'goes round the Sun': 'Both',
+    'shines with its own light': 'Outside both sets',
+    // The one mistake.
+    'is called the Red Planet': 'Only Earth',
+  };
+  const cards = player(page).locator('astl-card');
+  await expect(cards).toHaveCount(5);
+  // Past the page's own links, to the first card.
+  for (let press = 0; press < 6 && (await focused(page)).kind !== 'card'; press++)
+    await page.keyboard.press('Tab');
+  for (let placed = 1; placed <= 5; placed++) {
+    // Each card put away hands the focus on to the next one to sort.
+    const focus = await focused(page);
+    expect(focus.kind).toBe('card');
+    const name = (await player(page).locator(`astl-card[id="${focus.value}"]`).innerText()).trim();
+    const to = right[name] ?? '';
+    await page.keyboard.press('Space');
+    for (let step = 0; step <= places.indexOf(to); step++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(player(page).locator('.live').first()).toHaveText(`Placed “${name}”: ${to}, ${placed} of 5`);
+    await expect(place(to).getByRole('button', { name, exact: true })).toHaveCount(1);
+  }
+  await solveAndCheckEach(page, {});
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 4, max: 5 }, 'en'));
+  for (const [name, at] of Object.entries(right)) {
+    const verdict = name === 'is called the Red Planet' ? 'Not yet' : 'Correct';
+    const shown = place(at).locator('.card', { has: page.getByRole('button', { name }) });
+    await expect(shown.locator('[data-verdict]'), name).toHaveText(verdict);
+  }
+  await expectNoSeriousViolations(page);
+
+  // A phone: the same places as a list under the drawing, the cards and their verdicts where they were.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const trays = player(page).locator('.list > .zone');
+  await expect(trays).toHaveCount(4);
+  await expect(trays.nth(1).locator('.card')).toHaveCount(2);
+  await expect(trays.nth(0).locator('.card')).toHaveCount(2);
+  await expect(player(page).locator('.card [data-verdict]')).toHaveCount(5);
+  await expectNoSidewaysScroll(page);
+  await expectNoSeriousViolations(page);
 });
 
 test.describe('on a phone', () => {

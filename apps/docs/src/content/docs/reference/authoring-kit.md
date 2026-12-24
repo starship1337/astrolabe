@@ -160,8 +160,9 @@ as a select's; a change writes the ticked ones with spaces between them, and wit
 `required`, takes the attribute away), `text-list`, `child-flag`,
 `child-text` (a text input per child for a free-text attribute, e.g. the word each clue of a word search hides; an
 empty input removes it, through a `child-attributes` change), `child-choice` (radios of the enum values, or with
-`options: '<tag>'` a select of the ids of those children, or, while the element has the attribute that `multiple` names,
-a checkbox for each: the value is then the ticked ids with spaces between them, `""` for none; with `none`, a message
+`options: '<tag>'` a select of the ids of those children, or, while the element has the attribute that `multiple` names
+(always with `multiple: true`), a checkbox for each: the value is then the ticked ids with spaces between them, `""` for
+none; with `none`, a message
 key, a child may take none of them, the first choice of a select, which takes the attribute away, and with `options` the
 field shows only while there is something to choose: the colour of each word; with `when: { attribute, values }`, only
 while the element's attribute has one of those values: the side of a pin's field while `place` is `outside`),
@@ -178,8 +179,9 @@ child, or one with that attribute: a timeline's markers), Remove per row and Add
 `child-remove` and `child-add` changes; a crossword's words). An `attribute` field with
 `options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute
 `from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it
-keeps its own control. An `attribute` field with `variants` shows only while the element shows one of them (its
-`variant` when the manifest has that value, else the default): a select's `native` switch is for its dropdown alone.
+keeps its own control. An `attribute` or `child-choice` field with `variants` shows only while the element shows one of
+them (its `variant` when the manifest has that value, else the default): a select's `native` switch is for its dropdown
+alone, and a sorting task asks for the group of each card, or in its layout with two sets for the sets of each.
 An `attribute` field with `multiline` is a text area that keeps line breaks (a long answer's worked example).
 Any field with `unless` hides while the element has that attribute (a choice's points beside its `opinion`), or a child
 of that tag (the right words of a passage with colours to mark in). As an author sets the attribute, the inspector takes

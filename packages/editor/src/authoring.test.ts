@@ -741,6 +741,40 @@ describe('update', () => {
     expect(choose(html, 7, 'b')).toBe(html);
   });
 
+  it('asks for the sets of each card in the layout with two sets, for its one group in the other', () => {
+    const cards =
+      '<astl-card id="s" category="b">Sparrow</astl-card><astl-card id="t" category="b f">Swims</astl-card>' +
+      '<astl-card id="x" category="">Glows</astl-card>';
+    const groups =
+      '<astl-categorise id="c"><astl-category id="b">Birds</astl-category><astl-category id="f">Fish</astl-category>' +
+      `${cards}</astl-categorise>`;
+    const names = (html: string) => en.inspect(html)?.fields.map((f) => ('name' in f ? f.name : f.kind));
+    const rest = ['child-choice', 'child-table', 'scoring', 'points'];
+    // Without the attribute it is the default layout; one the type does not know is the default too.
+    for (const html of [groups, en.update(groups, { kind: 'attribute', name: 'variant', value: 'later' })]) {
+      expect(names(html)).toEqual(['variant', ...rest]);
+      expect(field(en.inspect(html), 'astl-card')).toMatchObject({
+        label: 'Group of each card',
+        control: 'select',
+      });
+    }
+    const sets = en.update(groups, { kind: 'attribute', name: 'variant', value: 'venn' });
+    expect(names(sets)).toEqual(['variant', 'outside', ...rest]);
+    const offered = [
+      { value: 'b', label: 'Birds' },
+      { value: 'f', label: 'Fish' },
+    ];
+    expect(field(en.inspect(sets), 'astl-card')).toMatchObject({
+      label: 'Sets of each card',
+      control: 'checkboxes',
+      children: [
+        { label: 'Sparrow', value: 'b', options: offered },
+        { label: 'Swims', value: 'b f', options: offered },
+        { label: 'Glows', value: '', options: offered },
+      ],
+    });
+  });
+
   it('lists a child that is only a picture by its alt text, a decorative one as empty', () => {
     const picture = (alt: string) => `<img src="https://assets.example.org/bird.svg" alt="${alt}">`;
     const html =

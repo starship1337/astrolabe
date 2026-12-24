@@ -197,9 +197,11 @@ describe.each(fixtures)('$id', (fixture) => {
       // A table for one of a type's ways of answering (`present`) shows only while the element has such children; a
       // field with `unless` hides while the element has that attribute (an opinion's correct options and points) or a
       // child of that tag (the right words of a passage in colours); a choice that may be `none`, without such children;
-      // one with `when`, unless the element's attribute has one of those values (the sides of pins with a list).
+      // one with `when`, unless the element's attribute has one of those values (the sides of pins with a list). One
+      // with `variants` shows in those alone.
       const shown = (f: InspectorField): boolean => {
         const has = (name: string) => Object.hasOwn(el.attrs, name) || childrenWith(el, name).length > 0;
+        if ('variants' in f && f.variants !== undefined && !f.variants.includes(variant ?? '')) return false;
         if ('unless' in f && f.unless !== undefined && has(f.unless)) return false;
         if (f.kind === 'child-choice' && f.when !== undefined) {
           const { attribute, values } = f.when;
@@ -212,12 +214,7 @@ describe.each(fixtures)('$id', (fixture) => {
         return childrenWith(el, f.tag).some((c) => present === true || Object.hasOwn(c.attrs, present));
       };
       const fields = descriptor?.fields ?? [];
-      const listed = fields
-        .filter(
-          (f) => f.kind !== 'attribute' || f.variants === undefined || f.variants.includes(variant ?? ''),
-        )
-        .filter(shown)
-        .map(key);
+      const listed = fields.filter(shown).map(key);
       expect(model?.fields.map(key)).toEqual([
         ...listed,
         ...(manifest.variants !== null && !fields.some((f) => key(f) === 'variant') ? ['variant'] : []),
@@ -246,11 +243,11 @@ describe.each(fixtures)('$id', (fixture) => {
             at,
           ).toEqual(kids(field.tag).map((c) => c.attrs[field.attribute] ?? ''));
           // Enum source: every child offers the attribute's values, as radios, or in a select after the choice of none of
-          // them. Child source: every child can pick any
-          // option child by its id in a select (several, by checkboxes, while the element has the attribute
-          // `multiple` names), and shows what its source says.
+          // them. Child source: every child can pick any option child by its id in a select (several, by checkboxes,
+          // with `multiple`: always, or while the element has the attribute it names), and shows what its source says.
           const spec = (descriptor?.fields ?? deriveFields(manifest)).find(
-            (f) => f.kind === 'child-choice' && f.tag === field.tag && f.attribute === field.attribute,
+            (f) =>
+              f.kind === 'child-choice' && f.tag === field.tag && f.attribute === field.attribute && shown(f),
           );
           const source = spec?.kind === 'child-choice' ? spec.options : undefined;
           if (source === undefined) {
@@ -270,7 +267,7 @@ describe.each(fixtures)('$id', (fixture) => {
             const several =
               spec?.kind === 'child-choice' &&
               spec.multiple !== undefined &&
-              Object.hasOwn(el.attrs, spec.multiple);
+              (spec.multiple === true || Object.hasOwn(el.attrs, spec.multiple));
             expect(field.control, at).toBe(several ? 'checkboxes' : 'select');
             expect(options.length, at).toBeGreaterThan(0);
             for (const child of field.children) {

@@ -1,0 +1,86 @@
+[
+  {
+    "name": "nic nie posortowane",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "podzielnosc": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystkie liczby na miejscu",
+    "answers": {
+      "podzielnosc/n4": "@podzielnosc/przez-2",
+      "podzielnosc/n8": "@podzielnosc/przez-2",
+      "podzielnosc/n9": "@podzielnosc/przez-3",
+      "podzielnosc/n15": "@podzielnosc/przez-3",
+      "podzielnosc/n6": "@podzielnosc/0.both",
+      "podzielnosc/n12": "@podzielnosc/0.both"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "podzielnosc": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystkie liczby w złym miejscu",
+    "answers": {
+      "podzielnosc/n4": "@podzielnosc/przez-3",
+      "podzielnosc/n8": "@podzielnosc/0.both",
+      "podzielnosc/n9": "@podzielnosc/przez-2",
+      "podzielnosc/n15": "@podzielnosc/0.both",
+      "podzielnosc/n6": "@podzielnosc/przez-2",
+      "podzielnosc/n12": "@podzielnosc/przez-3"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "podzielnosc": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "12 tylko przy trójce",
+    "answers": {
+      "podzielnosc/n4": "@podzielnosc/przez-2",
+      "podzielnosc/n8": "@podzielnosc/przez-2",
+      "podzielnosc/n9": "@podzielnosc/przez-3",
+      "podzielnosc/n15": "@podzielnosc/przez-3",
+      "podzielnosc/n6": "@podzielnosc/0.both",
+      "podzielnosc/n12": "@podzielnosc/przez-3"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "podzielnosc": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "odpowiedzi w złym formacie liczą się jak brak odpowiedzi",
+    "answers": {
+      "podzielnosc/n4": 4,
+      "podzielnosc/n8": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "podzielnosc": "empty"
+      }
+    }
+  }
+]

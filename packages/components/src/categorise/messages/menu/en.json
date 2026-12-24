@@ -1,4 +1,5 @@
 {
-  "editor.description": "The student sorts cards into groups.",
-  "template.sort.description": "Two groups and four cards to sort"
+  "editor.description": "The student sorts cards into groups, or into two overlapping sets.",
+  "template.sort.description": "Two groups and four cards to sort",
+  "template.venn.description": "Two overlapping sets, with cards for one, both or neither"
 }

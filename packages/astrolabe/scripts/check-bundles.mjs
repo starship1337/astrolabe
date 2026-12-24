@@ -364,8 +364,9 @@ const BUDGETS = {
   // the choice of it in the inspector, a setting shown only with another, an issue and a starter in en and pl) came to
   // 907.0 / 281.3. 654.5 / 201 until 2026-12-24: steps (the engine's reading of them and their two issues in en and pl,
   // the kit's scan and outline of them, their place in the insert menu, the types of their commands) came to
-  // 912.1 / 282.7.
-  editorFirstLoad: (types) => ({ raw: (659.5 + 11 * types) * KIB, gzip: (202.5 + 3.5 * types) * KIB }),
+  // 912.1 / 282.7. 659.5 / 202.5 until 2026-12-24: two overlapping sets to sort into (the engine's reading and grading
+  // of them, three issues, two fields of the inspector and a starter in en and pl) came to 918.2 / 284.2.
+  editorFirstLoad: (types) => ({ raw: (665.5 + 11 * types) * KIB, gzip: (204 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -598,7 +599,9 @@ const BUDGETS = {
   // places and the lines to them; see `editorFirstLoad`) came to 2373.6 / 694.1. 2374 / 694.5 until 2026-12-24: steps
   // (the engine, the player's rows and strip, their look in the player and on the surface, the surface's nodes, keys and
   // commands, the style form's section, their messages; see `editorFirstLoad` and `steps`) came to 2407.3 / 703.0.
-  standalone: { raw: 2407.75 * KIB, gzip: 703.5 * KIB },
+  // 2407.75 / 703.5 until 2026-12-24: two overlapping sets to sort into (their drawing and its places; see
+  // `editorFirstLoad`) came to 2420.2 / 706.4.
+  standalone: { raw: 2420.75 * KIB, gzip: 707 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

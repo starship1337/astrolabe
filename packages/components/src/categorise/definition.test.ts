@@ -220,6 +220,143 @@ describe('categorise palette and pictures', () => {
   });
 });
 
+describe('two overlapping sets (variant="venn")', () => {
+  const PLANETS = category('earth', 'Earth') + category('mars', 'Mars');
+  const venn = (cards: string, attrs = ' variant="venn"') => found(attrs, PLANETS + cards);
+  const OCEANS = card('oceans', 'earth', 'has oceans');
+  const RED = card('red', 'mars', 'is red');
+  const MOON = card('moon', 'earth mars', 'has a moon');
+  const STAR = card('star', '', 'shines');
+  const OUTSIDE = ' variant="venn" outside';
+
+  it('takes cards of one set, of both and, with a place outside, of neither', () => {
+    expect(venn(OCEANS + RED + MOON)).toEqual([]);
+    expect(venn(OCEANS + RED + MOON + STAR, OUTSIDE)).toEqual([]);
+  });
+
+  it('takes exactly two groups', () => {
+    const three = PLANETS + category('venus', 'Venus');
+    const cards = OCEANS + RED + card('hot', 'venus', 'is hot');
+    const report = {
+      code: 'CATEGORISE_VENN_CATEGORIES',
+      severity: 'error',
+      tag: 'astl-categorise',
+      params: { id: 'c1', count: 3 },
+    };
+    expect(found(' variant="venn"', three + cards)).toEqual([report]);
+    expect(found('', three + cards)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'belongs to neither set without a place outside',
+      STAR,
+      ' variant="venn"',
+      'CATEGORISE_CARD_OUTSIDE',
+      {},
+    ],
+    [
+      'names a set that does not exist beside one that does',
+      card('star', 'earth sun', 'shines'),
+      OUTSIDE,
+      'CATEGORISE_CARD_CATEGORY_UNKNOWN',
+      { category: 'sun' },
+    ],
+    [
+      'belongs to two groups of a task without sets',
+      card('star', 'earth mars', 'shines'),
+      '',
+      'CATEGORISE_CARD_MANY_CATEGORIES',
+      {},
+    ],
+    [
+      'belongs to no group of a task without sets',
+      STAR,
+      '',
+      'CATEGORISE_CARD_CATEGORY_UNKNOWN',
+      { category: '' },
+    ],
+  ])('reports a card that %s', (_name, wrong, attrs, code, params) => {
+    expect(venn(OCEANS + RED + wrong, attrs)).toEqual([
+      { code, severity: 'error', tag: 'astl-card', params: { id: 'c1', card: 'shines', ...params } },
+    ]);
+  });
+
+  it('tells cards with the same text apart by their place, whatever the order of its sets', () => {
+    const twin = (sets: string) =>
+      venn(OCEANS + RED + MOON + card('twin', sets, 'Has a moon')).map((i) => i.code);
+    expect(twin('mars earth')).toEqual(['CATEGORISE_CARD_DUPLICATE']);
+    expect(twin('earth')).toEqual(['CATEGORISE_CARD_AMBIGUOUS']);
+  });
+
+  it('counts a card of both sets as a card of each', () => {
+    const cards = MOON + card('sun', 'earth mars', 'goes round the Sun');
+    expect(venn(cards)).toEqual([]);
+    expect(venn(cards + OCEANS)).toEqual([]);
+    expect(venn(OCEANS + card('life', 'earth', 'has life')).map((i) => [i.code, i.params.category])).toEqual([
+      ['CATEGORISE_CATEGORY_UNUSED', 'Mars'],
+    ]);
+  });
+
+  it('writes the ids of the other places on the view, opaque, and no answer', async () => {
+    const places = (view: string) => {
+      const attrs = /<astl-categorise ([^>]*)>/.exec(view)?.[1] ?? '';
+      const of = (name: string) => new RegExp(` ${name}="([^"]*)"`).exec(` ${attrs}`)?.[1];
+      return { both: of('both'), neither: of('neither'), outside: / outside(?=[\s=>]|$)/.test(` ${attrs}`) };
+    };
+    const sets = places((await compile(' variant="venn"', PLANETS + OCEANS + RED + MOON)).view);
+    expect(sets).toEqual({ both: expect.any(String), neither: undefined, outside: false });
+    const result = await compile(OUTSIDE, PLANETS + OCEANS + RED + MOON + STAR);
+    const { both = '', neither = '', outside } = places(result.view);
+    expect(outside).toBe(true);
+    const ids = [...result.categories.map((c) => c.id), both, neither];
+    expect(ids.every(isOpaqueId)).toBe(true);
+    expect(new Set(ids).size).toBe(4);
+    expect(result.view).not.toMatch(/category=|0\.(both|neither)/);
+    // A task with groups has no other places, whatever is left of its attributes from another layout.
+    const groups = await compile(' outside', PLANETS + OCEANS + RED);
+    expect(places(groups.view)).toMatchObject({ both: undefined, neither: undefined });
+  });
+
+  it('grades a card of both, and one of neither, by its place: older graders need nothing new', async () => {
+    const result = await compile(`${OUTSIDE} points="4"`, PLANETS + OCEANS + RED + MOON + STAR);
+    const [earth, mars] = result.categories.map((c) => c.id);
+    const id = (text: string) => result.cards.find((c) => c.text === text)?.id ?? '';
+    const both = / both="([^"]*)"/.exec(result.view)?.[1] ?? '';
+    const neither = / neither="([^"]*)"/.exec(result.view)?.[1] ?? '';
+    expect(Object.values(result.key.slots).every((slot) => slot.kind === 'choice')).toBe(true);
+    expect(engine.solution(result.key)).toEqual({
+      [id('has oceans')]: earth,
+      [id('is red')]: mars,
+      [id('has a moon')]: both,
+      [id('shines')]: neither,
+    });
+    const graded = engine.grade(result.key, {
+      [id('has oceans')]: earth ?? '',
+      [id('has a moon')]: earth ?? '',
+      [id('shines')]: neither,
+    });
+    expect(graded.score).toBe(2);
+    expect(graded.slots[id('has a moon')]).toBe('incorrect');
+    expect(graded.slots[id('shines')]).toBe('correct');
+  });
+
+  it('describes its issues in English and Polish', () => {
+    const [none] = engine.validate(task(' variant="venn"', PLANETS + OCEANS + RED + STAR)).issues;
+    const [many] = engine.validate(task('', PLANETS + OCEANS + RED + MOON)).issues;
+    if (none === undefined || many === undefined) throw new Error('no issue');
+    expect(engine.describe(none, 'en')).toBe(
+      'Sorting task c1: the card “shines” belongs to neither set, and there is no place outside them. Choose its set, or add a place outside the sets.',
+    );
+    expect(engine.describe(none, 'pl')).toBe(
+      'Sortowanie c1: karta „shines” nie należy do żadnego zbioru, a poza zbiorami nie ma miejsca. Wybierz jej zbiór albo dodaj miejsce poza zbiorami.',
+    );
+    expect(engine.describe(many, 'pl')).toBe(
+      'Sortowanie c1: karta „has a moon” należy do kilku grup. Zostaw jej jedną grupę albo wybierz układ z dwoma zbiorami, w którym część wspólna jest na karty z obu.',
+    );
+  });
+});
+
 describe('categorise slots and view', () => {
   const ANIMALS =
     category('birds', 'Birds') +
@@ -330,6 +467,17 @@ describe('categorise messages', () => {
       '“Birds”, 1 card',
       '“Birds”, 2 cards',
     ]);
+    // The places of two sets are no groups to be "in": the name follows as it is.
+    const place = (locale: string, key: string) => t(locale, key, { group: 'Mars' });
+    const drop = (locale: string) =>
+      t(locale, 'ui.announce.drop.venn', {
+        card: 'is red',
+        group: place(locale, 'ui.only'),
+        placed: 1,
+        total: 5,
+      });
+    expect(drop('pl')).toBe('Umieszczono „is red”: Tylko Mars, 1 z 5');
+    expect(drop('en')).toBe('Placed “is red”: Only Mars, 1 of 5');
   });
 
   it('render issues in the UI locale', () => {

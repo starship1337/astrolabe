@@ -1,0 +1,79 @@
+[
+  {
+    "name": "nic nie posortowane",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "figury": "empty"
+      }
+    }
+  },
+  {
+    "name": "każda figura na miejscu",
+    "answers": {
+      "figury/romb": "@figury/boki",
+      "figury/kwadrat": "@figury/0.both",
+      "figury/trojkat": "@figury/kat",
+      "figury/kolo": "@figury/0.neither"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "figury": "correct"
+      }
+    }
+  },
+  {
+    "name": "każda figura w złym miejscu",
+    "answers": {
+      "figury/romb": "@figury/kat",
+      "figury/kwadrat": "@figury/boki",
+      "figury/trojkat": "@figury/0.neither",
+      "figury/kolo": "@figury/0.both"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "figury": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "kwadrat tylko w jednym zbiorze",
+    "answers": {
+      "figury/romb": "@figury/boki",
+      "figury/kwadrat": "@figury/boki",
+      "figury/trojkat": "@figury/kat",
+      "figury/kolo": "@figury/0.neither"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "figury": "partial"
+      }
+    }
+  },
+  {
+    "name": "odpowiedzi w złym formacie liczą się jak brak odpowiedzi",
+    "answers": {
+      "figury/kwadrat": 2
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "figury": "empty"
+      }
+    }
+  }
+]

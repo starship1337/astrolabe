@@ -32,15 +32,50 @@ export const categoriseEditor: EditorDescriptor = {
         '<astl-card id="a2" category="a">{{t:template.sort.card3}}</astl-card>' +
         '<astl-card id="b2" category="b">{{t:template.sort.card4}}</astl-card></astl-categorise>',
     },
+    {
+      id: 'two-sets',
+      label: 'template.venn.label',
+      description: 'template.venn.description',
+      template:
+        '<h3>{{t:template.venn.heading}}</h3><p>{{t:template.venn.instruction}}</p>' +
+        '<astl-categorise id="{{id}}" variant="venn" outside>' +
+        '<astl-prompt>{{t:template.venn.prompt}}</astl-prompt>' +
+        '<astl-category id="a">{{t:template.venn.groupA}}</astl-category>' +
+        '<astl-category id="b">{{t:template.venn.groupB}}</astl-category>' +
+        '<astl-card id="a1" category="a">{{t:template.venn.card1}}</astl-card>' +
+        '<astl-card id="b1" category="b">{{t:template.venn.card2}}</astl-card>' +
+        '<astl-card id="ab" category="a b">{{t:template.venn.card3}}</astl-card>' +
+        '<astl-card id="none" category="">{{t:template.venn.card4}}</astl-card></astl-categorise>',
+    },
   ],
   fields: [
+    { kind: 'attribute', name: 'variant', label: 'editor.layout', help: 'editor.layoutHelp' },
+    {
+      kind: 'attribute',
+      name: 'outside',
+      label: 'editor.outside',
+      help: 'editor.outsideHelp',
+      variants: ['venn'],
+    },
     {
       kind: 'child-choice',
       tag: 'astl-card',
       attribute: 'category',
       options: 'astl-category',
+      variants: ['groups'],
       label: 'editor.cardCategories',
       help: 'editor.cardCategoriesHelp',
+    },
+    // In two sets a card takes one, both (the common part) or none (the place outside).
+    {
+      kind: 'child-choice',
+      tag: 'astl-card',
+      attribute: 'category',
+      options: 'astl-category',
+      multiple: true,
+      variants: ['venn'],
+      label: 'editor.cardSets',
+      help: 'editor.cardSetsHelp',
     },
     // The groups as rows, with the palette slot (1 to 8) of each.
     {

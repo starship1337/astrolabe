@@ -613,7 +613,9 @@
         }
       }
 
-      // Drawn marks: lines and strokes over the task (not icons), at least 3:1.
+      // Drawn marks: lines and strokes over the task (not icons), at least 3:1. A shape drawn twice, once its fill and
+      // once its edge, is one mark: it is seen by whichever stands out more.
+      const GEOMETRY = 'd points x y width height rx ry cx cy r x1 y1 x2 y2'.split(' ');
       for (const svgEl of visible.filter(
         (el) =>
           el.localName === 'svg' && inCanvas(el) && !closestFlat(el, (e) => e.matches('button, label, a')),
@@ -622,6 +624,7 @@
         if (box.width < 40 && box.height < 40) continue;
         const behind = background(parentOf(svgEl));
         if (behind === null) continue;
+        const marks = new Map();
         for (const shape of svgEl.querySelectorAll('line, path, polyline, rect, circle, ellipse, polygon')) {
           if (shape.getClientRects().length === 0) continue;
           const s = getComputedStyle(shape);
@@ -638,13 +641,13 @@
           if (alpha === 0) continue;
           const seenColor = over([color[0], color[1], color[2], alpha], behind);
           const ratio = contrast(seenColor, behind);
-          if (ratio < 3)
-            fail(
-              'mark',
-              svgEl,
-              `${shape.localName} ${ratio.toFixed(2)}:1 (${hex(seenColor)} on ${hex(behind)})`,
-            );
+          const place = shape.getBoundingClientRect();
+          const drawn = [...GEOMETRY.map((name) => shape.getAttribute(name)), place.x, place.y].join(' ');
+          if ((marks.get(drawn)?.ratio ?? 0) >= ratio) continue;
+          const detail = `${shape.localName} ${ratio.toFixed(2)}:1 (${hex(seenColor)} on ${hex(behind)})`;
+          marks.set(drawn, { ratio, detail });
         }
+        for (const { ratio, detail } of marks.values()) if (ratio < 3) fail('mark', svgEl, detail);
       }
 
       // Picks: far from the verdict colours, one hue, and in hc a bar and bold text.

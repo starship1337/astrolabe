@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <title>Romb</title>
+  <rect width="72" height="72" rx="8" fill="#eef2f7"/>
+  <path d="M36 10 L56 36 L36 62 L16 36 Z" fill="#4f7fc4"/>
+</svg>

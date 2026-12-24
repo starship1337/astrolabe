@@ -1,6 +1,6 @@
 /**
  * The fixture matrix driver of `<astl-categorise>` (see testing/driver.ts): every card is a tab stop and a slot,
- * answered with the id of its group. Test-only.
+ * answered with the id of its group, or of another place of a Venn diagram. Test-only.
  */
 import {
   byId,
@@ -19,19 +19,33 @@ import {
 import { categoriseManifest } from '../manifest.js';
 
 export interface CategoriseModel {
-  /** Category ids in view order; the slots are the cards, in view order. */
-  readonly categories: readonly string[];
+  /** Ids of the places in the order of the arrow keys, the categories mostly; the slots are the cards, in view order. */
+  readonly places: readonly string[];
+  /** Two overlapping sets, with their own texts. */
+  readonly venn: boolean;
+}
+
+/** The places of a view's element: its categories; a Venn diagram has the common part between them, `neither` last. */
+export function placesOf(attrs: Readonly<Record<string, string>>, categories: readonly string[]): string[] {
+  const { both, neither } = attrs;
+  if (both === undefined) return [...categories];
+  return [
+    ...categories.slice(0, 1),
+    both,
+    ...categories.slice(1),
+    ...(neither === undefined ? [] : [neither]),
+  ];
 }
 
 export type CategoriseComponent = ComponentModel<CategoriseModel>;
 
 interface CardShown {
   readonly id: string;
-  /** Category id of the zone the card is in; '' = the unsorted area. */
+  /** Id of the place the card is in; '' = the unsorted area. */
   readonly zone: string;
   readonly locked: boolean;
   readonly verdict: VerdictShown | null;
-  /** The solution mark: the category it names and its label. */
+  /** The solution mark: the place it names and its label. */
   readonly solution: { readonly category: string; readonly label: string } | null;
 }
 
@@ -46,20 +60,24 @@ const cardsOf = (element: Element) =>
     (card) => !card.disabled,
   );
 
-/** Input: card id to the category it goes in. */
+/** Input: card id to the place it goes in. */
 export const driver: ComponentDriver<CategoriseModel, Readonly<Record<string, string>>> = {
   tag: categoriseManifest.tag,
   model: (el) => ({
-    categories: el.children.flatMap((n) =>
-      n.type === 'element' && n.tag === 'astl-category' ? [n.attrs.id ?? ''] : [],
+    places: placesOf(
+      el.attrs,
+      el.children.flatMap((n) =>
+        n.type === 'element' && n.tag === 'astl-category' ? [n.attrs.id ?? ''] : [],
+      ),
     ),
+    venn: el.attrs.variant === 'venn',
   }),
-  // Cards show only category ids: anything else can only be set, and the element rejects it.
+  // Cards show only the ids of places: anything else can only be set, and the element rejects it.
   plan(component, values) {
     const placed: Record<string, string> = {};
     const programmatic: Record<string, string> = {};
     for (const [slot, value] of Object.entries(values)) {
-      if (component.categories.includes(value)) placed[slot] = value;
+      if (component.places.includes(value)) placed[slot] = value;
       else programmatic[slot] = value;
     }
     return {
@@ -72,27 +90,27 @@ export const driver: ComponentDriver<CategoriseModel, Readonly<Record<string, st
   emptyUnits: (component, sent) => component.slots.filter((s) => sent[s] === undefined).length,
   stops: (element) => cardsOf(element),
   /**
-   * Sorts the pile from its first card: Space, ArrowDown to the category (the first one is one step from the unsorted
+   * Sorts the pile from its first card: Space, ArrowDown to the place (the first one is one step from the unsorted
    * area), Enter; focus then moves on to the next unsorted card, so a card the plan leaves unsorted is passed with
    * Tab. At the end Tab goes on to the last card of the element, so the script's next Tab leaves it.
    */
   answer(element, component, input) {
     const pile = cardsOf(element).map((card) => card.dataset.card ?? '');
-    const { categories } = component;
-    const placed = categories.map(() => 0);
+    const { places } = component;
+    const placed = places.map(() => 0);
     const steps: Step[] = ['Tab'];
-    /** Category of the last card when it was placed (focus stays on it there), else -1. */
+    /** Place of the last card when it was put there (focus stays on it), else -1. */
     let end = -1;
     pile.forEach((id, i) => {
-      const category = categories.indexOf(input?.[id] ?? '');
+      const place = places.indexOf(input?.[id] ?? '');
       const last = i === pile.length - 1;
-      if (category < 0) {
+      if (place < 0) {
         if (!last) steps.push('Tab');
         return;
       }
-      steps.push('Space', ...Array.from({ length: category + 1 }, () => 'ArrowDown' as const), 'Enter');
-      placed[category] = (placed[category] ?? 0) + 1;
-      if (last) end = category;
+      steps.push('Space', ...Array.from({ length: place + 1 }, () => 'ArrowDown' as const), 'Enter');
+      placed[place] = (placed[place] ?? 0) + 1;
+      if (last) end = place;
     });
     const after = placed.slice(end + 1).reduce((sum, n) => sum + n, 0);
     return [...steps, ...tabs(after)];
@@ -130,7 +148,7 @@ export const driver: ComponentDriver<CategoriseModel, Readonly<Record<string, st
       cards: component.slots
         .map((id) => {
           const answer = answers[id] ?? '';
-          const zone = component.categories.includes(answer) ? answer : '';
+          const zone = component.places.includes(answer) ? answer : '';
           const correct = solution?.[id];
           return {
             id,
@@ -145,23 +163,23 @@ export const driver: ComponentDriver<CategoriseModel, Readonly<Record<string, st
                 : feedback?.slots[id],
               t,
             ),
-            // A card in its own category needs no mark: its place (or its verdict) says it.
+            // A card where it belongs needs no mark: its place (or its verdict) says it.
             solution:
               correct === undefined || correct === zone
                 ? null
-                : { category: correct, label: t('ui.solution') },
+                : { category: correct, label: t(component.venn ? 'ui.solution.venn' : 'ui.solution') },
           };
         })
         .sort(byId),
     };
   },
-  texts(element, _component, t) {
+  texts(element, component, t) {
     const shadow = element.shadowRoot as ShadowRoot;
     const hint = shadow.querySelector('.hint');
     // An empty prompt is allowed (the task may be in the text around it); one with text must show.
     const prompt = element.querySelector(':scope > astl-prompt');
     return [
-      ['hint', isVisible(hint) && text(hint), t('ui.hint')],
+      ['hint', isVisible(hint) && text(hint), t(component.venn ? 'ui.hint.venn' : 'ui.hint')],
       ['unsorted area', text(shadow.querySelector('[part~="unsorted"] > .label')), t('ui.unsorted')],
       ...(prompt !== null && text(prompt) !== ''
         ? [['prompt visible', isVisible(prompt), true] as const]

@@ -171,7 +171,7 @@ words of a drop's bank, `checkboxes` for a list of values, labelled the same way
 (a free-text attribute per child, e.g. the word each clue hides), `child-choice`s (one value of an enum attribute per
 child, e.g. whether each statement is true or false; with `options`, the id of another child, e.g. the group of each
 card, or, when its `control` is `checkboxes`, the ids of any number of them with spaces between, e.g. the columns each row
-of a grid matches; a select whose first choice is `""` lets a child take none of them, e.g. the colour of each word in a
+of a grid matches or the sets a card of a Venn diagram belongs to; a select whose first choice is `""` lets a child take none of them, e.g. the colour of each word in a
 passage) or a `child-table` (a row of attribute controls per child, with add and remove, e.g. a
 crossword's words, or a timeline's fields with a select of the events for each).
 

@@ -94,8 +94,8 @@ export interface EditorTemplate {
  *   hides); an empty value removes the attribute;
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
- *   another tag (e.g. the category of each card); with `multiple`, any number of them while the element has that
- *   attribute (e.g. all the columns each row of a grid matches); with `none`, one of them or none.
+ *   another tag (e.g. the category of each card); with `multiple`, any number of them, always or while the element has
+ *   that attribute (e.g. all the columns each row of a grid matches); with `none`, one of them or none.
  * - `child-table`: the children of a tag as rows, each listed by its text (one that says nothing by `item`), with a
  *   control for each of `columns` (by the attribute's type: text, number or a select of its enum values; with
  *   `options`, a select of the ids of the element's children with that tag, listed by their text) and a button that
@@ -203,10 +203,16 @@ export type InspectorField =
        */
       readonly options?: string;
       /**
-       * With `options`: an attribute of the element that lets each child take several of the choices, or none
-       * (`astl-match`'s `multiple`). The value is then their ids with spaces between them, `""` for none.
+       * With `options`: each child takes several of the choices, or none, always (`true`) or while the element has
+       * this attribute (`astl-match`'s `multiple`). The value is then their ids with spaces between them, `""` for
+       * none.
        */
-      readonly multiple?: string;
+      readonly multiple?: string | true;
+      /**
+       * Shown only while the element shows one of these variants, as for an `attribute`: a type whose layouts take
+       * other choices has one such field for each (the group of a card, or its sets). Absent: in every variant.
+       */
+      readonly variants?: readonly string[];
       /**
        * Where a child may take none of them (a word in no colour, a pin whose field picks its own side): the message key
        * of the choice that says so, first in the select, which takes the attribute away; enum values are in a select

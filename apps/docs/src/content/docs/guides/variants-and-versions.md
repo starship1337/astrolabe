@@ -58,8 +58,10 @@ attribute, an enum of `values` (`variantAttribute` in `@astl/core`), that author
 - **Presentation only.** A variant changes how the element looks and behaves for the student, never what it grades
   or which answers exist: every variant of a source compiles to the same answer key and grades the same. The built-in
   components prove it with a test that compiles every fixture with every variant. A variant may refuse content it
-  cannot show, with an issue of its own (a box gap's answer that does not fit in its boxes is `GAP_BOXES_MISFIT`),
-  and it may write what it needs for its look into the view (a box gap's `boxes`).
+  cannot show, with an issue of its own (a box gap's answer that does not fit in its boxes is `GAP_BOXES_MISFIT`; a
+  card that belongs to both sets of a Venn diagram is `CATEGORISE_CARD_MANY_CATEGORIES` where there are only groups),
+  and it may write what it needs for its look into the view (a box gap's `boxes`, the ids of the places a Venn diagram
+  has besides its two sets).
 - **The engine validates it like any enum.** `variant="fancy"` gives `ATTRIBUTE_INVALID` with the allowed values in
   its message ("Use one of: list, cards."). A valid value stays in the view.
 - **Elements render it.** A value the element does not know (from a newer view) renders the default.

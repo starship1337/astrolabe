@@ -131,7 +131,14 @@ const dropButton = (m: Mounted, key: string) => zone(m, key).querySelector<HTMLB
 const cardIdByText = (m: Mounted, label: string) =>
   m.component.slots.find((id) => lightText(m, id) === label) as string;
 const categoryByText = (m: Mounted, label: string) =>
-  m.component.categories.find((id) => lightText(m, id) === label) as string;
+  m.component.places.find((id) => lightText(m, id) === label) as string;
+/** What a place is called: a group has its own name, the places of a Venn diagram are named in the UI's words. */
+const nameOf = (m: Mounted, key: string, tr: Translate): string => {
+  const place = m.component.places.indexOf(key);
+  if (!m.component.venn) return lightText(m, key);
+  if (place === 1) return tr('ui.both');
+  return place === 3 ? tr('ui.neither') : tr('ui.only', { group: lightText(m, key) });
+};
 const settled = async (m: Mounted) => {
   await m.element.updateComplete;
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -179,15 +186,22 @@ function expectShown(m: Mounted, expectation: Expectation, tr: Translate, at: st
     total: component.slots.length,
   });
   expect([...element.slotIds], `${at} slot ids in view order`).toEqual(component.slots);
-  expect(text(root.querySelector('.hint')), `${at} hint`).toBe(tr('ui.hint'));
-  expect(text(root.querySelector('#instructions')), `${at} instructions`).toBe(tr('ui.instructions'));
+  const words = (key: string) => tr(component.venn ? `${key}.venn` : key);
+  expect(text(root.querySelector('.hint')), `${at} hint`).toBe(words('ui.hint'));
+  expect(text(root.querySelector('#instructions')), `${at} instructions`).toBe(words('ui.instructions'));
   expect(text(zone(m, '').querySelector('.label')), `${at} unsorted label`).toBe(tr('ui.unsorted'));
+  const zones = [...root.querySelectorAll<HTMLElement>('[data-zone]')].map((el) => el.dataset.zone);
+  expect(zones, `${at} zones in view order`).toEqual(['', ...component.places]);
   const labels = [...root.querySelectorAll<HTMLSlotElement>('slot[data-category]')].map(
     (slot) => slot.assignedElements()[0]?.id,
   );
-  expect(labels, `${at} zones in view order`).toEqual(component.categories);
+  // The two sets are the first and the third place of a Venn diagram.
+  const named = component.places.filter((_, i) => !component.venn || i % 2 === 0);
+  expect(labels, `${at} names in view order`).toEqual(named);
   expect(root.querySelectorAll('button.drop'), `${at} no drop buttons without a pick`).toHaveLength(0);
 
+  // Where cards are marked one by one, a card left unsorted shows "no answer".
+  const unplaced = Object.keys(expectation.feedback?.slots ?? {}).length > 0 ? 'empty' : undefined;
   for (const id of component.slots) {
     const where = `${at} card ${lightText(m, id)}`;
     const answer = answers[id] ?? '';
@@ -199,7 +213,7 @@ function expectShown(m: Mounted, expectation: Expectation, tr: Translate, at: st
     ).toBe(id);
     expect(button(m, id).disabled, `${where} locked`).toBe(expectation.disabled);
     expect(button(m, id).getAttribute('aria-pressed'), `${where} not picked`).toBe('false');
-    const verdict = answer === '' ? undefined : expectation.feedback?.slots[id];
+    const verdict = answer === '' ? unplaced : expectation.feedback?.slots[id];
     if (verdict === undefined) {
       expect(card.dataset.verdict, `${where} no verdict`).toBeUndefined();
     } else {
@@ -221,8 +235,8 @@ function expectShown(m: Mounted, expectation: Expectation, tr: Translate, at: st
     if (correct === undefined || correct === answer) {
       expect(mark, `${where} no solution mark`).toBeNull();
     } else {
-      expect(mark?.dataset.category, `${where} solution names the category`).toBe(correct);
-      expect(text(mark), `${where} solution text`).toBe(`${tr('ui.solution')} ${lightText(m, correct)}`);
+      expect(mark?.dataset.category, `${where} solution names the place`).toBe(correct);
+      expect(text(mark), `${where} solution text`).toBe(`${words('ui.solution')} ${nameOf(m, correct, tr)}`);
       expect(mark?.querySelector('svg.astl-verdict-icon'), `${where} solution icon`).not.toBeNull();
     }
   }
@@ -256,12 +270,16 @@ describe.each(models)('table: $name', (model) => {
     solution: { answers: plan.sent, feedback, solution, disabled: true },
     disabled: { answers: plan.sent, feedback: null, solution: null, disabled: true },
   };
-  const cases = STATES.flatMap((state) => TEST_THEMES.map((theme) => ({ state, theme })));
+  // A Venn diagram is a list of places at 320 px, a drawing with room for them at 768.
+  const widths = component.venn ? [320, 768] : [320];
+  const cases = widths.flatMap((width) =>
+    STATES.flatMap((state) => TEST_THEMES.map((theme) => ({ state, theme, width }))),
+  );
 
   it.each(cases)(
-    '$state, $theme theme: shows it in pl and en, 320px, targets, focus, axe',
-    async ({ state, theme }) => {
-      const m = await mount(model, { locale: 'pl', theme });
+    '$state, $theme theme: shows it in pl and en, $width px, targets, focus, axe',
+    async ({ state, theme, width }) => {
+      const m = await mount(model, { locale: 'pl', theme, width });
       let expectation = expectations[state === 'edited' ? 'feedback' : state];
       apply(m, expectation);
       await settled(m);
@@ -306,8 +324,8 @@ async function mouse(type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', el: 
   });
 }
 
-/** Drags card `id` to the middle of `target` in a few moves, then releases. */
-async function drag(m: Mounted, id: string, target: Element, release = true): Promise<void> {
+/** Drags card `id` to the middle of `target`, or `dx`, `dy` from it, in a few moves, then releases. */
+async function drag(m: Mounted, id: string, target: Element, release = true, dx = 0, dy = 0): Promise<void> {
   const from = button(m, id);
   await mouse('mouseMoved', from);
   await mouse('mousePressed', from);
@@ -316,8 +334,8 @@ async function drag(m: Mounted, id: string, target: Element, release = true): Pr
   const ax = a.x + a.width / 2;
   const ay = a.y + a.height / 2;
   for (const f of [0.1, 0.4, 0.7, 1]) {
-    const x = ax + (b.x + b.width / 2 - ax) * f;
-    const y = ay + (b.y + b.height / 2 - ay) * f;
+    const x = ax + (b.x + b.width / 2 + dx - ax) * f;
+    const y = ay + (b.y + b.height / 2 + dy - ay) * f;
     await cdp().send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
       x: x + (window.frameElement?.getBoundingClientRect().x ?? 0),
@@ -326,7 +344,7 @@ async function drag(m: Mounted, id: string, target: Element, release = true): Pr
       buttons: 1,
     });
   }
-  if (release) await mouse('mouseReleased', target);
+  if (release) await mouse('mouseReleased', target, dx, dy);
   await settled(m);
 }
 
@@ -373,7 +391,7 @@ describe('keyboard pick and place (UI pl, content en)', () => {
     const m = await mount(byName('categorise-animals'), { locale: 'en' });
     const seen = changes(m);
     const [first] = m.component.slots;
-    const zones = ['', ...m.component.categories];
+    const zones = ['', ...m.component.places];
     button(m, first as string).focus();
     await press(['Space']);
     await settled(m);
@@ -403,7 +421,7 @@ describe('keyboard pick and place (UI pl, content en)', () => {
     const m = await mount(byName('categorise-animals'), { locale: 'pl' });
     const seen = changes(m);
     const [id] = m.component.slots;
-    const [birds] = m.component.categories;
+    const [birds] = m.component.places;
     m.element.setAnswers({ [id as string]: birds as string });
     await settled(m);
     button(m, id as string).focus();
@@ -423,7 +441,7 @@ describe('keyboard pick and place (UI pl, content en)', () => {
     button(m, first as string).focus();
     await press(['Space', 'ArrowRight']);
     await settled(m);
-    expect(m.root.querySelector<HTMLElement>('[data-target]')?.dataset.zone).toBe(m.component.categories[0]);
+    expect(m.root.querySelector<HTMLElement>('[data-target]')?.dataset.zone).toBe(m.component.places[0]);
   });
 
   it('puts the card down where it was when focus leaves the task', async () => {
@@ -451,11 +469,9 @@ describe('single pointer: tap a card, then a zone (WCAG 2.5.7)', () => {
     await settled(m);
     expect(button(m, trout).getAttribute('aria-pressed')).toBe('true');
     const drops = [...m.root.querySelectorAll<HTMLButtonElement>('button.drop')];
-    expect(drops.map((d) => d.closest<HTMLElement>('[data-zone]')?.dataset.zone)).toEqual(
-      m.component.categories,
-    );
+    expect(drops.map((d) => d.closest<HTMLElement>('[data-zone]')?.dataset.zone)).toEqual(m.component.places);
     expect(drops.map((d) => [text(d), d.getAttribute('aria-label')])).toEqual(
-      m.component.categories.map((c) => ['Połóż tutaj', `Połóż tutaj: ${lightText(m, c)}`]),
+      m.component.places.map((c) => ['Połóż tutaj', `Połóż tutaj: ${lightText(m, c)}`]),
     );
     await mouse('mousePressed', dropButton(m, fish) as HTMLButtonElement);
     await mouse('mouseReleased', dropButton(m, fish) as HTMLButtonElement);
@@ -469,7 +485,7 @@ describe('single pointer: tap a card, then a zone (WCAG 2.5.7)', () => {
   it('also puts the card into a zone tapped anywhere; a second tap on the card puts it down', async () => {
     const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
     const [a, b] = m.component.slots as [string, string];
-    const [, second] = m.component.categories as [string, string];
+    const [, second] = m.component.places as [string, string];
     await mouse('mousePressed', button(m, a));
     await mouse('mouseReleased', button(m, a));
     await settled(m);
@@ -502,7 +518,7 @@ describe('single pointer, touch and outside presses', () => {
   it('taps a card, then a zone, with touch', async () => {
     const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
     const [id] = m.component.slots as [string];
-    const target = m.component.categories[2] as string;
+    const target = m.component.places[2] as string;
     await tap(button(m, id));
     await settled(m);
     expect(button(m, id).getAttribute('aria-pressed')).toBe('true');
@@ -557,9 +573,9 @@ describe('pointer drag', () => {
     const [id] = m.component.slots as [string];
     await drag(m, id, m.start);
     expect(zoneOf(m, id)).toBe('');
-    await drag(m, id, zone(m, m.component.categories[0] as string), false);
+    await drag(m, id, zone(m, m.component.places[0] as string), false);
     await press(['Escape']);
-    await mouse('mouseReleased', zone(m, m.component.categories[0] as string));
+    await mouse('mouseReleased', zone(m, m.component.places[0] as string));
     await settled(m);
     expect(zoneOf(m, id)).toBe('');
     expect(m.root.querySelector('[aria-pressed="true"]')).toBeNull();
@@ -591,10 +607,10 @@ describe('pointer drag', () => {
     const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
     const [id] = m.component.slots as [string];
     expect(getComputedStyle(button(m, id)).touchAction).toBe('manipulation');
-    await swipe(m, id, zone(m, m.component.categories[1] as string), 400);
-    expect(zoneOf(m, id)).toBe(m.component.categories[1]);
+    await swipe(m, id, zone(m, m.component.places[1] as string), 400);
+    expect(zoneOf(m, id)).toBe(m.component.places[1]);
     expect(m.announced.at(-1)).toBe(
-      `Placed “${lightText(m, id)}” in “${lightText(m, m.component.categories[1] as string)}”, 1 of 6`,
+      `Placed “${lightText(m, id)}” in “${lightText(m, m.component.places[1] as string)}”, 1 of 6`,
     );
   });
 
@@ -602,7 +618,7 @@ describe('pointer drag', () => {
     const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
     const seen = changes(m);
     const [id] = m.component.slots as [string];
-    await swipe(m, id, zone(m, m.component.categories[2] as string), 0);
+    await swipe(m, id, zone(m, m.component.places[2] as string), 0);
     expect(zoneOf(m, id)).toBe('');
     expect(m.root.querySelector('[aria-pressed="true"], [data-dragging]')).toBeNull();
     expect(seen).toEqual([]);
@@ -611,7 +627,7 @@ describe('pointer drag', () => {
   it('keeps a pick and its "Put here" buttons while another card is dragged, then puts the pick down', async () => {
     const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
     const [a, b] = m.component.slots as [string, string];
-    const target = m.component.categories[0] as string;
+    const target = m.component.places[0] as string;
     await mouse('mousePressed', button(m, a));
     await mouse('mouseReleased', button(m, a));
     await settled(m);
@@ -723,7 +739,7 @@ describe('answers, restore and locking', () => {
     const m = await mount(byName('categorise-animals'));
     const seen = changes(m);
     const [a, b] = m.component.slots as [string, string];
-    const [birds] = m.component.categories as [string];
+    const [birds] = m.component.places as [string];
     m.element.setAnswers({ [a]: birds, [b]: birds, kunknowncard00000: birds });
     expect(m.element.getAnswers()).toEqual({ [a]: birds, [b]: birds });
     m.element.setAnswers({ [b]: 'kunknowngroup0000', [a]: '' });
@@ -735,7 +751,7 @@ describe('answers, restore and locking', () => {
     const model = byName('categorise-animals');
     const m = await mount(model, { locale: 'en' });
     const [a, b, c] = m.component.slots as [string, string, string];
-    const [birds, fish] = m.component.categories as [string, string];
+    const [birds, fish] = m.component.places as [string, string];
     // Put c, then a into Birds by keyboard, b into Fish.
     for (const [id, steps] of [
       [c, 1],
@@ -773,7 +789,7 @@ describe('answers, restore and locking', () => {
     const m = await mount(byName('categorise-animals'), { width: 768 });
     const seen = changes(m);
     const [id] = m.component.slots as [string];
-    const target = zone(m, m.component.categories[0] as string);
+    const target = zone(m, m.component.places[0] as string);
     m.element.disabled = true;
     await settled(m);
     await mouse('mousePressed', button(m, id));
@@ -867,13 +883,15 @@ describe('look and accessibility', () => {
   });
 
   it('exposes every part of its manifest', async () => {
-    const m = await mount(byName('categorise-animals'), { width: 768 });
-    const model = m.model;
     const parts = new Set<string>();
-    const collect = () => {
-      for (const el of m.root.querySelectorAll('[part]'))
+    const collect = (from: Mounted) => {
+      for (const el of from.root.querySelectorAll('[part]'))
         for (const part of (el.getAttribute('part') ?? '').split(/\s+/)) parts.add(part);
     };
+    collect(await mount(byName('categorise-venn')));
+    document.body.replaceChildren();
+    const m = await mount(byName('categorise-animals'), { width: 768 });
+    const model = m.model;
     const plan = richest(model);
     apply(m, {
       answers: plan.sent,
@@ -882,13 +900,13 @@ describe('look and accessibility', () => {
       disabled: false,
     });
     await settled(m);
-    collect();
+    collect(m);
     m.element.setAnswers({ [m.component.slots[0] as string]: '' });
     await settled(m);
     button(m, m.component.slots[0] as string).focus();
     await press(['Space']);
     await settled(m);
-    collect();
+    collect(m);
     expect(parts).toEqual(new Set(categoriseManifest.cssParts));
   });
 
@@ -984,7 +1002,7 @@ describe('the group palette, pictures on cards and the tray', () => {
   it('gives each group without a palette the next slot no group names, in order', async () => {
     const m = await mount(byName('categorise-palette-six'), { locale: 'en', width: 768 });
     // Named: 8, 2 and 2 again; the others take 1, 3 and 4.
-    expect(m.component.categories.map((key) => slotOf(m, key))).toEqual(['8', '1', '2', '3', '2', '4']);
+    expect(m.component.places.map((key) => slotOf(m, key))).toEqual(['8', '1', '2', '3', '2', '4']);
   });
 
   it('names a card that shows only a picture by its alt text, on its button and in announcements', async () => {
@@ -1020,5 +1038,211 @@ describe('the group palette, pictures on cards and the tray', () => {
     expect(zoneOf(m, orzel)).toBe('');
     expect(seen).toEqual([{ answers: { [orzel]: '' } }]);
     expect(m.announced.at(-1)).toBe(t('pl')('ui.announce.unsort', { card: 'Orzeł', placed: 0, total: 4 }));
+  });
+});
+
+describe('two overlapping sets (variant="venn")', () => {
+  const WIDE = 768;
+  const PHONE = 390;
+  /** The student's view of the planets: Earth and Mars, with a place outside them. */
+  const planets = async (width: number, locale = 'pl') => {
+    const m = await mount(byName('categorise-venn'), { locale, width });
+    const [earth, both, mars, neither] = m.component.places as [string, string, string, string];
+    return { m, earth, both, mars, neither };
+  };
+  const sets = (m: Mounted) => m.root.querySelector('.sets') as HTMLElement;
+  /** From the middle of the drawing to 8 px inside one of its corners, where no set reaches. */
+  const corner = (m: Mounted, x: -1 | 1, y: -1 | 1): [number, number] => {
+    const { width, height } = sets(m).getBoundingClientRect();
+    return [x * (width / 2 - 8), y * (height / 2 - 8)];
+  };
+  const isLit = (m: Mounted) => m.root.querySelector('.sets .lit') !== null;
+  const click = async (m: Mounted, el: Element, dx = 0, dy = 0) => {
+    await mouse('mousePressed', el, dx, dy);
+    await mouse('mouseReleased', el, dx, dy);
+    await settled(m);
+  };
+
+  it.each([WIDE, PHONE])(
+    'Given Earth and Mars, When they put "has a moon" in both and "has oceans" in Earth with the keyboard, Then the cards are there, at %s px',
+    async (width) => {
+      const { m, earth, both } = await planets(width);
+      const [moon, oceans] = [cardIdByText(m, 'has a moon'), cardIdByText(m, 'has oceans')];
+      button(m, moon).focus();
+      await press(['Space']);
+      await settled(m);
+      expect(m.announced.at(-1)).toBe(
+        'Podniesiono „has a moon”. Wybierz miejsce strzałkami i naciśnij Enter albo użyj przycisku „Połóż tutaj”.',
+      );
+      const met: (string | undefined)[] = [];
+      for (let i = 0; i < 5; i++) {
+        await press(['ArrowRight']);
+        await settled(m);
+        met.push(m.announced.at(-1));
+      }
+      expect(met, 'the first set, both, the second set, outside, and round').toEqual([
+        '„Tylko Earth”, brak kart',
+        '„Wspólne”, brak kart',
+        '„Tylko Mars”, brak kart',
+        '„Poza zbiorami”, brak kart',
+        '„Karty do posortowania”, 5 kart',
+      ]);
+      await press(['ArrowRight', 'ArrowRight', 'Enter']);
+      await settled(m);
+      expect(m.announced.at(-1)).toBe('Umieszczono „has a moon”: Wspólne, 1 z 5');
+      button(m, oceans).focus();
+      await press(['Space', 'ArrowDown', 'Enter']);
+      await settled(m);
+      expect(m.announced.at(-1)).toBe('Umieszczono „has oceans”: Tylko Earth, 2 z 5');
+      expect(m.element.getAnswers()).toEqual({ [moon]: both, [oceans]: earth });
+      expect([zoneOf(m, moon), zoneOf(m, oceans)]).toEqual([both, earth]);
+    },
+  );
+
+  it.each([WIDE, PHONE])('names its places and their "Put here" buttons, at %s px', async (width) => {
+    const { m, earth, both, mars, neither } = await planets(width);
+    await click(m, button(m, cardIdByText(m, 'has a moon')));
+    for (const [key, name] of [
+      [earth, 'Tylko Earth'],
+      [both, 'Wspólne'],
+      [mars, 'Tylko Mars'],
+      [neither, 'Poza zbiorami'],
+    ] as const) {
+      expect(page.getByRole('group', { name, exact: true }).element(), name).toBe(zone(m, key));
+      const put = page.getByRole('button', { name: `Połóż tutaj: ${name}`, exact: true }).element();
+      expect(put, name).toBe(dropButton(m, key));
+    }
+    const ids = [...m.root.querySelectorAll('[id]')].map((el) => el.id);
+    expect(new Set(ids).size, 'no id twice').toBe(ids.length);
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('draws two sets over the places at 768 px: a third is common, the names stand in their sets', async () => {
+    const { m, earth, both, mars, neither } = await planets(WIDE);
+    const drawing = sets(m).getBoundingClientRect();
+    const [first, second] = [...m.root.querySelectorAll('.sets .edge')].map((el) =>
+      el.getBoundingClientRect(),
+    );
+    if (first === undefined || second === undefined) throw new Error('no sets');
+    expect((first.right - second.left) / drawing.width).toBeCloseTo(0.34, 1);
+    const places = [earth, both, mars].map((key) => zone(m, key).getBoundingClientRect());
+    const edges = [first.left, second.left, first.right, second.right];
+    places.forEach((place, i) => {
+      expect(Math.abs(place.left - (edges[i] ?? 0)), `start of place ${i}`).toBeLessThan(4);
+      expect(Math.abs(place.right - (edges[i + 1] ?? 0)), `end of place ${i}`).toBeLessThan(4);
+    });
+    expect(zone(m, neither).getBoundingClientRect().top).toBeGreaterThan(drawing.bottom - 1);
+    const label = (key: string) => zone(m, key).querySelector('.label') as HTMLElement;
+    expect(text(m.element.querySelector(`[id="${earth}"]`))).toBe('Earth');
+    expect(label(earth).querySelector('slot')?.assignedElements()[0]?.id).toBe(earth);
+    expect([text(label(both)), text(label(neither))]).toEqual(['Wspólne', 'Poza zbiorami']);
+  });
+
+  it('lists the places under the drawing at 390 px, each with a small drawing of its own', async () => {
+    const { m, earth, both, mars, neither } = await planets(PHONE);
+    const key = m.root.querySelector('.key') as HTMLElement;
+    const trays = [earth, both, mars, neither].map((place) => zone(m, place));
+    const tops = [key, ...trays].map((el) => el.getBoundingClientRect().top);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    expect(new Set(trays.map((el) => el.getBoundingClientRect().width)).size, 'one column').toBe(1);
+    expect(trays.map((el) => text(el.querySelector('.label')))).toEqual([
+      'Tylko Earth',
+      'Wspólne',
+      'Tylko Mars',
+      'Poza zbiorami',
+    ]);
+    expect(trays.map((el) => el.querySelectorAll('.icon svg[aria-hidden="true"]').length)).toEqual([
+      1, 1, 1, 1,
+    ]);
+    const names = [...key.querySelectorAll('slot')].map((slot) => text(slot.assignedElements()[0]));
+    expect(names).toEqual(['Earth', 'Mars']);
+  });
+
+  it('puts a card dragged onto the common part there, and lights the part up', async () => {
+    const { m, both } = await planets(WIDE);
+    const moon = cardIdByText(m, 'has a moon');
+    await drag(m, moon, zone(m, both), false);
+    expect(zone(m, both).hasAttribute('data-over')).toBe(true);
+    expect(m.root.querySelector('.common .lit'), 'the common part is lit').not.toBeNull();
+    await mouse('mouseReleased', zone(m, both));
+    await settled(m);
+    expect(m.element.getAnswers()).toEqual({ [moon]: both });
+    expect(isLit(m)).toBe(false);
+  });
+
+  it.each(['ltr', 'rtl'])(
+    'takes a card dropped in a corner of the frame as outside the sets (%s)',
+    async (dir) => {
+      const { m, earth, both, mars, neither } = await planets(WIDE);
+      m.container.dir = dir;
+      await settled(m);
+      const start = dir === 'ltr' ? -1 : 1;
+      const [star, moon, red] = ['shines with its own light', 'has a moon', 'is called the Red Planet'].map(
+        (name) => cardIdByText(m, name),
+      ) as [string, string, string];
+      await drag(m, star, sets(m), false, ...corner(m, -1, -1));
+      expect(zone(m, neither).hasAttribute('data-over')).toBe(true);
+      expect(m.root.querySelector('.frame')?.hasAttribute('data-lit')).toBe(true);
+      expect(isLit(m), 'no set is lit').toBe(false);
+      await mouse('mouseReleased', sets(m), ...corner(m, -1, -1));
+      await settled(m);
+      await drag(m, moon, sets(m), true, ...corner(m, 1, 1));
+      const { width } = sets(m).getBoundingClientRect();
+      await drag(m, red, sets(m), true, start * width * 0.4, 40);
+      expect(m.element.getAnswers()).toEqual({ [star]: neither, [moon]: neither, [red]: earth });
+      await drag(m, moon, sets(m));
+      await drag(m, red, sets(m), true, -start * width * 0.4, 40);
+      expect(m.element.getAnswers()).toEqual({ [star]: neither, [moon]: both, [red]: mars });
+    },
+  );
+
+  it('puts a picked card where the drawing is tapped: a corner is outside, or without that place the nearest set', async () => {
+    const { m, neither } = await planets(WIDE);
+    const star = cardIdByText(m, 'shines with its own light');
+    await click(m, button(m, star));
+    await click(m, sets(m), ...corner(m, 1, -1));
+    expect(m.element.getAnswers()).toEqual({ [star]: neither });
+    document.body.replaceChildren();
+
+    const numbers = await mount(byName('categorise-venn-polish'), { width: WIDE });
+    const [six] = numbers.component.slots as [string];
+    await click(numbers, button(numbers, six));
+    await click(numbers, sets(numbers), ...corner(numbers, 1, -1));
+    expect(numbers.element.getAnswers()).toEqual({ [six]: numbers.component.places[2] });
+  });
+
+  it('keeps the answers, the picked card and its focus when the width takes another layout', async () => {
+    const { m, both } = await planets(WIDE);
+    const [moon, oceans] = [cardIdByText(m, 'has a moon'), cardIdByText(m, 'has oceans')];
+    m.element.setAnswers({ [moon]: both });
+    await settled(m);
+    button(m, moon).focus();
+    await press(['Space']);
+    await settled(m);
+    m.container.style.inlineSize = `${PHONE}px`;
+    await expect.poll(() => m.root.querySelector('.list')).not.toBeNull();
+    expect(m.element.getAnswers()).toEqual({ [moon]: both });
+    expect(deepActiveElement()).toBe(button(m, moon));
+    expect(button(m, moon).getAttribute('aria-pressed')).toBe('true');
+    m.container.style.inlineSize = `${WIDE}px`;
+    await expect.poll(() => m.root.querySelector('.sets')).not.toBeNull();
+    expect(deepActiveElement()).toBe(button(m, moon));
+    expect(zoneOf(m, oceans)).toBe('');
+  });
+
+  it('shows the place a card would go to in forced colours too', async () => {
+    const { m } = await planets(WIDE);
+    button(m, cardIdByText(m, 'has a moon')).focus();
+    await press(['Space', 'ArrowDown']);
+    await settled(m);
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    const stroke = (part: string) => {
+      const style = getComputedStyle(m.root.querySelector(`.sets ${part}`) as Element);
+      return { colour: style.stroke, width: Number.parseFloat(style.strokeWidth) };
+    };
+    expect(stroke('.rim').colour).not.toBe(stroke('.edge').colour);
+    expect(stroke('.rim').width).toBeGreaterThan(2 * stroke('.edge').width);
   });
 });

@@ -848,8 +848,9 @@ function choicesOf(parent: ElementNode, tag: string, texts: InspectTexts): Inspe
 /**
  * Where a child choice gets its choices. Without `options`: the attribute's enum values, labelled by
  * `editor.value.<attribute>.<value>`, as radios, or in a select where a child may take `none` (null when the attribute
- * is no enum). With `options`, a child tag: the ids of those children by their text, in a select, or as checkboxes while
- * the element has the attribute `multiple` names (a written id that names none kept at the end, so it can be cleared).
+ * is no enum). With `options`, a child tag: the ids of those children by their text, in a select, or as checkboxes with
+ * `multiple`, always or while the element has the attribute it names (a written id that names none kept at the end, so
+ * it can be cleared).
  */
 function choiceSource(
   el: ElementNode,
@@ -874,7 +875,8 @@ function choiceSource(
       : { control: 'select', options: optionsOf(values, texts, none) };
   }
   const choices = choicesOf(el, field.options, texts);
-  if (field.multiple === undefined || own(el, field.multiple) === null)
+  const { multiple } = field;
+  if (multiple !== true && (multiple === undefined || own(el, multiple) === null))
     return { control: 'select', options: optionsOf(choices, texts, none) };
   const unknown = (value: string) => tokensOf(value).filter((id) => !choices.some((o) => o.value === id));
   return {
@@ -915,16 +917,16 @@ function variantOf(el: ElementNode, manifest: ComponentManifest): string | null 
 }
 
 /**
- * Whether a field applies to the element as written: to the variant it shows (an attribute field with `variants` lists
- * it), not while it has the attribute or a child of the tag the field's `unless` names (an opinion's options have no
+ * Whether a field applies to the element as written: to the variant it shows (a field with `variants` lists it), not
+ * while it has the attribute or a child of the tag the field's `unless` names (an opinion's options have no
  * right one), for a choice of the children, while the attribute that `when` names has one of its values, and, where a
  * child may take `none` of other children, only with something to choose or a choice to take back.
  */
 function applies(field: InspectorField, el: ElementNode, manifest: ComponentManifest): boolean {
   const has = (name: string) => own(el, name) !== null || childrenOf(el, name).length > 0;
   if ('unless' in field && field.unless !== undefined && has(field.unless)) return false;
-  if (field.kind === 'attribute')
-    return field.variants === undefined || field.variants.includes(variantOf(el, manifest) ?? '');
+  if ('variants' in field && field.variants !== undefined)
+    if (!field.variants.includes(variantOf(el, manifest) ?? '')) return false;
   if (field.kind !== 'child-choice') return true;
   if (field.when !== undefined) {
     const { attribute, values } = field.when;
