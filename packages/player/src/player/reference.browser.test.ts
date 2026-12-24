@@ -14,7 +14,7 @@ import {
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { calloutElement } from '../../../components/src/callout/element.js';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { flashCardsElement } from '../../../components/src/flash-cards/element.js';
@@ -157,6 +157,25 @@ const noSidewaysScroll = () =>
 /** The field of a gap in the card, by its page and its line. */
 const field = (player: AstlPlayer, onPage: number, line: number) =>
   $(player, `#${gapId(onPage, line)}`).shadowRoot?.querySelector('input') as HTMLInputElement;
+/** A finger set down at the first of these points of the window, moved through the others and lifted: trusted. */
+async function finger(...points: readonly (readonly [x: number, y: number])[]): Promise<void> {
+  const frame = window.frameElement?.getBoundingClientRect();
+  for (const [i, [x, y]] of points.entries())
+    await cdp().send('Input.dispatchTouchEvent', {
+      type: i === 0 ? 'touchStart' : 'touchMove',
+      touchPoints: [{ x: x + (frame?.x ?? 0), y: y + (frame?.y ?? 0) }],
+    });
+  await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+/** A trusted press at a point of the window: of the mouse, or a finger's tap. */
+async function pressAt(by: 'mouse' | 'finger', x: number, y: number): Promise<void> {
+  if (by === 'finger') return finger([x, y]);
+  const frame = window.frameElement?.getBoundingClientRect();
+  const at = { x: x + (frame?.x ?? 0), y: y + (frame?.y ?? 0) };
+  for (const type of ['mousePressed', 'mouseReleased'] as const)
+    await cdp().send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+}
+
 /** The buttons over the card on a narrow player. */
 const buttons = (player: AstlPlayer) => $$(player, '.contents-bar .top-buttons > button');
 const drawerOf = (player: AstlPlayer) => $<HTMLDialogElement>(player, 'dialog.contents-drawer');
@@ -732,7 +751,89 @@ describe('reference sheets on a narrow player', () => {
     await expect.poll(() => field(player, 1, 14).getBoundingClientRect().top).toBeLessThan(strip());
     await userEvent.keyboard('7');
     expect(field(player, 1, 14).getBoundingClientRect().top).toBeGreaterThanOrEqual(strip());
+    // Pressed half under it, it stays under the pointer, until the next key too.
+    const other = () => field(player, 1, 15).getBoundingClientRect();
+    window.scrollBy(0, other().bottom - strip() - 12);
+    const { left, top } = other();
+    expect(top).toBeLessThan(strip());
+    await pressAt('mouse', left + 10, strip() + 4);
+    await expect.poll(deepActive).toBe(field(player, 1, 15));
+    expect(other().top).toBe(top);
+    await userEvent.keyboard('8');
+    expect([field(player, 1, 15).value, other().top >= strip()]).toEqual(['8', true]);
+    // Once a finger has scrolled, which is a press with no click, the next field too: a phone's keyboard goes on to it
+    // with no key.
+    const still = new Promise((resolve) => document.addEventListener('scrollend', resolve, { once: true }));
+    await finger([300, 500], [300, 480], [300, 460], [300, 440]);
+    await still;
+    field(player, 1, 15).scrollIntoView({ block: 'start', behavior: 'instant' });
+    expect(other().top).toBeLessThan(strip());
+    field(player, 1, 26).focus();
+    field(player, 1, 15).focus();
+    expect(other().top).toBeGreaterThanOrEqual(strip());
   });
+
+  /** Twelve questions, each with two answers and its own "Check", on one page with a bar over it. */
+  async function questions(): Promise<AstlPlayer> {
+    await page.viewport(360, 740);
+    const question = (n: number) =>
+      `<astl-choice id="${id(`question${letters(n)}`)}" v="1"><astl-prompt><p>Pytanie ${n}</p></astl-prompt>` +
+      `<astl-option id="${id(`yes${letters(n)}`)}">tak</astl-option>` +
+      `<astl-option id="${id(`no${letters(n)}`)}">nie</astl-option></astl-choice>`;
+    const body = Array.from({ length: 12 }, (_, n) => question(n + 1)).join('');
+    const player = await mount({
+      view: doc(`<astl-page id="${id('questions')}" label="Pytania">${body}</astl-page>${FORMULAS}`),
+      policy: { ...PRACTICE_POLICY, checkScope: 'interaction' },
+    });
+    await expect.poll(() => $$(player, '[part="check-button"]').length).toBe(12);
+    return player;
+  }
+  /** Scrolls until `part` shows `px` of its height under the bar. */
+  async function under(player: AstlPlayer, part: HTMLElement, px: number): Promise<() => number> {
+    const strip = () => box(player, '.contents-bar').bottom;
+    window.scrollBy(0, part.getBoundingClientRect().top - 40);
+    await expect.poll(strip).toBeGreaterThan(40);
+    window.scrollBy(0, part.getBoundingClientRect().bottom - strip() - px);
+    const { top, bottom } = part.getBoundingClientRect();
+    expect([top < strip(), Math.round(bottom - strip())]).toEqual([true, px]);
+    return strip;
+  }
+
+  it.each(['mouse', 'finger'] as const)(
+    'leaves what a %s presses half under it where it is, so that the press counts',
+    async (by) => {
+      const player = await questions();
+      const button = $$(player, '[part="check-button"]')[5] as HTMLButtonElement;
+      const clicked = vi.fn();
+      button.addEventListener('click', clicked);
+      const strip = await under(player, button, 16);
+      const { left, top } = button.getBoundingClientRect();
+      await pressAt(by, left + 20, strip() + 4);
+      await expect.poll(() => clicked.mock.calls.length).toBe(1);
+      expect([deepActive() === button, button.getBoundingClientRect().top]).toEqual([true, top]);
+      // By key it comes out from under it, as anything does.
+      await userEvent.keyboard('{Tab}{Shift>}{Tab}{/Shift}');
+      expect(deepActive()).toBe(button);
+      expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(strip());
+    },
+  );
+
+  it.each(['mouse', 'finger'] as const)(
+    'moves nothing under a %s when the press focuses something else under it',
+    async (by) => {
+      const player = await questions();
+      const choice = $(player, `#${id(`question${letters(6)}`)}`);
+      const [first, second] = [...(choice.shadowRoot as ShadowRoot).querySelectorAll('label')];
+      // The words of the second answer: their press focuses the question's first field, their click the pressed one.
+      await under(player, first as HTMLLabelElement, 0);
+      const { right, top, height } = (second as HTMLLabelElement).getBoundingClientRect();
+      await pressAt(by, right - 10, top + height / 2);
+      await expect
+        .poll(() => player.getAnswers())
+        .toEqual({ [id(`question${letters(6)}`)]: id(`no${letters(6)}`) });
+      expect((second as HTMLLabelElement).getBoundingClientRect().top).toBe(top);
+    },
+  );
 
   it('has one button for a view of one page, which opens its only sheet', async () => {
     await page.viewport(390, 844);

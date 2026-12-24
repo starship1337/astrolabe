@@ -416,9 +416,10 @@ const BUDGETS = {
   // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23. 94.75 /
   // 35.75 for the board until the same day: its parts in modules of their own, clear of a phone's screen keyboard, came
   // to 96.7 / 36.3; 96.75 / 36.5 until it shared small modules with the editor of a formatted answer: 97.2 / 37.2.
-  // 97.25 / 37.25 for the board until 2026-12-24: a finger's moves kept for the sheet came to 97.5 / 37.4.
+  // 97.25 / 37.25 for the board until 2026-12-24: a finger's moves kept for the sheet came to 97.5 / 37.4. 25.5 / 9.25
+  // closed until 2026-12-24: the bar leaves what a pointer presses under it where it is, which came to 25.6 / 9.3.
   scratchpad: {
-    closed: { raw: 25.5 * KIB, gzip: 9.25 * KIB },
+    closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
     opened: { raw: 97.75 * KIB, gzip: 37.5 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
@@ -561,8 +562,9 @@ const BUDGETS = {
   // `writing`; ProseMirror was here already) with its fields and starter in the kit came to 2304.2 / 675.8. 2304.5 /
   // 676 until 2026-12-23: the host's library at the inspector's fields for a picture's address (see `editorFirstLoad`)
   // came to 2305.6 / 676.2. 2306 / 676.5 until 2026-12-24: the listeners that keep a finger's moves for an element
-  // (`ownTouch`) came to 2306.4 / 676.4.
-  standalone: { raw: 2306.5 * KIB, gzip: 676.5 * KIB },
+  // (`ownTouch`) came to 2306.4 / 676.4. 2306.5 / 676.5 until 2026-12-24: the bar that moves nothing under a press (see
+  // `scratchpad`) came to a few bytes over 2306.5.
+  standalone: { raw: 2306.75 * KIB, gzip: 676.75 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

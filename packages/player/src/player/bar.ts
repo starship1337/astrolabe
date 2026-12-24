@@ -1,8 +1,9 @@
 /**
  * The bar of buttons over the card that stays at the top of the screen while the page scrolls under it: the table of
  * contents in its drawer (player/contents.ts), the reference sheets (player/reference.ts) and the scratchpad
- * (player/scratchpad.ts), whichever a view has. A field that takes the focus or a key under it comes out below it, and
- * the card gets its height (`--astl-sticky-top`), for what else stays at the top of the screen: a drawing board's tools.
+ * (player/scratchpad.ts), whichever a view has. What takes the focus or a key under it comes out below it, but for the
+ * focus a press brings: with the page moved before the release, what is pressed would get no click. The card gets its
+ * height (`--astl-sticky-top`), for what else stays at the top of the screen: a drawing board's tools.
  */
 import type { Translate } from '@astl/core';
 import { type CSSResult, css, html, type TemplateResult } from 'lit';
@@ -53,10 +54,13 @@ export function watchBar(root: ShadowRoot): Bar {
     });
   });
   const covered = () => Math.max(0, bar?.getBoundingClientRect().bottom ?? 0);
+  /** From a press to its click, or to what ends it with none: a scroll that takes the finger, a key. */
+  let pressed = false;
   // Not a page's heading, which the player brings into view itself, nor a field that shows a third of the screen.
   const uncover = (event: Event) => {
     const field = event.composedPath()[0];
     if (!(field instanceof HTMLElement) || field.matches('.canvas, .astl-page-heading')) return;
+    if (event.type === 'focusin' && pressed) return;
     const edge = covered();
     const { top, bottom } = field.getBoundingClientRect();
     if (edge === 0 || top >= edge || bottom - edge > innerHeight / 3) return;
@@ -65,8 +69,15 @@ export function watchBar(root: ShadowRoot): Bar {
     field.style.removeProperty('scroll-margin-block-start');
   };
   const off = new AbortController();
-  card?.addEventListener('focusin', uncover, { signal: off.signal });
-  card?.addEventListener('input', uncover, { signal: off.signal });
+  const { signal } = off;
+  card?.addEventListener('focusin', uncover, { signal });
+  card?.addEventListener('input', uncover, { signal });
+  const press = (event: Event) => {
+    pressed = event.type === 'pointerdown';
+  };
+  // Captured: known before what they bring. Of the whole page: Tab comes to the card from outside it.
+  for (const type of ['pointerdown', 'click', 'pointercancel', 'keydown'])
+    document.addEventListener(type, press, { capture: true, signal });
   const follow = (next: HTMLElement | null) => {
     if (next === bar) return;
     sizes.disconnect();
