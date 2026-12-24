@@ -1873,6 +1873,8 @@ function placeHandle(
   handle.setAttribute('aria-hidden', 'true');
   // No drag of the picture itself, whose node is draggable, from its handle.
   handle.addEventListener('mousedown', (event) => event.preventDefault());
+  // Nor a scroll of the browser's from a quick finger, which the next tap would stop (Chromium on a touch screen).
+  handle.addEventListener('touchmove', (event) => event.preventDefault(), { passive: false });
   handle.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     event.preventDefault();

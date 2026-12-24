@@ -14,6 +14,7 @@ import {
   reach,
   waitReady,
 } from './support/player.js';
+import { swipe } from './support/touch.js';
 
 const NAME = 'Scratchpad';
 const FAILED = /^The scratchpad did not load\./;
@@ -176,19 +177,12 @@ test.describe('on a phone', () => {
     await expect(window).toBeVisible();
     const box = await board(page).locator('.sheet').boundingBox();
     if (box === null) throw new Error('not laid out');
-    const touch = await page.context().newCDPSession(page);
-    for (const [i, [x, y]] of [
-      [60, 60],
-      [90, 120],
-      [160, 80],
-      [220, 150],
-    ].entries()) {
-      await touch.send('Input.dispatchTouchEvent', {
-        type: i === 0 ? 'touchStart' : 'touchMove',
-        touchPoints: [{ x: box.x + (x as number), y: box.y + (y as number) }],
-      });
-    }
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await swipe(page, [
+      [box.x + 60, box.y + 60],
+      [box.x + 90, box.y + 120],
+      [box.x + 160, box.y + 80],
+      [box.x + 220, box.y + 150],
+    ]);
     await expect(board(page).locator('svg.drawing path')).toHaveCount(1);
     await expectNoSeriousViolations(page);
     await window.getByRole('button', { name: 'Done' }).tap();

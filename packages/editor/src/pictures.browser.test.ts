@@ -316,6 +316,10 @@ describe('picture-regions and picture-points fields', () => {
     ] as const) {
       expect(Math.abs((value ?? 0) - expected)).toBeLessThan(2);
     }
+    // A finger's moves draw: the browser makes no scroll of them, which the next tap would stop.
+    const moved = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+    canvas.dispatchEvent(moved);
+    expect(moved.defaultPrevented).toBe(true);
     ({ zones, pins } = await inspect(kit));
     const pinCanvas = root(pins).querySelector('.canvas') as HTMLElement;
     const pinBox = pinCanvas.getBoundingClientRect();

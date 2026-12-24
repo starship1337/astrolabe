@@ -14,6 +14,7 @@ import {
   player,
   waitReady,
 } from './support/player.js';
+import { swipe } from './support/touch.js';
 
 type Point = readonly [x: number, y: number];
 
@@ -112,18 +113,14 @@ test.describe('on a phone', () => {
     // The question is over the sheet, whole.
     await expect(board.locator('astl-prompt')).toBeInViewport({ ratio: 1 });
 
-    const touch = await page.context().newCDPSession(page);
-    const finger = async (...path: readonly Point[]): Promise<void> => {
-      for (const [i, point] of path.entries()) {
-        const [x, y] = await onSheet(board, point);
-        await touch.send('Input.dispatchTouchEvent', {
-          type: i === 0 ? 'touchStart' : 'touchMove',
-          touchPoints: [{ x, y }],
-        });
-      }
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    };
-    await finger([40, 40], [80, 90], [140, 60], [200, 120]);
+    const line: readonly Point[] = [
+      [40, 40],
+      [80, 90],
+      [140, 60],
+      [200, 120],
+    ];
+    await swipe(page, await Promise.all(line.map((point) => onSheet(board, point))));
+    // The first tap after a quick line counts (`ownTouch`; see swipe.spec.ts).
     await window.getByRole('button', { name: 'Text' }).tap();
     await page.touchscreen.tap(...(await onSheet(board, [100, 194])));
     await expect(window.getByRole('textbox', { name: 'Text on the board' })).toBeFocused();

@@ -188,8 +188,8 @@ export class OrderElement extends AstlElement {
     `,
     // Touch drags start on the grip of a list item (the rest scrolls the page) or anywhere on a short chip.
     css`
-      .grip,
-      .horizontal .item {
+      .item:enabled .grip,
+      .horizontal .item:enabled {
         touch-action: none;
       }
       .number {
@@ -422,9 +422,10 @@ export class OrderElement extends AstlElement {
         aria-describedby=${describedBy}
         @click=${(event: MouseEvent) => this.#pick.click(event, id, k)}
         @pointerdown=${(event: PointerEvent) => this.#pick.pointerdown(event, id)}
+        @touchmove=${vertical ? null : this.#pick.touchmove}
       >
         ${vertical ? html`<span class="number" aria-hidden="true">${k + 1}</span>` : nothing}
-        <span class="grip" aria-hidden="true"
+        <span class="grip" aria-hidden="true" @touchmove=${vertical ? this.#pick.touchmove : null}
           ><svg viewBox="0 0 20 20" focusable="false">${lifted ? (vertical ? MOVE_BLOCK : MOVE_INLINE) : GRIP}</svg></span
         >
         <span class="text"><slot data-item=${id}></slot></span>

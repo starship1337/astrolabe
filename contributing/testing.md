@@ -90,6 +90,9 @@ The shared test levels and the e2e servers pick them up by folder.
   for short ones). Anchor selectors run from an element with `:scope >`.
 - **Drags.** Start a mouse drag with moves of 1 px (a browser starts its own drag of a picture or a link 4 px from the
   press), and check that both ends are in the viewport before pressing.
+- **Touch.** Chromium treats a finger on Linux as on Android, and on macOS not quite: a tap right after a swipe can be
+  lost there alone. A touch test that fails only in CI may have found a fault students meet: log its events there
+  before calling it slow.
 - **CSP and errors.** Unit and matrix tests never run under a CSP: run `e2e/csp.spec.ts` for styled or picture
   elements. Playwright reports the "ResizeObserver loop" error neither as a console message nor as `pageerror`: catch
   it with an init script that listens for `error` on `window`.

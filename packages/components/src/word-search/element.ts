@@ -1,6 +1,6 @@
 import type { Answers, ComponentManifest, MessageCatalog, MessageParams, Units } from '@astl/core';
 import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astl/player';
-import { RovingFocus } from '@astl/player/interaction';
+import { ownTouch, RovingFocus } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -106,10 +106,12 @@ export class WordSearchElement extends AstlElement {
       .grid {
         display: flex;
         flex-direction: column;
-        touch-action: none;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
+      }
+      .grid:not([aria-disabled]) {
+        touch-action: none;
       }
       .row {
         display: flex;
@@ -387,6 +389,7 @@ export class WordSearchElement extends AstlElement {
               @pointerup=${this.#up}
               @pointercancel=${this.#lost}
               @lostpointercapture=${this.#lost}
+              @touchmove=${this.disabled ? null : ownTouch}
               @keydown=${this.#keydown}
             >
               ${rows.map(

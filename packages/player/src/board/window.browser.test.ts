@@ -19,6 +19,7 @@ import {
   mountBoard,
   press,
   settled,
+  taken,
   touch,
 } from '../testing/board.js';
 import {
@@ -178,7 +179,8 @@ describe('the whole window', () => {
     await press(host, 'Linia');
     await touch(host, 'touchStart', [300, 300]);
     await touch(host, 'touchStart', [300, 300], [400, 300]);
-    await touch(host, 'touchMove', [250, 300], [450, 300]);
+    const both = () => touch(host, 'touchMove', [250, 300], [450, 300]);
+    expect(await taken(host, both), 'the page itself does not zoom').toEqual([true]);
     await touch(host, 'touchEnd');
     expect(zoom(host)).toBe('200%');
     // Nor does a third one, which only holds the tablet.

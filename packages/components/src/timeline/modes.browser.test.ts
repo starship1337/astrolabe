@@ -2,14 +2,15 @@
  * `<astl-timeline>`'s markers, letters to read and cards to place in a real browser, for what the fixture matrix does
  * not see: a marker as a slider (the first move from above the axis, Page Up by a step, Home and End, Delete back),
  * a drag and a tap and a tap on the axis; a typed fraction; a card picked, aimed and put with the keyboard (announced),
- * taken off with Delete, put back with Escape, dragged onto the axis and back to its row; labels at chosen values. The
- * brief's Gherkin scenarios are marked.
+ * taken off with Delete, put back with Escape, dragged onto the axis and back to its row; labels at chosen values;
+ * what follows a finger at once. The brief's Gherkin scenarios are marked.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { elementContext, installTokens } from '../../../player/src/testing/index.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
+import { swipe } from '../testing/pointer.js';
 import { TimelineElement, timelineElement } from './element.js';
 import { timelineManifest } from './manifest.js';
 
@@ -168,6 +169,29 @@ describe('markers', () => {
     expect(m.root.querySelector('.pick[data-held]')).not.toBeNull();
     await tap(m, along(m, 0.125));
     expect([last(m)[a as string], m.element.units()]).toEqual(['0.25', { answered: 2, total: 2 }]);
+  });
+});
+
+describe('under a finger', () => {
+  it('[student, phone] a marker, and the letter of a placed card, follow it at once; once locked, the page scrolls from them', async () => {
+    for (const { name, at, to, answer } of [
+      { name: 'timeline-marks', at: "[role='slider']", to: 2, answer: '0.5' },
+      { name: 'timeline-place', at: '.band [data-item]', to: 0, answer: '1950' },
+    ]) {
+      const m = await mount(byName(name));
+      const [first] = m.element.slotIds as [string];
+      if (name === 'timeline-place') m.element.setAnswers({ [first]: '1961' });
+      await settled(m.element);
+      const handle = m.root.querySelector(at) as Element;
+      const tick = m.root.querySelector(`.tick[data-k="${to}"]`) as Element;
+      expect(await swipe(handle, tick), name).toEqual([true, true]);
+      await settled(m.element);
+      expect(last(m)[first], name).toBe(answer);
+      m.element.disabled = true;
+      await settled(m.element);
+      expect(getComputedStyle(m.root.querySelector(at) as Element).touchAction, name).toBe('auto');
+      document.body.replaceChildren();
+    }
   });
 });
 

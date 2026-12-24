@@ -41,7 +41,7 @@ const LETTERS = 'ABCDEFGHIJKL';
 /** The least room (px) between two labels, and between two boxes or two stretches' names on one floor. */
 const LABEL_ROOM = 12;
 const ROOM = 8;
-/** A touch on a card or a marker drags after this long (ms); a touch that moves sooner scrolls the page. */
+/** A touch on a card drags after this long (ms); one that moves sooner scrolls the page. A marker follows it at once. */
 const LONG_PRESS = 250;
 /** A typed value is a number: at most this many characters, as the engine takes an answer. */
 const MAX_LENGTH = 500;
@@ -356,6 +356,7 @@ export class TimelineElement extends AstlElement {
       }
       .handle[aria-disabled='true'] {
         cursor: default;
+        touch-action: auto;
       }
       .pick > .astl-verdict,
       .card > .astl-verdict {
@@ -505,6 +506,7 @@ export class TimelineElement extends AstlElement {
         return host.#perStep;
       },
       box: '.pick, .card',
+      handle: '.handle',
       hold: LONG_PRESS,
     });
   })();
@@ -748,6 +750,7 @@ export class TimelineElement extends AstlElement {
               if (event.detail !== 0) pick.click(event, mark.id);
             }}
             @pointerdown=${(event: PointerEvent) => pick.pointerdown(event, mark.id)}
+            @touchmove=${pick.touchmove}
             >${LETTERS[i]}</span
           >
           ${this.#renderBoxVerdict(verdict, i)}
@@ -778,8 +781,10 @@ export class TimelineElement extends AstlElement {
               class="handle"
               part="marker"
               data-item=${event.id}
+              aria-disabled=${this.disabled ? 'true' : nothing}
               @click=${(e: MouseEvent) => pick.click(e, event.id)}
               @pointerdown=${(e: PointerEvent) => pick.pointerdown(e, event.id)}
+              @touchmove=${pick.touchmove}
               >${LETTERS[i]}</span
             >
           </span>

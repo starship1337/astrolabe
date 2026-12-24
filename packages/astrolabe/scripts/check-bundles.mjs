@@ -180,10 +180,10 @@ const BUDGETS = {
   // board's window, its formula dock and the words of its buttons in modules of their own, for other work in a frame,
   // and bars, a formula and a text that stay clear of a phone's screen keyboard came to 100.1 / 37.8. 100.25 / 38 until
   // 2026-12-23: the small modules it shares with the editor of a formatted answer in chunks of their own came to 100.6
-  // / 38.7.
+  // / 38.7. 100.75 / 38.75 until 2026-12-24: a finger's moves kept for the sheet (`ownTouch`) came to 101.0 / 38.9.
   drawing: {
     own: { raw: 8.5 * KIB, gzip: 4.25 * KIB },
-    firstUse: { raw: 100.75 * KIB, gzip: 38.75 * KIB },
+    firstUse: { raw: 101.25 * KIB, gzip: 39 * KIB },
   },
   // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
   // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
@@ -416,9 +416,10 @@ const BUDGETS = {
   // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23. 94.75 /
   // 35.75 for the board until the same day: its parts in modules of their own, clear of a phone's screen keyboard, came
   // to 96.7 / 36.3; 96.75 / 36.5 until it shared small modules with the editor of a formatted answer: 97.2 / 37.2.
+  // 97.25 / 37.25 for the board until 2026-12-24: a finger's moves kept for the sheet came to 97.5 / 37.4.
   scratchpad: {
     closed: { raw: 25.5 * KIB, gzip: 9.25 * KIB },
-    opened: { raw: 97.25 * KIB, gzip: 37.25 * KIB },
+    opened: { raw: 97.75 * KIB, gzip: 37.5 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -559,8 +560,9 @@ const BUDGETS = {
   // `editorFirstLoad`) came to 2267.9 / 661.4. 2268 / 661.5 until 2026-12-23: the editor of formatted answers (see
   // `writing`; ProseMirror was here already) with its fields and starter in the kit came to 2304.2 / 675.8. 2304.5 /
   // 676 until 2026-12-23: the host's library at the inspector's fields for a picture's address (see `editorFirstLoad`)
-  // came to 2305.6 / 676.2.
-  standalone: { raw: 2306 * KIB, gzip: 676.5 * KIB },
+  // came to 2305.6 / 676.2. 2306 / 676.5 until 2026-12-24: the listeners that keep a finger's moves for an element
+  // (`ownTouch`) came to 2306.4 / 676.4.
+  standalone: { raw: 2306.5 * KIB, gzip: 676.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

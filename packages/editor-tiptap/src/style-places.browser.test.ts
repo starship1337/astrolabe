@@ -243,6 +243,10 @@ describe('a picture in a paragraph', () => {
         pictureOf(editor).getBoundingClientRect().bottom,
       );
     }
+    // A finger's moves are the drag's: the browser makes no scroll of them, which the next tap would stop.
+    const moved = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+    handle.dispatchEvent(moved);
+    expect(moved.defaultPrevented).toBe(true);
     // Let go of elsewhere, it is as it was.
     pointer('pointercancel', 90);
     expect(text(placeOf(editor))).toBe('In the text');

@@ -680,6 +680,38 @@ describe('PickAndPlace: touch', () => {
     expect(host.order.join('')).toBe('ebcad');
   });
 
+  it('with a handle and a hold, a touch drags from the handle at once, from the rest after the hold', async () => {
+    const host = await mount<ZonesHost>(zones({ hold: 300, handle: '.grip' }));
+    const to = point(zone(host, 'y'));
+    const swipe = async (from: { x: number; y: number }, held = 0): Promise<string> => {
+      await touch('touchStart', from);
+      await wait(held);
+      for (const f of [0.3, 0.7, 1])
+        await touch('touchMove', { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+      await touch('touchEnd');
+      await settle(host);
+      return [...host.placed.keys()].join('');
+    };
+    // The letter of a card, beside its grip.
+    const letter = (item: string) => point(button(host, item), 14);
+    expect(await swipe(letter('a'))).toBe('');
+    expect(await swipe(letter('a'), 400)).toBe('a');
+    expect(await swipe(point(button(host, 'b').querySelector('.grip') as Element))).toBe('ab');
+  });
+
+  it('takes the moves of a drag from the browser, and not that of a tap that slips', async () => {
+    const host = await mount<ZonesHost>(zones({ handle: '.grip' }));
+    const taken: boolean[] = [];
+    host.addEventListener('touchmove', (event) => taken.push(event.defaultPrevented));
+    const grip = button(host, 'a').querySelector('.grip') as Element;
+    await touch('touchStart', point(grip));
+    // Chromium tells the page of no move this short; iOS does, and gives no click once the page has taken it.
+    grip.dispatchEvent(new TouchEvent('touchmove', INIT));
+    for (const dy of [20, 40]) await touch('touchMove', point(grip, 0, dy));
+    await touch('touchEnd');
+    expect(taken).toEqual([false, true, true]);
+  });
+
   it('with a handle, a touch elsewhere drags nothing, but opens no menu and no drag of the browser while it lasts', async () => {
     const host = await mount<ListHost>(list({}, true));
     const picture = root(host).querySelector('button[data-item="a"] img') as HTMLImageElement;

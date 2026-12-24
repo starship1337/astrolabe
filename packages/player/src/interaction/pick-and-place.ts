@@ -61,8 +61,9 @@ export interface PickAndPlaceOptions<D> {
   /** A touch drags only after it is held this long (ms) without moving; a touch that moves sooner scrolls the page. */
   readonly hold?: number;
   /**
-   * Touches drag only from this part of an item (CSS selector); elsewhere they scroll, and are presses all the same
-   * (no menu, no drag of the browser's). Mouse and pen drag anywhere.
+   * The part of an item (CSS selector) touches drag it by at once: the page does not scroll from it. Elsewhere they
+   * drag after the `hold`, without one never: they scroll, and are presses all the same (no menu, no drag of the
+   * browser's). Mouse and pen drag anywhere.
    */
   readonly handle?: string | null;
   /**
@@ -98,7 +99,7 @@ interface Press {
  * source of the browser's, whose drag would take the pointer away from the item.
  *
  * Wire each item: `@click=${(e) => pick.click(e, id)}`, `@keydown=${(e) => pick.keydown(e, id)}`,
- * `@pointerdown=${(e) => pick.pointerdown(e, id)}` and, for touches that may scroll first (`hold`),
+ * `@pointerdown=${(e) => pick.pointerdown(e, id)}` and, on what a touch drags it by (its `handle`, else the item),
  * `@touchmove=${pick.touchmove}`. A press's moves, release and menu are heard on the document, also for items outside
  * the host.
  */
@@ -142,8 +143,9 @@ export class PickAndPlace<D> implements ReactiveController {
   }
 
   /**
-   * While a touch may still scroll (`hold`), the page must not scroll once it drags. Bound on items, not the host:
-   * a non-passive touch listener makes the browser wait for it before scrolling.
+   * Once a touch drags, its moves are the item's: the page does not scroll (after a `hold` it still could), and the
+   * browser takes a drag that ends fast for no scroll of its own (`ownTouch`). Bound on items, not the host: a
+   * non-passive touch listener makes the browser wait for it before scrolling.
    */
   readonly touchmove: AddEventListenerOptions & EventListenerObject = {
     handleEvent: (event: TouchEvent): void => {
@@ -264,14 +266,13 @@ export class PickAndPlace<D> implements ReactiveController {
     this.#fresh();
     const options = this.#options;
     const touch = event.pointerType === 'touch';
-    const handle = options.handle;
+    const { handle, hold } = options;
     if (this.#host.disabled || !event.isPrimary || event.button !== 0) return;
-    // A touch off the handle scrolls the page and never drags; it is a press all the same, for what the browser would
-    // do meanwhile (a menu, a drag of a picture).
-    const loose =
-      touch &&
-      !!handle &&
-      !event.composedPath().some((node) => node instanceof Element && node.matches(handle));
+    // A touch that may scroll the page (off the handle, or before the hold) is a press all the same, for what the
+    // browser would do meanwhile (a menu, a drag of a picture).
+    const armed =
+      !touch ||
+      (handle ? event.composedPath().some((node) => node instanceof Element && node.matches(handle)) : !hold);
     const target = event.currentTarget as HTMLElement;
     const press: Press = {
       item,
@@ -279,16 +280,16 @@ export class PickAndPlace<D> implements ReactiveController {
       x: event.clientX,
       y: event.clientY,
       box: options.box ? target.closest<HTMLElement>(options.box) : null,
-      armed: !loose && (!touch || !options.hold),
+      armed,
       dragging: false,
     };
     this.#press = press;
     this.#hear('addEventListener');
-    if (loose) return;
-    if (!press.armed) {
+    if (!armed) {
+      if (!hold) return;
       press.timer = setTimeout(() => {
         if (this.#press === press && !this.#host.disabled) this.#start(press);
-      }, options.hold);
+      }, hold);
     } else if (!touch) {
       // Moves and the release outside the item still reach it (touches are captured anyway).
       try {

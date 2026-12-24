@@ -14,6 +14,7 @@ import {
   mountBoard,
   Pointer,
   press,
+  taken,
   touch,
 } from '../testing/board.js';
 
@@ -162,6 +163,25 @@ describe('a finger and a stylus', () => {
     await press(host, 'Linia');
     await finger(host, [100, 100], [200, 100]);
     expect(drawn(host)).toEqual([{ type: 'line', from: [100, 100], to: [200, 100] }]);
+  });
+
+  it('one finger’s moves are the sheet’s; the browser has those of two, of the field one types in and of a locked board', async () => {
+    const host = await mountBoard();
+    const two = async (): Promise<void> => {
+      await touch(host, 'touchStart', [200, 100], [300, 100]);
+      await touch(host, 'touchMove', [200, 130], [300, 130]);
+      await touch(host, 'touchEnd');
+    };
+    // Moves the browser would scroll with, were they not taken, spend the next tap where it scrolls nothing.
+    expect(new Set(await taken(host, () => finger(host, [100, 100], [200, 100])))).toEqual(new Set([true]));
+    expect(await taken(host, two)).not.toContain(true);
+    await press(host, 'Tekst');
+    await click(host, [400, 300]);
+    expect(find(host, '.typing > textarea')).not.toBeNull();
+    expect(await taken(host, () => finger(host, [404, 304], [404, 340]))).not.toContain(true);
+    host.locked = true;
+    await host.updateComplete;
+    expect(await taken(host, () => finger(host, [100, 200], [200, 200]))).not.toContain(true);
   });
 
   it('once a stylus has drawn, what else touches the sheet is a palm', async () => {

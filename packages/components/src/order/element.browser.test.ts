@@ -16,6 +16,7 @@ import { press } from '../matrix/testing/keyboard.js';
 import { mountPlayer, settle as settlePlayer } from '../matrix/testing/player.js';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
+import { swipe } from '../testing/pointer.js';
 import { OrderElement, orderElement } from './element.js';
 import { orderManifest } from './manifest.js';
 import { orderDatasets } from './testing/datasets.js';
@@ -267,6 +268,21 @@ describe('astl-order, vertical list', () => {
     expect(texts(order)).toEqual(['Knife', 'Butter', 'Jam', 'Bread', 'Plate']);
   });
 
+  it('follows a finger from the grip of an item; from the rest of it, and from all of it once locked, the page scrolls', async () => {
+    const { order } = await mount(view());
+    const part = (selector: string, k: number) => root(order).querySelectorAll(selector)[k] as Element;
+    // Moves the browser would scroll with, were they not taken, spend the next tap where it scrolls nothing.
+    expect(await swipe(part('.grip', 0), part('.grip', 2))).toEqual([true, true]);
+    await order.updateComplete;
+    expect(texts(order)).toEqual(['Butter', 'Jam', 'Bread', 'Plate', 'Knife']);
+    expect(await swipe(part('.text', 0), part('.text', 2))).not.toContain(true);
+    order.disabled = true;
+    await order.updateComplete;
+    expect(getComputedStyle(part('.grip', 0)).touchAction).toBe('auto');
+    expect(await swipe(part('.grip', 0), part('.grip', 2))).not.toContain(true);
+    expect(texts(order)).toEqual(['Butter', 'Jam', 'Bread', 'Plate', 'Knife']);
+  });
+
   it('accepts complete arrangements only, and every position set to "" makes it unanswered', async () => {
     const { order, changes } = await mount(view());
     order.setAnswers(answersOf('Knife', 'Plate', 'Jam', 'Butter', 'Bread'));
@@ -415,6 +431,16 @@ describe('astl-order, horizontal row', () => {
       'Moved “Butter” to position 3 of 5.',
       'Put “Butter” down at position 3 of 5.',
     ]);
+  });
+
+  it('follows a finger from anywhere on an item; once locked, the page scrolls from it', async () => {
+    const { order } = await mount(view(' variant="horizontal"'));
+    expect(await swipe(buttons(order)[0] as Element, buttons(order)[2] as Element)).toEqual([true, true]);
+    await order.updateComplete;
+    expect(texts(order)).toEqual(['Butter', 'Jam', 'Bread', 'Plate', 'Knife']);
+    order.disabled = true;
+    await order.updateComplete;
+    expect(getComputedStyle(buttons(order)[0] as Element).touchAction).toBe('auto');
   });
 
   it('does not move with Up and Down in a row (they are the list keys)', async () => {

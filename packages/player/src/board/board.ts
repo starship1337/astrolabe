@@ -44,6 +44,7 @@ import {
 import { guard } from 'lit/directives/guard.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { ownTouch } from '../interaction/own-touch.js';
 import { DRAG_THRESHOLD } from '../interaction/pick-and-place.js';
 import { styles } from '../interaction/styles.js';
 import en from '../messages/board/en.json' with { type: 'json' };
@@ -683,6 +684,15 @@ export class Board implements ReactiveController {
 
   #onLeave = (): void => {
     if (this.#gesture === null && this.#trace.eraser !== undefined) this.#show({});
+  };
+
+  /** A finger's moves on the sheet, but for the field one types in; two fingers' where the board fills its place. */
+  readonly #touchmove: typeof ownTouch = {
+    ...ownTouch,
+    handleEvent: (event: TouchEvent): void => {
+      if ((event.target as Element).closest('.typing') !== null) return;
+      if (this.#framed || event.touches.length === 1) ownTouch.handleEvent(event);
+    },
   };
 
   #show(trace: Trace): void {
@@ -1475,6 +1485,7 @@ export class Board implements ReactiveController {
         @pointerup=${this.#onUp}
         @pointercancel=${this.#onCancel}
         @pointerleave=${this.#onLeave}
+        @touchmove=${works || pans ? this.#touchmove : null}
         @focus=${() => this.#wake()}
         @blur=${() => this.#wake()}
       >

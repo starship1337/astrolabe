@@ -37,6 +37,16 @@ type Shape = PictureRegionModel['shape'];
 /** What the field says of its upload or pick: a key of the kit's catalog, or a host's own words (`UploadRefused`). */
 type Status = { readonly key: string; readonly error: boolean; readonly text?: string | undefined };
 
+/**
+ * A finger's moves over the picture draw. Taken from the browser: Chromium on a touch screen makes a scroll of a quick
+ * swipe, also where nothing scrolls, and spends the next tap on stopping it.
+ */
+const OWN_TOUCH: AddEventListenerOptions & EventListenerObject = {
+  handleEvent: (event: Event): void => {
+    if (event.cancelable) event.preventDefault();
+  },
+  passive: false,
+};
 const round = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
 const num = (n: number) => String(round(n));
 /** Most zones, pins or polygon points the field lists (and polygons take): more are edited in the source. */
@@ -518,6 +528,7 @@ export class AstlPictureField extends LitElement {
       @pointerdown=${(event: PointerEvent) => this.#down(event)}
       @pointermove=${(event: PointerEvent) => this.#move(event)}
       @pointerup=${(event: PointerEvent) => this.#up(field, event)}
+      @touchmove=${OWN_TOUCH}
       @pointercancel=${() => {
         this.#draft = null;
         this.requestUpdate();

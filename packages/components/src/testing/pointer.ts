@@ -47,6 +47,33 @@ export async function drag(from: Point, to: Point, release = true, steps = 4): P
   if (release) await mouse('mouseReleased', to);
 }
 
+/**
+ * A finger set down at the first point, moved through the others and lifted at the last. Of each move the page hears
+ * of: whether it took it from the browser, which then scrolls nothing with it.
+ */
+export async function finger(...path: readonly Point[]): Promise<readonly boolean[]> {
+  const taken: boolean[] = [];
+  const hear = (event: Event): void => {
+    taken.push(event.defaultPrevented);
+  };
+  window.addEventListener('touchmove', hear);
+  for (const [i, point] of path.entries())
+    await cdp().send('Input.dispatchTouchEvent', {
+      type: i === 0 ? 'touchStart' : 'touchMove',
+      touchPoints: [top(point)],
+    });
+  await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  window.removeEventListener('touchmove', hear);
+  return taken;
+}
+
+/** A finger from the middle of one element to the middle of another, in two moves. */
+export async function swipe(from: Element, to: Element): Promise<readonly boolean[]> {
+  const [a, b] = [centre(from), centre(to)];
+  return finger(a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b);
+}
+
 /** A short touch, which the browser turns into a click. */
 export async function tap(point: Point): Promise<void> {
   await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [top(point)] });

@@ -290,6 +290,18 @@ export async function touch(
   await settled(host);
 }
 
+/** Of the fingers' moves on the sheet while `act` lasts: whether the board took each from the browser. */
+export async function taken(host: WithBoard, act: () => Promise<void>): Promise<readonly boolean[]> {
+  const moves: boolean[] = [];
+  const hear = (event: Event): void => {
+    moves.push(event.defaultPrevented);
+  };
+  host.addEventListener('touchmove', hear);
+  await act();
+  host.removeEventListener('touchmove', hear);
+  return moves;
+}
+
 export async function finger(host: WithBoard, from: Point, to: Point): Promise<void> {
   await touch(host, 'touchStart', from);
   await touch(host, 'touchMove', [from[0] + 1, from[1]]);

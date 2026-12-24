@@ -18,6 +18,7 @@ import {
 } from '../../../player/src/testing/index.js';
 import { type Key, press } from '../matrix/testing/keyboard.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
+import { finger } from '../testing/pointer.js';
 import { WordSearchElement, wordSearchElement } from './element.js';
 import { wordSearchManifest } from './manifest.js';
 import { type Cell, formatSpan, lineCells, parseSpan } from './span.js';
@@ -166,18 +167,8 @@ const cut = (m: Mounted, what: 'letter' | 'ring') => {
 
 const frame = () => window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
 const at = (x: number, y: number) => ({ x: x + frame().x, y: y + frame().y });
-/** A touch drag through the DevTools protocol: down at the first point, moving through the others, up at the last. */
-async function touchDrag(points: readonly (readonly [number, number])[]): Promise<void> {
-  const [first, ...rest] = points;
-  await cdp().send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [at(...(first ?? [0, 0]))],
-  });
-  for (const p of rest)
-    await cdp().send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(...p)] });
-  await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await new Promise((resolve) => setTimeout(resolve, 50));
-}
+const touchDrag = (points: readonly (readonly [number, number])[]) =>
+  finger(...points.map(([x, y]) => ({ x, y })));
 /** A mouse or pen drag through the DevTools protocol. */
 async function drag(points: readonly (readonly [number, number])[], pointerType: 'mouse' | 'pen' = 'mouse') {
   const send = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', [x, y]: readonly [number, number]) =>
@@ -220,11 +211,13 @@ describe('marking words', () => {
     expect(getComputedStyle(m.root.querySelector('[role="grid"]') as Element).touchAction).toBe('none');
     const [fx, fy] = centre(cell(m, from));
     const [tx, ty] = centre(cell(m, to));
-    await touchDrag([
+    const taken = await touchDrag([
       [fx, fy],
       [fx + (tx - fx) * 0.4, fy + (ty - fy) * 0.4],
       [tx, ty],
     ]);
+    // Moves the browser would scroll with, were they not taken, spend the next tap where it scrolls nothing.
+    expect(taken).toEqual([true, true]);
     await settled(m);
     expect(m.element.getAnswers()).toEqual({ [entryOf(m, 'kot')]: span });
     // The stroke takes the word's palette slot (the first entry: slot 1), drawn under the letters.
@@ -421,6 +414,9 @@ describe('attempts and display', () => {
       true,
     );
     expect(m.root.querySelectorAll('[role="gridcell"][tabindex]')).toHaveLength(0);
+    // A finger on it scrolls the page.
+    expect(getComputedStyle(m.root.querySelector('[role="grid"]') as Element).touchAction).toBe('auto');
+    expect(await touchDrag([centre(cell(m, [0, 0])), centre(cell(m, [0, 3]))])).not.toContain(true);
     await tap(cell(m, [0, 0]));
     await tap(cell(m, [0, 3]));
     expect(m.changes).toEqual([]);
