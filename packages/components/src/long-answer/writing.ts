@@ -207,6 +207,7 @@ export class Writing extends Written implements ReactiveController {
       if (target === this.#editor?.dom) this.#editor.focus();
       else target.focus({ preventScroll: true });
     }
+    if (this.#dock.grew()) this.#reveal = true;
     if (this.#reveal) {
       this.#reveal = false;
       this.#show();
@@ -234,8 +235,7 @@ export class Writing extends Written implements ReactiveController {
     const root = this.#root;
     const formula = root.querySelector('.text .open');
     if (formula !== null) {
-      const dock = root.querySelector<HTMLElement>('.dock')?.offsetHeight ?? 0;
-      root.querySelector<HTMLElement>('.page')?.style.setProperty('--dock', `${dock}px`);
+      root.querySelector<HTMLElement>('.page')?.style.setProperty('--dock', `${this.#dock.height}px`);
       formula.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     } else if (this.#editor?.hasFocus()) {
       this.#state = this.#state.apply(this.#state.tr.scrollIntoView());

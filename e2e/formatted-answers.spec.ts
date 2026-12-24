@@ -143,6 +143,38 @@ test('Given a slow connection, When a student opens a formula in the moment they
   await expect.poll(() => written(tab)).toBe('$3n$');
 });
 
+test('Given a slow connection, When a student opens a formula at the end of a long answer in a low window, Then the formula is in sight over its dock once the field has come', async ({
+  page: tab,
+}) => {
+  let arrives = () => {};
+  const late = new Promise<void>((resolve) => {
+    arrives = resolve;
+  });
+  await tab.route('**/chunks/formula-field-*.js', async (route) => {
+    await late;
+    return route.continue();
+  });
+  await tab.setViewportSize({ width: 1280, height: 520 });
+  await open(tab, 'long-answer/long-answer-formatted', 'practice');
+  await text(tab).click();
+  for (let line = 0; line < 20; line++) {
+    await tab.keyboard.type('Line.');
+    await tab.keyboard.press('Enter');
+  }
+  await tab.keyboard.press('ControlOrMeta+e');
+  const dock = answer(tab).locator('.dock');
+  await expect(dock).toBeVisible();
+  arrives();
+  await expect(answer(tab).locator('.formula-input')).toBeFocused();
+  // Nothing is typed yet: what the student sees is where the formula will be.
+  await expect
+    .poll(async () => {
+      const [formula, over] = [await text(tab).locator('.open').boundingBox(), await dock.boundingBox()];
+      return (over?.y ?? 0) - ((formula?.y ?? 0) + (formula?.height ?? 0));
+    })
+    .toBeGreaterThanOrEqual(0);
+});
+
 test('Given a slow connection, When a student opens a formula and presses something else as its field comes, Then the field leaves the focus where they are, and the formula is done with nothing in it', async ({
   page: tab,
 }) => {

@@ -448,6 +448,20 @@ describe('a formula in the text', () => {
     expect(formula().getBoundingClientRect().bottom).toBeLessThanOrEqual(dock.top);
   });
 
+  it('stays in sight over its dock as that grows: the table of elements is higher than the other signs', async () => {
+    await page.viewport(1280, 640);
+    const at = await mount(`${'A line.\n'.repeat(40)}Water: $\\ce{H2O}$`);
+    const formula = (): Element => textOf(at).querySelector('.formula') as Element;
+    formula().scrollIntoView({ block: 'end' });
+    await click(centre(formula()));
+    await settled(at);
+    const before = boxOf(at, '.dock').top;
+    await tool(at, 'Elements');
+    const { top } = boxOf(at, '.dock');
+    expect(top).toBeLessThan(before - 100);
+    expect(formula().getBoundingClientRect().bottom).toBeLessThanOrEqual(top);
+  });
+
   it('is moved in the text with the mouse, once it is selected', async () => {
     const at = await mount(`One ${HALF} and two`);
     await select(at, 'One ', true);

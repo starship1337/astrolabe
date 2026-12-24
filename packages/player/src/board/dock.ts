@@ -31,6 +31,8 @@ export class FormulaDock {
   #source = '';
   /** The field takes another formula: what it reports then, nobody has typed. */
   #filling = false;
+  /** How high the dock is after the last render, in px. */
+  height = 0;
 
   constructor(host: LitElement, rows: Toolbars, words: Words, options: DockOptions) {
     this.#host = host;
@@ -42,6 +44,13 @@ export class FormulaDock {
   /** The field's module while it loads: what an element's `updateComplete` waits for. */
   get loading(): Promise<void> | null {
     return this.#field === null ? this.#loading : null;
+  }
+
+  /** Asked after every render: higher than before (its field came, the table of elements), it may cover what is typed. */
+  grew(): boolean {
+    const before = this.height;
+    this.height = this.#host.renderRoot.querySelector<HTMLElement>('.dock')?.offsetHeight ?? 0;
+    return this.height > before;
   }
 
   get notation(): FormulaNotation {

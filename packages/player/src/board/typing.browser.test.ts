@@ -265,6 +265,26 @@ describe('a formula', () => {
     expect(texts(host)[1]).toBe('\\ce{H2O + CO2}');
   });
 
+  it.each([
+    ['on the page', {}],
+    ['on a board that fills its place', { fills: 560 }],
+  ])('stays in sight over its dock as that grows with the table of elements, %s', async (_, setup) => {
+    const host = await mountBoard({ rows: 60, ...setup });
+    const boxOf = (part: string): DOMRect => (find(host, part) as HTMLElement).getBoundingClientRect();
+    await press(host, 'Wzór i obliczenia');
+    // As low as the board shows.
+    const { top } = boxOf('.sheet');
+    await click(host, [500, Math.min(boxOf('.view').bottom, window.innerHeight) - top - 30]);
+    await field(host);
+    await press(host, 'Zapis chemiczny');
+    await keys(host, 'H2O');
+    const before = boxOf('.dock').top;
+    await press(host, 'Pierwiastki');
+    expect(boxOf('.dock').top).toBeLessThan(before - 100);
+    expect(boxOf('.typed').bottom).toBeLessThanOrEqual(boxOf('.dock').top);
+    expect(boxOf('.typed').top).toBeGreaterThanOrEqual(boxOf('.bar').bottom);
+  });
+
   it('its signs go into the field, and the board keeps the focus there', async () => {
     const host = await mountBoard();
     await press(host, 'Wzór i obliczenia');

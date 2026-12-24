@@ -364,6 +364,7 @@ export class Board implements ReactiveController {
         if (field) target.setSelectionRange(target.value.length, target.value.length);
       }
     }
+    if (this.#dock.grew()) this.#reveal = TYPED;
     if (this.#reveal !== null) {
       const target = this.#find(this.#reveal);
       if (target !== null) {

@@ -190,17 +190,19 @@ const BUDGETS = {
   // and bars, a formula and a text that stay clear of a phone's screen keyboard came to 100.1 / 37.8. 100.25 / 38 until
   // 2026-12-23: the small modules it shares with the editor of a formatted answer in chunks of their own came to 100.6
   // / 38.7. 100.75 / 38.75 until 2026-12-24: a finger's moves kept for the sheet (`ownTouch`) came to 101.0 / 38.9.
+  // 101.25 / 39 until 2026-12-24: a formula kept in sight as its dock grows came to 101.3 / 39.0.
   drawing: {
     own: { raw: 8.5 * KIB, gzip: 4.25 * KIB },
-    firstUse: { raw: 101.25 * KIB, gzip: 39 * KIB },
+    firstUse: { raw: 101.5 * KIB, gzip: 39 * KIB },
   },
   // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
   // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
   // ProseMirror (203 / 62 of it), the bars, the window and the formula dock it shares with the board. Measured 36.9 /
-  // 15.1 and 289.1 / 94.8 on 2026-12-23.
+  // 15.1 and 289.1 / 94.8 on 2026-12-23. 290 / 95.25 to write until 2026-12-24: a formula kept in sight as its dock
+  // grows came to 290.0 / 95.1, 14 bytes over.
   writing: {
     read: { raw: 37.5 * KIB, gzip: 15.25 * KIB },
-    written: { raw: 290 * KIB, gzip: 95.25 * KIB },
+    written: { raw: 290.25 * KIB, gzip: 95.25 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -442,9 +444,10 @@ const BUDGETS = {
   // to 96.7 / 36.3; 96.75 / 36.5 until it shared small modules with the editor of a formatted answer: 97.2 / 37.2.
   // 97.25 / 37.25 for the board until 2026-12-24: a finger's moves kept for the sheet came to 97.5 / 37.4. 25.5 / 9.25
   // closed until 2026-12-24: the bar leaves what a pointer presses under it where it is, which came to 25.6 / 9.3.
+  // 97.75 / 37.5 for the board until 2026-12-24: a formula kept in sight as its dock grows came to 97.8 / 37.4.
   scratchpad: {
     closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
-    opened: { raw: 97.75 * KIB, gzip: 37.5 * KIB },
+    opened: { raw: 98 * KIB, gzip: 37.5 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
