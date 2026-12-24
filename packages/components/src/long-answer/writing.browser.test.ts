@@ -28,6 +28,7 @@ import type { Step } from '../testing/driver.js';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { named } from '../testing/names.js';
 import { centre, click, drag, type Point } from '../testing/pointer.js';
+import { allSeen, stops } from '../testing/ring.js';
 import { longAnswerElement } from './element.js';
 
 beforeAll(() => {
@@ -516,6 +517,20 @@ describe('the keyboard', () => {
     await type(at, 'Tab');
     expect(focus(at)).toBe('Full window');
   });
+
+  it.each([1280, 320])(
+    'is seen at every stop at %ipx, on the page and in the whole window',
+    async (width) => {
+      await page.viewport(width, 844);
+      const at = await mount('Ala has a cat');
+      expect(await stops(at.root)).toEqual(allSeen('Bold', 'textbox', 'Full window'));
+      button(at, 'Full window').click();
+      await settled(at);
+      // A text that takes the whole window shows its caret alone.
+      const tools = width === 320 ? ['Hide the question', 'Bold'] : ['Hide the question'];
+      expect(await stops(at.root)).toEqual({ ...allSeen(...tools), textbox: ['no ring'] });
+    },
+  );
 
   it('undoes and does again what was written, and says so', async () => {
     const at = await mount('One');

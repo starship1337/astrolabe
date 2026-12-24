@@ -79,8 +79,10 @@ and `llms.txt`, so editors and agents learn a component from it:
   (`max(var(--astl-target-min), calc(1lh + 2 * padding-block + 2 * border))`), or it turns oval with larger text:
   check it at a 200% root font size, not only at a zoom, which scales evenly and hides it.
 - **Focus** is always visible. Around an inline atom in running text (a chip), show selection and focus inside the box
-  (a fill and an inset outline): an outside ring covers the words beside it. A picked box in high contrast needs a cue
-  that is not colour (an inset ring).
+  (a fill and an inset outline): an outside ring covers the words beside it. The ring of a control at the edge of a box
+  that clips (`overflow`) goes inside too, or it is cut off: `stops` in `packages/components/src/testing/ring.ts` goes
+  through an element with Tab and says what is not seen of each ring. A picked box in high contrast needs a cue that is
+  not colour (an inset ring).
 - **Narrow screens.** Nothing overflows at 320 px. Our own labels wrap with `overflow-wrap: break-word` and keep their
   natural width beside a control (no `min-inline-size: 0` on a cell under its label). A region that scrolls sideways
   shows a visible cue (an edge fade) on the side with more to see.
@@ -189,7 +191,7 @@ most 23.5 / 9.5 KiB, charts at most 27.5 / 10.5 KiB, the words around fields at 
 the formula field with the reader of the students' notation (`@astl/player/formula-field`, which the editor's formula
 dialog and inspector share) at most 52.5 / 19.25 KiB (loaded with the first formula gap or formula on a board or in a
 text); the editor's first load 627.5 + 11 KiB raw and 193.5 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js`
-(everything in one classic script) at most 2306.75 / 676.75 KiB.
+(everything in one classic script) at most 2307 / 676.75 KiB.
 
 ## The editor side
 

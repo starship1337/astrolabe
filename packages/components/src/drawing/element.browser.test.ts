@@ -19,6 +19,7 @@ import { BROKEN, DRAWINGS } from '../../../core/src/testing/drawings.js';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { named } from '../testing/names.js';
 import { drag, type Point } from '../testing/pointer.js';
+import { allSeen, stops } from '../testing/ring.js';
 import { drawingElement } from './element.js';
 
 beforeAll(async () => {
@@ -230,6 +231,23 @@ describe('its tools', () => {
     await vi.waitFor(() => expect(player.shadowRoot?.querySelector('.top-bar')).toBeNull());
     window.scrollTo(0, scrollY + board.getBoundingClientRect().top + 300);
     await vi.waitFor(() => expect([Math.round(tools().top), tools().height > 0]).toEqual([0, true]));
+  });
+});
+
+describe('the focus', () => {
+  afterEach(() => page.viewport(1280, 900));
+
+  it.each([
+    [1280, ['Select and move', 'application', 'Main colour', 'Full window'], 'Zoom out'],
+    [320, ['Open the board'], 'Select and move'],
+  ])('is seen at every stop at %ipx, on the page and in the whole window', async (width, stopsOf, last) => {
+    await page.viewport(width, 844);
+    const mounted = await mount();
+    const { root } = mounted;
+    expect(await stops(root)).toEqual(allSeen(...stopsOf));
+    button(root, stopsOf.at(-1) as string).click();
+    await settled(mounted);
+    expect(await stops(root)).toEqual(allSeen('Hide the question', 'application', 'Main colour', last));
   });
 });
 

@@ -629,6 +629,10 @@ export const writingStyles: readonly CSSResult[] = [
       gap: 1px;
       padding-inline: 2px;
     }
+    .bar.close .tool:focus-visible:not([aria-pressed='true']),
+    .foot .tool:focus-visible {
+      outline-offset: -1px;
+    }
     .page > .text {
       position: relative;
       min-inline-size: fit-content;

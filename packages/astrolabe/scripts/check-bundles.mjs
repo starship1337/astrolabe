@@ -563,8 +563,9 @@ const BUDGETS = {
   // 676 until 2026-12-23: the host's library at the inspector's fields for a picture's address (see `editorFirstLoad`)
   // came to 2305.6 / 676.2. 2306 / 676.5 until 2026-12-24: the listeners that keep a finger's moves for an element
   // (`ownTouch`) came to 2306.4 / 676.4. 2306.5 / 676.5 until 2026-12-24: the bar that moves nothing under a press (see
-  // `scratchpad`) came to a few bytes over 2306.5.
-  standalone: { raw: 2306.75 * KIB, gzip: 676.75 * KIB },
+  // `scratchpad`) came to a few bytes over 2306.5. 2306.75 / 676.75 until 2026-12-24: the focus rings that a board and a
+  // text draw inside, where the outside is cut off, came to a few bytes over 2306.75.
+  standalone: { raw: 2307 * KIB, gzip: 676.75 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

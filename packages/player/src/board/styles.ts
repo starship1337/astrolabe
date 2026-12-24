@@ -168,7 +168,9 @@ const buttons = css`
 /**
  * The sheet: its paper drawn in CSS a square is --square wide in, the picture and the drawing over it, laid out from
  * the left whatever the page reads in, and nothing of the text around it inherited: not its size either, which the
- * smallest scripts of a formula take from `--astl-size-small`.
+ * smallest scripts of a formula take from `--astl-size-small`. Its focus ring is inside: the view clips what is around
+ * it. So is that of the button under a closed board; both are named by two classes, over the ring an element gives
+ * everything in it.
  */
 const sheet = css`
   .view {
@@ -236,7 +238,7 @@ const sheet = css`
   .sheet[data-tool='eraser'] {
     cursor: none;
   }
-  .sheet:focus-visible {
+  .view > .sheet:focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: calc(-1 * var(--astl-focus-width));
   }
@@ -665,6 +667,9 @@ const whole = css`
       gap: 4px;
       padding-inline: 8px;
     }
+    .bar.top .tool:focus-visible:not([aria-pressed='true'], .done) {
+      outline-offset: -1px;
+    }
   }
 `;
 
@@ -685,7 +690,7 @@ const card = css`
     font-weight: 800;
     white-space: normal;
   }
-  .open:focus-visible {
+  .tool.open:focus-visible {
     outline-offset: calc(-1 * var(--astl-focus-width));
   }
 `;
