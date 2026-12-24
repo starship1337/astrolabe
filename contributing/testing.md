@@ -78,7 +78,9 @@ The shared test levels and the e2e servers pick them up by folder.
 - **Assert what stays.** A test that removes a part also asserts that the rest is still there.
 - **Positions and fonts.** A test that reads order, "same line" or wrapping from positions sets the viewport first
   (Vitest's default frame is 414 px wide). CI's Linux fonts are wider than macOS's: keep a wide margin, and sweep the
-  widths (every 2 px over a range) for where a line breaks instead of checking three widths.
+  widths (every 2 px over a range) for where a line breaks instead of checking three widths. To see them on a Mac, put
+  `Verdana` first in the font stacks of `packages/tokens/src` (`tokens.ts`, `built-in-templates.ts`) for one run of the
+  new browser tests and of `check:visual` on the new fixtures.
 - **Focus rings.** Chromium draws `:focus-visible` after a script's `focus()` only once a keyboard was used: start with
   `userEvent.tab()`, and focus with `{ preventScroll: true }` when boxes were measured before. `checkVisibility()` keeps
   `visibility: hidden` elements unless given `{ visibilityProperty: true }`.

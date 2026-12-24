@@ -57,6 +57,7 @@ const allowed = (failure) =>
       entry.rule === failure.rule &&
       (entry.type === undefined || entry.type === failure.type) &&
       (entry.fixture === undefined || entry.fixture === failure.fixture) &&
+      (entry.width === undefined || entry.width === failure.width) &&
       (entry.element === undefined || failure.element.includes(entry.element)) &&
       (entry.detail === undefined || failure.detail.includes(entry.detail)),
   );

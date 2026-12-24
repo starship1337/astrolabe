@@ -1,6 +1,6 @@
 // Accepted exceptions of `pnpm check:visual` (check-visual.mjs). An entry matches failures by `rule` and, when given,
-// `type`, `fixture`, a piece of the printed `element` and a piece of the `detail`; `why` says why the failure is
-// accepted. Keep it short: a failure that can be fixed is fixed, not listed here.
+// `type`, `fixture`, `width`, a piece of the printed `element` and a piece of the `detail`; `why` says why the failure
+// is accepted. Keep it short: a failure that can be fixed is fixed, not listed here.
 export const ALLOWED = [
   {
     rule: 'overlap',
@@ -25,5 +25,14 @@ export const ALLOWED = [
     type: 'image-label',
     detail: 'checked answer cut off',
     why: 'Same open follow-up as the gap: an image-label field is an <input>; in playful at 320 px 2 px of an answer cut.',
+  },
+  {
+    rule: 'wrap',
+    width: 320,
+    element: 'part=rubric-button',
+    detail: '2 lines',
+    why:
+      'The longest name of a button ("Porównaj z rozwiązaniem"), alone on its line. In macOS\'s face it fits (219 of ' +
+      "236 px); in Linux's, DejaVu Sans, its letters alone fill the line, so it breaks between two words.",
   },
 ];

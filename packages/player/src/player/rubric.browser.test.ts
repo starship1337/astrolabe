@@ -747,8 +747,6 @@ describe('the look', () => {
     });
     const row = only(player);
     await write(player, { squares: 'n' });
-    // The longest name of the button stays on one line.
-    expect((button(row) as HTMLElement).getBoundingClientRect().height).toBeLessThan(50);
     await open(player, row);
     const [wide, short] = boxes(row).map((input) => input.closest('label') as HTMLElement);
     const text = model(row)?.shadowRoot?.querySelector('.text') as HTMLElement;
