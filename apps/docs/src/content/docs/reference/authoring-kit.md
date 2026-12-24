@@ -162,8 +162,10 @@ as a select's; a change writes the ticked ones with spaces between them, and wit
 empty input removes it, through a `child-attributes` change), `child-choice` (radios of the enum values, or with
 `options: '<tag>'` a select of the ids of those children, or, while the element has the attribute that `multiple` names,
 a checkbox for each: the value is then the ticked ids with spaces between them, `""` for none; with `none`, a message
-key, a child may take none of them, the first choice, which takes the attribute away, and the field shows only while there
-is something to choose: the colour of each word), `check-targets` (a Check
+key, a child may take none of them, the first choice of a select, which takes the attribute away, and with `options` the
+field shows only while there is something to choose: the colour of each word; with `when: { attribute, values }`, only
+while the element's attribute has one of those values: the side of a pin's field while `place` is `outside`),
+`check-targets` (a Check
 element's only:
 `{ kind: 'check-targets', name: 'for', targets: [{ id, label, checked, other }] }`, a checkbox per graded question of
 its page, written as `for` through an `attribute` change),

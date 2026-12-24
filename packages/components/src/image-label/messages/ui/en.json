@@ -1,5 +1,6 @@
 {
   "ui.hint": "Write the name of each numbered pin.",
+  "ui.hint.lines": "Write the name at each line.",
   "ui.input": "Pin {n}",
   "ui.solution": "Correct answer:"
 }

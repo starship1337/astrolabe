@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <title>A planet cut open: four layers, one inside another</title>
+  <rect width="480" height="300" fill="#1b2a49"/>
+  <circle cx="60" cy="50" r="2" fill="#ffffff"/>
+  <circle cx="420" cy="40" r="2" fill="#ffffff"/>
+  <circle cx="440" cy="240" r="2" fill="#ffffff"/>
+  <circle cx="40" cy="220" r="2" fill="#ffffff"/>
+  <circle cx="220" cy="150" r="130" fill="#6b4a2f"/>
+  <circle cx="220" cy="150" r="118" fill="#d9643a"/>
+  <circle cx="220" cy="150" r="70" fill="#f39c34"/>
+  <circle cx="220" cy="150" r="34" fill="#ffe08a"/>
+</svg>

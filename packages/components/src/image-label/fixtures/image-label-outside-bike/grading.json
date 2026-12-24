@@ -1,0 +1,120 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bike": "empty"
+      }
+    }
+  },
+  {
+    "name": "every part",
+    "answers": {
+      "bike/saddle": "saddle",
+      "bike/lamp": "lamp",
+      "bike/rack": "rack",
+      "bike/bars": "handlebars",
+      "bike/frame": "frame",
+      "bike/spokes": "spokes",
+      "bike/tyre": "tyre",
+      "bike/pedal": "pedal",
+      "bike/chain": "chain",
+      "bike/wheel": "wheel"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "bike": "correct"
+      }
+    }
+  },
+  {
+    "name": "every part by its other name",
+    "answers": {
+      "bike/saddle": "seat",
+      "bike/lamp": "headlight",
+      "bike/rack": "carrier",
+      "bike/bars": "handlebars",
+      "bike/frame": "frame",
+      "bike/spokes": "Spoke",
+      "bike/tyre": "tire",
+      "bike/pedal": "pedal",
+      "bike/chain": "chain",
+      "bike/wheel": "wheel"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "bike": "correct"
+      }
+    }
+  },
+  {
+    "name": "every name on the next part",
+    "answers": {
+      "bike/saddle": "lamp",
+      "bike/lamp": "rack",
+      "bike/rack": "handlebars",
+      "bike/bars": "frame",
+      "bike/frame": "spokes",
+      "bike/spokes": "tyre",
+      "bike/tyre": "pedal",
+      "bike/pedal": "chain",
+      "bike/chain": "wheel",
+      "bike/wheel": "saddle"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bike": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "six parts, the pedal and the chain swapped, the tyre and the wheel too",
+    "answers": {
+      "bike/saddle": "saddle",
+      "bike/lamp": "lamp",
+      "bike/rack": "rack",
+      "bike/bars": "handlebars",
+      "bike/frame": "frame",
+      "bike/spokes": "spokes",
+      "bike/tyre": "wheel",
+      "bike/pedal": "chain",
+      "bike/chain": "pedal",
+      "bike/wheel": "tyre"
+    },
+    "expect": {
+      "score": 1.8,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bike": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed: a number for the chain",
+    "answers": {
+      "bike/chain": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bike": "empty"
+      }
+    }
+  }
+]

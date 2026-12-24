@@ -1,5 +1,6 @@
 {
   "ui.hint": "Wpisz nazwę każdej ponumerowanej pinezki.",
+  "ui.hint.lines": "Wpisz nazwę przy każdej linii.",
   "ui.input": "Pinezka {n}",
   "ui.solution": "Poprawna odpowiedź:"
 }

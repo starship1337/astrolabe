@@ -103,7 +103,8 @@ const fitsBeside = (field: InspectorFieldModel): boolean =>
   !(field.control === 'text' && (field.accept !== null || field.multiline === true));
 
 /**
- * What goes with a change of the children that others choose from (`none`: colours, chosen by words), or of a choice.
+ * What goes with a change of the children that others choose from, or not (`none`: colours, chosen by words), or of a
+ * choice.
  * The children flagged so far (the right words) choose the first one, as their flag gives way to the choice (`unless`);
  * one that goes is chosen no more, and with the last of them the children that chose it have their flag again. A child
  * that chooses keeps no flag from before.
@@ -117,6 +118,7 @@ function rechosen(
     (f) =>
       f.kind === 'child-choice' &&
       f.none !== undefined &&
+      f.options !== undefined &&
       'tag' in change &&
       change.tag === (change.kind === 'child-choice' ? f.tag : f.options),
   );
@@ -934,7 +936,8 @@ export class AstlInspector extends AuthoringElement {
 
   /**
    * One control per child, named by the child's text: a radio group of the attribute's values (e.g. True / False for
-   * each statement), or a select of the ids of other children (e.g. the group of each card).
+   * each statement), or a select, of those values and none of them (e.g. the side of each field) or of the ids of other
+   * children (e.g. the group of each card).
    */
   #childChoices(field: ChildChoiceFieldModel, i: number): TemplateResult {
     const choose = (index: number, value: string | null) =>

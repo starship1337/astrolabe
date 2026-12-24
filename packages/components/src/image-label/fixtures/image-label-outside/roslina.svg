@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 420" width="352" height="420">
+  <title>Kwitnąca roślina, widać też jej część pod ziemią</title>
+  <rect width="352" height="420" fill="#eaf4fb"/>
+  <rect y="300" width="352" height="120" fill="#a47148"/>
+  <path d="M176 302C172 250 180 190 176 100" fill="none" stroke="#3f8a3a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M177 178C205 172 226 156 236 132" fill="none" stroke="#3f8a3a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M236 134c-13-14-12-34 2-46c13 12 14 32-2 46z" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <path d="M228 130c4 9 13 10 18 1l-3 10h-12z" fill="#3f8a3a"/>
+  <path d="M174 236C140 226 106 214 82 186C120 178 160 196 174 236z" fill="#57a64f" stroke="#3f8a3a" stroke-width="2"/>
+  <path d="M172 234C146 212 118 198 88 188" fill="none" stroke="#3f8a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M177 262C206 250 236 246 268 224C262 262 214 284 177 262z" fill="#57a64f" stroke="#3f8a3a" stroke-width="2"/>
+  <path d="M179 261C208 254 238 242 262 228" fill="none" stroke="#3f8a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M176 300C176 340 178 366 174 396" fill="none" stroke="#ecd9b0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M176 322C156 338 140 346 122 374" fill="none" stroke="#ecd9b0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M177 330C198 344 214 352 228 382" fill="none" stroke="#ecd9b0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150 344C142 344 130 344 118 348" fill="none" stroke="#ecd9b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M203 348C214 346 226 348 236 352" fill="none" stroke="#ecd9b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(0 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(45 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(90 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(135 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(180 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(225 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(270 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <ellipse cx="176" cy="62" rx="17" ry="27" transform="rotate(315 176 92)" fill="#e07aa0" stroke="#b9527c" stroke-width="1.5"/>
+  <circle cx="176" cy="92" r="17" fill="#f2c14e" stroke="#c9962a" stroke-width="1.5"/>
+</svg>

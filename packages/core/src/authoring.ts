@@ -95,7 +95,7 @@ export interface EditorTemplate {
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
  *   another tag (e.g. the category of each card); with `multiple`, any number of them while the element has that
- *   attribute (e.g. all the columns each row of a grid matches).
+ *   attribute (e.g. all the columns each row of a grid matches); with `none`, one of them or none.
  * - `child-table`: the children of a tag as rows, each listed by its text (one that says nothing by `item`), with a
  *   control for each of `columns` (by the attribute's type: text, number or a select of its enum values; with
  *   `options`, a select of the ids of the element's children with that tag, listed by their text) and a button that
@@ -208,12 +208,18 @@ export type InspectorField =
        */
       readonly multiple?: string;
       /**
-       * With `options`, where a child may take none of them (a word in no colour): the message key of the choice that
-       * says so, first in the select, which takes the attribute away. The field then shows only while the element has a
-       * child to choose (or a child still names one), and removing one takes it away from the children that chose it.
-       * Absent: "not set", until one is chosen.
+       * Where a child may take none of them (a word in no colour, a pin whose field picks its own side): the message key
+       * of the choice that says so, first in the select, which takes the attribute away; enum values are in a select
+       * then too. With `options`, the field then shows only while the element has a child to choose (or a child still
+       * names one), and removing one takes it away from the children that chose it. Absent: "not set", until one is
+       * chosen.
        */
       readonly none?: string;
+      /**
+       * Shown only while the element's attribute has one of these values, as written or else by the manifest's default:
+       * for a choice that only one layout reads (`side` of a pin while `place` is `outside`). Absent: always shown.
+       */
+      readonly when?: { readonly attribute: string; readonly values: readonly string[] };
       readonly label: string;
       readonly help?: string;
     }

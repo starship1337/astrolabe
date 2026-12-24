@@ -196,10 +196,16 @@ describe.each(fixtures)('$id', (fixture) => {
       const variant = manifest.variants?.values.includes(written) ? written : manifest.variants?.default;
       // A table for one of a type's ways of answering (`present`) shows only while the element has such children; a
       // field with `unless` hides while the element has that attribute (an opinion's correct options and points) or a
-      // child of that tag (the right words of a passage in colours); a choice that may be `none`, without such children.
+      // child of that tag (the right words of a passage in colours); a choice that may be `none`, without such children;
+      // one with `when`, unless the element's attribute has one of those values (the sides of pins with a list).
       const shown = (f: InspectorField): boolean => {
         const has = (name: string) => Object.hasOwn(el.attrs, name) || childrenWith(el, name).length > 0;
         if ('unless' in f && f.unless !== undefined && has(f.unless)) return false;
+        if (f.kind === 'child-choice' && f.when !== undefined) {
+          const { attribute, values } = f.when;
+          const spec = manifest.attributes.find((a) => a.name === attribute);
+          return values.includes(el.attrs[attribute] ?? String(spec?.default));
+        }
         if (f.kind === 'child-choice' && f.none !== undefined) return has(f.options ?? '');
         if (f.kind !== 'child-table' || f.present === undefined) return true;
         const present = f.present;
@@ -239,7 +245,8 @@ describe.each(fixtures)('$id', (fixture) => {
             field.children.map((c) => c.value),
             at,
           ).toEqual(kids(field.tag).map((c) => c.attrs[field.attribute] ?? ''));
-          // Enum source: every child offers the attribute's values, as radios. Child source: every child can pick any
+          // Enum source: every child offers the attribute's values, as radios, or in a select after the choice of none of
+          // them. Child source: every child can pick any
           // option child by its id in a select (several, by checkboxes, while the element has the attribute
           // `multiple` names), and shows what its source says.
           const spec = (descriptor?.fields ?? deriveFields(manifest)).find(
@@ -250,12 +257,13 @@ describe.each(fixtures)('$id', (fixture) => {
             const values = manifest.children
               .find((c) => c.tag === field.tag)
               ?.attributes.find((a) => a.name === field.attribute)?.values;
-            expect(field.control, at).toBe('radios');
+            const none = spec?.kind === 'child-choice' && spec.none !== undefined;
+            expect(field.control, at).toBe(none ? 'select' : 'radios');
             for (const child of field.children) {
               expect(
                 child.options.map((o) => o.value),
                 at,
-              ).toEqual(values);
+              ).toEqual([...(none ? [''] : []), ...(values ?? [])]);
             }
           } else {
             const options = kids(source).map((c) => c.attrs.id);

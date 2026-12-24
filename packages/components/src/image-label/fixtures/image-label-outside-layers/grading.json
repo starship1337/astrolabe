@@ -1,0 +1,81 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "earth": "empty"
+      }
+    }
+  },
+  {
+    "name": "the four layers",
+    "answers": {
+      "earth/crust": "crust",
+      "earth/mantle": "the mantle",
+      "earth/outer": "Outer core",
+      "earth/inner": "inner core"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "earth": "correct"
+      }
+    }
+  },
+  {
+    "name": "from the inside out",
+    "answers": {
+      "earth/crust": "inner core",
+      "earth/mantle": "outer core",
+      "earth/outer": "mantle",
+      "earth/inner": "crust"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "earth": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the two cores swapped",
+    "answers": {
+      "earth/crust": "crust",
+      "earth/mantle": "mantle",
+      "earth/outer": "inner core",
+      "earth/inner": "outer core"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "earth": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed: an object for the crust",
+    "answers": {
+      "earth/crust": {
+        "text": "crust"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "earth": "empty"
+      }
+    }
+  }
+]

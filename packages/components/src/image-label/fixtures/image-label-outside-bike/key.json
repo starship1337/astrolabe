@@ -1,0 +1,198 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "d6f79aca9cf398962d0eff9b75572c7907f4745d12ea39ca04dbd89a6f18cd7c",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kq73gmjrqmbsqrxli": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["saddle", "seat", "the seat"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kawtnvq24iomkavdj": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["lamp", "light", "headlight"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kwk25fmtxrbvsdzlx": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["rack", "carrier", "luggage rack"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kczozouxfi4e6bvk3": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["handlebars", "handlebar"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kgbpz32dpb3uz3pua": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["frame"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kfvn6qmpsjxk5f5gi": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["spokes", "spoke"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kngnvoeplkngr73c4": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["tyre", "tire"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kujjc4tmgbfp7mmqx": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["pedal", "pedals"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "k6fumxsnjlejjpfyc": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["chain"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kulv2uzckpboqfgdi": {
+      "kind": "text",
+      "group": "klqulva55bi6nxnrw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["wheel", "front wheel"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "klqulva55bi6nxnrw",
+      "rule": "proportional",
+      "points": 3,
+      "slots": [
+        "kq73gmjrqmbsqrxli",
+        "kawtnvq24iomkavdj",
+        "kwk25fmtxrbvsdzlx",
+        "kczozouxfi4e6bvk3",
+        "kgbpz32dpb3uz3pua",
+        "kfvn6qmpsjxk5f5gi",
+        "kngnvoeplkngr73c4",
+        "kujjc4tmgbfp7mmqx",
+        "k6fumxsnjlejjpfyc",
+        "kulv2uzckpboqfgdi"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

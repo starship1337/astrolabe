@@ -1,6 +1,7 @@
 /**
  * The fixture matrix driver of `<astl-image-label>` (see testing/driver.ts): one text field per pin, typed into in
- * order. Test-only.
+ * order. With `place="outside"` the fields go down the picture's left side, then down its right (`inOrder`, tested by
+ * itself): here, the fields, their names, the numbers and the lines all go by it. Test-only.
  */
 import { type ElementNode, MAX_ANSWER_LENGTH } from '@astl/core';
 import {
@@ -16,9 +17,10 @@ import {
   verdictShown,
 } from '../../testing/driver.js';
 import { imageLabelManifest } from '../manifest.js';
+import { inOrder } from '../outside.js';
 
 interface ImageLabelModel {
-  /** Pin ids in view order: the slots. */
+  /** Pin ids in the order of their fields. */
   readonly pins: readonly string[];
 }
 
@@ -36,17 +38,34 @@ interface FieldShown {
 interface ImageLabelShown {
   readonly group: VerdictShown | null;
   readonly fields: readonly FieldShown[];
-  /** Pins on the picture, numbered in order. */
-  readonly pins: readonly string[];
+  /** For each pin on the picture, in order: it has the number of its field, or a line to it. */
+  readonly pins: readonly boolean[];
 }
 
 const pinsOf = (el: ElementNode) =>
   el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-image-label-pin');
 
+/** The pins in the order of their fields. */
+function ordered(el: ElementNode): readonly ElementNode[] {
+  if (el.attrs.place !== 'outside') return pinsOf(el);
+  const height = Number(el.attrs.height) / Number(el.attrs.width);
+  const places = pinsOf(el).map((pin) => {
+    const x = Number(pin.attrs.x) / 100;
+    const left = pin.attrs.side === undefined ? x < 0.5 : pin.attrs.side === 'left';
+    return { pin, left, x: left ? x : 1 - x, y: (Number(pin.attrs.y) / 100) * height };
+  });
+  return [true, false].flatMap((left) =>
+    inOrder(
+      places.filter((place) => place.left === left),
+      height,
+    ).map((place) => place.pin),
+  );
+}
+
 /** Input: pin id to the text to type. */
 export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, string>>> = {
   tag: imageLabelManifest.tag,
-  model: (el) => ({ pins: pinsOf(el).map((p) => p.attrs.id ?? '') }),
+  model: (el) => ({ pins: ordered(el).map((p) => p.attrs.id ?? '') }),
   // Typing stops at a field's maxlength: an overlong answer can only be set, and the field shows it all the same.
   plan(_component, values) {
     const input: Record<string, string> = {};
@@ -97,7 +116,11 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
             : null,
         };
       }),
-      pins: [...root.querySelectorAll('[part~="pin"]')].map(text),
+      pins: [...root.querySelectorAll<HTMLElement>('[part~="pin"]')].map((pin, i) => {
+        const id = pin.dataset.pin ?? '';
+        const joined = root.querySelectorAll(`[part~="line"][data-pin="${id}"]`).length === 1;
+        return inputsOf(element)[i]?.dataset.pin === id && (text(pin) === String(i + 1)) !== joined;
+      }),
     };
   },
   expected(component, state, t): ImageLabelShown {
@@ -120,15 +143,16 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
           solution: answer === undefined ? null : { text: answer, label: t('ui.solution') },
         };
       }),
-      pins: component.pins.map((_, i) => String(i + 1)),
+      pins: component.pins.map(() => true),
     };
   },
   texts(element, _component, t) {
     const shadow = element.shadowRoot as ShadowRoot;
     const hint = shadow.querySelector('.hint');
     const prompt = element.querySelector(':scope > astl-prompt');
+    const lines = shadow.querySelector('.lines') !== null;
     return [
-      ['hint', isVisible(hint) && text(hint), t('ui.hint')],
+      ['hint', isVisible(hint) && text(hint), t(lines ? 'ui.hint.lines' : 'ui.hint')],
       ['picture', shadow.querySelector('.photo')?.getAttribute('alt'), element.getAttribute('alt')],
       ...(prompt !== null && text(prompt) !== '' ? shownChildren(element, 'astl-prompt') : []),
     ];
@@ -138,14 +162,23 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
     [
       ['task', shadow.querySelector('legend')],
       ['picture', shadow.querySelector('.picture')],
-      ['fields', shadow.querySelector('.answers')],
+      // Outside the picture, a list for each of its sides.
+      ...[...shadow.querySelectorAll('.answers')].map((list, i) => [`fields ${i + 1}`, list] as const),
       ['group verdict', shadow.querySelector('.group-verdict')],
     ],
     ...[...shadow.querySelectorAll('.answers > li')].map((row, index) => [
       [`field ${index + 1} number`, row.querySelector('.number')] as const,
       [`field ${index + 1} input`, row.querySelector('input')] as const,
-      [`field ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')] as const,
-      [`field ${index + 1} solution`, row.querySelector('.solution')] as const,
+      // Outside the picture the icon stands inside its field, over the end that the text leaves free.
+      ...(row.closest('[data-place]') === null
+        ? [
+            [
+              `field ${index + 1} verdict icon`,
+              row.querySelector('.astl-verdict .astl-verdict-icon'),
+            ] as const,
+          ]
+        : []),
+      [`field ${index + 1} solution`, row.querySelector('.astl-solution')] as const,
     ]),
   ],
 };

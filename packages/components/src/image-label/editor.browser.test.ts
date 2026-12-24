@@ -1,6 +1,7 @@
 /**
  * Authoring a labelled picture: the starter "Label the picture" after the picture dialog, a pin placed with a click,
- * the other accepted answers listed by each pin's answer, capital letters, and the preview playing the result.
+ * the other accepted answers listed by each pin's answer, capital letters, and the preview playing the result; the
+ * fields around the picture, a side picked for one of them, and the preview drawing the lines.
  */
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
@@ -108,4 +109,62 @@ it('inserts the starter "Label the picture" with its picture, places a pin, edit
   const response = await player.check();
   // Capital letters matter now: "pin 4" is not "Pin 4".
   expect(response?.result).toMatchObject({ score: 0.75, max: 1, correct: false });
+});
+
+it('puts the fields around the picture, on the side an author picks, and draws the lines in the preview', async () => {
+  const pin = (id: string, x: number, label: string) =>
+    `<astl-image-label-pin id="${id}" x="${x}" y="50" label="${label}"></astl-image-label-pin>`;
+  const { editor } = await mountEditor({
+    attributes: { locale: 'pl' },
+    value:
+      `<astl-doc lang="pl"><astl-image-label id="il" src="${PICTURE}" alt="Róża wiatrów"><astl-prompt>Podpisz.</astl-prompt>` +
+      `${pin('w', 20, 'zachód')}${pin('s', 49, 'środek')}${pin('e', 80, 'wschód')}</astl-image-label></astl-doc>`,
+    width: 1400,
+  });
+  const { inspector, preview } = kit(editor);
+  await userEvent.click(surface(editor)?.querySelector('.astl-child') as HTMLElement);
+  await settled(editor);
+  const place = () => root(inspector).querySelector('select[data-name="place"]') as HTMLSelectElement;
+  /** The select of each pin, by its name and what it says; without them, nothing. */
+  const sides = () =>
+    [...root(inspector).querySelectorAll<HTMLSelectElement>('.pick select')].map((select) => [
+      text(root(inspector).querySelector(`label[for="${select.id}"]`)),
+      text(select.selectedOptions[0] as Element),
+    ]);
+  expect([...place().options].map(text)).toEqual(['W ponumerowanej liście', 'Wokół obrazka, z liniami']);
+  expect(sides()).toEqual([]);
+  await userEvent.selectOptions(place(), 'outside');
+  await waitFor(() => editor.value.includes('place="outside"'));
+  await settled(editor);
+  expect(sides()).toEqual([
+    ['zachód', 'Automatycznie'],
+    ['środek', 'Automatycznie'],
+    ['wschód', 'Automatycznie'],
+  ]);
+  const middle = root(inspector).querySelector('.pick select[data-index="1"]') as HTMLSelectElement;
+  expect([...middle.options].map(text)).toEqual(['Automatycznie', 'Lewa', 'Prawa']);
+  await userEvent.selectOptions(middle, 'right');
+  await waitFor(() => /<astl-image-label-pin id="s"[^>]* side="right"/.test(editor.value));
+  expect(issueCodes(editor)).toEqual([]);
+
+  await userEvent.click(root(preview).querySelector('button') as HTMLElement);
+  await waitFor(() => preview.state === 'ready');
+  const label = root(preview.player as AstlPlayer).querySelector('astl-image-label') as HTMLElement;
+  await waitFor(() => root(label).querySelectorAll('[part~="line"]').length === 3);
+  const lists = [...root(label).querySelectorAll<HTMLElement>('.answers')];
+  expect(lists.map((list) => [list.dataset.side, list.children.length])).toEqual([
+    ['left', 1],
+    ['right', 2],
+  ]);
+
+  // Back to the automatic side, and to the list: the sides go with their setting.
+  await userEvent.selectOptions(
+    root(inspector).querySelector('.pick select[data-index="1"]') as HTMLSelectElement,
+    '',
+  );
+  await waitFor(() => !editor.value.includes('side='));
+  await userEvent.selectOptions(place(), 'list');
+  await waitFor(() => editor.value.includes('place="list"') || !editor.value.includes('place='));
+  await settled(editor);
+  expect(sides()).toEqual([]);
 });

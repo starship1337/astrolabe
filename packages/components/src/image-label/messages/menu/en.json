@@ -1,4 +1,5 @@
 {
   "editor.description": "The student writes a name for each pin on a picture.",
-  "template.label.description": "Three pins to name, one of them with two accepted spellings"
+  "template.label.description": "Three pins to name, one of them with two accepted spellings",
+  "template.lines.description": "Fields on both sides of the picture, each joined to its part by a line"
 }

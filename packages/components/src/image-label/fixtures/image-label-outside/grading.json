@@ -1,0 +1,104 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "roslina": "empty"
+      }
+    }
+  },
+  {
+    "name": "every name on its pin, in Polish letters and other cases",
+    "answers": {
+      "roslina/platek": "Płatek",
+      "roslina/gleba": "gleba",
+      "roslina/korzen": "korzeń",
+      "roslina/lodyga": "łodyga",
+      "roslina/lisc": "LIŚĆ",
+      "roslina/pak": "pąk"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "roslina": "correct"
+      }
+    }
+  },
+  {
+    "name": "without Polish letters where they are accepted, and the other names",
+    "answers": {
+      "roslina/platek": "płatek kwiatu",
+      "roslina/gleba": "ziemia",
+      "roslina/korzen": "korzenie",
+      "roslina/lodyga": "lodyga",
+      "roslina/lisc": "lisc",
+      "roslina/pak": "pak"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "roslina": "correct"
+      }
+    }
+  },
+  {
+    "name": "the stem and the root swapped",
+    "answers": {
+      "roslina/platek": "płatek",
+      "roslina/gleba": "gleba",
+      "roslina/korzen": "łodyga",
+      "roslina/lodyga": "korzeń",
+      "roslina/lisc": "liść",
+      "roslina/pak": "pąk"
+    },
+    "expect": {
+      "score": 0.666667,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "roslina": "partial"
+      }
+    }
+  },
+  {
+    "name": "every name on the wrong pin",
+    "answers": {
+      "roslina/platek": "liść",
+      "roslina/gleba": "pąk",
+      "roslina/korzen": "gleba",
+      "roslina/lodyga": "płatek",
+      "roslina/lisc": "korzeń",
+      "roslina/pak": "łodyga"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "roslina": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a list for the leaf",
+    "answers": {
+      "roslina/lisc": ["liść"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "roslina": "empty"
+      }
+    }
+  }
+]

@@ -12,6 +12,8 @@ import { dropDefinition } from '../../components/src/drop/definition.js';
 import { dropEditor } from '../../components/src/drop/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
+import { imageLabelDefinition } from '../../components/src/image-label/definition.js';
+import { imageLabelEditor } from '../../components/src/image-label/editor.js';
 import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
 import { longAnswerEditor } from '../../components/src/long-answer/editor.js';
 import { matchDefinition } from '../../components/src/match/definition.js';
@@ -867,6 +869,51 @@ describe('child choices', () => {
     const names = (html: string) => match.inspect(html)?.fields.map((f) => ('name' in f ? f.name : f.kind));
     expect(names(one)).toEqual(['variant', 'multiple', 'child-choice', 'scoring', 'points']);
     expect(names(several)).toEqual(['multiple', 'child-choice', 'scoring', 'points']);
+  });
+
+  it('offers the enum values after the choice of none in a select, while the element has the value that reads them', () => {
+    const labels = createAuthoring({
+      engine: createEngine({ components: [imageLabelDefinition], secret: SECRET }),
+      descriptors: [imageLabelEditor],
+      locale: 'en',
+    });
+    const pins =
+      '<astl-image-label-pin id="a" x="10" y="10" label="roof"></astl-image-label-pin>' +
+      '<astl-image-label-pin id="b" x="20" y="60" side="right" label="door"></astl-image-label-pin>' +
+      '<astl-image-label-pin id="c" x="90" y="60" side="top" label="tree"></astl-image-label-pin>';
+    const list = `<astl-image-label id="il">${pins}</astl-image-label>`;
+    const around = labels.update(list, { kind: 'attribute', name: 'place', value: 'outside' });
+    const sides = (html: string) => labels.inspect(html)?.fields.find((f) => f.kind === 'child-choice');
+    // Not beside a list, the default, whether or not it is written; what is chosen stays for when it is back.
+    for (const place of [null, 'list'])
+      expect(
+        sides(labels.update(around, { kind: 'attribute', name: 'place', value: place })),
+      ).toBeUndefined();
+    const values = [
+      { value: '', label: 'Automatic' },
+      { value: 'left', label: 'Left' },
+      { value: 'right', label: 'Right' },
+    ];
+    expect(sides(around)).toMatchObject({
+      attribute: 'side',
+      label: 'Side of each field',
+      control: 'select',
+      children: [
+        { id: 'a', label: 'roof', value: '', options: values },
+        { id: 'b', label: 'door', value: 'right', options: values },
+        { id: 'c', label: 'tree', value: 'top', options: [...values, { value: 'top', label: 'top' }] },
+      ],
+    });
+    const choose = (html: string, index: number, value: string | null) =>
+      labels.update(html, {
+        kind: 'child-choice',
+        tag: 'astl-image-label-pin',
+        attribute: 'side',
+        index,
+        value,
+      });
+    expect(choose(around, 1, null)).toBe(around.replace(' side="right"', ''));
+    expect(sides(choose(around, 0, 'left'))).toMatchObject({ children: [{ value: 'left' }, {}, {}] });
   });
 
   it('derives a child choice for an enum attribute of a child', () => {

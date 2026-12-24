@@ -1,0 +1,126 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "ad3dd80c33180e3fe7bd774c5b670472d421c16790475e241e9d9799c349f068",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "krwebq6ylgd7m5hyf": {
+      "kind": "text",
+      "group": "ktgv2atkohq3pixbr",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["płatek", "płatek kwiatu"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kurxnmvzkp2pqzaaq": {
+      "kind": "text",
+      "group": "ktgv2atkohq3pixbr",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["gleba", "ziemia"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "ki36my2clrzx7qkab": {
+      "kind": "text",
+      "group": "ktgv2atkohq3pixbr",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["korzeń", "korzen", "korzenie"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "klrjzpbucamlb6d3e": {
+      "kind": "text",
+      "group": "ktgv2atkohq3pixbr",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["łodyga", "lodyga"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "ku3xucnjhmzvmoz4r": {
+      "kind": "text",
+      "group": "ktgv2atkohq3pixbr",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["liść", "lisc"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kqlxglvotqr44wm62": {
+      "kind": "text",
+      "group": "ktgv2atkohq3pixbr",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["pąk", "pak"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "ktgv2atkohq3pixbr",
+      "rule": "proportional",
+      "points": 1,
+      "slots": [
+        "krwebq6ylgd7m5hyf",
+        "kurxnmvzkp2pqzaaq",
+        "ki36my2clrzx7qkab",
+        "klrjzpbucamlb6d3e",
+        "ku3xucnjhmzvmoz4r",
+        "kqlxglvotqr44wm62"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

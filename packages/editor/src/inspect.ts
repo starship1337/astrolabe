@@ -163,10 +163,11 @@ export interface ChildChoiceModel {
   /** The written value; '' when absent. */
   readonly value: string;
   /**
-   * The choices of this child. Enum source: the attribute's values, the same for every child (an absent or unknown
-   * value matches none). Child source: each option child's id with its text, plus the "not set" option when the
-   * value is absent (never for checkboxes; always, in the field's own words, where a child may take `none`) and the
-   * written value itself, or each written id, that names no option (so the control shows what the source says).
+   * The choices of this child. Radios: the values of the attribute's enum, the same for every child (an absent or
+   * unknown value matches none). A select or checkboxes: those values or each option child's id with its text, plus the
+   * "not set" option when the value is absent (never for checkboxes; always, in the field's own words, where a child
+   * may take `none`) and the written value itself, or each written id, that names no option (so the control shows what
+   * the source says).
    */
   readonly options: readonly InspectorOption[];
 }
@@ -176,8 +177,9 @@ export interface ChildChoiceFieldModel extends FieldTexts {
   readonly tag: string;
   readonly attribute: string;
   /**
-   * Radios for the enum values of the attribute, a select for the ids of other children (`options`), and a checkbox for
-   * each while a child takes several (`multiple`): the values are then the ids with spaces between them, `''` for none.
+   * Radios for the enum values of the attribute, a select for them where a child may take `none` and for the ids of
+   * other children (`options`), and a checkbox for each while a child takes several (`multiple`): the values are then
+   * the ids with spaces between them, `''` for none.
    */
   readonly control: 'radios' | 'select' | 'checkboxes';
   readonly children: readonly ChildChoiceModel[];
@@ -470,7 +472,7 @@ function attributeModel(
       ...base,
       control: 'select',
       value,
-      options: childOptions(from, field.options.tag, texts)(value),
+      options: optionsOf(choicesOf(from, field.options.tag, texts), texts)(value),
     };
   }
   const isScoring = name === 'scoring' && manifest.scoring !== null;
@@ -824,23 +826,16 @@ function wordsAround(el: ElementNode, tag: string): ReadonlyMap<Node, string> {
 }
 
 /**
- * The ids of the `tag` children of `parent` by their text, as the options of a select showing `value`: "not set"
- * first while the value is absent (always, as `none`, where that is an answer too), and a written value that names none
- * kept at the end.
+ * The options of a select showing `value`, from its `choices`: "not set" first while the value is absent (always, as
+ * `none`, where that is an answer too), and a written value that names none of them kept at the end.
  */
-function childOptions(
-  parent: ElementNode,
-  tag: string,
-  texts: InspectTexts,
-  none?: string,
-): (value: string) => InspectorOption[] {
-  const choices = choicesOf(parent, tag, texts);
-  return (value) => [
+const optionsOf =
+  (choices: readonly InspectorOption[], texts: InspectTexts, none?: string) =>
+  (value: string): InspectorOption[] => [
     ...(value === '' || none !== undefined ? [{ value: '', label: none ?? texts.unset }] : []),
     ...choices,
     ...(value === '' || choices.some((o) => o.value === value) ? [] : [{ value, label: value }]),
   ];
-}
 
 /** The ids of the `tag` children of `parent` (those with one), by their text. */
 function choicesOf(parent: ElementNode, tag: string, texts: InspectTexts): InspectorOption[] {
@@ -851,10 +846,10 @@ function choicesOf(parent: ElementNode, tag: string, texts: InspectTexts): Inspe
 }
 
 /**
- * Where a child choice gets its choices. Without `options`: the attribute's enum values as radios, labelled by
- * `editor.value.<attribute>.<value>` (null when the attribute is no enum). With `options`, a child tag: the ids of
- * those children by their text, in a select, or as checkboxes while the element has the attribute `multiple` names
- * (a written id that names none kept at the end, so it can be cleared).
+ * Where a child choice gets its choices. Without `options`: the attribute's enum values, labelled by
+ * `editor.value.<attribute>.<value>`, as radios, or in a select where a child may take `none` (null when the attribute
+ * is no enum). With `options`, a child tag: the ids of those children by their text, in a select, or as checkboxes while
+ * the element has the attribute `multiple` names (a written id that names none kept at the end, so it can be cleared).
  */
 function choiceSource(
   el: ElementNode,
@@ -864,6 +859,7 @@ function choiceSource(
 ):
   | (Pick<ChildChoiceFieldModel, 'control'> & { readonly options: (value: string) => InspectorOption[] })
   | null {
+  const none = field.none === undefined ? undefined : texts.message(field.none, texts.unset);
   if (field.options === undefined) {
     const spec = manifest.children
       .find((c) => c.tag === field.tag)
@@ -873,13 +869,13 @@ function choiceSource(
       value,
       label: texts.message(`editor.value.${spec.name}.${value}`, value),
     }));
-    return { control: 'radios', options: () => values };
-  }
-  if (field.multiple === undefined || own(el, field.multiple) === null) {
-    const none = field.none === undefined ? undefined : texts.message(field.none, texts.unset);
-    return { control: 'select', options: childOptions(el, field.options, texts, none) };
+    return none === undefined
+      ? { control: 'radios', options: () => values }
+      : { control: 'select', options: optionsOf(values, texts, none) };
   }
   const choices = choicesOf(el, field.options, texts);
+  if (field.multiple === undefined || own(el, field.multiple) === null)
+    return { control: 'select', options: optionsOf(choices, texts, none) };
   const unknown = (value: string) => tokensOf(value).filter((id) => !choices.some((o) => o.value === id));
   return {
     control: 'checkboxes',
@@ -921,16 +917,26 @@ function variantOf(el: ElementNode, manifest: ComponentManifest): string | null 
 /**
  * Whether a field applies to the element as written: to the variant it shows (an attribute field with `variants` lists
  * it), not while it has the attribute or a child of the tag the field's `unless` names (an opinion's options have no
- * right one), and, where a child may choose `none`, only with something to choose or a choice to take back.
+ * right one), for a choice of the children, while the attribute that `when` names has one of its values, and, where a
+ * child may take `none` of other children, only with something to choose or a choice to take back.
  */
-function applies(field: InspectorField, el: ElementNode, variant: string | null): boolean {
+function applies(field: InspectorField, el: ElementNode, manifest: ComponentManifest): boolean {
   const has = (name: string) => own(el, name) !== null || childrenOf(el, name).length > 0;
   if ('unless' in field && field.unless !== undefined && has(field.unless)) return false;
-  if (field.kind === 'child-choice' && field.none !== undefined)
-    return (
-      has(field.options ?? '') || childrenOf(el, field.tag).some((c) => own(c, field.attribute) !== null)
-    );
-  return field.kind !== 'attribute' || field.variants === undefined || field.variants.includes(variant ?? '');
+  if (field.kind === 'attribute')
+    return field.variants === undefined || field.variants.includes(variantOf(el, manifest) ?? '');
+  if (field.kind !== 'child-choice') return true;
+  if (field.when !== undefined) {
+    const { attribute, values } = field.when;
+    const spec = allAttributes(manifest).find((s) => s.name === attribute);
+    if (!values.includes(own(el, attribute) ?? String(spec?.default ?? ''))) return false;
+  }
+  return (
+    field.none === undefined ||
+    field.options === undefined ||
+    has(field.options) ||
+    childrenOf(el, field.tag).some((c) => own(c, field.attribute) !== null)
+  );
 }
 
 /**
@@ -973,9 +979,8 @@ export function inspectorModel(
   find: (id: string) => ElementNode | null = () => null,
 ): InspectorModel {
   const declared = descriptor?.fields ?? deriveFields(manifest);
-  const variant = variantOf(el, manifest);
   const fields = declared
-    .filter((f) => applies(f, el, variant))
+    .filter((f) => applies(f, el, manifest))
     .flatMap((f) => fieldModel(el, manifest, f, texts, declared, find) ?? []);
   return {
     tag: el.tag,

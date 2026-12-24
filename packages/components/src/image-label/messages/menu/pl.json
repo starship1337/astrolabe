@@ -1,4 +1,5 @@
 {
   "editor.description": "Uczeń wpisuje nazwę każdej pinezki na obrazku.",
-  "template.label.description": "Trzy pinezki do podpisania, jedna z dwoma przyjmowanymi zapisami"
+  "template.label.description": "Trzy pinezki do podpisania, jedna z dwoma przyjmowanymi zapisami",
+  "template.lines.description": "Pola po obu stronach obrazka, każde połączone linią ze swoją częścią"
 }

@@ -77,6 +77,12 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
         keys.add(field.label);
         if (field.help !== undefined) keys.add(field.help);
         if (field.kind === 'child-choice') {
+          if (field.none !== undefined) keys.add(field.none);
+          // The attribute that says when the choice shows is one of the element's, with those values.
+          if (field.when !== undefined)
+            expect(specs.find((s) => s.name === field.when?.attribute)?.values, field.label).toEqual(
+              expect.arrayContaining([...field.when.values]),
+            );
           const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
           const spec = child?.attributes.find((a) => a.name === field.attribute);
           expect(spec, `${field.tag} ${field.attribute}`).toBeDefined();
