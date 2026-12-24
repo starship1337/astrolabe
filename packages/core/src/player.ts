@@ -17,6 +17,8 @@ export interface ElementFeedback {
   readonly group: GroupVerdict | null;
   /** Verdicts of the groups an element graded in parts names in `groupIds` (a crossword's words), by group id. */
   readonly groups?: Readonly<Record<string, GroupVerdict>>;
+  /** Verdicts of the items of its group that hold several slots (a row of a grid with several ticks), by item id. */
+  readonly items?: Readonly<Record<string, GroupVerdict>>;
   /**
    * The author's feedback for the element's verdict and its explanation (HTML), when the policy shows them. The player
    * shows both under the element, so an element needs to do nothing with them.

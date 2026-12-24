@@ -13,10 +13,12 @@ import {
   type GroupVerdict,
   groupMax,
   isAnswerKey,
+  itemCount,
   type KeySlot,
   SCORING_RULES,
   type Score,
   type ScoringGroup,
+  type ScoringItem,
   type SlotKind,
   type SlotVerdict,
   type Solution,
@@ -41,9 +43,24 @@ function assertKey(key: AnswerKey): void {
         Number.isFinite(g.points) &&
         g.points >= 0 &&
         Array.isArray(g.slots) &&
-        g.slots.every((s) => typeof s === 'string'),
+        g.slots.every((s) => typeof s === 'string') &&
+        areItems(g.items, g.slots),
     );
   if (!valid) throw new TypeError('Invalid answer key');
+}
+
+/** Whether a group's `items` are absent, or have ids of their own and share its slots among them, each slot in one. */
+function areItems(items: unknown, slots: readonly string[]): boolean {
+  if (items === undefined) return true;
+  if (!Array.isArray(items)) return false;
+  const ids = new Set<unknown>();
+  const left = new Set(slots);
+  for (const item of items as readonly (Partial<ScoringItem> | null)[]) {
+    if (typeof item?.id !== 'string' || !Array.isArray(item.slots) || item.slots.length === 0) return false;
+    if (ids.has(item.id) || !item.slots.every((slot) => left.delete(slot))) return false;
+    ids.add(item.id);
+  }
+  return left.size === 0;
 }
 
 function slotOf(key: AnswerKey, id: string, kinds: SlotKinds): { slot: KeySlot; kind: SlotKind } {
@@ -125,11 +142,33 @@ interface GroupOutcome {
   readonly visible: Readonly<Record<string, SlotVerdict>>;
 }
 
+interface SlotOutcome {
+  readonly id: string;
+  readonly answered: boolean;
+  readonly correct: boolean;
+}
+
+/** The verdict of each item of a group, by id: right when all its slots are; a wrong one may have no answer at all. */
+function itemVerdicts(
+  items: readonly ScoringItem[],
+  outcomes: readonly SlotOutcome[],
+): Record<string, GroupVerdict> {
+  const bySlot = new Map(outcomes.map((o) => [o.id, o]));
+  return Object.fromEntries(
+    items.map((item) => {
+      const own = item.slots.map((slot) => bySlot.get(slot));
+      const verdict = own.every((o) => o?.correct)
+        ? 'correct'
+        : own.some((o) => o?.answered)
+          ? 'incorrect'
+          : 'empty';
+      return [item.id, verdict];
+    }),
+  );
+}
+
 function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds: SlotKinds): GroupOutcome {
-  const n = group.slots.length;
-  let answered = 0;
-  let correct = 0;
-  const outcomes: { id: string; answered: boolean; correct: boolean }[] = [];
+  const outcomes: SlotOutcome[] = [];
   for (const id of group.slots) {
     const { slot, kind } = slotOf(key, id, kinds);
     const lang = typeof slot.key.lang === 'string' ? slot.key.lang : key.lang;
@@ -144,16 +183,21 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
       isAnswered = answer !== null;
       isCorrect = answer !== null && kind.isCorrect(slot.key, answer, { lang });
     }
-    if (isAnswered) answered++;
-    if (isCorrect) correct++;
     outcomes.push({ id, answered: isAnswered, correct: isCorrect });
   }
 
+  // What the rule counts: the group's items, or its slots.
+  const items = group.items === undefined ? null : itemVerdicts(group.items, outcomes);
+  const n = itemCount(group);
+  const correct =
+    items === null
+      ? outcomes.filter((o) => o.correct).length
+      : Object.values(items).filter((v) => v === 'correct').length;
   const points = group.points;
   const max = groupMax(group.rule, points, n);
   let score = 0;
   let verdict: GroupVerdict;
-  if (answered === 0) {
+  if (outcomes.every((o) => !o.answered)) {
     verdict = 'empty';
   } else {
     const all = correct === n;
@@ -169,13 +213,15 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
   const visible: Record<string, SlotVerdict> = {};
   // Multi-slot all-correct groups never show which slot is wrong: a wrong one shows only the group verdict. A right
   // one marks every answered slot right, as the other rules do, since nothing is left to find out; a part of a
-  // component graded in parts (a crossword's word) keeps its verdict to the part.
+  // component graded in parts (a crossword's word) keeps its verdict to the part. Items keep theirs to themselves.
   const whole = group.id === elementOf(key, group);
-  const hidden = group.rule === 'all-correct' && n > 1 && (verdict !== 'correct' || !whole);
+  const hidden =
+    items !== null || (group.rule === 'all-correct' && n > 1 && (verdict !== 'correct' || !whole));
   if (verdict !== 'empty' && !hidden) {
     for (const o of outcomes) if (o.answered) visible[o.id] = o.correct ? 'correct' : 'incorrect';
   }
-  return { result: { id: group.id, verdict, score, max }, visible };
+  const result: GroupResult = { id: group.id, verdict, score, max };
+  return { result: items === null || verdict === 'empty' ? result : { ...result, items }, visible };
 }
 
 export function gradeKey(

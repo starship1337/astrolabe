@@ -13,6 +13,12 @@ export interface GroupResult {
   readonly verdict: GroupVerdict;
   readonly score: number;
   readonly max: number;
+  /**
+   * Verdicts of the group's items by id, where it counts items of several slots (`ScoringGroup.items`, the rows of a
+   * grid with several ticks): `empty` for a wrong one with nothing answered in it. Absent for other groups, and while
+   * the group itself is `empty`.
+   */
+  readonly items?: Readonly<Record<string, GroupVerdict>>;
 }
 
 export interface Score {
@@ -35,7 +41,7 @@ export interface GradeResult extends Score {
   /**
    * Per-slot verdicts the student may see: answered slots only, selected flags only, and nothing for slots of a
    * multi-slot `all-correct` group that is wrong or grades one part of its component (those show only the group
-   * verdict).
+   * verdict), nor for slots that count together as one item (`GroupResult.items`).
    */
   readonly slots: Readonly<Record<SlotId, SlotVerdict>>;
   readonly groups: readonly GroupResult[];

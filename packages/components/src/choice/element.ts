@@ -213,22 +213,10 @@ export class ChoiceElement extends AstlElement {
         cursor: pointer;
       }
     `,
-    // The painted controls of optionStyles, centred on the first line of the option text, not on the whole text, and
-    // checkboxes. Their radius is capped: however round a theme or template makes corners, a checkbox never turns into
-    // a radio's circle.
+    // The painted controls of optionStyles, centred on the first line of the option text, not on the whole text.
     css`
       .option input {
         margin-block-start: calc((1lh - 1.25rem) / 2);
-      }
-      input[type='checkbox'] {
-        border-radius: min(var(--astl-radius-s), 0.375rem);
-      }
-      input[type='checkbox']:checked::before {
-        content: '';
-        inline-size: 0.8rem;
-        block-size: 0.8rem;
-        background: currentColor;
-        clip-path: polygon(12% 50%, 0 63%, 38% 100%, 100% 22%, 86% 9%, 38% 72%);
       }
       input:disabled,
       input:disabled + .text {

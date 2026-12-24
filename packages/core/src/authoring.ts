@@ -90,7 +90,8 @@ export interface EditorTemplate {
  *   hides); an empty value removes the attribute;
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
- *   another tag (e.g. the category of each card).
+ *   another tag (e.g. the category of each card); with `multiple`, any number of them while the element has that
+ *   attribute (e.g. all the columns each row of a grid matches).
  * - `child-table`: the children of a tag as rows, each listed by its text (one that says nothing by `item`), with a
  *   control for each of `columns` (by the attribute's type: text, number or a select of its enum values; with
  *   `options`, a select of the ids of the element's children with that tag, listed by their text) and a button that
@@ -193,6 +194,11 @@ export type InspectorField =
        * text (e.g. `astl-category` for the category of each card).
        */
       readonly options?: string;
+      /**
+       * With `options`: an attribute of the element that lets each child take several of the choices, or none
+       * (`astl-match`'s `multiple`). The value is then their ids with spaces between them, `""` for none.
+       */
+      readonly multiple?: string;
       readonly label: string;
       readonly help?: string;
     }

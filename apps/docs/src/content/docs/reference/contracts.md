@@ -43,7 +43,7 @@ flowchart TD
 | `ComponentManifest`, `AttributeSpec`, `ChildSpec`, `ScoringSpec` (`manifest.ts`) | each component | the only per-type schema: attributes with visibility, children, scoring modes, issue codes, a11y pattern, CSS parts |
 | `ComponentDefinition`, `ValidateContext`, `CompileContext`, `SlotSpec` (`definition.ts`) | each component | validate an element, produce slots + keys, produce the public view element |
 | `SlotKind`, `NormalisationProfile`, `GradeContext` (`slots.ts`) | engine built-ins + yours | open registry of grading semantics |
-| `ScoringRule`, `ScoringGroup` (`scoring.ts`) | engine | all-correct / per-slot / proportional |
+| `ScoringRule`, `ScoringGroup`, `ScoringItem` (`scoring.ts`) | engine | all-correct / per-slot / proportional, and the slots that count together as one item |
 | `Engine`, `EngineOptions`, `CompileResult`, `ValidationReport` (`engine.ts`) | `@astl/engine` | validate, compile, grade, solution, describe |
 | `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs; the metadata lists the pages (`pages`) and, when there are any, the reference sheets (`references`) |
 | `Answers` (`answers.ts`) | everyone | strings keyed by slot id |

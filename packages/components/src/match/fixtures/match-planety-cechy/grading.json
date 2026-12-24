@@ -1,0 +1,118 @@
+[
+  {
+    "name": "nothing ticked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "cechy": "empty"
+      }
+    }
+  },
+  {
+    "name": "every row right, Merkury left blank",
+    "answers": {
+      "cechy/0.ziemia.ksiezyc": "true",
+      "cechy/0.saturn.ksiezyc": "true",
+      "cechy/0.saturn.pierscienie": "true",
+      "cechy/0.saturn.gaz": "true",
+      "cechy/0.mars.ksiezyc": "true"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "cechy": "correct"
+      }
+    }
+  },
+  {
+    "name": "one cell wrong makes its row wrong",
+    "answers": {
+      "cechy/0.ziemia.ksiezyc": "true",
+      "cechy/0.saturn.ksiezyc": "true",
+      "cechy/0.saturn.pierscienie": "true",
+      "cechy/0.mars.ksiezyc": "true"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "cechy": "partial"
+      }
+    }
+  },
+  {
+    "name": "a tick in the row nothing fits",
+    "answers": {
+      "cechy/0.merkury.gaz": "true",
+      "cechy/0.ziemia.ksiezyc": "true",
+      "cechy/0.saturn.ksiezyc": "true",
+      "cechy/0.saturn.pierscienie": "true",
+      "cechy/0.saturn.gaz": "true",
+      "cechy/0.mars.ksiezyc": "true"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "cechy": "partial"
+      }
+    }
+  },
+  {
+    "name": "Mars bez zaznaczenia i Ziemia z pierścieniami",
+    "answers": {
+      "cechy/0.ziemia.ksiezyc": "true",
+      "cechy/0.ziemia.pierscienie": "true",
+      "cechy/0.saturn.ksiezyc": "true",
+      "cechy/0.saturn.pierscienie": "true",
+      "cechy/0.saturn.gaz": "true"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "cechy": "partial"
+      }
+    }
+  },
+  {
+    "name": "no row right",
+    "answers": {
+      "cechy/0.merkury.ksiezyc": "true",
+      "cechy/0.ziemia.gaz": "true",
+      "cechy/0.saturn.gaz": "true",
+      "cechy/0.mars.pierscienie": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "cechy": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "cechy/0.ziemia.ksiezyc": true,
+      "cechy/0.mars.ksiezyc": ["true"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "cechy": "empty"
+      }
+    }
+  }
+]

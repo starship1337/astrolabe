@@ -1,0 +1,86 @@
+[
+  {
+    "name": "nothing ticked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "produkty": "empty"
+      }
+    }
+  },
+  {
+    "name": "all four animals",
+    "answers": {
+      "produkty/0.krowa.mleko": "true",
+      "produkty/0.krowa.skora": "true",
+      "produkty/0.owca.mleko": "true",
+      "produkty/0.owca.welna": "true",
+      "produkty/0.owca.skora": "true",
+      "produkty/0.kura.jajka": "true",
+      "produkty/0.kura.pierze": "true",
+      "produkty/0.pszczola.miod": "true"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "produkty": "correct"
+      }
+    }
+  },
+  {
+    "name": "Owca bez skóry, pszczoła pominięta",
+    "answers": {
+      "produkty/0.krowa.mleko": "true",
+      "produkty/0.krowa.skora": "true",
+      "produkty/0.owca.mleko": "true",
+      "produkty/0.owca.welna": "true",
+      "produkty/0.kura.jajka": "true",
+      "produkty/0.kura.pierze": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "produkty": "partial"
+      }
+    }
+  },
+  {
+    "name": "every animal wrong",
+    "answers": {
+      "produkty/0.krowa.jajka": "true",
+      "produkty/0.owca.pierze": "true",
+      "produkty/0.kura.mleko": "true",
+      "produkty/0.pszczola.welna": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "produkty": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "produkty/0.krowa.mleko": true,
+      "produkty/0.kura.jajka": ["true"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "produkty": "empty"
+      }
+    }
+  }
+]

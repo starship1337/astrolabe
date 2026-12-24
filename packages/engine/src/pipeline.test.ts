@@ -1377,6 +1377,8 @@ describe('graded in parts', () => {
   const lettersOf = (el: ElementNode) => [...(kit.stringAttr(el, 'letters') ?? '')];
   const wordsOf = (el: ElementNode) =>
     (kit.stringAttr(el, 'words') ?? '').split(' ').map((w) => w.split(',').map(Number));
+  const wordsIn = (el: ElementNode, ctx: CompileContext) =>
+    wordsOf(el).map((word, i) => ({ id: ctx.opaque(`${i}w`), slots: word.map((k) => ctx.opaque(`${k}`)) }));
   const tiles: ComponentDefinition = {
     manifest: tilesManifest,
     validate() {},
@@ -1387,13 +1389,7 @@ describe('graded in parts', () => {
         kind: 'letter',
         key: { letter, lang: 'en' },
       })),
-    groups: (el, ctx) =>
-      kit.stringAttr(el, 'scoring') === 'each'
-        ? null
-        : wordsOf(el).map((word, i) => ({
-            id: ctx.opaque(`${i}w`),
-            slots: word.map((k) => ctx.opaque(`${k}`)),
-          })),
+    groups: (el, ctx) => (kit.stringAttr(el, 'scoring') === 'each' ? null : wordsIn(el, ctx)),
     toView: (el, ctx) => kit.publicView(el, tilesManifest, ctx),
   };
   const parts = createEngine({ components: [tiles], secret: SECRET });
@@ -1463,6 +1459,59 @@ describe('graded in parts', () => {
       broken({ groups: (_e, ctx) => [{ id: own(ctx, '0w'), slots: [own(ctx, '0'), own(ctx, '1')] }] }),
     ).rejects.toThrow(/every slot/);
     await expect(broken({ groups: () => [] })).rejects.toThrow(/every slot/);
+  });
+
+  it('counts the items a definition gives, slots that are right or wrong together, where its rule counts', async () => {
+    // Letter 0 on its own, letters 1 and 2 together.
+    const rows = (items: NonNullable<ComponentDefinition['items']>) =>
+      createEngine({ components: [{ ...tiles, groups: () => null, items }], secret: SECRET });
+    const source = TILES.replace('words="0,1 1,2"', 'words="0 1,2" scoring="each"');
+    const { key, metadata } = await compile(source, rows(wordsIn));
+    const ref = refResolver(SECRET, 's');
+    const [a, b, c] = Object.keys(key.slots) as [string, string, string];
+    const [first, second] = await Promise.all(['t1/0w', 't1/1w'].map(ref));
+    expect(key.groups).toEqual([
+      {
+        id: await ref('t1'),
+        rule: 'per-slot',
+        points: 2,
+        slots: [a, b, c],
+        page: key.pages[0],
+        items: [
+          { id: first, slots: [a] },
+          { id: second, slots: [b, c] },
+        ],
+      },
+    ]);
+    // Two items of two points each, not three letters.
+    expect(metadata.maxScore).toBe(4);
+    expect(parts.grade(key, { [a]: 'a', [b]: 'b' })).toMatchObject({
+      score: 2,
+      max: 4,
+      slots: {},
+      groups: [
+        { verdict: 'partial', items: { [first as string]: 'correct', [second as string]: 'incorrect' } },
+      ],
+    });
+    // All or nothing counts nothing: the definition is not asked.
+    const all = await compile(
+      source.replace('scoring="each"', ''),
+      rows(() => []),
+    );
+    expect(all.key.groups[0]).not.toHaveProperty('items');
+    const broken = (items: NonNullable<ComponentDefinition['items']>) => compile(source, rows(items));
+    await expect(
+      broken((_e, ctx) => [
+        { id: ctx.opaque('0w'), slots: ['0', '1'].map(ctx.opaque) },
+        { id: ctx.opaque('1w'), slots: ['1', '2'].map(ctx.opaque) },
+      ]),
+    ).rejects.toThrow(/a slot of another item/);
+    await expect(
+      broken((_e, ctx) => [{ id: ctx.opaque('0w'), slots: ['0', '1'].map(ctx.opaque) }]),
+    ).rejects.toThrow(/items\(\) must hold every slot/);
+    await expect(broken((_e, ctx) => [{ id: ctx.opaque(), slots: [ctx.opaque('0')] }])).rejects.toThrow(
+      /item id .* fresh id/,
+    );
   });
 });
 

@@ -529,6 +529,7 @@ panel beside the card) and `scratchpad-title`; with [`persist`](#work-kept-in-th
 
 Component elements talk to the player only through `PlayerElementApi` (`@astl/core`): `slotIds`,
 `getAnswers()`, `setAnswers()`, `feedback`, `solution`, `disabled`, `units()` and `attach(context)`; an element graded
-in parts also lists its `groupIds` and gets their verdicts in `feedback.groups`. The base classes
+in parts also lists its `groupIds` and gets their verdicts in `feedback.groups`, and one whose slots count together as
+items (the rows of a grid with several ticks) gets the items' in `feedback.items`. The base classes
 `AstlElement` and `SingleSlotElement` in `@astl/player` implement most of it; see
 [Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astl/player/).

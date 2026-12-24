@@ -37,7 +37,7 @@ import {
   type Translators,
   translators,
 } from './checks.js';
-import { expectedSummary, feedbackOf, openAnswersOf, readSummary } from './display.js';
+import { expectedSummary, feedbackAfterEdit, feedbackOf, openAnswersOf, readSummary } from './display.js';
 import { press, tabs } from './keyboard.js';
 import {
   announced,
@@ -303,7 +303,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
           expect(announcement, 'live region').toBe(expected.announcement);
           await everyPage(mounted, 'feedback', states);
 
-          // Editing a slot clears its own verdict (and the group verdict); every other element keeps its verdicts.
+          // Editing a slot clears its own verdict (or its item's, and the group verdict); the others keep theirs.
           const edited = await editFirst(mounted);
           // Ungraded components only: nothing to edit (the summary was checked above).
           if (edited === null) return;
@@ -316,12 +316,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
             const feedback = feedbackOf(component, result);
             const own =
               component === edited.component
-                ? {
-                    slots: Object.fromEntries(
-                      Object.entries(feedback.slots).filter(([id]) => !edited.slots.includes(id)),
-                    ),
-                    group: null,
-                  }
+                ? feedbackAfterEdit(model.key, feedback, edited.slots)
                 : feedback;
             const state = { answers, feedback: own, solution: null, disabled: false };
             expect(

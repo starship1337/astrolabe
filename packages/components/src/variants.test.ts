@@ -2,8 +2,8 @@
  * Variants change presentation only. Every valid fixture, with every component of a type that has variants set to
  * each variant in turn, compiles to the same answer key and metadata, grades every grading case the same, and gives
  * the same view except for the `variant` attribute itself and what a variant derives for its look (a box gap's
- * `boxes`). A variant may refuse content it cannot show (an answer that does not fit in boxes), never grade it
- * otherwise.
+ * `boxes`). A variant may refuse content it cannot show (an answer that does not fit in boxes, several answers in a
+ * row where a line joins two things), never grade it otherwise.
  */
 import type { Compilation, Node } from '@astl/core';
 import { parseHtml, serializeHtml } from '@astl/engine';
@@ -39,7 +39,7 @@ async function compiled(source: string): Promise<Compilation> {
 const withoutHash = ({ viewHash: _, ...rest }: { readonly viewHash: string }) => rest;
 
 /** Issues by which a variant refuses content it cannot show. */
-const REFUSALS: ReadonlySet<string> = new Set(['GAP_BOXES_MISFIT']);
+const REFUSALS: ReadonlySet<string> = new Set(['GAP_BOXES_MISFIT', 'MATCH_MULTIPLE_LINES']);
 
 it('covers every built-in with variants: each has fixtures to vary', () => {
   expect(varied.length, 'built-ins with variants').toBeGreaterThan(0);

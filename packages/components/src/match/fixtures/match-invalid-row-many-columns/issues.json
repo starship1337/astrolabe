@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_ROW_MANY_COLUMNS",
+    "severity": "error",
+    "path": "astl-doc > astl-match#food > astl-row#apple"
+  }
+]

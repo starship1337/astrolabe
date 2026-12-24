@@ -1,8 +1,10 @@
 {
   "ui.hint.grid": "Choose one answer in each row.",
+  "ui.hint.multiple": "You can tick several answers in each row.",
   "ui.hint.lines": "Join each item with its partner.",
   "ui.option": "{row}: {column}",
   "ui.solution": "Correct answer:",
+  "ui.solution.none": "none",
   "ui.instructions": "Press an item, then its partner. Or choose the partner with the arrow keys and press Enter. Delete removes a line, Escape cancels.",
   "ui.joined": "joined to {names}",
   "ui.notJoined": "not joined",

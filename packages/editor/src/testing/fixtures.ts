@@ -7,7 +7,7 @@
  * full.yml's six browser shards: Vitest shards by file, and as one file the suite took 24 of full.yml's 25 minutes
  * in a single shard (the theme tests run axe on every kit element).
  */
-import type { Engine } from '@astl/core';
+import { type Engine, tokensOf } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
 import { THEMES, tokens } from '@astl/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -154,6 +154,24 @@ function describeFixture(fixture: Fixture): void {
               at,
             ).toEqual(
               field.children.map((c) => [c.label, c.options.some((o) => o.value === c.value) ? c.value : '']),
+            );
+          } else if (field.control === 'checkboxes') {
+            // A group per child, named by the child's text, with a checkbox per choice, ticked as its source says.
+            const groups = [...shadow.querySelectorAll(`fieldset[data-tag="${field.tag}"] fieldset.choice`)];
+            expect(
+              groups.map((g) => [
+                text(g.querySelector('legend')),
+                [...g.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((box) => [
+                  text(box.closest('label')),
+                  box.checked,
+                ]),
+              ]),
+              at,
+            ).toEqual(
+              field.children.map((c) => [
+                c.label,
+                c.options.map((o) => [o.label, tokensOf(c.value).includes(o.value)]),
+              ]),
             );
           } else {
             // One select per child, labelled by the child's text, showing the value its source has.

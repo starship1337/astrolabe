@@ -75,6 +75,59 @@ describe('scoring rules', () => {
     expect(result.pages[P1]).toEqual({ score: 0.333333, max: 3 });
   });
 
+  it('counts items of several slots, where a group has them: right when all their slots are, and marked, not the slots', () => {
+    // A grid of ticks: row 1 fits both columns, row 2 the first, nothing fits row 3.
+    const grid = (rule: ScoringGroup['rule']) =>
+      keyOf(
+        {
+          a1: flag('T', true),
+          a2: flag('T', true),
+          b1: flag('T', true),
+          b2: flag('T', false),
+          c1: flag('T', false),
+          c2: flag('T', false),
+        },
+        [
+          {
+            id: 'T',
+            rule,
+            points: 3,
+            slots: ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'],
+            items: [
+              { id: 'a', slots: ['a1', 'a2'] },
+              { id: 'b', slots: ['b1', 'b2'] },
+              { id: 'c', slots: ['c1', 'c2'] },
+            ],
+            page: P1,
+          },
+        ],
+      );
+    const graded = (rule: ScoringGroup['rule'], ...ticked: string[]) => {
+      const result = engine.grade(grid(rule), Object.fromEntries(ticked.map((id) => [id, 'true'])));
+      expect(result.slots).toEqual({});
+      return group(result, 'T');
+    };
+    // One wrong cell makes its row wrong; a row rightly left blank is right.
+    expect(graded('proportional', 'a1', 'b1')).toEqual({
+      id: 'T',
+      verdict: 'partial',
+      score: 2,
+      max: 3,
+      items: { a: 'incorrect', b: 'correct', c: 'correct' },
+    });
+    // A wrong row with nothing ticked has no answer.
+    expect(graded('proportional', 'b1', 'c2')).toMatchObject({
+      score: 1,
+      items: { a: 'empty', b: 'correct', c: 'incorrect' },
+    });
+    expect(graded('proportional', 'a1', 'a2', 'b1')).toMatchObject({ verdict: 'correct', score: 3 });
+    expect(graded('proportional', 'a1', 'b2', 'c1')).toMatchObject({ verdict: 'incorrect', score: 0 });
+    // Points for each row, not for each cell.
+    expect(graded('per-slot', 'a1', 'b1')).toMatchObject({ score: 6, max: 9 });
+    // Nothing ticked at all is no answer, though row c is right as it is.
+    expect(graded('proportional')).toEqual({ id: 'T', verdict: 'empty', score: 0, max: 3 });
+  });
+
   it('counts verdicts over groups', () => {
     const result = engine.grade(sample('per-slot'), { g1: 'cat', s1: 'sun' });
     expect(result.counts).toEqual({ correct: 1, partial: 1, incorrect: 0, empty: 1, total: 3 });
@@ -182,6 +235,25 @@ describe('malformed keys', () => {
       { ...good, slots: { ...good.slots, g1: { ...good.slots.g1, key: { accept: [] } } } },
       // A scoring group naming an open slot: open answers are stored for the teacher, never graded.
       { ...good, slots: { ...good.slots, g1: { kind: 'open', group: 'G', page: P1, key: {} } } },
+      // Items that are no list, hold nothing, repeat an id, or do not share the group's slots among them.
+      ...[
+        'g1',
+        [null],
+        [
+          { id: 'a', slots: ['g1', 'g2', 'g3'] },
+          { id: 'b', slots: [] },
+        ],
+        [
+          { id: 'a', slots: ['g1', 'g2'] },
+          { id: 'a', slots: ['g3'] },
+        ],
+        [{ id: 'a', slots: ['g1', 'g2'] }],
+        [
+          { id: 'a', slots: ['g1', 'g2'] },
+          { id: 'b', slots: ['g2', 'g3'] },
+        ],
+        [{ id: 'a', slots: ['g1', 'g2', 'g3', 's1'] }],
+      ].map((items) => ({ ...good, groups: [{ ...good.groups[0], items }] })),
     ];
     for (const key of broken) {
       expect(() => engine.grade(key as AnswerKey, {})).toThrow(TypeError);

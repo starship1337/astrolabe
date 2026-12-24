@@ -78,6 +78,9 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
 { "html": "It starts with <em>G</em>.", "index": 0, "left": 1, "cost": 0.25 }
 ```
 
+A group whose slots count together as items (a matching grid with several answers in a row) also has the verdict of each,
+`"items": { "<row id>": "correct" }`, and its slots are not in `slots`; it has none while nothing is answered.
+
 Answers are strings only:
 
 | Slot kind | Answer |

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_MULTIPLE_LINES",
+    "severity": "error",
+    "path": "astl-doc > astl-match#food"
+  }
+]

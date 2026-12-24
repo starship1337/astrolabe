@@ -3,13 +3,13 @@ import { matchManifest } from './manifest.js';
 import { matchMessages } from './messages.js';
 
 /**
- * A task of the sample set `template.<set>.*`: three rows matched one to one with three columns (r1 with a, r2 with
- * b, r3 with c), after `head` (a prompt, or nothing) and with `attrs` on the element.
+ * A task of the sample set `template.<set>.*`: three rows and three columns, `matched` giving the columns of each row
+ * (one to one unless told otherwise), after `head` (a prompt, or nothing) and with `attrs` on the element.
  */
-const task = (set: string, attrs: string, head: string): string =>
+const task = (set: string, attrs: string, head: string, matched = ['a', 'b', 'c']): string =>
   `<astl-match id="{{id}}"${attrs}>${head}` +
-  ['1', '2', '3']
-    .map((n, i) => `<astl-row id="r${n}" column="${'abc'[i]}">{{t:template.${set}.row${n}}}</astl-row>`)
+  matched
+    .map((ids, i) => `<astl-row id="r${i + 1}" column="${ids}">{{t:template.${set}.row${i + 1}}}</astl-row>`)
     .join('') +
   ['A', 'B', 'C']
     .map((c) => `<astl-column id="${c.toLowerCase()}">{{t:template.${set}.column${c}}}</astl-column>`)
@@ -17,8 +17,8 @@ const task = (set: string, attrs: string, head: string): string =>
   '</astl-match>';
 
 /** A named starter: a level-3 heading, the instruction, then the task. */
-const starter = (set: string, attrs = ''): string =>
-  `<h3>{{t:template.${set}.heading}}</h3><p>{{t:template.${set}.prompt}}</p>${task(set, attrs, '')}`;
+const starter = (set: string, attrs = '', matched?: string[]): string =>
+  `<h3>{{t:template.${set}.heading}}</h3><p>{{t:template.${set}.prompt}}</p>${task(set, attrs, '', matched)}`;
 
 export const matchEditor: EditorDescriptor = {
   manifest: matchManifest,
@@ -36,6 +36,12 @@ export const matchEditor: EditorDescriptor = {
       template: starter('matching'),
     },
     {
+      id: 'several-answers',
+      label: 'template.multiple',
+      description: 'template.multiple.description',
+      template: starter('multiple', ' multiple', ['a b', 'b c', 'a c']),
+    },
+    {
       id: 'join-the-lines',
       label: 'template.lines',
       description: 'template.lines.description',
@@ -43,16 +49,19 @@ export const matchEditor: EditorDescriptor = {
     },
   ],
   fields: [
+    // Lines join a row to one partner: several answers in a row take the grid.
+    { kind: 'attribute', name: 'variant', label: 'editor.layout', unless: 'multiple' },
+    { kind: 'attribute', name: 'multiple', label: 'editor.multiple', help: 'editor.multipleHelp' },
     {
       kind: 'child-choice',
       tag: 'astl-row',
       attribute: 'column',
       options: 'astl-column',
+      multiple: 'multiple',
       label: 'editor.answers',
       help: 'editor.answersHelp',
     },
-    { kind: 'attribute', name: 'variant', label: 'editor.layout' },
-    { kind: 'attribute', name: 'scoring', label: 'editor.scoring' },
+    { kind: 'attribute', name: 'scoring', label: 'editor.scoring', help: 'editor.scoringHelp' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },
   ],
 };

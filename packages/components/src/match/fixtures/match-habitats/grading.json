@@ -1,0 +1,129 @@
+[
+  {
+    "name": "nothing ticked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "empty"
+      }
+    }
+  },
+  {
+    "name": "every right cell ticked",
+    "answers": {
+      "habitats/0.forest.owl": "true",
+      "habitats/0.forest.fox": "true",
+      "habitats/0.desert.camel": "true",
+      "habitats/0.desert.fox": "true"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "habitats": "correct"
+      }
+    }
+  },
+  {
+    "name": "only the wrong cells ticked",
+    "answers": {
+      "habitats/0.forest.camel": "true",
+      "habitats/0.desert.owl": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the owl in the desert too",
+    "answers": {
+      "habitats/0.forest.owl": "true",
+      "habitats/0.forest.fox": "true",
+      "habitats/0.desert.owl": "true",
+      "habitats/0.desert.camel": "true",
+      "habitats/0.desert.fox": "true"
+    },
+    "expect": {
+      "score": 0.833333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "partial"
+      }
+    }
+  },
+  {
+    "name": "one fox forgotten",
+    "answers": {
+      "habitats/0.forest.owl": "true",
+      "habitats/0.desert.camel": "true",
+      "habitats/0.desert.fox": "true"
+    },
+    "expect": {
+      "score": 0.833333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "partial"
+      }
+    }
+  },
+  {
+    "name": "every cell ticked",
+    "answers": {
+      "habitats/0.forest.owl": "true",
+      "habitats/0.forest.camel": "true",
+      "habitats/0.forest.fox": "true",
+      "habitats/0.desert.owl": "true",
+      "habitats/0.desert.camel": "true",
+      "habitats/0.desert.fox": "true"
+    },
+    "expect": {
+      "score": 0.666667,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "partial"
+      }
+    }
+  },
+  {
+    "name": "a tick is only the exact word true",
+    "answers": {
+      "habitats/0.forest.owl": "yes",
+      "habitats/0.desert.fox": "TRUE"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "habitats/0.forest.owl": true,
+      "habitats/0.desert.fox": ["true"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "habitats": "empty"
+      }
+    }
+  }
+]

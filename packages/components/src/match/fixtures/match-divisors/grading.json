@@ -1,0 +1,86 @@
+[
+  {
+    "name": "nothing ticked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "divisors": "empty"
+      }
+    }
+  },
+  {
+    "name": "all of them",
+    "answers": {
+      "divisors/0.r6.two": "true",
+      "divisors/0.r6.three": "true",
+      "divisors/0.r25.five": "true",
+      "divisors/0.r30.two": "true",
+      "divisors/0.r30.three": "true",
+      "divisors/0.r30.five": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "divisors": "correct"
+      }
+    }
+  },
+  {
+    "name": "one forgotten: no points, and no cell says which",
+    "answers": {
+      "divisors/0.r6.two": "true",
+      "divisors/0.r6.three": "true",
+      "divisors/0.r25.five": "true",
+      "divisors/0.r30.two": "true",
+      "divisors/0.r30.five": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "divisors": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one too many",
+    "answers": {
+      "divisors/0.r6.two": "true",
+      "divisors/0.r6.three": "true",
+      "divisors/0.r25.three": "true",
+      "divisors/0.r25.five": "true",
+      "divisors/0.r30.two": "true",
+      "divisors/0.r30.three": "true",
+      "divisors/0.r30.five": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "divisors": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "divisors/0.r6.two": true,
+      "divisors/0.r6.three": ["true"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "divisors": "empty"
+      }
+    }
+  }
+]

@@ -69,6 +69,14 @@ export interface GroupSpec {
   readonly slots: readonly string[];
 }
 
+/** Slots of an element that count together as one item (see `ComponentDefinition.items`). */
+export interface ItemSpec {
+  /** Opaque item id, from `context.opaque(localId)`: never the element's own id or one of its slot ids. */
+  readonly id: string;
+  /** Some of the element's slot ids, in reading order. A slot sits in one item only. */
+  readonly slots: readonly string[];
+}
+
 export interface ComponentDefinition {
   readonly manifest: ComponentManifest;
   /** Catalogs of the manifest's namespace; the engine uses them to describe this type's issues. */
@@ -97,6 +105,13 @@ export interface ComponentDefinition {
    * the element's id, of all its slots. Called for valid graded elements only, after `slots`.
    */
   groups?(element: ElementNode, context: CompileContext): readonly GroupSpec[] | null;
+  /**
+   * What a rule that counts (`per-slot`, `proportional`) counts, where that is not each slot: slots that count
+   * together, right when all of them are (a row of a grid whose cells are ticked one by one). Together they hold every
+   * slot, each once. Null or absent: each slot counts. Called after `groups`, for elements that rule scores in one
+   * group.
+   */
+  items?(element: ElementNode, context: CompileContext): readonly ItemSpec[] | null;
   /**
    * The public view element. Must not contain private attributes or private children; the engine enforces the
    * manifest allow-list afterwards and fails the compile if a private value would leak.

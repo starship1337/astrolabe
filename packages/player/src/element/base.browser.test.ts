@@ -111,6 +111,14 @@ class BlockProbe extends AstlElement {
   options(): readonly HTMLElement[] {
     return this.childElements('x-option');
   }
+
+  change(slot: string, item?: string): void {
+    this.emitChange({ [slot]: 'new' }, item);
+  }
+
+  items(...ids: string[]) {
+    return ids.map((id) => this.itemVerdict(id));
+  }
 }
 customElements.define('x-block-probe', BlockProbe);
 
@@ -188,6 +196,19 @@ describe('AstlElement', () => {
     expect(element.feedback).toEqual({ slots: {}, group: null });
     expect(element.getAnswers()).toEqual({ kprobeaaaaaaaaaaa: 'nowe' });
     expect(element.units()).toEqual({ answered: 1, total: 1 });
+  });
+
+  it('reads the verdicts of items of several slots; a change clears the one it is in and the others stay', async () => {
+    const element = await block();
+    expect(element.items('row-1')).toEqual([null]);
+    element.feedback = { slots: {}, group: 'partial', items: { 'row-1': 'correct', 'row-2': 'incorrect' } };
+    expect(element.items('row-1', 'row-2', 'row-3')).toEqual(['correct', 'incorrect', null]);
+    element.change('a', 'row-2');
+    expect(element.feedback).toEqual({ slots: {}, group: null, items: { 'row-1': 'correct' } });
+    // Slots that count one by one have no items.
+    element.feedback = { slots: { a: 'correct', b: 'incorrect' }, group: 'partial' };
+    element.change('b');
+    expect(element.feedback).toEqual({ slots: { a: 'correct' }, group: null });
   });
 
   it('shuffles per attempt seed and element id, and keeps the view order without a seed', async () => {

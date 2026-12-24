@@ -189,7 +189,7 @@ describe.each(fixtures)('$id', (fixture) => {
       const manifest = descriptor?.manifest;
       if (manifest === undefined) throw new Error(`${scanned.tag} has no descriptor`);
       // The descriptor's fields (those of the variant the element shows), then the variant (types with variants,
-      // unless the descriptor lists it: one variant field either way) and the look (templates are offered).
+      // unless the descriptor lists it, shown now or not) and the look (templates are offered).
       const key = (f: { kind: string; name?: string; tag?: string }) =>
         f.kind === 'attribute' ? f.name : f.tag;
       const written = el.attrs.variant ?? '';
@@ -202,7 +202,8 @@ describe.each(fixtures)('$id', (fixture) => {
         const present = f.present;
         return childrenWith(el, f.tag).some((c) => present === true || Object.hasOwn(c.attrs, present));
       };
-      const listed = (descriptor?.fields ?? [])
+      const fields = descriptor?.fields ?? [];
+      const listed = fields
         .filter(
           (f) => f.kind !== 'attribute' || f.variants === undefined || f.variants.includes(variant ?? ''),
         )
@@ -210,7 +211,7 @@ describe.each(fixtures)('$id', (fixture) => {
         .map(key);
       expect(model?.fields.map(key)).toEqual([
         ...listed,
-        ...(manifest.variants !== null && !listed.includes('variant') ? ['variant'] : []),
+        ...(manifest.variants !== null && !fields.some((f) => key(f) === 'variant') ? ['variant'] : []),
         'style-template',
       ]);
       for (const field of model?.fields ?? []) {
@@ -236,7 +237,8 @@ describe.each(fixtures)('$id', (fixture) => {
             at,
           ).toEqual(kids(field.tag).map((c) => c.attrs[field.attribute] ?? ''));
           // Enum source: every child offers the attribute's values, as radios. Child source: every child can pick any
-          // option child by its id in a select, and shows what its source says.
+          // option child by its id in a select (several, by checkboxes, while the element has the attribute
+          // `multiple` names), and shows what its source says.
           const spec = (descriptor?.fields ?? deriveFields(manifest)).find(
             (f) => f.kind === 'child-choice' && f.tag === field.tag && f.attribute === field.attribute,
           );
@@ -254,13 +256,19 @@ describe.each(fixtures)('$id', (fixture) => {
             }
           } else {
             const options = kids(source).map((c) => c.attrs.id);
-            expect(field.control, at).toBe('select');
+            const several =
+              spec?.kind === 'child-choice' &&
+              spec.multiple !== undefined &&
+              Object.hasOwn(el.attrs, spec.multiple);
+            expect(field.control, at).toBe(several ? 'checkboxes' : 'select');
             expect(options.length, at).toBeGreaterThan(0);
             for (const child of field.children) {
               expect(
                 child.options.map((o) => o.value),
                 at,
-              ).toEqual(expect.arrayContaining([child.value, ...options]));
+              ).toEqual(
+                expect.arrayContaining([...(several ? tokensOf(child.value) : [child.value]), ...options]),
+              );
             }
           }
         } else if (field.kind === 'child-table') {

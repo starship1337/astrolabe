@@ -148,13 +148,18 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
     return this.closest('[lang]')?.getAttribute('lang') ?? '';
   }
 
-  /** Reports changed slots (`''` = cleared) to the player and clears their verdicts. */
-  protected emitChange(answers: Answers): void {
+  /**
+   * Reports changed slots (`''` = cleared) to the player and clears their verdicts, and that of `item`, the item of
+   * several slots they count in (`feedback.items`): the other items keep theirs.
+   */
+  protected emitChange(answers: Answers, item?: string): void {
     const feedback = this.feedback;
     if (feedback) {
       const slots = { ...feedback.slots };
       for (const id of Object.keys(answers)) delete slots[id];
-      this.feedback = { slots, group: null };
+      const items = { ...feedback.items };
+      if (item !== undefined) delete items[item];
+      this.feedback = { slots, group: null, ...(item === undefined ? {} : { items }) };
     }
     this.dispatchEvent(
       new CustomEvent<ChangeDetail>(PlayerEvent.change, {
@@ -167,6 +172,11 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
 
   protected slotVerdict(id: SlotId): SlotVerdict | null {
     return this.feedback?.slots[id] ?? null;
+  }
+
+  /** The verdict of an item of several slots (`ComponentDefinition.items`), by its id. */
+  protected itemVerdict(id: string): GroupVerdict | null {
+    return this.feedback?.items?.[id] ?? null;
   }
 
   protected get groupVerdict(): GroupVerdict | null {

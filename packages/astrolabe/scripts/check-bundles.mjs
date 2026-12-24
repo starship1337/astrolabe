@@ -155,8 +155,9 @@ const BUDGETS = {
   // 2026-12-23: "Start over" asking before written and drawn answers go, a restored attempt's order, the snapshot kept
   // as the page goes out of sight and the word that nothing is kept came to 125.5 / 42.7. What `persist` keeps comes
   // with the players that have it (`saved` below). 126 / 42.75 until 2026-12-23: formatted answers (their slot kind and
-  // its limit) came to 125.6 / 42.8.
-  firstLoad: { raw: 126 * KIB, gzip: 43 * KIB },
+  // its limit) came to 125.6 / 42.8. 126 / 43 until 2026-12-24: slots that count together as items (their verdicts
+  // passed on to the elements, and kept when another item changes) came to 126.1 / 42.9.
+  firstLoad: { raw: 126.5 * KIB, gzip: 43 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -343,8 +344,11 @@ const BUDGETS = {
   // setting that takes away what it rules out in the inspector came to 874.6 / 272.2. 622 / 192 until 2026-12-23: a
   // long answer with tools (its issues, its fields and a starter in en and pl) came to 878.5 / 273.5. 626 / 193.25
   // until 2026-12-23: the host's library at the inspector's fields for a picture's address (a second button, what it
-  // says, the alt text it fills in, the focus given back) came to 880.1 / 273.9.
-  editorFirstLoad: (types) => ({ raw: (627.5 + 11 * types) * KIB, gzip: (193.5 + 3.5 * types) * KIB }),
+  // says, the alt text it fills in, the focus given back) came to 880.1 / 273.9. 627.5 / 193.5 until 2026-12-24: a
+  // match with several answers in a row (its definition's cells and rows, three issues, a field and a starter in en and
+  // pl; the engine's items of several slots; the inspector's checkboxes for the choices of each child) came to
+  // 885.7 / 275.6.
+  editorFirstLoad: (types) => ({ raw: (633 + 11 * types) * KIB, gzip: (195.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -564,8 +568,10 @@ const BUDGETS = {
   // came to 2305.6 / 676.2. 2306 / 676.5 until 2026-12-24: the listeners that keep a finger's moves for an element
   // (`ownTouch`) came to 2306.4 / 676.4. 2306.5 / 676.5 until 2026-12-24: the bar that moves nothing under a press (see
   // `scratchpad`) came to a few bytes over 2306.5. 2306.75 / 676.75 until 2026-12-24: the focus rings that a board and a
-  // text draw inside, where the outside is cut off, came to a few bytes over 2306.75.
-  standalone: { raw: 2307 * KIB, gzip: 676.75 * KIB },
+  // text draw inside, where the outside is cut off, came to a few bytes over 2306.75. 2307 / 676.75 until 2026-12-24: a
+  // match with several answers in a row (its grid of checkboxes with its keys; see `editorFirstLoad`) came to
+  // 2314.8 / 679.2.
+  standalone: { raw: 2315 * KIB, gzip: 679.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

@@ -14,6 +14,8 @@ import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
 import { longAnswerEditor } from '../../components/src/long-answer/editor.js';
+import { matchDefinition } from '../../components/src/match/definition.js';
+import { matchEditor } from '../../components/src/match/editor.js';
 import { timelineDefinition } from '../../components/src/timeline/definition.js';
 import { timelineEditor } from '../../components/src/timeline/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
@@ -598,7 +600,7 @@ describe('inspect', () => {
     });
     const ticked = (attributes: string) => {
       const found = model(attributes);
-      return 'control' in found && found.control === 'checkboxes'
+      return found.kind === 'attribute' && found.control === 'checkboxes'
         ? found.options.filter((o) => o.checked).map((o) => o.value)
         : null;
     };
@@ -828,6 +830,43 @@ describe('child choices', () => {
     expect(choose(choose(TF, 0, 'false'), 0, 'true')).toBe(TF);
     expect(choose(TF, 0, 'true')).toBe(TF);
     expect(choose(TF, 9, 'true')).toBe(TF);
+  });
+
+  it('offers a child several of the choices as checkboxes while its element has the attribute that allows it', () => {
+    const match = createAuthoring({
+      engine: createEngine({ components: [matchDefinition], secret: SECRET }),
+      descriptors: [matchEditor],
+      locale: 'en',
+    });
+    const rows =
+      '<astl-row id="owl" column="f">Owl</astl-row><astl-row id="fox" column="d gone f">Fox</astl-row>' +
+      '<astl-row id="carp" column="">Carp</astl-row><astl-row id="ant">Ant</astl-row>';
+    const columns = '<astl-column id="f">Forest</astl-column><astl-column id="d">Desert</astl-column>';
+    const one = `<astl-match id="m" scoring="all">${rows}${columns}</astl-match>`;
+    const several = match.update(one, { kind: 'attribute', name: 'multiple', value: true });
+    const offered = [
+      { value: 'f', label: 'Forest' },
+      { value: 'd', label: 'Desert' },
+    ];
+    // One column each: a select, with "not set" for a row without one.
+    expect(field(match.inspect(one), 'astl-row')).toMatchObject({
+      control: 'select',
+      children: [{}, {}, { value: '', options: [{ value: '', label: '(not set)' }, ...offered] }, {}],
+    });
+    // Several: the same choices for each row, and an id that names none, so that it can be cleared.
+    expect(field(match.inspect(several), 'astl-row')).toMatchObject({
+      control: 'checkboxes',
+      children: [
+        { label: 'Owl', value: 'f', options: offered },
+        { label: 'Fox', value: 'd gone f', options: [...offered, { value: 'gone', label: 'gone' }] },
+        { label: 'Carp', value: '', options: offered },
+        { label: 'Ant', value: '', options: offered },
+      ],
+    });
+    // Its layout is out then (`unless`): the field every type with variants gets does not bring it back.
+    const names = (html: string) => match.inspect(html)?.fields.map((f) => ('name' in f ? f.name : f.kind));
+    expect(names(one)).toEqual(['variant', 'multiple', 'child-choice', 'scoring', 'points']);
+    expect(names(several)).toEqual(['multiple', 'child-choice', 'scoring', 'points']);
   });
 
   it('derives a child choice for an enum attribute of a child', () => {

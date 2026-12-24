@@ -21,7 +21,7 @@ import {
   tokensOf,
 } from './manifest.js';
 import { type AttemptPolicy, helpPolicy, isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
-import { groupMax } from './scoring.js';
+import { groupMax, itemCount } from './scoring.js';
 import { isSnapshot } from './snapshot.js';
 import { isStyleTemplate, STYLE_TEMPLATE_NAME } from './style.js';
 
@@ -322,5 +322,15 @@ describe('manifest helpers', () => {
     expect(groupMax('all-correct', 2, 5)).toBe(2);
     expect(groupMax('per-slot', 2, 5)).toBe(10);
     expect(groupMax('proportional', 2, 5)).toBe(2);
+  });
+
+  it('counts the items of a group: its slots, unless it says otherwise', () => {
+    const slots = ['a1', 'a2', 'b1'];
+    expect(itemCount({ slots })).toBe(3);
+    const items = [
+      { id: 'a', slots: ['a1', 'a2'] },
+      { id: 'b', slots: ['b1'] },
+    ];
+    expect(itemCount({ slots, items })).toBe(2);
   });
 });

@@ -65,6 +65,9 @@ attribute; each component maps its modes to one of three rules:
 | `per-slot` | P for each correct slot. |
 | `proportional` | P x c / n, exact. |
 
+Where several slots make one answer, a component may have them counted together, as one **item** that is right when all
+of them are: in a matching grid with several answers, a row with its ticks. The last two rules then count the items.
+
 Groups get a verdict (`correct`, `partial`, `incorrect` or `empty`); slots get `correct` or `incorrect` when the
 student may see them. Results never contain key data, and solutions travel only when the policy reveals them.
 
@@ -75,7 +78,9 @@ What the student sees follows the rule:
   shows the right answers without marking the student's. A right answer marks every item right, as the other rules
   do: there is nothing left to find out (a crossword's words keep their verdicts at their clues).
 - **`per-slot` and `proportional`** mark each item (a row, a statement, a card, a zone, a word): right, wrong, or, left
-  unanswered, "no answer" in the dotted empty style, the same in every type, next to the marked ones.
+  unanswered, "no answer" in the dotted empty style, the same in every type, next to the marked ones. An item of
+  several slots has one mark for all of them, which never tells which one is wrong; a row that is rightly left blank is
+  marked right.
 
 ## Policies
 

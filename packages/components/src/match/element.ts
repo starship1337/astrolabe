@@ -1,6 +1,14 @@
-import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
+import {
+  type Answers,
+  type ComponentManifest,
+  FLAG_SELECTED,
+  type GroupVerdict,
+  type MessageCatalog,
+  tokensOf,
+  type Units,
+} from '@astl/core';
 import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astl/player';
-import { PickAndPlace, type PickMoment } from '@astl/player/interaction';
+import { PickAndPlace, type PickMoment, RovingFocus } from '@astl/player/interaction';
 import { nativeSelectCss } from '@astl/tokens';
 import {
   type CSSResultGroup,
@@ -35,6 +43,9 @@ const NAMES = '.label, .column, .text';
 
 /** What a row or a column says: its text, with each picture by its alt text. */
 const spoken = (el: Element | undefined): string => textOf(el, true);
+
+/** With `multiple`: the slot ids of a row's cells, in the order of the columns. */
+const cellsOf = (row: Element): string[] => tokensOf(row.getAttribute('cells'));
 
 /**
  * The box a name's words have for a line: the nearest box around it that is no inline (a tile's button, a row's
@@ -91,6 +102,9 @@ const slotOf = (index: number): number => (index % 8) + 1;
  * - `grid`: a table whose rows each hold a native radio group named by the row, one radio per column, each named
  *   "row: column"; the browser gives the keyboard. Narrower than 34rem, each row is a card of option buttons, each
  *   with its column's name, or with a copy of it when it holds a picture.
+ * - `grid` with `multiple`: a row may match several columns, or none. A grid of native checkboxes, named the same, with
+ *   one tab stop: the arrow keys move, Space ticks. Slots: one flag per cell (a row's `cells`). Scored by the row, a
+ *   row shows the verdict of all its cells; by the cell, each ticked one its own.
  * - `lines`: rows and columns as two sides of toggle buttons with dots. Press an item, then its partner (either side
  *   first), or choose the partner with the arrow keys and press Enter; or drag from one to the other (a touch after
  *   a long press). Tapping a line, pressing a picked row again, or Delete and Backspace on a row remove its line.
@@ -107,6 +121,7 @@ export class MatchElement extends AstlElement {
 
   static override properties: PropertyDeclarations = {
     joined: { state: true },
+    ticked: { state: true },
     narrow: { state: true },
   };
 
@@ -214,19 +229,27 @@ export class MatchElement extends AstlElement {
     `,
     // The solution line (block-styles.ts) closes its row or tile; the verdict line sits under the task. In the cards,
     // a row's verdict icon stands by the row's label, at the end of its first line (the label keeps room for it), so
-    // it never reads as the verdict of the option before it.
+    // it never reads as the verdict of the option before it. The box around both takes no part in the layout: it makes
+    // them a cell of the grid.
     css`
-      .options > .astl-solution {
+      .notes {
+        display: contents;
+      }
+      .notes > .astl-solution {
         flex-basis: 100%;
       }
-      .options > .astl-verdict {
+      .notes > .astl-verdict {
         position: absolute;
         inset-block-start: var(--astl-space-3);
         inset-inline-end: var(--astl-space-3);
         block-size: 1lh;
       }
-      .row:has(.options > .astl-verdict) > .label {
+      .row:has(.notes > .astl-verdict) > .label {
         margin-inline-end: calc(1.1em + var(--astl-space-2));
+      }
+      .box {
+        display: grid;
+        min-inline-size: 0;
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -237,7 +260,8 @@ export class MatchElement extends AstlElement {
     // line runs under the options. Option names move to the headers, and the checked radio alone shows the pick (by
     // its shape, also in hc). The radio sits at the inline start of its cell, like every radio, so the cell keeps
     // more room after it than before. A cell is no option box, so no look's box shadow (a ::part() rule from outside)
-    // draws one: only an important rule inside wins over it.
+    // draws one: only an important rule inside wins over it. A checked cell that has a verdict of its own is a box, no
+    // wider than its control and icon; it starts in the gap before its column, so the control stays where it was.
     css`
       @container (min-inline-size: 34rem) {
         .table {
@@ -265,22 +289,27 @@ export class MatchElement extends AstlElement {
         .cell {
           grid-column: 2 / -1;
         }
-        .options > .astl-verdict {
+        .notes > .astl-verdict {
           position: static;
           grid-column: -2;
         }
-        .row:has(.options > .astl-verdict) > .label {
+        .row:has(.notes > .astl-verdict) > .label {
           margin-inline-end: 0;
         }
-        .options > .astl-solution {
+        .notes > .astl-solution {
           grid-column: 1 / -1;
         }
         .option,
-        .cell .option[data-selected] {
+        .cell .option[data-selected]:not([data-verdict]) {
           padding-inline: var(--astl-space-1) var(--astl-space-3);
           border-color: transparent;
           background: none;
           box-shadow: none !important;
+        }
+        .option[data-verdict] {
+          justify-self: start;
+          margin-inline-start: calc(-1 * var(--astl-space-1));
+          padding-inline: var(--astl-space-2);
         }
         .cell .option[data-selected]::before {
           content: none;
@@ -450,6 +479,8 @@ export class MatchElement extends AstlElement {
 
   /** Row id to column id, in the order they were joined: a column's dot takes the colour of its first row. */
   declare protected joined: ReadonlyMap<string, string>;
+  /** With `multiple`: the ticked cells, by their slot ids. */
+  declare protected ticked: ReadonlySet<string>;
   /**
    * The host is 30rem wide or less (in the page's root font size). Measured, not queried: a size container takes no
    * width in a float or in any other box that sizes to its content, and the board would get none there.
@@ -500,11 +531,23 @@ export class MatchElement extends AstlElement {
     wrap: true,
     hold: LONG_PRESS,
   });
+  /** The one tab stop of a grid of checkboxes, its cells in reading order. */
+  readonly #cells: RovingFocus;
 
   constructor() {
     super();
     this.joined = new Map();
+    this.ticked = new Set();
     this.narrow = false;
+    const element = this;
+    this.#cells = new RovingFocus(this, {
+      count: () => this.slotIds.length,
+      item: (i) => this.renderRoot.querySelectorAll<HTMLElement>('input[type="checkbox"]')[i] ?? null,
+      axis: 'grid',
+      get columns() {
+        return element.columns.length;
+      },
+    });
   }
 
   /** `<astl-row>` children in rendered order: view order, or shuffled per attempt with a seed. */
@@ -518,14 +561,27 @@ export class MatchElement extends AstlElement {
   }
 
   get slotIds(): readonly string[] {
-    return this.rows.map((row) => row.id);
+    return this.#multiple ? this.rows.flatMap(cellsOf) : this.rows.map((row) => row.id);
   }
 
   getAnswers(): Answers {
-    return Object.fromEntries(this.joined);
+    return this.#multiple
+      ? Object.fromEntries([...this.ticked].map((id) => [id, FLAG_SELECTED]))
+      : Object.fromEntries(this.joined);
   }
 
   setAnswers(answers: Answers): void {
+    if (this.#multiple) {
+      const cells = new Set(this.slotIds);
+      const next = new Set(this.ticked);
+      for (const [id, value] of Object.entries(answers)) {
+        if (!cells.has(id)) continue;
+        if (value === FLAG_SELECTED) next.add(id);
+        else next.delete(id);
+      }
+      this.ticked = next;
+      return;
+    }
     const rows = new Set(this.slotIds);
     const columns = new Set(this.columns.map((column) => column.id));
     const next = new Map(this.joined);
@@ -539,8 +595,11 @@ export class MatchElement extends AstlElement {
     this.#pick.reset();
   }
 
+  /** A row may be left blank rightly, so with `multiple` the whole grid is one thing to answer. */
   units(): Units {
-    return { answered: this.joined.size, total: this.rows.length };
+    return this.#multiple
+      ? { answered: this.ticked.size > 0 ? 1 : 0, total: 1 }
+      : { answered: this.joined.size, total: this.rows.length };
   }
 
   override connectedCallback(): void {
@@ -566,10 +625,11 @@ export class MatchElement extends AstlElement {
     const ui = this.uiLanguage;
     const lines = this.#lines;
     const group = this.groupVerdict;
+    const hint = lines ? 'lines' : this.#multiple ? 'multiple' : 'grid';
     return html`${lines ? html`<div class="astl-width-mark"></div>` : nothing}<fieldset part="match">
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
-        <span class="hint" lang=${ui.lang}><bdi>${this.t(lines ? 'ui.hint.lines' : 'ui.hint.grid')}</bdi></span>
+        <span class="hint" lang=${ui.lang}><bdi>${this.t(`ui.hint.${hint}`)}</bdi></span>
       </legend>
       ${lines ? this.#renderLines() : this.#renderGrid()}
       ${
@@ -582,13 +642,18 @@ export class MatchElement extends AstlElement {
     </fieldset>`;
   }
 
+  /**
+   * Radios: a table whose rows each hold a group. Checkboxes (`multiple`): a grid with a cell for each, and for what a
+   * check says of the row.
+   */
   #renderGrid(): TemplateResult {
     const columns = this.columns;
     const names = columns.map(spoken);
+    const multiple = this.#multiple;
     const content = this.contentLang || undefined;
-    return html`<div class="fit"><div class="table" role="table">
+    return html`<div class="fit"><div class="table" role=${multiple ? 'grid' : 'table'}>
       <div class="head" role="row">
-        <span role="cell"></span>
+        <span role=${multiple ? 'gridcell' : 'cell'}></span>
         ${columns.map(
           (column) =>
             html`<span class="column" part="column" role="columnheader"><slot data-item=${column.id}></slot></span>`,
@@ -596,38 +661,77 @@ export class MatchElement extends AstlElement {
       </div>
       ${this.rows.map((row, i) => {
         const picked = this.joined.get(row.id);
-        const { verdict, refs, notes } = this.#feedback(row.id, i);
+        const cells = cellsOf(row);
+        const { verdict, refs, notes } = this.#feedback(row, i);
         const label = spoken(row);
+        const options = columns.map((column, j) => {
+          const option = this.t('ui.option', { row: label, column: names[j] ?? '' });
+          const name = html`<span class="name" lang=${ifDefined(content)} aria-hidden="true">${
+            column.querySelector('img') === null ? names[j] : this.#copyOf(column)
+          }</span>`;
+          if (multiple)
+            return this.#renderCell(row.id, cells[j] ?? '', i * columns.length + j, option, name, refs);
+          return html`<label class="option astl-ring" part="option" ?data-selected=${picked === column.id}>
+            <input
+              part="control"
+              type="radio"
+              name=${row.id}
+              value=${column.id}
+              .checked=${picked === column.id}
+              ?disabled=${this.disabled}
+              aria-label=${option}
+              aria-describedby=${refs || nothing}
+              @change=${() => this.#join(row.id, column.id)}
+            />${name}
+          </label>`;
+        });
         return html`<div class="row astl-box" part="row" role="row" data-verdict=${ifDefined(verdict)}>
           <span class="label" role="rowheader" id="row-${i}"><slot data-item=${row.id}></slot></span>
-          <div class="cell" role="cell" aria-colspan=${columns.length}>
-            <div class="options" role="radiogroup" aria-labelledby="row-${i}">
-              ${columns.map(
-                (
-                  column,
-                  j,
-                ) => html`<label class="option astl-ring" part="option" ?data-selected=${picked === column.id}>
-                  <input
-                    part="control"
-                    type="radio"
-                    name=${row.id}
-                    value=${column.id}
-                    .checked=${picked === column.id}
-                    ?disabled=${this.disabled}
-                    aria-label=${this.t('ui.option', { row: label, column: names[j] ?? '' })}
-                    aria-describedby=${refs || nothing}
-                    @change=${() => this.#join(row.id, column.id)}
-                  /><span class="name" lang=${ifDefined(content)} aria-hidden="true">${
-                    column.querySelector('img') === null ? names[j] : this.#copyOf(column)
-                  }</span>
-                </label>`,
-              )}
-              ${notes}
-            </div>
-          </div>
+          ${
+            multiple
+              ? html`<div class="cell"><div class="options">
+                  ${options}${notes === nothing ? nothing : html`<span class="notes" role="gridcell">${notes}</span>`}
+                </div></div>`
+              : html`<div class="cell" role="cell" aria-colspan=${columns.length}>
+                  <div class="options" role="radiogroup" aria-labelledby="row-${i}">
+                    ${options}<span class="notes">${notes}</span>
+                  </div>
+                </div>`
+          }
         </div>`;
       })}
     </div></div>`;
+  }
+
+  /** The cell `id` of a grid of checkboxes, the `index`th in reading order: ticked, it shows a verdict of its own. */
+  #renderCell(
+    row: string,
+    id: string,
+    index: number,
+    label: string,
+    name: TemplateResult,
+    refs: string,
+  ): TemplateResult {
+    const ticked = this.ticked.has(id);
+    const verdict = ticked ? this.slotVerdict(id) : null;
+    const described = verdict === null ? refs : `cell-${index} ${refs}`.trim();
+    return html`<span class="box" role="gridcell">
+      <label class="option astl-box astl-ring" part="option" data-verdict=${verdict ?? nothing} ?data-selected=${ticked}>
+        <input
+          part="control"
+          type="checkbox"
+          name=${row}
+          value=${id}
+          .checked=${ticked}
+          ?disabled=${this.disabled}
+          tabindex=${this.#cells.tabIndex(index)}
+          aria-label=${label}
+          aria-describedby=${described || nothing}
+          @change=${(event: Event) => this.#tick(row, id, index, (event.target as HTMLInputElement).checked)}
+          @keydown=${(event: KeyboardEvent) => this.#cells.keydown(event, index)}
+        />${name}${this.renderVerdict(verdict, { hiddenWord: true, id: `cell-${index}` })}
+      </label>
+    </span>`;
   }
 
   /**
@@ -670,7 +774,7 @@ export class MatchElement extends AstlElement {
               part="control"
               lang=${ifDefined(content)}
               ?disabled=${this.disabled}
-              aria-describedby=${this.#feedback(row.id, i).refs || nothing}
+              aria-describedby=${this.#feedback(row, i).refs || nothing}
               @change=${(event: Event) => this.#join(row.id, (event.target as HTMLSelectElement).value)}
             >
               <option value="" lang=${ui.lang} .selected=${picked === NONE}>${this.t('ui.choose')}</option>
@@ -693,7 +797,7 @@ export class MatchElement extends AstlElement {
       : this.rows.filter((r) => this.joined.get(r.id) === id);
     const first = row ? id : [...this.joined].find(([, column]) => column === id)?.[0];
     const { verdict, refs, notes } = row
-      ? this.#feedback(id, i)
+      ? this.#feedback(item, i)
       : { verdict: undefined, refs: '', notes: nothing };
     const ui = this.uiLanguage;
     const names = new Intl.ListFormat(ui.lang).format(partners.map(spoken));
@@ -733,37 +837,49 @@ export class MatchElement extends AstlElement {
   }
 
   /**
-   * A row's verdict (answered rows; where rows are marked one by one, an unanswered one shows "no answer"), its
-   * solution line (unless the answer is the correct one) and their ids.
+   * What a check says of a row, and the ids of its parts: its verdict and its solution line, unless the answer is the
+   * right one. A row with one answer shows a verdict once it has it (where rows are marked one by one, an unanswered
+   * one shows "no answer"); with `multiple`, a row scored whole shows one, also when it is left blank, and one that is
+   * left blank rightly without a verdict to say so has a solution line that does.
    */
-  #feedback(id: string, i: number) {
-    const picked = this.joined.get(id);
-    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
-    const verdict = (picked === undefined ? (marked ? 'empty' : null) : this.slotVerdict(id)) ?? undefined;
-    const correct = this.solution?.[id];
-    const answer = correct === picked ? undefined : this.columns.find((column) => column.id === correct);
+  #feedback(row: HTMLElement, i: number) {
+    const solution = this.solution;
+    let verdict: GroupVerdict | null;
+    let right: readonly HTMLElement[] | null = null;
+    if (this.#multiple) {
+      const cells = cellsOf(row);
+      const fits = cells.map((cell) => solution?.[cell] === FLAG_SELECTED);
+      verdict = this.itemVerdict(row.id);
+      const wrong = cells.some((cell, j) => this.ticked.has(cell) !== fits[j]);
+      if (solution !== null && (wrong || (verdict === null && !fits.includes(true))))
+        right = this.columns.filter((_, j) => fits[j]);
+    } else {
+      const picked = this.joined.get(row.id);
+      const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+      const correct = solution?.[row.id];
+      verdict = picked === undefined ? (marked ? 'empty' : null) : this.slotVerdict(row.id);
+      if (correct !== undefined && correct !== picked)
+        right = this.columns.filter((column) => column.id === correct);
+    }
     const ui = this.uiLanguage;
-    const content = this.contentLang || undefined;
-    const refs = [verdict && `verdict-${i}`, answer && `solution-${i}`].filter(Boolean).join(' ');
-    const notes = html`${
-      verdict === undefined
+    const refs = [verdict && `verdict-${i}`, right && `solution-${i}`].filter(Boolean).join(' ');
+    // A UI sentence around content names: it reads in the UI's direction, the names keep their language.
+    const notes =
+      refs === ''
         ? nothing
-        : renderVerdict(verdict, (key, params) => this.t(key, params), {
-            hiddenWord: true,
-            id: `verdict-${i}`,
-            part: 'verdict',
-            ...ui,
-          })
-    }${
-      answer === undefined
-        ? nothing
-        : // A UI sentence around a content name: it reads in the UI's direction, the name keeps its language.
-          html`<p class="astl-solution" part="solution" id="solution-${i}" data-column=${answer.id} lang=${ui.lang} dir=${ui.dir}>
-            ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
-            <bdi lang=${ifDefined(content)}>${spoken(answer)}</bdi>
-          </p>`
-    }`;
-    return { verdict, refs, notes };
+        : html`${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}${
+            right === null
+              ? nothing
+              : html`<p class="astl-solution" part="solution" id="solution-${i}" data-column=${right.map((column) => column.id).join(' ')} lang=${ui.lang} dir=${ui.dir}>
+                  ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+                  ${
+                    right.length === 0
+                      ? this.t('ui.solution.none')
+                      : html`<bdi lang=${this.contentLang || nothing}>${right.map(spoken).join(', ')}</bdi>`
+                  }
+                </p>`
+          }`;
+    return { verdict: verdict ?? undefined, refs, notes };
   }
 
   protected override updated(): void {
@@ -852,6 +968,10 @@ export class MatchElement extends AstlElement {
     return this.stringAttribute('variant') === 'lines';
   }
 
+  get #multiple(): boolean {
+    return this.hasAttribute('multiple');
+  }
+
   #children(tag: string): HTMLElement[] {
     return Array.from(this.children).filter(
       (child): child is HTMLElement => child.localName === tag && child.id !== '',
@@ -885,6 +1005,16 @@ export class MatchElement extends AstlElement {
     if (column !== NONE) next.set(row, column);
     this.joined = next;
     this.emitChange({ [row]: column });
+  }
+
+  /** Ticks or clears the cell `id` of `row`, the `index`th of the grid, and reports it. */
+  #tick(row: string, id: string, index: number, ticked: boolean): void {
+    this.#cells.focus(index);
+    const next = new Set(this.ticked);
+    if (ticked) next.add(id);
+    else next.delete(id);
+    this.ticked = next;
+    this.emitChange({ [id]: ticked ? FLAG_SELECTED : '' }, row);
   }
 
   /** Removes the line of `row` (a tap on the line, Delete or Backspace, a second press), announced. */

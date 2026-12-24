@@ -198,6 +198,7 @@ export type {
   CompileContext,
   ComponentDefinition,
   GroupSpec,
+  ItemSpec,
   SlotSpec,
   ValidateContext,
 } from './definition.js';
@@ -311,8 +312,8 @@ export type {
   VerdictCounts,
 } from './result.js';
 export { roundScore } from './result.js';
-export type { ScoringGroup, ScoringRule } from './scoring.js';
-export { groupMax, SCORING_RULES } from './scoring.js';
+export type { ScoringGroup, ScoringItem, ScoringRule } from './scoring.js';
+export { groupMax, itemCount, SCORING_RULES } from './scoring.js';
 export type { GradeContext, NormalisationProfile, SlotKind } from './slots.js';
 export { DEFAULT_PROFILE } from './slots.js';
 export type { Snapshot } from './snapshot.js';

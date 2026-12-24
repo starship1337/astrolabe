@@ -17,9 +17,11 @@ import {
   FEEDBACK_VARIANTS,
   FIGURE_TAG,
   FORMAT_VERSION,
+  type GroupSpec,
   groupMax,
   isElement,
   isUngradedElement,
+  itemCount,
   KEY_FORMAT_VERSION,
   type KeyHelp,
   type KeySlot,
@@ -74,6 +76,39 @@ function definitionError(manifest: ComponentManifest, message: string): Error {
 
 function own(attrs: Readonly<Record<string, string>>, name: string): string | undefined {
   return Object.hasOwn(attrs, name) ? attrs[name] : undefined;
+}
+
+/**
+ * The sets of an element's slots its definition gave (`groups()`, `items()`), checked: each has a fresh local id and
+ * some of the slots, and every slot is in a set: in one of the items, in one or more of the groups.
+ */
+function slotSets(
+  manifest: ComponentManifest,
+  what: 'group' | 'item',
+  sets: readonly GroupSpec[],
+  slots: ReadonlySet<string>,
+  fresh: ReadonlySet<string>,
+): GroupSpec[] {
+  const held = new Set<string>();
+  const taken = new Set<string>();
+  for (const set of sets) {
+    if (!fresh.has(set.id) || taken.has(set.id)) {
+      throw definitionError(manifest, `${what} id ${set.id} must be a fresh id from context.opaque(localId)`);
+    }
+    const some = new Set(set.slots);
+    if (some.size === 0 || some.size < set.slots.length || set.slots.some((s) => !slots.has(s))) {
+      throw definitionError(manifest, `${what} ${set.id} must hold some of the element's slots, each once`);
+    }
+    if (what === 'item' && set.slots.some((s) => held.has(s))) {
+      throw definitionError(manifest, `item ${set.id} holds a slot of another item`);
+    }
+    taken.add(set.id);
+    for (const s of some) held.add(s);
+  }
+  if (held.size < slots.size) {
+    throw definitionError(manifest, `${what}s() must hold every slot of the element`);
+  }
+  return sets.map(({ id, slots: some }) => ({ id, slots: [...some] }));
 }
 
 /** A record's local ids: its children's, then the ones its definition derives (`localIds`), checked for clashes. */
@@ -300,35 +335,16 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (rule === undefined) throw definitionError(manifest, `unknown scoring mode ${mode}`);
     const points = parseDecimalValue(own(rec.element.attrs, 'points') ?? '1') ?? 1;
     const parts = rec.definition.groups?.(rec.element, ctx) ?? null;
-    if (parts === null) {
-      groups.push({ id: groupId, rule, points, slots: slotIds, page });
+    const mine = new Set(slotIds);
+    const fresh = new Set([...ownIds].filter((id) => id !== groupId && !mine.has(id)));
+    if (parts !== null) {
+      for (const { id, slots: some } of slotSets(manifest, 'group', parts, mine, fresh))
+        groups.push({ id, rule, points, slots: some, page });
       continue;
     }
-    // Graded in parts: every group a fresh local id with some of the element's slots, every slot in a group.
-    const mine = new Set(slotIds);
-    const grouped = new Set<string>();
-    const taken = new Set<string>();
-    for (const part of parts) {
-      if (part.id === groupId || mine.has(part.id) || !ownIds.has(part.id) || taken.has(part.id)) {
-        throw definitionError(
-          manifest,
-          `group id ${part.id} must be a fresh id from context.opaque(localId)`,
-        );
-      }
-      if (
-        part.slots.length === 0 ||
-        part.slots.some((s) => !mine.has(s)) ||
-        new Set(part.slots).size < part.slots.length
-      ) {
-        throw definitionError(manifest, `group ${part.id} must hold some of the element's slots, each once`);
-      }
-      taken.add(part.id);
-      for (const s of part.slots) grouped.add(s);
-      groups.push({ id: part.id, rule, points, slots: [...part.slots], page });
-    }
-    if (parts.length === 0 || grouped.size < mine.size) {
-      throw definitionError(manifest, 'groups() must hold every slot of the element');
-    }
+    const group = { id: groupId, rule, points, slots: slotIds, page };
+    const items = rule === 'all-correct' ? null : (rec.definition.items?.(rec.element, ctx) ?? null);
+    groups.push(items === null ? group : { ...group, items: slotSets(manifest, 'item', items, mine, fresh) });
   }
 
   // What each costly hint takes off in points (`hint-points`, a view attribute of HELP_ATTRIBUTES): its cost times the
@@ -341,7 +357,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
           g.page === id || element === id || (element !== undefined && (owned.get(id)?.has(element) ?? false))
         );
       })
-      .reduce((sum, g) => sum + groupMax(g.rule, g.points, g.slots.length), 0);
+      .reduce((sum, g) => sum + groupMax(g.rule, g.points, itemCount(g)), 0);
   for (const { attrs, id, costs } of costly) {
     const points = pointsOf(id);
     attrs['hint-points'] = costs.map((c) => round6(c * points)).join(' ');
@@ -486,7 +502,7 @@ function metadataOf(
   const { groups, viewHash } = key;
   const slots = Object.values(key.slots);
   const maxOf = (list: readonly ScoringGroup[]): number =>
-    round6(list.reduce((sum, g) => sum + groupMax(g.rule, g.points, g.slots.length), 0));
+    round6(list.reduce((sum, g) => sum + groupMax(g.rule, g.points, itemCount(g)), 0));
   const pages: PageMetadata[] = doc.pages.map((p, i) => ({
     id: pageIds[i] as string,
     label: p.label,

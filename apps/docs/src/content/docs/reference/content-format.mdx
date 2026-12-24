@@ -894,6 +894,11 @@ c of them correct and P points:
 | `per-slot` | P x n | P x c | per slot |
 | `proportional` | P | P x c / n (exact) | per slot |
 
+A definition may have several slots count together, as one item of its group (a row of a matching grid with `multiple`,
+scored `per-row`): n is then the number of items, c those with every slot right, and the feedback is per item, never per
+slot. An item that is right with nothing answered in it, a row that fits no column, is `correct`; one that is wrong with
+nothing answered is `empty`.
+
 Selection slots (flags): an unselected option gets no verdict, and a group with nothing selected scores 0 with
 verdict `empty`. A slot is unanswered when its answer is missing, empty or longer than its kind allows: 500
 characters, 2000 for an open slot, 20,000 for a writing slot, 100,000 for a drawing, counted in Unicode code points (so
@@ -1120,6 +1125,10 @@ The compiled view is what students download. For the example above (ids shortene
 
 Keys are immutable once published: the normalisation profile is stored inside each text key, so a key grades the
 same way forever.
+
+A group whose slots count together also has `items`, `[{ "id", "slots" }]`: every slot of the group in one of them, each
+item by the id the view gives it (the row's). A grader older than 0.33 does not read them and counts the slots, so it
+would give a grid scored by the row other points: upgrade the grader before the views.
 
 A key whose source has help also holds `help`, by element or page id: `{ "hints": [{ "html", "cost" }], "explanation":
 html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the view's; a task's, by the id of its Check

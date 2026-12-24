@@ -1664,7 +1664,7 @@ export class AstlPlayer extends LitElement {
     const response = checked ?? controller.response;
     const result = response?.result ?? null;
     const solution = controller.solution;
-    const groups = new Map(result?.groups.map((g) => [g.id, g.verdict]) ?? []);
+    const groups = new Map(result?.groups.map((g) => [g.id, g]) ?? []);
     for (const { element } of this.#mounted) {
       if (only !== undefined && !only.has(element.id)) continue;
       // Its groups: those it names (graded in parts) or its own, as the scoring the key chose has them.
@@ -1678,20 +1678,20 @@ export class AstlPlayer extends LitElement {
           const verdict = result.slots[id];
           if (verdict !== undefined) slots[id] = verdict;
         }
-        const group = groups.get(element.id) ?? null;
+        const { verdict: group = null, items } = groups.get(element.id) ?? {};
         // An element graded in parts gets the verdicts of the groups it names.
         const named = element.groupIds?.flatMap((id) => {
-          const verdict = groups.get(id);
+          const verdict = groups.get(id)?.verdict;
           return verdict === undefined ? [] : [[id, verdict] as const];
         });
-        const help = {
+        element.feedback = {
+          slots,
+          group,
+          ...(named === undefined ? {} : { groups: Object.fromEntries(named) }),
+          ...(items === undefined ? {} : { items }),
           message: response?.feedback?.[element.id] ?? null,
           explanation: response?.explanations?.[element.id] ?? null,
         };
-        element.feedback =
-          named === undefined
-            ? { slots, group, ...help }
-            : { slots, group, groups: Object.fromEntries(named), ...help };
       }
       if (checked !== undefined) continue;
       element.solution = solution === null ? null : pick(solution, element.slotIds);

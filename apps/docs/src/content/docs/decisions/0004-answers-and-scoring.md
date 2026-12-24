@@ -23,3 +23,9 @@ The grading contract is small enough to port (about 200 lines) and is pinned by 
   flags only), so a right answer looks the same under every rule; a wrong one still reports only the group verdict,
   and so does one part of a component graded in parts (a crossword's word keeps its verdict at its clue). Nothing
   can be probed from slots that are all right.
+- Amended 2026-12-24: a definition may say what the two rules that count, count (`items()`): slots that make one answer
+  together, a row of a matching grid with several ticks, are one item, right when all of them are. The key names a
+  group's `items`, its result has a verdict for each, and their slots get none, so a check never tells which of them is
+  wrong. One group per row would have multiplied the points by the rows and called a row that is rightly left blank
+  unanswered; one slot per row would have needed a kind of answer that holds a set. A grader older than 0.33 does not
+  know `items` and counts every slot.

@@ -5,6 +5,7 @@
  * diffs. Test-only (excluded from the build).
  */
 import {
+  type AnswerKey,
   type Answers,
   type CheckResponse,
   type ElementFeedback,
@@ -25,11 +26,30 @@ export function feedbackOf(component: ComponentModel, result: GradeResult): Elem
     const verdict = result.slots[id];
     if (verdict !== undefined) slots[id] = verdict;
   }
-  const group = result.groups.find((g) => g.id === component.id)?.verdict ?? null;
-  if (component.groups.length === 0) return { slots, group };
+  const own = result.groups.find((g) => g.id === component.id);
+  const group = own?.verdict ?? null;
+  // Where slots count together (the rows of a grid with several ticks), the verdicts of those items too.
+  if (component.groups.length === 0)
+    return { slots, group, ...(own?.items === undefined ? {} : { items: own.items }) };
   // Graded in parts: the verdicts of its groups, as the player gives them.
   const parts = result.groups.filter((g) => component.groups.includes(g.id));
   return { slots, group, groups: Object.fromEntries(parts.map((g) => [g.id, g.verdict])) };
+}
+
+/** What is left of an element's feedback once the student changed `slots`: all but their verdicts and the group's. */
+export function feedbackAfterEdit(
+  key: AnswerKey,
+  { slots, items = {} }: ElementFeedback,
+  edited: readonly string[],
+): ElementFeedback {
+  const counted = key.groups
+    .flatMap((g) => g.items ?? [])
+    .filter((i) => i.slots.some((s) => edited.includes(s)));
+  return {
+    slots: Object.fromEntries(Object.entries(slots).filter(([id]) => !edited.includes(id))),
+    group: null,
+    items: Object.fromEntries(Object.entries(items).filter(([id]) => !counted.some((i) => i.id === id))),
+  };
 }
 
 export interface SummaryShown {

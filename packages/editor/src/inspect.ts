@@ -164,7 +164,8 @@ export interface ChildChoiceModel {
   /**
    * The choices of this child. Enum source: the attribute's values, the same for every child (an absent or unknown
    * value matches none). Child source: each option child's id with its text, plus the "not set" option when the
-   * value is absent and the written value itself when it names no option (so the control shows what the source says).
+   * value is absent (never for checkboxes) and the written value itself, or each written id, that names no option (so
+   * the control shows what the source says).
    */
   readonly options: readonly InspectorOption[];
 }
@@ -173,8 +174,11 @@ export interface ChildChoiceFieldModel extends FieldTexts {
   readonly kind: 'child-choice';
   readonly tag: string;
   readonly attribute: string;
-  /** Radios for the enum values of the attribute, a select for the ids of other children (`options`). */
-  readonly control: 'radios' | 'select';
+  /**
+   * Radios for the enum values of the attribute, a select for the ids of other children (`options`), and a checkbox for
+   * each while a child takes several (`multiple`): the values are then the ids with spaces between them, `''` for none.
+   */
+  readonly control: 'radios' | 'select' | 'checkboxes';
   readonly children: readonly ChildChoiceModel[];
 }
 
@@ -794,14 +798,17 @@ function choicesOf(parent: ElementNode, tag: string, texts: InspectTexts): Inspe
 /**
  * Where a child choice gets its choices. Without `options`: the attribute's enum values as radios, labelled by
  * `editor.value.<attribute>.<value>` (null when the attribute is no enum). With `options`, a child tag: the ids of
- * those children by their text, in a select.
+ * those children by their text, in a select, or as checkboxes while the element has the attribute `multiple` names
+ * (a written id that names none kept at the end, so it can be cleared).
  */
 function choiceSource(
   el: ElementNode,
   manifest: ComponentManifest,
   field: Extract<InspectorField, { kind: 'child-choice' }>,
   texts: InspectTexts,
-): { readonly control: 'radios' | 'select'; readonly options: (value: string) => InspectorOption[] } | null {
+):
+  | (Pick<ChildChoiceFieldModel, 'control'> & { readonly options: (value: string) => InspectorOption[] })
+  | null {
   if (field.options === undefined) {
     const spec = manifest.children
       .find((c) => c.tag === field.tag)
@@ -813,7 +820,14 @@ function choiceSource(
     }));
     return { control: 'radios', options: () => values };
   }
-  return { control: 'select', options: childOptions(el, field.options, texts) };
+  if (field.multiple === undefined || own(el, field.multiple) === null)
+    return { control: 'select', options: childOptions(el, field.options, texts) };
+  const choices = choicesOf(el, field.options, texts);
+  const unknown = (value: string) => tokensOf(value).filter((id) => !choices.some((o) => o.value === id));
+  return {
+    control: 'checkboxes',
+    options: (value) => [...choices, ...unknown(value).map((id) => ({ value: id, label: id }))],
+  };
 }
 
 /**
@@ -856,11 +870,14 @@ function applies(field: InspectorField, el: ElementNode, variant: string | null)
   return field.kind !== 'attribute' || field.variants === undefined || field.variants.includes(variant ?? '');
 }
 
-/** The fields every component gets after its own: `variant` and `style-template` (unless already listed). */
+/**
+ * The fields every component gets after its own: `variant` and `style-template`, unless its own have them, shown now or
+ * not (a match's layout, ruled out by its `multiple`).
+ */
 function commonFields(
   el: ElementNode,
   manifest: ComponentManifest,
-  listed: readonly InspectorFieldModel[],
+  listed: readonly InspectorField[],
   texts: InspectTexts,
   templates: readonly InspectorOption[],
 ): InspectorFieldModel[] {
@@ -902,7 +919,7 @@ export function inspectorModel(
     id: own(el, 'id'),
     label: descriptor === null ? el.tag : texts.message(descriptor.label, el.tag),
     icon: descriptor?.icon ?? null,
-    fields: [...fields, ...commonFields(el, manifest, fields, texts, templates)],
+    fields: [...fields, ...commonFields(el, manifest, declared, texts, templates)],
     ...(isUngradedElement(manifest, el.attrs) ? { ungraded: true } : {}),
   };
 }

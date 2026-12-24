@@ -1,4 +1,4 @@
-import { CHECK_TAG, type EditorBlockPlace, type EditorStyleTargetKind } from '@astl/core';
+import { CHECK_TAG, type EditorBlockPlace, type EditorStyleTargetKind, tokensOf } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -17,6 +17,7 @@ import type {
   CheckboxFieldModel,
   CheckTargetsFieldModel,
   ChildChoiceFieldModel,
+  ChildChoiceModel,
   ChildFlagFieldModel,
   ChildTableFieldModel,
   ChildTextFieldModel,
@@ -224,7 +225,7 @@ export class AstlInspector extends AuthoringElement {
         align-self: flex-start;
       }
     `,
-    // One child of a child-choice field with radios: its text, then the values side by side.
+    // One child of a child-choice field with radios or checkboxes: its text, then the values side by side.
     css`
       .choice > legend {
         font-weight: 400;
@@ -869,22 +870,33 @@ export class AstlInspector extends AuthoringElement {
   #childChoices(field: ChildChoiceFieldModel, i: number): TemplateResult {
     const choose = (index: number, value: string | null) =>
       this.#apply({ kind: 'child-choice', tag: field.tag, attribute: field.attribute, index, value });
+    const several = field.control === 'checkboxes';
+    // Several values of one child, in the order they are offered; none is written empty: it says that nothing fits.
+    const chosen = (child: ChildChoiceModel) => (several ? tokensOf(child.value) : [child.value]);
+    const tick = (child: ChildChoiceModel, value: string, on: boolean) => {
+      const now = chosen(child);
+      const next = child.options.filter((o) => (o.value === value ? on : now.includes(o.value)));
+      choose(child.index, next.map((o) => o.value).join(' '));
+    };
     return html`<fieldset data-tag=${field.tag} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
       <legend part="label">${field.label}</legend>
       ${this.#help(field, i)}
       ${field.children.map((child) =>
-        field.control === 'radios'
+        field.control !== 'select'
           ? html`<fieldset class="choice" data-index=${child.index}>
               <legend dir="auto">${child.label}</legend>
               <div class="values">
                 ${child.options.map(
                   (option) => html`<label class="check">
                     <input
-                      type="radio"
+                      type=${several ? 'checkbox' : 'radio'}
                       name="choice-${i}-${child.index}"
                       value=${option.value}
-                      .checked=${live(child.value === option.value)}
-                      @change=${() => choose(child.index, option.value)}
+                      .checked=${live(chosen(child).includes(option.value))}
+                      @change=${(event: Event) =>
+                        several
+                          ? tick(child, option.value, checkedOf(event))
+                          : choose(child.index, option.value)}
                     />
                     <span>${option.label}</span>
                   </label>`,

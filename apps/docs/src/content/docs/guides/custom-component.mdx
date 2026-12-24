@@ -92,6 +92,12 @@ they never meet a child's id) and each gets an opaque id like a child's. A compo
 groups from `groups(element, ctx)`, each `{ id: ctx.opaque(localId), slots }` with the component's rule and points;
 its element lists those ids in `groupIds`, and the player passes their verdicts in `feedback.groups`.
 
+Where several slots make one answer (the ticks in a row of a grid), `items(element, ctx)` returns them the same way,
+every slot in one item, and `per-slot` and `proportional` count the items instead of the slots. The slots of an item get
+no verdict of their own: the player passes the items' in `feedback.items`, and an element of `AstlElement` reads one
+with `itemVerdict(id)`. It reports a change with the item it is in, `emitChange(answers, item)`, so the other items keep
+theirs.
+
 Components that work together (a drop and its word bank) meet through ids. In `validate`, `context.find(id)` gives
 another component of the same page, sanitised as its own definition sees it, also when it comes later in the source.
 In `slots` and `toView`, `ctx.opaqueOf(id, localId)` gives the opaque ids that component's view carries.

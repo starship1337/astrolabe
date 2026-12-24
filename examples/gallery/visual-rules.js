@@ -47,7 +47,8 @@
     '[role="radio"]',
     '[role="option"]',
     '[role="switch"]',
-    '[role="gridcell"]',
+    // Not the empty corner over a grid's row names.
+    '[role="gridcell"]:not(:empty)',
   ].join(',');
   /** Boxes that show a pick: options, chips and tiles, a turned card, a lifted item, a selected word, a waiting gap. */
   const PICKED = [

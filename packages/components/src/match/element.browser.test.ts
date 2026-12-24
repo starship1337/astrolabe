@@ -1,7 +1,8 @@
 /**
  * `<astl-match>` in a real browser, for what the fixture matrix does not see: lines joined with taps, touch, a drag
  * and the keyboard, either side first; lines removed three ways; the select fallback; line geometry and palette
- * colours; announcements; the grid's accessible names; cards on a phone. The brief's Gherkin scenarios are marked.
+ * colours; announcements; the grid's accessible names; cards on a phone; several answers in a row (`multiple`). The
+ * briefs' Gherkin scenarios are marked.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -804,5 +805,219 @@ describe('grid', () => {
     await settled(planets);
     expect(getComputedStyle(planets.root.querySelector('.head') as Element).display).toBe('grid');
     expectNoOverflow(planets.container);
+  });
+});
+
+describe('grid with several answers in a row', () => {
+  const HABITATS = 'match-habitats';
+  const PLANETS = 'match-planety-cechy';
+  const box = (m: Mounted, name: string) =>
+    m.root.querySelector<HTMLInputElement>(`input[aria-label="${name}"]`) as HTMLInputElement;
+  const tick = (...names: string[]) =>
+    names.reduce(
+      (done, name) => done.then(() => userEvent.click(page.getByRole('checkbox', { name, exact: true }))),
+      Promise.resolve(),
+    );
+  /** What the player shows once the answers of `m` were checked, with the solution when `solve`. */
+  async function graded(m: Mounted, model: FixtureModel, solve = false) {
+    const result = engine.grade(model.key, m.element.getAnswers());
+    const { verdict = null, items } = result.groups[0] ?? {};
+    m.element.feedback = { slots: result.slots, group: verdict, ...(items === undefined ? {} : { items }) };
+    m.element.solution = solve ? engine.solution(model.key) : null;
+    await settled(m);
+    return result;
+  }
+  const rowOf = (m: Mounted, label: string) =>
+    [...m.root.querySelectorAll<HTMLElement>('[part~="row"]')].find((row) =>
+      row.querySelector<HTMLInputElement>('input')?.ariaLabel?.startsWith(`${label}: `),
+    ) as HTMLElement;
+  /** The verdict each box of a row shows on its own: its option's name and the verdict. */
+  const marks = (row: HTMLElement) =>
+    [...row.querySelectorAll<HTMLElement>('[part~="option"][data-verdict]')].map((o) => [
+      o.querySelector('input')?.ariaLabel?.split(': ')[1],
+      o.dataset.verdict,
+    ]);
+
+  it('[screen-reader student] is a grid: a header per column and row, a checkbox in each cell named "row: column"', async () => {
+    const m = await mount(byName(HABITATS), { locale: 'en' });
+    const grid = m.root.querySelector('[role="grid"]') as HTMLElement;
+    expect([...grid.querySelectorAll('[role="row"]')].map((row) => row.children.length)).toEqual([4, 2, 2]);
+    expect(grid.querySelectorAll('[role="columnheader"]')).toHaveLength(3);
+    for (const [row, animals] of [
+      ['Forest', ['Owl', 'Camel', 'Fox']],
+      ['Desert', ['Owl', 'Camel', 'Fox']],
+    ] as const) {
+      const cells = [...rowOf(m, row).querySelectorAll('[role="gridcell"]')];
+      expect(cells.map((cell) => cell.querySelector('input')?.ariaLabel)).toEqual(
+        animals.map((animal) => `${row}: ${animal}`),
+      );
+    }
+    expect(m.root.querySelector('.hint')?.textContent).toBe('You can tick several answers in each row.');
+    await tick('Forest: Owl', 'Forest: Fox');
+    expect(m.element.getAnswers()).toEqual({
+      [box(m, 'Forest: Owl').value]: 'true',
+      [box(m, 'Forest: Fox').value]: 'true',
+    });
+    // Cleared again, it is unanswered.
+    await tick('Forest: Fox');
+    expect(m.changes.at(-1)).toEqual({ [box(m, 'Forest: Fox').value]: '' });
+    expect(m.element.units()).toEqual({ answered: 1, total: 1 });
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('[keyboard student] has one tab stop: the arrow keys move from cell to cell and Space ticks', async () => {
+    const m = await mount(byName(HABITATS), { locale: 'en' });
+    const at = () => (m.root.activeElement as HTMLInputElement | null)?.ariaLabel;
+    // The rows are shuffled: the desert is first.
+    m.start.focus();
+    await press(['Tab']);
+    expect(at()).toBe('Desert: Owl');
+    const path = [
+      ['ArrowRight', 'Desert: Camel'],
+      ['ArrowDown', 'Forest: Camel'],
+      ['Space', 'Forest: Camel'],
+      ['End', 'Forest: Fox'],
+      ['ArrowRight', 'Forest: Fox'],
+      ['Space', 'Forest: Fox'],
+      ['ArrowUp', 'Desert: Fox'],
+      ['Home', 'Desert: Owl'],
+      ['ArrowUp', 'Desert: Owl'],
+      ['Space', 'Desert: Owl'],
+    ] as const;
+    for (const [key, cell] of path) {
+      await press([key]);
+      expect(at(), key).toBe(cell);
+    }
+    expect(Object.keys(m.element.getAnswers()).sort()).toEqual(
+      ['Forest: Camel', 'Forest: Fox', 'Desert: Owl'].map((name) => box(m, name).value).sort(),
+    );
+    // Tab leaves the grid, and comes back to the cell it left.
+    const end = document.createElement('button');
+    end.textContent = 'End';
+    document.body.append(end);
+    await press(['Tab']);
+    expect(document.activeElement).toBe(end);
+    await userEvent.tab({ shift: true });
+    expect(at()).toBe('Desert: Owl');
+  });
+
+  it('[student] scored by the cell: every ticked cell has a verdict of its own, and a new tick clears only that one', async () => {
+    const model = byName(HABITATS);
+    const m = await mount(model, { locale: 'en' });
+    await tick('Forest: Owl', 'Desert: Owl', 'Desert: Camel');
+    const result = await graded(m, model);
+    // Right: owl in the forest, no camel there, a camel in the desert. Wrong: no fox twice, an owl in the desert.
+    expect(result.groups[0]).toMatchObject({ verdict: 'partial', score: 0.5 });
+    expect(marks(rowOf(m, 'Forest'))).toEqual([['Owl', 'correct']]);
+    expect(marks(rowOf(m, 'Desert'))).toEqual([
+      ['Owl', 'incorrect'],
+      ['Camel', 'correct'],
+    ]);
+    expect(m.root.querySelectorAll('[part~="row"][data-verdict]')).toHaveLength(0);
+    // A screen reader hears it with the box, and a mark never moves the box in its column.
+    const wrong = box(m, 'Desert: Owl');
+    const note = m.root.getElementById(wrong.getAttribute('aria-describedby') ?? '');
+    expect(note?.textContent?.trim()).toBe('Not yet');
+    expect(wrong.getBoundingClientRect().left).toBeCloseTo(
+      box(m, 'Forest: Owl').getBoundingClientRect().left,
+      0,
+    );
+    // What was left blank shows with the solution, a line in each row that is not right.
+    await graded(m, model, true);
+    expect([...m.root.querySelectorAll('.astl-solution')].map((line) => line.textContent?.trim())).toEqual([
+      expect.stringMatching(/^Correct answer:\s+Camel, Fox$/),
+      expect.stringMatching(/^Correct answer:\s+Owl, Fox$/),
+    ]);
+    m.element.solution = null;
+    await tick('Desert: Owl');
+    expect(marks(rowOf(m, 'Desert'))).toEqual([['Camel', 'correct']]);
+    expect(marks(rowOf(m, 'Forest'))).toEqual([['Owl', 'correct']]);
+  });
+
+  it('[student] scored by the row: one wrong cell makes the row wrong, and a row that fits nothing is right left blank', async () => {
+    const model = byName(PLANETS);
+    const m = await mount(model, { locale: 'pl', width: 900 });
+    const [moon, rings, gas] = [
+      'ma co najmniej jeden księżyc',
+      'ma pierścienie',
+      'jest gazowym olbrzymem',
+    ] as const;
+    await tick(`Ziemia: ${moon}`, `Saturn: ${moon}`, `Saturn: ${rings}`);
+    const result = await graded(m, model);
+    expect(result.groups[0]).toMatchObject({ verdict: 'partial', score: 0.5 });
+    const verdicts = () =>
+      Object.fromEntries(
+        ['Merkury', 'Ziemia', 'Saturn', 'Mars'].map((name) => [name, rowOf(m, name).dataset.verdict]),
+      );
+    expect(verdicts()).toEqual({ Merkury: 'correct', Ziemia: 'correct', Saturn: 'incorrect', Mars: 'empty' });
+    // Which of its cells is wrong stays hidden until the solution.
+    expect(m.root.querySelectorAll('[part~="option"][data-verdict]')).toHaveLength(0);
+    const first = box(m, `Saturn: ${moon}`);
+    expect(m.root.getElementById(first.getAttribute('aria-describedby') ?? '')?.textContent?.trim()).toBe(
+      'Jeszcze nie',
+    );
+    await expectNoSeriousViolations(m.container);
+    // A change in one row clears the verdict of that row only.
+    await tick(`Saturn: ${gas}`);
+    expect(verdicts()).toEqual({ Merkury: 'correct', Ziemia: 'correct', Saturn: undefined, Mars: 'empty' });
+
+    // The solution of a row that should be blank says so.
+    await tick(`Merkury: ${moon}`);
+    await graded(m, model, true);
+    const line = (name: string) => rowOf(m, name).querySelector('.astl-solution')?.textContent;
+    expect(line('Merkury')?.replace(/\s+/g, ' ').trim()).toBe('Poprawna odpowiedź: żadna');
+    expect(line('Mars')?.replace(/\s+/g, ' ').trim()).toBe(`Poprawna odpowiedź: ${moon}`);
+    expect(line('Saturn')).toBeUndefined();
+    // Left blank rightly, its verdict says so; where nothing marks the row, the solution line does.
+    await tick(`Merkury: ${moon}`);
+    await graded(m, model, true);
+    expect([rowOf(m, 'Merkury').dataset.verdict, line('Merkury')]).toEqual(['correct', undefined]);
+    m.element.feedback = { slots: {}, group: 'incorrect' };
+    await settled(m);
+    expect(line('Merkury')?.replace(/\s+/g, ' ').trim()).toBe('Poprawna odpowiedź: żadna');
+    expect(line('Saturn')).toBeUndefined();
+  });
+
+  it('[student, phone] at 390 px each row is a card with a checkbox per column, 44 px tall; nothing overflows at 320 px', async () => {
+    const m = await mount(byName(PLANETS), { locale: 'pl', width: 390 });
+    expect(getComputedStyle(m.root.querySelector('.head') as Element).display).toBe('none');
+    for (const row of m.root.querySelectorAll('[part~="row"]')) {
+      const options = [...row.querySelectorAll<HTMLElement>('[part~="option"]')];
+      expect(options.map((o) => o.querySelector('.name')?.textContent)).toEqual([
+        'ma co najmniej jeden księżyc',
+        'ma pierścienie',
+        'jest gazowym olbrzymem',
+      ]);
+      for (const option of options) {
+        expect(getComputedStyle(option).borderTopStyle).toBe('solid');
+        expect(option.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      }
+    }
+    // The words of an option tick it too.
+    await userEvent.click(rowOf(m, 'Mars').querySelector('.name') as HTMLElement);
+    expect(box(m, 'Mars: ma co najmniej jeden księżyc').checked).toBe(true);
+    m.container.style.inlineSize = '320px';
+    await settled(m);
+    expectNoOverflow(m.container);
+  });
+
+  it('takes the cells it knows from outside, and forgets every other value', async () => {
+    const m = await mount(byName(HABITATS), { locale: 'en' });
+    const [owl, camel] = ['Forest: Owl', 'Desert: Camel'].map((name) => box(m, name).value) as [
+      string,
+      string,
+    ];
+    m.element.setAnswers({
+      [owl]: 'true',
+      [camel]: 'false',
+      [idOf(m, 'Forest')]: idOf(m, 'Owl'),
+      other: 'true',
+    });
+    await settled(m);
+    expect(m.element.getAnswers()).toEqual({ [owl]: 'true' });
+    expect([box(m, 'Forest: Owl').checked, box(m, 'Desert: Camel').checked]).toEqual([true, false]);
+    m.element.disabled = true;
+    await settled(m);
+    expect([...m.root.querySelectorAll('input')].every((input) => input.disabled)).toBe(true);
   });
 });

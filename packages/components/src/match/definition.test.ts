@@ -22,7 +22,7 @@ async function compile(attrs: string, body: string, salt = 's') {
   const result = await engine.compile(task(attrs, body), { salt });
   if (!result.ok) throw new Error(JSON.stringify(result.issues));
   const ids = (tag: string) =>
-    [...result.view.matchAll(new RegExp(`<${tag} id="(k[a-z2-7]{16})">([^<]*)`, 'g'))].map((m) => ({
+    [...result.view.matchAll(new RegExp(`<${tag} id="(k[a-z2-7]{16})"[^>]*>([^<]*)`, 'g'))].map((m) => ({
       id: m[1] ?? '',
       text: m[2] ?? '',
     }));
@@ -278,6 +278,130 @@ describe('match slots and view', () => {
         expect(engine.grade(result.key, engine.solution(result.key)).score).toBe(3);
       }
     }
+  });
+});
+
+describe('match with several answers in a row', () => {
+  const ANIMALS = column('owl', 'Owl') + column('camel', 'Camel') + column('fox', 'Fox');
+  const PLACES =
+    row('forest', 'owl fox', 'Forest') + row('desert', 'camel fox', 'Desert') + row('sea', '', 'Sea');
+  const codes = (attrs: string, body: string) => found(attrs, body).map((i) => i.code);
+
+  it('takes any number of columns for a row, none included, in the grid', () => {
+    for (const attrs of [' multiple', ' multiple variant="grid"', ' multiple scoring="per-cell"'])
+      expect(found(attrs, ANIMALS + PLACES)).toEqual([]);
+    // Written twice, a column counts once.
+    expect(found(' multiple', ANIMALS + row('forest', 'owl  owl fox', 'Forest'))).toEqual([]);
+  });
+
+  it('refuses several columns, or none, for a row that takes one answer', () => {
+    expect(found('', ANIMALS + row('forest', 'owl fox', 'Forest'))).toEqual([
+      {
+        code: 'MATCH_ROW_MANY_COLUMNS',
+        severity: 'error',
+        tag: 'astl-row',
+        params: { id: 'm1', row: 'Forest' },
+      },
+    ]);
+    expect(found('', ANIMALS + row('sea', '', 'Sea'))).toEqual([
+      {
+        code: 'MATCH_ROW_COLUMN_UNKNOWN',
+        severity: 'error',
+        tag: 'astl-row',
+        params: { id: 'm1', row: 'Sea', column: '' },
+      },
+    ]);
+  });
+
+  it('refuses lines, a grid where nothing fits, and an id that names no column', () => {
+    expect(found(' multiple variant="lines"', ANIMALS + PLACES)).toEqual([
+      { code: 'MATCH_MULTIPLE_LINES', severity: 'error', tag: 'astl-match', params: { id: 'm1' } },
+    ]);
+    expect(found(' multiple', ANIMALS + row('sea', '', 'Sea') + row('moon', '', 'Moon'))).toEqual([
+      { code: 'MATCH_CORRECT_MISSING', severity: 'error', tag: 'astl-match', params: { id: 'm1' } },
+    ]);
+    expect(found(' multiple', ANIMALS + row('forest', 'owl wolf', 'Forest'))).toEqual([
+      {
+        code: 'MATCH_ROW_COLUMN_UNKNOWN',
+        severity: 'error',
+        tag: 'astl-row',
+        params: { id: 'm1', row: 'Forest', column: 'wolf' },
+      },
+    ]);
+  });
+
+  it('compares rows with the same text by all their columns, in any order', () => {
+    const twins = (one: string, other: string) =>
+      codes(' multiple', ANIMALS + row('a', one, 'Forest') + row('b', other, 'forest'));
+    expect(twins('owl fox', 'fox owl')).toEqual(['MATCH_ROW_DUPLICATE']);
+    expect(twins('owl fox', 'owl')).toEqual(['MATCH_ROW_AMBIGUOUS']);
+    expect(twins('owl', '')).toEqual(['MATCH_ROW_AMBIGUOUS']);
+  });
+
+  it('has a flag slot per cell, row by row in view order; the view names the cells and never the answers', async () => {
+    const result = await compile(' multiple', ANIMALS + PLACES);
+    const cells = [...result.view.matchAll(/ cells="([^"]*)"/g)].map((m) => (m[1] ?? '').split(' '));
+    expect(cells.map((row) => row.length)).toEqual([3, 3, 3]);
+    expect(cells.flat().every(isOpaqueId)).toBe(true);
+    expect(Object.keys(result.key.slots)).toEqual(cells.flat());
+    const right = { Forest: [true, false, true], Desert: [false, true, true], Sea: [false, false, false] };
+    expect(
+      cells.map((row) => row.map((cell) => [result.key.slots[cell]?.kind, result.key.slots[cell]?.key])),
+    ).toEqual(
+      result.rows.map((r) => right[r.text as keyof typeof right].map((correct) => ['flag', { correct }])),
+    );
+    expect(result.view).not.toMatch(/ column=/);
+    expect(result.metadata.slots).toBe(9);
+  });
+
+  it('counts the rows by default, the cells with scoring="per-cell", and all or nothing with scoring="all"', async () => {
+    // The forest right, the desert with a cell missing, the sea rightly blank: 2 of 3 rows, 8 of 9 cells.
+    for (const [scoring, score, verdict] of [
+      ['', 4, 'partial'],
+      [' scoring="per-row"', 4, 'partial'],
+      [' scoring="per-cell"', 16 / 3, 'partial'],
+      [' scoring="all"', 0, 'incorrect'],
+    ] as const) {
+      const result = await compile(` multiple points="6"${scoring}`, ANIMALS + PLACES);
+      const cells = Object.fromEntries(
+        [...result.view.matchAll(/<astl-row [^>]*cells="([^"]*)"[^>]*>([^<]*)/g)].map((m) => [
+          m[2] ?? '',
+          (m[1] ?? '').split(' '),
+        ]),
+      );
+      const [owl, , fox] = cells.Forest ?? [];
+      const camel = cells.Desert?.[1];
+      const answers = Object.fromEntries([owl, fox, camel].map((cell) => [cell ?? '', 'true']));
+      const graded = engine.grade(result.key, answers);
+      expect(graded.max, scoring).toBe(6);
+      expect(graded.groups[0]?.score, scoring).toBeCloseTo(score, 6);
+      expect(graded.groups[0]?.verdict, scoring).toBe(verdict);
+      // By the row, the rows have verdicts; by the cell, the ticked cells; all or nothing shows neither.
+      const byRow = scoring === '' || scoring === ' scoring="per-row"';
+      const ids = Object.fromEntries(result.rows.map((r) => [r.text, r.id]));
+      expect(graded.groups[0]?.items, scoring).toEqual(
+        byRow
+          ? { [ids.Forest ?? '']: 'correct', [ids.Desert ?? '']: 'incorrect', [ids.Sea ?? '']: 'correct' }
+          : undefined,
+      );
+      expect(Object.values(graded.slots), scoring).toEqual(
+        scoring === ' scoring="per-cell"' ? ['correct', 'correct', 'correct'] : [],
+      );
+      const solved = engine.grade(result.key, engine.solution(result.key));
+      expect([solved.score, solved.correct], scoring).toEqual([6, true]);
+    }
+  });
+
+  it('says in English and in Polish what several answers need', () => {
+    const texts = (attrs: string, body: string, locale: string) =>
+      engine.validate(task(attrs, body)).issues.map((issue) => engine.describe(issue, locale));
+    const several = ANIMALS + row('forest', 'owl fox', 'Forest');
+    expect(texts('', several, 'en')).toEqual([
+      'Matching task m1: the row “Forest” matches several columns. Let students tick several answers in a row, or leave it one column.',
+    ]);
+    expect(texts('', several, 'pl')).toEqual([
+      'Dopasowywanie m1: wiersz „Forest” pasuje do kilku kolumn. Pozwól zaznaczać kilka odpowiedzi w wierszu albo zostaw mu jedną kolumnę.',
+    ]);
   });
 });
 
