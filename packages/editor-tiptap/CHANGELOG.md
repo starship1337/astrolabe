@@ -1,5 +1,33 @@
 # @astl/editor-tiptap
 
+## 0.32.0
+
+### Patch Changes
+
+- c7773c8: A tap right after a quick swipe counts in Chrome on Android too. A line drawn through a word search, an item of an
+  ordered list, a marker on a timeline and an author's zone on a picture were taken for a scroll, and the next tap was
+  spent on stopping it. A marker on a timeline, and the letter of a placed card, now follow a finger at once, with no long
+  press. From a locked word search, ordered list or timeline a finger scrolls the page.
+- Updated dependencies [c68ca4f]
+- Updated dependencies [40b0527]
+- Updated dependencies [af98c24]
+- Updated dependencies [d13af30]
+- Updated dependencies [04f8e07]
+- Updated dependencies [38a42bf]
+- Updated dependencies [ab74222]
+- Updated dependencies [08a3601]
+- Updated dependencies [425ed0f]
+- Updated dependencies [89d378b]
+- Updated dependencies [8f9a2a1]
+- Updated dependencies [c7773c8]
+- Updated dependencies [34caf7f]
+- Updated dependencies [80953d5]
+  - @astl/core@0.32.0
+  - @astl/engine@0.32.0
+  - @astl/player@0.32.0
+  - @astl/editor@0.32.0
+  - @astl/tokens@0.32.0
+
 ## 0.31.2
 
 ### Patch Changes

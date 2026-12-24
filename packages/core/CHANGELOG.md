@@ -1,5 +1,93 @@
 # @astl/core
 
+## 0.32.0
+
+### Minor Changes
+
+- c68ca4f: Attributes that list values: `type: 'tokens'` in a manifest, for one or more of its `values` with spaces between them
+  (`tools="draw text"`). The engine checks them (`ATTRIBUTE_INVALID`), an element reads them with `tokensAttribute(name)`, and
+  the inspector shows a checkbox per value, of which one stays ticked (`control: 'checkboxes'`, `CheckboxesFieldModel`).
+  An inspector of your own needs a control for the new kind of field.
+- 40b0527: Answers that are drawings: a slot kind `drawing`, kept for the teacher like an open answer and never graded, at most
+  100,000 characters.
+  
+  - The answer is a scene in the format `drawing/1` (lines of the pen, straight lines, arrows, figures, texts and
+    formulas), never a bitmap; the reference describes it field by field.
+  - A new entry, `@astl/astrolabe/drawing`: `readDrawing` and `writeDrawing` (`@astl/core/drawing`), and `drawingSvg`
+    (`@astl/engine/drawing`), which gives a drawing as an SVG document, in Node as in a browser, for a teacher's list or a
+    report.
+  - `isStorable(value, kind)` of `@astl/engine` says whether an answer may be kept: within its slot kind's length, and a
+    drawing for a drawing slot. `@astl/server` stores nothing else.
+  - Grading protocol: request bodies may take 1 MiB (`MAX_REQUEST_BYTES`, 256 KiB before), so check the limits of a proxy
+    in front of your grader. A check no longer carries the answers of ungraded types (open answers): they go with the
+    hand-in.
+- d13af30: `<astl-long-answer tools="format formula">`: an answer written in an editor, with bold, italic and underlined words, lists
+  and formulas inside a sentence, for the teacher. Without `tools` a long answer is the plain text area it was.
+  
+  - A solution step by step: a formula alone in its line is a step, and `Enter` begins the next one under it. The new
+    starter is "Solve it step by step".
+  - "Full window" opens the same text over the whole window with the question beside it; on a phone the tools stand over
+    the screen keyboard.
+  - `minwords` asks for a number of words, with `tools` or without: "35 of 40 words". Nothing blocks a shorter answer.
+  - All of it works with the keyboard alone: `Ctrl+B` (`Cmd+B` on a Mac), `Ctrl+E` for a formula, `* ` for a list, undo and
+    redo. What is pasted keeps its bold words, its lists and its formulas.
+  - With `persist` the editor says "Saved in this browser" under the answer (`ElementContext.kept` tells a component of your
+    own).
+  - The engine is ProseMirror, through `@tiptap/pm`, a new dependency of `@astl/components`. It is a module of its own that
+    loads with the first such answer a student can write; until then, and if it cannot load, a plain text area takes the
+    answer. A player's first load does not grow.
+- ab74222: The inspector offers your picture library (`pickPicture`) wherever an author gives a picture's address: beside the
+  upload of a video's poster and of the picture under a drawing, not only in the picture dialog and on pictures with zones
+  or pins. A picture that comes with alt text fills in the drawing's while it is empty. For a component of your own, a
+  `url` field whose `accept` takes pictures offers it by itself, and `alt` in its descriptor names the attribute to fill
+  in.
+- 425ed0f: `<astl-player persist>` brings back all of a student's work after a reload or a closed tab, and says so.
+  
+  - The order they saw comes back too (options, cards, rows), also where the host starts an attempt with a new `seed` at
+    every visit: `Snapshot.seed`, which `getSnapshot()` and `astl-snapshot` have now. Such an attempt goes on with the
+    answers and has its checks to itself; after a hand-in it begins empty, and so does a test of what was an exercise.
+  - What was typed last is kept: a snapshot goes out as the page goes out of sight, not only 300 ms after a change.
+  - A line above the card says when the work was saved and offers "Start over" to the next student at a shared computer
+    (part `saved`).
+  - Work nobody touched for 30 days goes. A full storage lets go of the oldest work of other exercises.
+  - Where the browser keeps nothing, a notice says so once there is work to lose (`astl-error` with the code `not_saved`).
+  
+  "Start over" asks first where it would take a written or drawn answer or a scratchpad. A double press on "Hand in" no
+  longer answers the question about empty answers too, which handed a test in by accident. `scratchpad` and `page-nav` set
+  while a view loads apply to it.
+- 89d378b: `<astl-player scratchpad>`: a scratchpad for the student, one drawing board for the whole exercise, at hand on every page
+  as the reference sheets are.
+  
+  - It opens beside the card and stays in view while the page scrolls, or over the whole window where the player has no
+    room for both, as on a phone. What the student was reading stays where it was on the screen.
+  - What is on it is no answer: it is never checked nor handed in. It is in the snapshot (`Snapshot.scratchpad`), so
+    `persist` and a host that stores snapshots keep it over a reload. "Start over" empties it, a step to take back.
+  - It works in a test and after the hand-in too.
+  - For hosts: the state `scratchpad` while it is open beside the card, to give the player more room, and the parts
+    `scratchpad`, `scratchpad-title` and `scratchpad-button`. The buttons over the card stand in a row that stays at the top
+    of the screen (`contents-bar`).
+  - Off by default, in a module of its own: a player without the attribute loads none of it.
+  
+  The table of contents and the reference sheets keep their place while the player is hidden, in a tab panel say.
+- 80953d5: Answers that are formatted text: a slot kind `writing`, kept for the teacher like an open answer and never graded, at
+  most 20,000 characters.
+  
+  - The answer is a text anyone can read as it is, a line for each paragraph, with bold, italics, underlining, lists and
+    formulas in LaTeX written with a few signs; the reference describes them one by one. Every string is an answer.
+  - A new entry, `@astl/astrolabe/writing`: `readWriting` and `writeWriting` between the answer and its lines and
+    `writingWords`, their number of words (`@astl/core/writing`), and `writingHtml` (`@astl/engine/writing`), which gives
+    an answer as HTML with MathML, in Node as in a browser, for a teacher's list or a report.
+
+### Patch Changes
+
+- 04f8e07: A formula a student types draws the sign of a number close to it after another sign too: `x = -5` and `2*-3` have no wide
+  gap after the minus any more.
+- 8f9a2a1: The inspector leaves nothing behind that it no longer shows: a setting that rules others out (`unless` in a field's
+  descriptor) takes their values away as an author sets it, so no issue names a field that is not there. The checkboxes of
+  a list of values can all be unticked where the list is not required, and a text of several lines has a text area
+  (`multiline` in the descriptor). An inspector of your own finds both in its models: `CheckboxesFieldModel.required` and
+  `TextFieldModel.multiline`.
+
 ## 0.31.2
 
 ### Patch Changes

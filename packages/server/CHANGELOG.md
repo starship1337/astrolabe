@@ -1,5 +1,45 @@
 # @astl/server
 
+## 0.32.0
+
+### Minor Changes
+
+- 40b0527: Answers that are drawings: a slot kind `drawing`, kept for the teacher like an open answer and never graded, at most
+  100,000 characters.
+  
+  - The answer is a scene in the format `drawing/1` (lines of the pen, straight lines, arrows, figures, texts and
+    formulas), never a bitmap; the reference describes it field by field.
+  - A new entry, `@astl/astrolabe/drawing`: `readDrawing` and `writeDrawing` (`@astl/core/drawing`), and `drawingSvg`
+    (`@astl/engine/drawing`), which gives a drawing as an SVG document, in Node as in a browser, for a teacher's list or a
+    report.
+  - `isStorable(value, kind)` of `@astl/engine` says whether an answer may be kept: within its slot kind's length, and a
+    drawing for a drawing slot. `@astl/server` stores nothing else.
+  - Grading protocol: request bodies may take 1 MiB (`MAX_REQUEST_BYTES`, 256 KiB before), so check the limits of a proxy
+    in front of your grader. A check no longer carries the answers of ungraded types (open answers): they go with the
+    hand-in.
+- 80953d5: Answers that are formatted text: a slot kind `writing`, kept for the teacher like an open answer and never graded, at
+  most 20,000 characters.
+  
+  - The answer is a text anyone can read as it is, a line for each paragraph, with bold, italics, underlining, lists and
+    formulas in LaTeX written with a few signs; the reference describes them one by one. Every string is an answer.
+  - A new entry, `@astl/astrolabe/writing`: `readWriting` and `writeWriting` between the answer and its lines and
+    `writingWords`, their number of words (`@astl/core/writing`), and `writingHtml` (`@astl/engine/writing`), which gives
+    an answer as HTML with MathML, in Node as in a browser, for a teacher's list or a report.
+
+### Patch Changes
+
+- Updated dependencies [c68ca4f]
+- Updated dependencies [40b0527]
+- Updated dependencies [d13af30]
+- Updated dependencies [04f8e07]
+- Updated dependencies [ab74222]
+- Updated dependencies [425ed0f]
+- Updated dependencies [89d378b]
+- Updated dependencies [8f9a2a1]
+- Updated dependencies [80953d5]
+  - @astl/core@0.32.0
+  - @astl/engine@0.32.0
+
 ## 0.31.2
 
 ### Patch Changes

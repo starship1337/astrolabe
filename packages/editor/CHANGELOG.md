@@ -1,5 +1,51 @@
 # @astl/editor
 
+## 0.32.0
+
+### Minor Changes
+
+- c68ca4f: Attributes that list values: `type: 'tokens'` in a manifest, for one or more of its `values` with spaces between them
+  (`tools="draw text"`). The engine checks them (`ATTRIBUTE_INVALID`), an element reads them with `tokensAttribute(name)`, and
+  the inspector shows a checkbox per value, of which one stays ticked (`control: 'checkboxes'`, `CheckboxesFieldModel`).
+  An inspector of your own needs a control for the new kind of field.
+- ab74222: The inspector offers your picture library (`pickPicture`) wherever an author gives a picture's address: beside the
+  upload of a video's poster and of the picture under a drawing, not only in the picture dialog and on pictures with zones
+  or pins. A picture that comes with alt text fills in the drawing's while it is empty. For a component of your own, a
+  `url` field whose `accept` takes pictures offers it by itself, and `alt` in its descriptor names the attribute to fill
+  in.
+
+### Patch Changes
+
+- 8f9a2a1: The inspector leaves nothing behind that it no longer shows: a setting that rules others out (`unless` in a field's
+  descriptor) takes their values away as an author sets it, so no issue names a field that is not there. The checkboxes of
+  a list of values can all be unticked where the list is not required, and a text of several lines has a text area
+  (`multiline` in the descriptor). An inspector of your own finds both in its models: `CheckboxesFieldModel.required` and
+  `TextFieldModel.multiline`.
+- c7773c8: A tap right after a quick swipe counts in Chrome on Android too. A line drawn through a word search, an item of an
+  ordered list, a marker on a timeline and an author's zone on a picture were taken for a scroll, and the next tap was
+  spent on stopping it. A marker on a timeline, and the letter of a placed card, now follow a finger at once, with no long
+  press. From a locked word search, ordered list or timeline a finger scrolls the page.
+- 34caf7f: Words on a fill show under forced colours (Windows contrast themes): the tooltip of the help's round buttons, the title
+  of a frame that stands on its edge as a pill or a tab, and the view the authors' toolbar is in were empty boxes there.
+- Updated dependencies [c68ca4f]
+- Updated dependencies [40b0527]
+- Updated dependencies [af98c24]
+- Updated dependencies [d13af30]
+- Updated dependencies [04f8e07]
+- Updated dependencies [38a42bf]
+- Updated dependencies [ab74222]
+- Updated dependencies [08a3601]
+- Updated dependencies [425ed0f]
+- Updated dependencies [89d378b]
+- Updated dependencies [8f9a2a1]
+- Updated dependencies [c7773c8]
+- Updated dependencies [34caf7f]
+- Updated dependencies [80953d5]
+  - @astl/core@0.32.0
+  - @astl/engine@0.32.0
+  - @astl/player@0.32.0
+  - @astl/tokens@0.32.0
+
 ## 0.31.2
 
 ### Patch Changes

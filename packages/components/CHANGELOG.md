@@ -1,5 +1,70 @@
 # @astl/components
 
+## 0.32.0
+
+### Minor Changes
+
+- af98c24: `<astl-drawing>`: a question answered on a board. Under it lies a sheet of squared paper to draw, write and work out
+  on, for the teacher: a pen, lines, arrows, rectangles, ellipses, texts, formulas and chemistry, an eraser, undo and redo,
+  four colours, thick and dashed lines, larger and bold writing.
+  
+  - What is drawn keeps to the squares, with its length or sides shown while it is made; the sheet grows down as it fills.
+  - "Full window" opens the board over the whole window with the question at hand, with zoom. Where the page has no room to
+    draw in, as on a phone, it shows the drawing and a button that opens the window.
+  - Every tool has a letter (`L` a line, `T` a text, `F` a formula), shown in its button's tooltip, in the language of the
+    page. All of it works with the keyboard alone: the arrow keys move a cursor over the squares.
+  - `paper` (`squares`, `lines`, `dots`, `plain`), `rows`, `tools` (`draw text formula`: what students get) and a picture
+    under the drawing (`src`, `alt`, `width`, `height`). In the authoring kit: a component and the starter "Draw it and
+    work it out".
+  - The board is a module of its own that only views with a drawing load. A player's first load grows by 0.3 KiB gzip.
+  - Three tokens for its pens, `--astl-pen-blue`, `--astl-pen-red` and `--astl-pen-green`. **A look of your own that sets
+    the whole colour scheme sets them too**: `checkStyleTemplate` names the pairs below 4.5:1.
+- d13af30: `<astl-long-answer tools="format formula">`: an answer written in an editor, with bold, italic and underlined words, lists
+  and formulas inside a sentence, for the teacher. Without `tools` a long answer is the plain text area it was.
+  
+  - A solution step by step: a formula alone in its line is a step, and `Enter` begins the next one under it. The new
+    starter is "Solve it step by step".
+  - "Full window" opens the same text over the whole window with the question beside it; on a phone the tools stand over
+    the screen keyboard.
+  - `minwords` asks for a number of words, with `tools` or without: "35 of 40 words". Nothing blocks a shorter answer.
+  - All of it works with the keyboard alone: `Ctrl+B` (`Cmd+B` on a Mac), `Ctrl+E` for a formula, `* ` for a list, undo and
+    redo. What is pasted keeps its bold words, its lists and its formulas.
+  - With `persist` the editor says "Saved in this browser" under the answer (`ElementContext.kept` tells a component of your
+    own).
+  - The engine is ProseMirror, through `@tiptap/pm`, a new dependency of `@astl/components`. It is a module of its own that
+    loads with the first such answer a student can write; until then, and if it cannot load, a plain text area takes the
+    answer. A player's first load does not grow.
+- ab74222: The inspector offers your picture library (`pickPicture`) wherever an author gives a picture's address: beside the
+  upload of a video's poster and of the picture under a drawing, not only in the picture dialog and on pictures with zones
+  or pins. A picture that comes with alt text fills in the drawing's while it is empty. For a component of your own, a
+  `url` field whose `accept` takes pictures offers it by itself, and `alt` in its descriptor names the attribute to fill
+  in.
+
+### Patch Changes
+
+- c7773c8: A tap right after a quick swipe counts in Chrome on Android too. A line drawn through a word search, an item of an
+  ordered list, a marker on a timeline and an author's zone on a picture were taken for a scroll, and the next tap was
+  spent on stopping it. A marker on a timeline, and the letter of a placed card, now follow a finger at once, with no long
+  press. From a locked word search, ordered list or timeline a finger scrolls the page.
+- Updated dependencies [c68ca4f]
+- Updated dependencies [40b0527]
+- Updated dependencies [af98c24]
+- Updated dependencies [d13af30]
+- Updated dependencies [04f8e07]
+- Updated dependencies [38a42bf]
+- Updated dependencies [ab74222]
+- Updated dependencies [08a3601]
+- Updated dependencies [425ed0f]
+- Updated dependencies [89d378b]
+- Updated dependencies [8f9a2a1]
+- Updated dependencies [c7773c8]
+- Updated dependencies [34caf7f]
+- Updated dependencies [80953d5]
+  - @astl/core@0.32.0
+  - @astl/engine@0.32.0
+  - @astl/player@0.32.0
+  - @astl/tokens@0.32.0
+
 ## 0.31.2
 
 ### Patch Changes
