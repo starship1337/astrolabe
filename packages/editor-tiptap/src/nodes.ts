@@ -63,6 +63,7 @@ import {
   isGradedQuestion,
   isSourceId,
   isUngradedElement,
+  MATERIALS_TAG,
   MAX_COLUMNS,
   MAX_TASK_LABELS,
   MAX_TASK_LEVEL,
@@ -75,6 +76,9 @@ import {
   planChecks,
   REFERENCE_TAG,
   RULE_TAG,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
   SUBTASK_TAG,
   TABLE_BODY_TAG,
   TABLE_CAPTION_TAG,
@@ -136,7 +140,9 @@ import {
   CHECK_NODE,
   contentCount,
   contentEnd,
+  cursorFrom,
   deleteBlockIn,
+  HELP,
   headCount,
   historyKey,
   INK,
@@ -144,9 +150,14 @@ import {
   isHead,
   LAYOUT,
   LAYOUT_COLUMN,
+  MATERIALS,
   placeLabel,
   RULE,
   SHEET,
+  STEP,
+  STEP_LIST,
+  STEP_TITLE,
+  STEPS,
   SUBTASK,
   type SurfaceChange,
   TASK,
@@ -177,8 +188,9 @@ import {
   picturesExtension,
   pictureText,
 } from './pictures.js';
-import { inert } from './source.js';
+import { inert, STEP_LIST_CLASS } from './source.js';
 import { keepBoxesWhole, lineAtEnd, SPANS } from './spans.js';
+import { isBlank, stepsExtension } from './steps.js';
 import { setPlacedStyle } from './style.js';
 import {
   QUESTION,
@@ -737,15 +749,6 @@ const FLOW_NODES: readonly string[] = [
 ];
 const FLOW = `(${FLOW_NODES.join(' | ')})+`;
 
-/**
- * The group of the help for students (`<astl-hint>`, `<astl-explanation>`, `<astl-feedback>`): rich content in a page,
- * in a task (the task's, shown with its own Check) or in a block component, never in a column or in text (an inline
- * component or an atom keeps its own as data). In the editor, a page's or a task's is a labelled box; its select sets
- * the verdict a feedback text is for. A block component's is kept, not drawn (the frame's tags say it, the card edits
- * it): it cannot be selected, so no key reaches it unseen.
- */
-const HELP = 'help';
-
 /** Costs a question's hint offers, as written in `cost` ('0': free, no attribute); a cost besides them stays. */
 const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
 
@@ -1218,23 +1221,19 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
   const idOf = (node: PMNode): string | null => (node.attrs.attributes as Attributes | undefined)?.id || null;
-  const childrenOf = (node: PMNode): PMNode[] => {
-    const out: PMNode[] = [];
-    node.forEach((child) => {
-      out.push(child);
-    });
-    return out;
-  };
+  /** The children as the source has them: steps' own, without the list the surface has around them. */
+  const childrenOf = (node: PMNode): PMNode[] =>
+    node.children.flatMap((child) => (child.type.name === STEP_LIST ? child.children : [child]));
   /**
-   * The positions of the Check elements directly in `node`, in its layouts' columns and in its frames, as `checkNodes`
-   * meets them.
+   * The positions of the Check elements directly in `node`, in its layouts' columns, in its frames and in its steps, as
+   * `checkNodes` meets them.
    */
   const checkPositions = (node: PMNode, start: number): number[] => {
     const out: number[] = [];
     node.forEach((child, offset) => {
       const pos = start + offset;
       if (child.type.name === CHECK_NODE) out.push(pos);
-      else if (child.type.name === BOX || child.type.name === SUBTASK)
+      else if ([BOX, SUBTASK, STEPS, STEP_LIST, STEP].includes(child.type.name))
         out.push(...checkPositions(child, pos + 1));
       else if (child.type.name === TASK) {
         // Its own Check comes after what it holds, as `checkNodes` meets it.
@@ -1320,6 +1319,10 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
           if (name === INSTRUCTION) return INSTRUCTION_TAG;
           if (name === TASK_LABEL) return TASK_LABEL_TAG;
           if (name === SUBTASK) return SUBTASK_TAG;
+          if (name === STEPS) return STEPS_TAG;
+          if (name === MATERIALS) return MATERIALS_TAG;
+          if (name === STEP) return STEP_TAG;
+          if (name === STEP_TITLE) return STEP_TITLE_TAG;
           return name === 'heading' ? `h${node.attrs.level as number}` : name;
         },
         children: childrenOf,
@@ -1355,14 +1358,13 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
             );
         }
       });
-      // After the block, directly in the page, its column or its frame, that holds the last question of the run.
+      // After the block, directly in the page, its column, its frame or its step, that holds the last question of the run.
       for (const run of uncovered) {
         const last = questions.get(run.at(-1) ?? '');
         if (run.length < 2 || last === undefined) continue;
         const $last = doc.resolve(last.pos);
         let depth = $last.depth;
-        while (depth > 0 && ![PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes($last.node(depth).type.name))
-          depth--;
+        while (depth > 0 && !HOLDERS.has($last.node(depth).type.name)) depth--;
         const at = $last.after(depth + 1);
         decorations.push(
           // Before the tab and the notes of a block framed right there (sides -2 and -1): it ends the run above.
@@ -2691,11 +2693,14 @@ const badgeNode: Node = Node.create({
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
+/** What holds blocks on a page, besides a document without pages. */
+const HOLDERS: ReadonlySet<string> = new Set([PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK, MATERIALS, STEP]);
+
 /**
- * What a page or a document without pages holds: blocks, layouts, frames, help for students and Check elements. A
+ * What a page or a document without pages holds: blocks, layouts, frames, steps, help for students and Check elements. A
  * reference sheet too: what may not stand there is kept as written, for the issues to name it.
  */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${TASK} | ${DIAGRAM} | ${HELP} | ${CHECK})+`;
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -2731,7 +2736,7 @@ const layoutNodes: readonly Node[] = [
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: `(block | ${BOX} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
+    content: `(block | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -2757,11 +2762,11 @@ function boxIcon(name: string | undefined): SVGSVGElement | null {
 }
 
 /**
- * The element whose children a frame or a task is parsed from: itself, with an empty `head` (its title or instruction)
- * put first when it does not start with one. The source leaves an empty head out, and a frame's title is optional in
- * the format, but the node needs it first; ProseMirror's parser fills nothing in before content that does not fit, so
- * the content would go after the frame and the frame would keep an empty line. The element is the parser's own copy
- * (the source's, a snippet's or the clipboard's): an element of the surface comes with its head drawn.
+ * The element whose children a frame, a task or a step is parsed from: itself, with an empty `head` (its title or
+ * instruction) put first when it does not start with one. The source leaves an empty head out, and a frame's title is
+ * optional in the format, but the node needs it first; ProseMirror's parser fills nothing in before content that does
+ * not fit, so the content would go after the frame and the frame would keep an empty line. The element is the parser's
+ * own copy (the source's, a snippet's or the clipboard's): an element of the surface comes with its head drawn.
  */
 function withHead(head: string): (dom: globalThis.Node) => HTMLElement {
   return (dom) => {
@@ -2778,12 +2783,73 @@ function withHead(head: string): (dom: globalThis.Node) => HTMLElement {
   };
 }
 
+/**
+ * Takes away the empty step at `depth` around the cursor in `tr`, the cursor at the end of what is before it. The only
+ * step takes the steps with it when they hold nothing else; false, changing nothing, when they do.
+ */
+function removeEmptyStep(editor: Editor, tr: Transaction, depth: number): boolean {
+  const { $from } = editor.state.selection;
+  const steps = $from.node(depth - 2);
+  if ($from.node(depth - 1).childCount > 1) {
+    const pos = $from.before(depth);
+    tr.delete(pos, $from.after(depth));
+    cursorFrom(tr, pos, -1);
+  } else if (isBlank(steps)) deleteBlockIn(tr, { pos: $from.before(depth - 2), node: steps }, true);
+  else return false;
+  editor.view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
 /** Where a frame's blocks start: after its title and tag. */
 const frameStart = (box: PMNode, pos: number): number => {
   let start = pos + 1;
   for (let i = 0; i < headCount(box); i++) start += box.child(i).nodeSize;
   return start;
 };
+
+/**
+ * The view of a title (a frame's, a step's), whose words stand in one span: there an empty one shows what to write
+ * (`BOX_EMPTY`), and a frame's icon goes before it (`BOX_ICON`). Both come with the decorations, as the title's own
+ * attributes stay as they are when they change.
+ */
+const titleView =
+  (name: string, tag: string): NonNullable<NodeConfig['addNodeView']> =>
+  () =>
+  ({ node, decorations }) => {
+    const dom = document.createElement(tag);
+    const paint = painter(dom, tag);
+    const text = dom.appendChild(document.createElement('span'));
+    text.className = 'astl-box-text';
+    let shown: string | null = null;
+    const render = (attrs: Record<string, unknown>, decorated: readonly Decoration[]) => {
+      const attributes = attrs.attributes as Attributes;
+      paint(attributes);
+      mirror(dom, attributes, ['lang', 'dir']);
+      const specs = decorated as unknown as readonly { spec: Record<string, unknown> }[];
+      const empty = specIn(specs, BOX_EMPTY);
+      text.classList.toggle('astl-box-empty', empty !== null);
+      if (empty === null) delete text.dataset.placeholder;
+      else text.dataset.placeholder = empty;
+      const icon = specIn(specs, BOX_ICON);
+      if (icon === shown) return;
+      shown = icon;
+      dom.querySelector(':scope > .astl-box-icon')?.remove();
+      const svg = boxIcon(icon ?? undefined);
+      if (svg !== null) dom.prepend(svg);
+    };
+    render(node.attrs, decorations);
+    return {
+      dom,
+      contentDOM: text,
+      update: (next, decorated) => {
+        if (next.type.name !== name) return false;
+        render(next.attrs, decorated);
+        return true;
+      },
+      // The icon is the view's own, and a step's title is placed by its layout: their changes are no edits.
+      ignoreMutation: (mutation) => !text.contains(mutation.target) && mutation.type !== 'selection',
+    };
+  };
 
 /**
  * A frame: `<astl-box>` with its title (`<astl-box-title>`, always there in the editor: empty, it is not written) and
@@ -2798,7 +2864,7 @@ const frameStart = (box: PMNode, pos: number): number => {
 const boxNodes: readonly Node[] = [
   Node.create({
     name: BOX,
-    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
+    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     addKeyboardShortcuts() {
@@ -2807,12 +2873,13 @@ const boxNodes: readonly Node[] = [
           const { $from } = editor.state.selection;
           if (!isHead($from.parent) || $from.depth < 2) return false;
           const tr = editor.state.tr.deleteSelection();
-          const $at = tr.doc.resolve(tr.mapping.map($from.pos));
-          const box = $at.node($at.depth - 1);
-          const pos = $at.before($at.depth - 1);
-          const index = $at.index($at.depth - 1);
-          const next = box.child(index + 1);
-          let at = $at.after();
+          // By the frame's own place, which stays: what goes with the selection can be all from the title on.
+          const pos = $from.before($from.depth - 1);
+          const box = tr.doc.nodeAt(pos);
+          const index = $from.index($from.depth - 1);
+          const next = box?.maybeChild(index + 1);
+          if (!box || !next) return false;
+          let at = tr.doc.resolve(pos + 1).posAtIndex(index + 1);
           if (!next.isTextblock) {
             const paragraph = tr.doc.type.schema.nodes.paragraph;
             if (paragraph === undefined) return false;
@@ -2827,12 +2894,13 @@ const boxNodes: readonly Node[] = [
           const { $from } = selection;
           if (!selection.empty || $from.parentOffset > 0 || $from.depth < 2) return false;
           const box = $from.node($from.depth - 1);
-          if (box.type.name !== BOX && box.type.name !== TASK) return false;
+          if (box.type.name !== BOX && box.type.name !== TASK && box.type.name !== STEP) return false;
           const pos = $from.before($from.depth - 1);
           const index = $from.index($from.depth - 1);
           const tr = closeHistory(editor.state.tr);
           if (index === 0) {
             if (!isEmptyFrame(box)) return false;
+            if (box.type.name === STEP) return removeEmptyStep(editor, tr, $from.depth - 1);
             deleteBlockIn(tr, { pos, node: box }, true);
             editor.view.dispatch(tr.scrollIntoView());
             return true;
@@ -2877,48 +2945,7 @@ const boxNodes: readonly Node[] = [
     ],
     // An empty title is not written (`sourceOf`): a frame has none until the author writes one.
     renderHTML: ({ node }) => [BOX_TITLE_TAG, { ...node.attrs.attributes }, 0],
-    addNodeView:
-      () =>
-      ({ node, decorations }) => {
-        const dom = document.createElement(BOX_TITLE_TAG);
-        const paint = painter(dom, BOX_TITLE_TAG);
-        const text = dom.appendChild(document.createElement('span'));
-        text.className = 'astl-box-text';
-        // The frame's icon comes with the decorations (`framesExtension`): its own attributes leave this view as it is.
-        let shown: string | null = null;
-        const render = (attrs: Record<string, unknown>, decorated: readonly Decoration[]) => {
-          const attributes = attrs.attributes as Attributes;
-          paint(attributes);
-          for (const name of ['lang', 'dir']) {
-            const value = attributes[name];
-            if (value === undefined) dom.removeAttribute(name);
-            else dom.setAttribute(name, value);
-          }
-          const specs = decorated as unknown as readonly { spec: Record<string, unknown> }[];
-          const empty = specIn(specs, BOX_EMPTY);
-          text.classList.toggle('astl-box-empty', empty !== null);
-          if (empty === null) delete text.dataset.placeholder;
-          else text.dataset.placeholder = empty;
-          const icon = specIn(specs, BOX_ICON);
-          if (icon === shown) return;
-          shown = icon;
-          dom.querySelector(':scope > .astl-box-icon')?.remove();
-          const svg = boxIcon(icon ?? undefined);
-          if (svg !== null) dom.prepend(svg);
-        };
-        render(node.attrs, decorations);
-        return {
-          dom,
-          contentDOM: text,
-          update: (next, decorated) => {
-            if (next.type.name !== BOX_TITLE) return false;
-            render(next.attrs, decorated);
-            return true;
-          },
-          // The icon is the view's own: its changes are no edits.
-          ignoreMutation: (mutation) => !text.contains(mutation.target) && mutation.type !== 'selection',
-        };
-      },
+    addNodeView: titleView(BOX_TITLE, BOX_TITLE_TAG),
   }),
   Node.create({
     name: BOX_LABEL,
@@ -2931,6 +2958,192 @@ const boxNodes: readonly Node[] = [
       { tag: BOX_LABEL_TAG, skip: true, priority: 59 },
     ],
     renderHTML: ({ node }) => [BOX_LABEL_TAG, { ...node.attrs.attributes }, 0],
+  }),
+];
+
+/**
+ * The element steps are parsed from: itself, with what to get ready first and every step in one list, as the surface has
+ * them (the clipboard has that list too, a source has not). What stands loose between them goes in a step of its own, and
+ * a second list of what to get ready into the first, so nothing written is lost.
+ */
+function stepsElement(dom: globalThis.Node): HTMLElement {
+  const element = dom as HTMLElement;
+  const { ownerDocument } = element;
+  const list = ownerDocument.createElement('div');
+  list.className = STEP_LIST_CLASS;
+  let materials: Element | null = null;
+  let loose: Element | null = null;
+  const parts = [...element.childNodes].flatMap((child) =>
+    (child as Element).classList?.contains(STEP_LIST_CLASS) ? [...child.childNodes] : [child],
+  );
+  for (const part of parts) {
+    const tag = (part as Element).localName;
+    if (tag === MATERIALS_TAG) {
+      if (materials === null) materials = part as Element;
+      else materials.append(...part.childNodes);
+    } else if (tag === STEP_TAG) {
+      list.append(part);
+      loose = null;
+    } else if (tag !== undefined || (part.textContent ?? '').trim() !== '') {
+      loose ??= list.appendChild(ownerDocument.createElement(STEP_TAG));
+      loose.append(part);
+    }
+  }
+  if (list.children.length === 0) list.append(ownerDocument.createElement(STEP_TAG));
+  element.replaceChildren(...(materials === null ? [] : [materials]), list);
+  return element;
+}
+
+/**
+ * The view of steps: their own tag and attributes, which the stylesheet reads, with the player's own watch of the room
+ * they have (`@astl/player/steps`, imported with the first steps shown). What it writes on them and on their parts is no
+ * edit, so their views ignore it. The heading of what to get ready is on it as data (`data-head`), drawn by the
+ * stylesheet: it is no text of the author's.
+ */
+const stepsView =
+  (authoring: Authoring): NonNullable<NodeConfig['addNodeView']> =>
+  () =>
+  ({ node, editor }) => {
+    const dom = document.createElement(STEPS_TAG);
+    const paint = painter(dom, STEPS_TAG);
+    const render = (attrs: Record<string, unknown>) => {
+      const attributes = attrs.attributes as Attributes;
+      paint(attributes);
+      mirror(dom, attributes, ['variant', 'lang', 'dir']);
+    };
+    render(node.attrs);
+    let unwatch: (() => void) | null = null;
+    let gone = false;
+    // Watched again after each change, once ProseMirror has put the steps in: a new one is watched too.
+    const watch = () =>
+      void import('@astl/player/steps').then(({ materialsHead, watchSteps }) => {
+        if (gone) return;
+        const materials = dom.querySelector<HTMLElement>(`:scope > ${MATERIALS_TAG}`);
+        if (materials !== null) {
+          const document = editor.state.doc.attrs.attributes as Attributes;
+          const own = materials.closest('[lang]');
+          const lang =
+            own !== null && editor.view.dom.contains(own) ? own.getAttribute('lang') : document.lang;
+          materials.dataset.head = materialsHead(lang, authoring.locale).text;
+        }
+        unwatch?.();
+        unwatch = watchSteps(dom);
+      });
+    queueMicrotask(watch);
+    return {
+      dom,
+      contentDOM: dom,
+      update(next) {
+        if (next.type.name !== STEPS) return false;
+        render(next.attrs);
+        queueMicrotask(watch);
+        return true;
+      },
+      ignoreMutation: (mutation) => mutation.type === 'attributes' && mutation.target === dom,
+      destroy() {
+        gone = true;
+        unwatch?.();
+      },
+    };
+  };
+
+/** The view of a part of steps: its own tag and the attributes the stylesheet reads. What the layout writes is no edit. */
+const stepsPartView =
+  (name: string, tag: string, names: readonly string[]): NonNullable<NodeConfig['addNodeView']> =>
+  () =>
+  ({ node }) => {
+    const dom = document.createElement(tag);
+    if (name === STEP_LIST) dom.className = STEP_LIST_CLASS;
+    const paint = painter(dom, tag);
+    const render = (attrs: Record<string, unknown>) => {
+      const attributes = (attrs.attributes ?? {}) as Attributes;
+      paint(attributes);
+      mirror(dom, attributes, names);
+    };
+    render(node.attrs);
+    return {
+      dom,
+      contentDOM: dom,
+      update: updater(name, render),
+      ignoreMutation: (mutation) => mutation.type === 'attributes' && mutation.target === dom,
+    };
+  };
+
+/**
+ * Steps: `<astl-steps>` with what to get ready (`<astl-materials>`, when there is something), then a list with its steps,
+ * which only the surface has, as the player draws it (a source has the steps alone: `sourceOf`). A step
+ * (`<astl-step>`) has its title first (`<astl-step-title>`, always there in the editor: empty, it is not written), then
+ * blocks, diagrams and Check elements: no layout, frame or task, nor steps; what to get ready holds the format's rich
+ * blocks, and fields in its text. The look is the player's (`stepsView`). The keys are a frame's: Enter in a title goes
+ * on in the step's first block, Backspace never joins that block to the title nor a step to the one before it, and takes
+ * an empty step away. Steps in steps, out of place, leave their content where it is.
+ */
+const stepsNodes = (authoring: Authoring): readonly Node[] => [
+  Node.create({
+    name: STEPS,
+    content: `${MATERIALS}? ${STEP_LIST}`,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: STEPS_TAG, context: `${STEP}/|${MATERIALS}/`, skip: true, priority: 60 },
+      { tag: STEPS_TAG, contentElement: stepsElement },
+    ],
+    renderHTML: ({ node }) => [STEPS_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView: stepsView(authoring),
+  }),
+  Node.create({
+    name: MATERIALS,
+    content: FLOW,
+    isolating: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: MATERIALS_TAG, context: `${STEPS}/`, priority: 60 },
+      { tag: MATERIALS_TAG, skip: true, priority: 59 },
+    ],
+    renderHTML: ({ node }) => [MATERIALS_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView: stepsPartView(MATERIALS, MATERIALS_TAG, ['lang', 'dir']),
+  }),
+  Node.create({
+    name: STEP_LIST,
+    content: `${STEP}+`,
+    selectable: false,
+    parseHTML: () => [{ tag: `div.${STEP_LIST_CLASS}`, context: `${STEPS}/`, priority: 60 }],
+    renderHTML: () => ['div', { class: STEP_LIST_CLASS }, 0],
+    addNodeView: stepsPartView(STEP_LIST, 'div', []),
+  }),
+  Node.create({
+    name: STEP,
+    content: `${STEP_TITLE} (block | ${DIAGRAM} | ${CHECK})+`,
+    isolating: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      // Its title first, an empty one where the source has none.
+      {
+        tag: STEP_TAG,
+        context: `${STEP_LIST}/`,
+        contentElement: withHead(STEP_TITLE_TAG),
+        priority: 60,
+      },
+      { tag: STEP_TAG, skip: true, priority: 59 },
+    ],
+    renderHTML: ({ node }) => [STEP_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView: stepsPartView(STEP, STEP_TAG, ['palette', 'lang', 'dir']),
+  }),
+  Node.create({
+    name: STEP_TITLE,
+    content: 'inline*',
+    defining: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: STEP_TITLE_TAG, context: `${STEP}/`, priority: 60 },
+      { tag: STEP_TITLE_TAG, skip: true, priority: 59 },
+    ],
+    // An empty title is not written (`sourceOf`).
+    renderHTML: ({ node }) => [STEP_TITLE_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView: titleView(STEP_TITLE, STEP_TITLE_TAG),
   }),
 ];
 
@@ -2955,7 +3168,7 @@ function mirror(dom: Element, attributes: Attributes, names: readonly string[]):
 const taskNodes: readonly Node[] = [
   Node.create({
     name: TASK,
-    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${DIAGRAM} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
+    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -3081,7 +3294,7 @@ const taskNodes: readonly Node[] = [
   }),
   Node.create({
     name: SUBTASK,
-    content: `(block | ${LAYOUT} | ${BOX} | ${DIAGRAM} | ${CHECK})+`,
+    content: `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -3807,11 +4020,11 @@ function joinPage(tr: Transaction, pos: number, place: boolean): void {
 }
 
 /**
- * Whether a position on a page is in a layout or a frame: a column's edge, or a frame's, is not the page's, even at the
- * very start of the page.
+ * Whether a position on a page is in a layout, a frame or steps: a column's edge, or a frame's, is not the page's, even
+ * at the very start of the page.
  */
 const inLayout = ($pos: Selection['$from']): boolean =>
-  $pos.depth > 1 && [LAYOUT, BOX, TASK].includes($pos.node(2).type.name);
+  $pos.depth > 1 && [LAYOUT, BOX, TASK, STEPS].includes($pos.node(2).type.name);
 
 /** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */
 function pageStartAt(selection: Selection): number | null {
@@ -4238,13 +4451,13 @@ function wrapWords(
     return true;
   }
   if (inside === null) {
-    const range = $from.blockRange($to, (node) =>
-      ['doc', PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes(node.type.name),
-    );
+    const range = $from.blockRange($to, (node) => node.type.name === 'doc' || HOLDERS.has(node.type.name));
     if (range === null) return false;
     for (let i = range.startIndex; i < range.endIndex; i++) {
       if (!FLOW_NODES.includes(range.parent.child(i).type.name)) return false;
     }
+    // What to get ready for steps holds no question.
+    if (!range.parent.canReplaceWith(range.startIndex, range.endIndex, type)) return false;
     tr.wrap(range, [{ type, attrs: { attributes: { id: freshId(idPrefix, idsIn(state.doc)) } } }]);
     // Beside a block of the type, the words go into it, unless it starts with children of its own (a prompt).
     for (const at of [range.start + (tr.doc.nodeAt(range.start)?.nodeSize ?? 0), range.start]) {
@@ -4947,6 +5160,8 @@ export function astrolabeExtensions(
     framesExtension(authoring, (node) => types.has(node.type.name)),
     ...taskNodes,
     tasksExtension((node) => types.has(node.type.name)),
+    ...stepsNodes(authoring),
+    stepsExtension(authoring, (node) => types.has(node.type.name)),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring),

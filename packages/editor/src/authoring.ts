@@ -42,6 +42,7 @@ import {
   isSafeUrl,
   isSourceId,
   isUngradedElement,
+  MATERIALS_TAG,
   MAX_BADGE_LENGTH,
   MAX_BADGE_PALETTE,
   MAX_TASK_LABELS,
@@ -56,6 +57,9 @@ import {
   planChecks,
   REFERENCE_TAG,
   SCORING_ATTRIBUTES,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
   STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
@@ -283,16 +287,35 @@ export function pictureHtml(picture: PictureFields): string {
   return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
-/** The heads of frames and tasks: a frame's title and tag, a task's instruction and tags. They hold no block. */
-const HEADS: ReadonlySet<string> = new Set([BOX_TITLE_TAG, BOX_LABEL_TAG, INSTRUCTION_TAG, TASK_LABEL_TAG]);
+/**
+ * The heads of frames, tasks and steps: a frame's title and tag, a task's instruction and tags, a step's title. They hold
+ * no block.
+ */
+const HEADS: ReadonlySet<string> = new Set([
+  BOX_TITLE_TAG,
+  BOX_LABEL_TAG,
+  INSTRUCTION_TAG,
+  TASK_LABEL_TAG,
+  STEP_TITLE_TAG,
+]);
 
 /** The elements of the format that carry an id (`page-1`): a page, a reference sheet, a Check element, a task. */
 const FORMAT_IDS: ReadonlySet<string> = new Set([PAGE_TAG, REFERENCE_TAG, CHECK_TAG, TASK_TAG]);
 
-/** What holds blocks the outline lists in reading order, being no block itself: a frame, a task, a sub-task. */
-const CONTAINERS: ReadonlySet<string> = new Set([BOX_TAG, TASK_TAG, SUBTASK_TAG]);
+/**
+ * What holds blocks the outline lists in reading order, being no block itself: a frame, a task, a sub-task, steps, what
+ * to get ready for them and each step.
+ */
+const CONTAINERS: ReadonlySet<string> = new Set([
+  BOX_TAG,
+  TASK_TAG,
+  SUBTASK_TAG,
+  STEPS_TAG,
+  MATERIALS_TAG,
+  STEP_TAG,
+]);
 
-/** What a frame, a task or a sub-task holds besides its head: its blocks. */
+/** What such an element holds besides its head: its blocks. */
 const containerContent = (node: ElementNode): readonly Node[] =>
   node.children.filter((child) => child.type !== 'element' || !HEADS.has(child.tag));
 
@@ -945,7 +968,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
             if (isElement(column, COLUMN_TAG)) out.push(...blocks(column.children, checkOf));
           }
         } else if (node.type === 'element' && CONTAINERS.has(node.tag)) {
-          // Nor is a frame, a task or a sub-task: what it holds is, its head aside.
+          // Nor is a frame, a task, a sub-task or a step: what it holds is, its head aside.
           flush();
           out.push(...blocks(containerContent(node), checkOf));
         } else if (node.type === 'element' && node.tag === CHECK_TAG) {

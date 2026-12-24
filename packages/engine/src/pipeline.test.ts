@@ -421,6 +421,18 @@ describe('generic issues', () => {
       { tag: 'astl-task', element: 't2', path: 'astl-doc > astl-task#t1 > astl-task#t2' },
     ],
     [
+      EngineIssue.STEPS_NESTED,
+      doc(
+        `<astl-steps><astl-step><astl-steps><astl-step><p>${GAP}</p></astl-step></astl-steps></astl-step></astl-steps>`,
+      ),
+      { tag: 'astl-steps', path: 'astl-doc > astl-steps[1] > astl-step[1] > astl-steps[1]' },
+    ],
+    [
+      EngineIssue.STEPS_INVALID,
+      doc(`<astl-steps><p>${GAP}</p></astl-steps>`),
+      { tag: 'astl-steps', path: 'astl-doc > astl-steps[1]' },
+    ],
+    [
       EngineIssue.TABLE_INVALID,
       doc(`<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>${GAP}</td></tr></tbody></table>`),
       { tag: 'tr', path: 'astl-doc > table[1] > tbody[1] > tr[2]' },

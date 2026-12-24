@@ -101,6 +101,7 @@ export {
   LAYOUT_SHAPES,
   LAYOUTS,
   layoutHtml,
+  STEPS_SOURCE,
   tableHtml,
 } from './style-model.js';
 export type { PicturePosition, Placement } from './style-placing.js';

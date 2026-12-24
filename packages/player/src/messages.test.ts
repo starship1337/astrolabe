@@ -16,6 +16,8 @@ import savedEn from './messages/saved/en.json' with { type: 'json' };
 import savedPl from './messages/saved/pl.json' with { type: 'json' };
 import scratchpadEn from './messages/scratchpad/en.json' with { type: 'json' };
 import scratchpadPl from './messages/scratchpad/pl.json' with { type: 'json' };
+import stepsEn from './messages/steps/en.json' with { type: 'json' };
+import stepsPl from './messages/steps/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from './messages.js';
 
 const catalog = (locale: string) => playerMessages.find((c) => c.locale === locale) as MessageCatalog;
@@ -57,6 +59,10 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', scratchpadEn))).toEqual([]);
     expect(compareCatalogs(help('en', scratchpadEn), help('pl', scratchpadPl))).toEqual([]);
     expect(Object.keys(scratchpadEn).filter((key) => key in en || key in boardEn)).toEqual([]);
+    // The strings of steps, loaded with views that have any.
+    expect(checkCatalog(help('en', stepsEn))).toEqual([]);
+    expect(compareCatalogs(help('en', stepsEn), help('pl', stepsPl))).toEqual([]);
+    expect(Object.keys(stepsEn).filter((key) => key in en)).toEqual([]);
     // The strings of the line about work brought back, loaded with `persist`.
     expect(checkCatalog(help('en', savedEn))).toEqual([]);
     expect(compareCatalogs(help('en', savedEn), help('pl', savedPl))).toEqual([]);

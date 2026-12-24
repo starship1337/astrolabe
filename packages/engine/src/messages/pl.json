@@ -45,6 +45,8 @@
   "BADGE_TOO_LONG": "Ten znaczek ma więcej niż {max} znaków: w znaczku zostaw liczbę albo słowo lub dwa, a dłuższy tekst napisz obok.",
   "BOX_NESTED": "Ramki nie można wstawić do innej ramki: postaw ją za ramką albo użyj w niej nagłówka.",
   "TASK_NESTED": "Zadania nie można wstawić do innego zadania: postaw je za zadaniem albo zrób z niego podpunkt (astl-subtask).",
+  "STEPS_NESTED": "Kroków nie można wstawić do innych kroków: postaw je za nimi albo zrób z nich jedną listę.",
+  "STEPS_INVALID": "Kroki zawierają najpierw listę rzeczy do przygotowania (<astl-materials>, najwyżej jedną), a potem co najmniej jeden krok (<astl-step>), bez niczego między nimi, a krok stoi tylko w krokach.",
   "TABLE_INVALID": "Tabela zawiera podpis (<caption>, opcjonalny, na początku), potem wiersze (<tr>) w nagłówku (<thead>) i treści (<tbody>), a każdy wiersz komórki (<th>, <td>) zajmujące te same kolumny co inne wiersze; scalenie (colspan, rowspan) nie wychodzi poza wiersze swojej części.",
   "TABLE_TOO_LARGE": "Tabela ma najwyżej {maxColumns} kolumn i {maxRows} wierszy; ta ma kolumn: {columns}, wierszy: {rows}.",
   "DIAGRAM_INVALID": "Diagram zawiera tylko pola (<astl-node>), bez niczego między nimi, a pole stoi tylko w diagramie.",

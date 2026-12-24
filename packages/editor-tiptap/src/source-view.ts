@@ -14,8 +14,11 @@ import {
   type Node as HtmlNode,
   type Issue,
   isElement,
+  MATERIALS_TAG,
   PAGE_TAG,
   REFERENCE_TAG,
+  STEP_TAG,
+  STEPS_TAG,
 } from '@astl/core';
 import { type Authoring, issueStyles, renderIssues } from '@astl/editor';
 import { parseHtml, serializeHtml } from '@astl/engine';
@@ -29,6 +32,9 @@ const LAID_OUT: ReadonlySet<string> = new Set([
   COLUMNS_TAG,
   COLUMN_TAG,
   BOX_TAG,
+  STEPS_TAG,
+  MATERIALS_TAG,
+  STEP_TAG,
   'ul',
   'ol',
   'blockquote',
@@ -40,12 +46,12 @@ const INDENT = '  ';
 const WHITE_SPACE = /^[\t\n\f\r ]*$/;
 
 /**
- * A source laid out for reading. In the document, a page, a reference sheet, a layout, a column, a frame, a list and a
- * quote (and at the top) that hold elements and only inter-element white space, each child element goes on a line of its
- * own, indented two spaces per level, and the end tag on its own line: white space there means nothing to Astrolabe, to
- * the editor or to a browser. Everything else (paragraphs, headings, list items, figures, rules, components) is written
- * as `serializeHtml` writes it, on one line, so no white space is added where it would count: a component keeps its
- * children as data, text included.
+ * A source laid out for reading. In the document, a page, a reference sheet, a layout, a column, a frame, steps and
+ * their parts, a list and a quote (and at the top) that hold elements and only inter-element white space, each child
+ * element goes on a line of its own, indented two spaces per level, and the end tag on its own line: white space there
+ * means nothing to Astrolabe, to the editor or to a browser. Everything else (paragraphs, headings, list items, figures,
+ * rules, components) is written as `serializeHtml` writes it, on one line, so no white space is added where it would
+ * count: a component keeps its children as data, text included.
  *
  * Dropping the added white space gives the same tree back, and formatting twice gives the same text. A source the
  * parser refuses comes back as it is.

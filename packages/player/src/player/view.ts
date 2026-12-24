@@ -34,6 +34,7 @@ import {
   inertStyles,
   isOpaqueId,
   isSafeUrl,
+  MATERIALS_TAG,
   MATH_TAG,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
@@ -41,6 +42,11 @@ import {
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
+  STEP_ATTRIBUTES,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_ATTRIBUTES,
+  STEPS_TAG,
   SUBTASK_TAG,
   TABLE_BODY_TAG,
   TABLE_CAPTION_TAG,
@@ -256,6 +262,20 @@ export function cleanContent(
     } else if (tag === SUBTASK_TAG && parent.localName === TASK_TAG) {
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])]);
       cleanContent(el, cleaning, false);
+    } else if (tag === STEPS_TAG && components && !inline) {
+      // Steps: their look, what to get ready and the steps themselves; nothing else between them.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...STEPS_ATTRIBUTES]);
+      keepChildren(el, [MATERIALS_TAG, STEP_TAG], (part) => {
+        keepAttributes(part, [
+          ...CONTENT_ATTRIBUTES,
+          ...(part.localName === STEP_TAG ? STEP_ATTRIBUTES : []),
+        ]);
+        cleanContent(part, cleaning, false);
+      });
+    } else if (tag === STEP_TITLE_TAG && parent.localName === STEP_TAG) {
+      // A step's title: inline text, a badge or a picture, no component.
+      keepAttributes(el, CONTENT_ATTRIBUTES);
+      cleanContent(el, cleaning, true, false);
     } else if (tag === CHECK_TAG && components && !inline) {
       // A Check element: its attributes only, and what it offers of help (a task's own); the help module draws it
       // where practice checks a question at a time, and a task's help in any mode.
@@ -392,6 +412,10 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   INSTRUCTION_TAG,
   TASK_LABEL_TAG,
   SUBTASK_TAG,
+  STEPS_TAG,
+  MATERIALS_TAG,
+  STEP_TAG,
+  STEP_TITLE_TAG,
   REFERENCE_TAG,
 ]);
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" width="200" height="140">
+  <title>A triangle in a rectangle</title>
+  <rect width="200" height="140" fill="#eaf4fb"/>
+  <rect x="40" y="30" width="120" height="80" fill="#ffffff"/>
+  <path d="M60 30V110M80 30V110M100 30V110M120 30V110M140 30V110M40 50H160M40 70H160M40 90H160" fill="none" stroke="#c3d3df"/>
+  <path d="M40 110L100 30L160 110z" fill="#a9d6f2" stroke="#2f6f9f" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="40" y="30" width="120" height="80" fill="none" stroke="#6b7380" stroke-width="3"/>
+</svg>

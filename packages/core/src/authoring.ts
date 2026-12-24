@@ -355,7 +355,7 @@ export interface EditorInsertOptions {
 /**
  * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
  * block with the cursor (a paragraph, a heading, a caption, an option, a table's cell), a component, a column, a
- * layout, a frame (`astl-box`), a selected horizontal rule or a table.
+ * layout, a frame (`astl-box`), steps (`astl-steps`), a selected horizontal rule or a table.
  */
 export type EditorStyleTargetKind =
   | 'picture'
@@ -365,6 +365,7 @@ export type EditorStyleTargetKind =
   | 'column'
   | 'layout'
   | 'frame'
+  | 'steps'
   | 'rule'
   | 'table'
   | 'diagram'
@@ -467,10 +468,11 @@ export interface EditorStyles {
    */
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
   /**
-   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, one table or one diagram,
-   * `<astl-diagram>`) as `insert` does, the cursor in its first empty block (a new frame's: its title; a table's: its
-   * first cell; a diagram's: the end of its first node). A frame never goes into a frame, nor a layout into a frame in a
-   * column, nor a table into a table, nor a diagram into a diagram: from inside one, it goes after it.
+   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, steps, `<astl-steps>`, one table or one
+   * diagram, `<astl-diagram>`) as `insert` does, the cursor in its first empty block (a new frame's: its title; steps':
+   * the title of the first; a table's: its first cell; a diagram's: the end of its first node). A frame never goes into a
+   * frame, nor a layout into a frame in a column, nor steps, a frame, a layout or a task into steps, nor a table into a
+   * table, nor a diagram into a diagram: from inside one, it goes after it.
    */
   insertLayout(html: string): boolean;
   /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
@@ -503,6 +505,18 @@ export interface EditorStyles {
    * at the cursor or for what it already has.
    */
   editFrame?(edit: EditorFrameEdit): boolean;
+  /** The steps (`astl-steps`) the cursor is in, or null. Absent: the editor cannot change steps once inserted. */
+  steps?(): EditorStepsState | null;
+  /**
+   * Changes the steps the cursor is in, in one undo step: their `variant` to a value, or to the default (null); their
+   * list of what to get ready (`astl-materials`) added, the cursor in it, or taken away with what it holds; the colour of
+   * one of them, by its index (null: the one of its place); `add` puts an empty step after the one with the cursor (the
+   * last, from the materials), the cursor in its title; `up` and `down` move the step with the cursor one place, `remove`
+   * takes it away with its content; `unwrap` removes the steps and keeps what they hold in place, a title as a heading;
+   * `delete` removes them with their content (a host asks first when they hold any). Returns false, changing nothing,
+   * without steps at the cursor, for what they already have or for a command `EditorStepsState.can` says no to.
+   */
+  editSteps?(edit: EditorStepsEdit): boolean;
   /** The table the cursor is in, or null. Absent: the editor cannot change a table once inserted. */
   table?(): EditorTableState | null;
   /**
@@ -548,6 +562,32 @@ export interface EditorPictureState {
 /** What `EditorStyles.editPicture` writes on the picture at the cursor. */
 export interface EditorPictureEdit {
   readonly alt: string;
+}
+
+/** A command on steps, at the step with the cursor (`EditorStyles.editSteps`). */
+export type EditorStepsCommand = 'add' | 'up' | 'down' | 'remove' | 'unwrap' | 'delete';
+
+/** What `EditorStyles.editSteps` does to the steps at the cursor. */
+export type EditorStepsEdit =
+  | EditorStepsCommand
+  | { readonly variant: string | null }
+  | { readonly materials: boolean }
+  | { readonly step: number; readonly palette: number | null };
+
+/** The steps at the cursor (`EditorStyles.steps`). */
+export interface EditorStepsState {
+  /** Their variant as written; null: the default. */
+  readonly variant: string | null;
+  /** Whether they have a list of what to get ready. */
+  readonly materials: boolean;
+  /** Each step, in order: its title as text (empty without one) and its palette slot (null: the one of its place). */
+  readonly steps: readonly { readonly title: string; readonly palette: number | null }[];
+  /** The index of the step with the cursor, or null outside one (in what to get ready). */
+  readonly current: number | null;
+  /** Whether each command would change them now, at the step with the cursor. */
+  readonly can: Readonly<Record<EditorStepsCommand, boolean>>;
+  /** Whether they hold nothing: they can go without asking. */
+  readonly empty: boolean;
 }
 
 /** The attributes of a chart that `EditorStyles.editChart` changes: all but its id. */

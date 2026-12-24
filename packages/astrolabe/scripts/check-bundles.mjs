@@ -40,6 +40,9 @@
 // - The player's charts (their drawing: player/chart.ts, and the numbers and axis they read with core's numbers.ts and
 //   chart-scale.ts) are in its first load only behind a dynamic import: they come with the views that have them.
 //   astrolabe-player.js must reach them, or the marker is stale.
+// - The player's steps (their list and how a row of them fits: player/steps.ts) are in its first load only behind a
+//   dynamic import: they come with the views that have them. astrolabe-player.js must reach them, or the marker is
+//   stale.
 // - The player's words around fields in running text (player/words.ts) are in its first load only behind a dynamic
 //   import: they come with the views of components. astrolabe-player.js must reach them, or the marker is stale.
 // - The player's words tied by a no-break space (player/ties.ts) are in its first load only behind a dynamic import:
@@ -59,8 +62,8 @@
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's (the drawing element with its board has a budget of its own), what styles and layouts, the help,
 //   books, the table of contents, reference sheets, the scratchpad (closed and opened), what `persist` keeps, the
-//   editor of a formatted answer, hand-drawn marks, diagrams, the words around fields, tied words and formulas add to
-//   it, and astrolabe.standalone.js.
+//   editor of a formatted answer, hand-drawn marks, diagrams, steps, the words around fields, tied words and formulas
+//   add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -156,8 +159,11 @@ const BUDGETS = {
   // as the page goes out of sight and the word that nothing is kept came to 125.5 / 42.7. What `persist` keeps comes
   // with the players that have it (`saved` below). 126 / 42.75 until 2026-12-23: formatted answers (their slot kind and
   // its limit) came to 125.6 / 42.8. 126 / 43 until 2026-12-24: slots that count together as items (their verdicts
-  // passed on to the elements, and kept when another item changes) came to 126.1 / 42.9.
-  firstLoad: { raw: 126.5 * KIB, gzip: 43 * KIB },
+  // passed on to the elements, and kept when another item changes) came to 126.1 / 42.9. 126.5 / 43 until 2026-12-24:
+  // steps (keeping them, their parts and their titles in the cleaning, each step a run of its own in the check rule,
+  // their looks and two issue codes in the format, the import of their module) came to 127.3 / 43.4. The rest of them
+  // comes with their views (`steps` below).
+  firstLoad: { raw: 127.5 * KIB, gzip: 43.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -356,8 +362,10 @@ const BUDGETS = {
   // each with its dot, the words handed over to the first one, and a letter named with its word) came to 903.9 / 280.6.
   // 651 / 200.25 until 2026-12-24: a picture's fields around it, joined to their places by lines (the side of each and
   // the choice of it in the inspector, a setting shown only with another, an issue and a starter in en and pl) came to
-  // 907.0 / 281.3.
-  editorFirstLoad: (types) => ({ raw: (654.5 + 11 * types) * KIB, gzip: (201 + 3.5 * types) * KIB }),
+  // 907.0 / 281.3. 654.5 / 201 until 2026-12-24: steps (the engine's reading of them and their two issues in en and pl,
+  // the kit's scan and outline of them, their place in the insert menu, the types of their commands) came to
+  // 912.1 / 282.7.
+  editorFirstLoad: (types) => ({ raw: (659.5 + 11 * types) * KIB, gzip: (202.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -457,6 +465,10 @@ const BUDGETS = {
   // chart's title whatever the table's place, the face a surface's drawing takes from its chart, and the numbers' halo
   // came to 27.1 / 10.3.
   chart: { raw: 27.5 * KIB, gzip: 10.5 * KIB },
+  // Everything a view with steps downloads after the first load: their module, which makes them a list for screen
+  // readers and fits a row of them, or a strip with its titles, to the room they have, their words in en and pl, and
+  // their stylesheet (tokens' steps.ts). Measured 13.4 / 4.8 on 2026-12-24.
+  steps: { raw: 13.75 * KIB, gzip: 5 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08. 4 / 2 until 2026-12-16:
   // a field at the edge of a box in the line (a word kept in the box, or a label taken whole into the word) came to
@@ -583,8 +595,10 @@ const BUDGETS = {
   // `editorFirstLoad`) came to 2338.6 / 684.9. 2339 / 685 until 2026-12-24: words marked in colours and letters inside
   // words (the passage's colours, its look without boxes and the room for a finger; see `editorFirstLoad`) came to
   // 2364.8 / 691.6. 2365.25 / 692 until 2026-12-24: a picture's fields around it (their order down each side, their
-  // places and the lines to them; see `editorFirstLoad`) came to 2373.6 / 694.1.
-  standalone: { raw: 2374 * KIB, gzip: 694.5 * KIB },
+  // places and the lines to them; see `editorFirstLoad`) came to 2373.6 / 694.1. 2374 / 694.5 until 2026-12-24: steps
+  // (the engine, the player's rows and strip, their look in the player and on the surface, the surface's nodes, keys and
+  // commands, the style form's section, their messages; see `editorFirstLoad` and `steps`) came to 2407.3 / 703.0.
+  standalone: { raw: 2407.75 * KIB, gzip: 703.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -602,6 +616,7 @@ const REFERENCE_SOURCES = [['the reference sheets', /\/player\/src\/player\/refe
 const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]];
 const DIAGRAM_SOURCES = [['the diagrams', /\/player\/src\/player\/diagram\.ts$/]];
 const CHART_SOURCES = [['the charts', /\/player\/src\/player\/chart\.ts$/]];
+const STEPS_SOURCES = [['the steps', /\/player\/src\/player\/steps\.ts$/]];
 const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
 const TIES_SOURCES = [['the tied words', /\/player\/src\/player\/ties\.ts$/]];
 const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
@@ -779,6 +794,12 @@ if (markers(closure(player, false), CHART_SOURCES).length > 0) {
 }
 if (markers(closure(player, true), CHART_SOURCES).length !== CHART_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the charts: update the check');
+}
+if (markers(closure(player, false), STEPS_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the steps up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), STEPS_SOURCES).length !== STEPS_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the steps: update the check');
 }
 if (markers(closure(player, false), WORDS_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the words around fields up front, not behind a dynamic import');
@@ -995,6 +1016,13 @@ for (const key of charts) {
   const adding = adds(key, player);
   line('  + charts', adding.text);
   over('charts', adding, BUDGETS.chart);
+}
+const steps = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/steps.ts'));
+if (steps.length === 0) problems.push('astrolabe-player.js has no chunk of steps');
+for (const key of steps) {
+  const adding = adds(key, player);
+  line('  + steps', adding.text);
+  over('steps', adding, BUDGETS.steps);
 }
 const words = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/words.ts'));
 if (words.length === 0) problems.push('astrolabe-player.js has no chunk of words around fields');

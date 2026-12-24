@@ -250,6 +250,15 @@ describe('blocks and a task', () => {
     expect(body(editor)).toBe(TASK('t1', `<p>Inside</p>${CHOICE}`));
   });
 
+  it("a task's own help stays in it when the text around it goes out, with a line to write in", async () => {
+    const hint = '<astl-hint><p>Look again.</p></astl-hint>';
+    const { editor } = await mountEditor({
+      value: doc(`${TASK('t1', `<p>One</p>${hint}`, ' check')}<p>After</p>`),
+    });
+    expect(editor.adapter?.moveBlock?.({ page: null, index: 0 }, 'up')).toBe(true);
+    expect(body(editor)).toBe(`<p>One</p>${TASK('t1', `<p></p>${hint}`, ' check=""')}<p>After</p>`);
+  });
+
   it("its questions are its own Check's: no automatic Check in it; without check, the automatic one is in it", async () => {
     const two = `<p>One ${GAP('g1')} two ${GAP('g2')}</p>`;
     const checked = await mountEditor({

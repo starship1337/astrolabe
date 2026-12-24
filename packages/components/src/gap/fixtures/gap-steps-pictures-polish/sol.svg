@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Sól wsypywana do wody</title>
+  <rect width="160" height="160" fill="#eaf4fb"/>
+  <path d="M46 44h68v80a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10z" fill="#ffffff" stroke="#6b7380" stroke-width="3"/>
+  <path d="M48 72h64v51a9 9 0 0 1-9 9H57a9 9 0 0 1-9-9z" fill="#a9d6f2"/>
+  <path d="M94 18l26 12-22 20z" fill="#f2c14e" stroke="#c9962a" stroke-width="2"/>
+  <rect x="90" y="54" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+  <rect x="86" y="64" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+  <rect x="92" y="78" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+  <rect x="80" y="92" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+  <rect x="96" y="100" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+  <rect x="74" y="112" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+  <rect x="88" y="120" width="5" height="5" fill="#ffffff" stroke="#6b7380"/>
+</svg>

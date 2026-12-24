@@ -10,6 +10,7 @@ import {
   inkCss,
   mathCss,
   nativeSelectCss,
+  stepsCss,
   tableCss,
   taskCss,
 } from '@astl/tokens';
@@ -1379,7 +1380,7 @@ const frameStyles: CSSResult = css`
     rotate: none;
     pointer-events: none;
   }
-  .astl-surface :is(astl-box, astl-task) .astl-box-empty::before {
+  .astl-surface :is(astl-box, astl-steps, astl-task) .astl-box-empty::before {
     content: attr(data-placeholder);
     float: inline-start;
     block-size: 0;
@@ -1425,6 +1426,53 @@ const taskStyles: CSSResult = css`
   @media (forced-colors: active) {
     .astl-surface astl-task.astl-task-current::after {
       border-color: Highlight;
+    }
+  }
+`;
+
+/**
+ * Steps as the player draws them (`stepsCss`). The step with the cursor, which the commands act on, has a dashed line in
+ * the accent colour around it, outside it, so nothing on the page moves; so has what to get ready. The words an empty
+ * title shows stay after its number in a strip. A round picture has no handle, as its size is the steps', and what is
+ * drawn for the selected one goes with it: a figure around it has no box.
+ */
+const stepsStyles: CSSResult = css`
+  ${unsafeCSS(stepsCss('.astl-surface', null))}
+  .astl-surface astl-steps .astl-step-current {
+    outline: var(--astl-outline-width) dashed var(--astl-accent);
+    outline-offset: 3px;
+    border-radius: var(--astl-radius-m);
+  }
+  .astl-surface astl-steps .astl-box-empty {
+    display: inline-block;
+  }
+  .astl-surface astl-steps[variant='pictures'] .astl-step-picture .astl-picture {
+    inline-size: auto !important;
+    margin: 0 !important;
+    float: none !important;
+    border-radius: 50%;
+  }
+  .astl-surface astl-steps[variant='pictures'] .astl-step-picture .astl-picture-handle {
+    display: none;
+  }
+  .astl-surface astl-steps[variant='pictures'] .astl-step-picture > figcaption {
+    padding: 0;
+    border: 0;
+  }
+  .astl-surface astl-steps[variant='pictures'] > div > astl-step > .astl-step-picture img.ProseMirror-separator {
+    display: none !important;
+  }
+  .astl-surface
+    astl-steps[variant='pictures']
+    figure.astl-step-picture:is(.ProseMirror-selectednode, .astl-figure-current)
+    > .astl-picture {
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
+    anchor-name: --astl-picture;
+  }
+  @media (forced-colors: active) {
+    .astl-surface astl-steps .astl-step-current {
+      outline-color: Highlight;
     }
   }
 `;
@@ -1494,7 +1542,7 @@ const chartStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}${chartStyles}`;
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${stepsStyles}${tableStyles}${diagramStyles}${chartStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

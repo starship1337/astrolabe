@@ -16,6 +16,10 @@ import {
   COLUMN_TAG,
   COLUMNS_TAG,
   INSTRUCTION_TAG,
+  MATERIALS_TAG,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
   SUBTASK_TAG,
   TASK_LABEL_TAG,
   TASK_TAG,
@@ -148,8 +152,9 @@ const HEADINGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4']);
  * A page's content (or a document's without pages) as the parts of the check rule, in reading order: a layout's
  * columns in turn, each between edges, and a frame's content between edges too (its title holds no question); so is a
  * task's, each of its sub-tasks between edges, then its own Check when it has one (`taskCheck`), which names every
- * graded question in the task. What lies between block components, checks, headings and edges is one run of text: its
- * graded inline questions (none inside a component); a heading opens the next one.
+ * graded question in the task. Steps are read one after another, each between edges, after what they list to get ready.
+ * What lies between block components, checks, headings and edges is one run of text: its graded inline questions (none
+ * inside a component); a heading opens the next one.
  */
 export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckPart[] {
   const parts: CheckPart[] = [];
@@ -214,6 +219,14 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
           parts.push({ kind: 'check', for: questions });
         }
         parts.push({ kind: 'edge' });
+      } else if (tag === STEPS_TAG) {
+        flush();
+        parts.push({ kind: 'edge' });
+        for (const part of stepParts(node, tree)) {
+          walk(part);
+          flush();
+          parts.push({ kind: 'edge' });
+        }
       } else {
         if (tag !== null && HEADINGS.has(tag)) flush();
         run ??= [];
@@ -232,10 +245,17 @@ const isBoxHead = (tag: string | null): boolean => tag === BOX_TITLE_TAG || tag 
 /** A task's instruction or one of its tags: the head of a task, which holds no question and no check. */
 const isTaskHead = (tag: string | null): boolean => tag === INSTRUCTION_TAG || tag === TASK_LABEL_TAG;
 
+/** What the parts of steps hold, in order: what to get ready, then each step without its title (no question, no check). */
+const stepParts = <T>(steps: T, tree: Pick<CheckTree<T>, 'tag' | 'children'>): T[][] =>
+  tree
+    .children(steps)
+    .filter((part) => tree.tag(part) === MATERIALS_TAG || tree.tag(part) === STEP_TAG)
+    .map((part) => tree.children(part).filter((child) => tree.tag(child) !== STEP_TITLE_TAG));
+
 /**
  * The Check elements of a page's content (or a document's without pages) in the order `checkParts` meets them, so the
- * nth is the one `planChecks` gives the nth targets: directly in the content, in its layouts' columns, in its frames
- * and in its tasks and their sub-tasks, and a task with a Check of its own (`taskCheck`) after what it holds.
+ * nth is the one `planChecks` gives the nth targets: directly in the content, in its layouts' columns, in its frames,
+ * in its steps and in its tasks and their sub-tasks, and a task with a Check of its own (`taskCheck`) after what it holds.
  */
 export function checkNodes<T>(
   content: readonly T[],
@@ -262,6 +282,8 @@ export function checkNodes<T>(
         out.push(...checkNodes(tree.tag(child) === SUBTASK_TAG ? tree.children(child) : [child], tree));
       }
       if (tree.taskCheck?.(node) === true) out.push(node);
+    } else if (tag === STEPS_TAG) {
+      for (const part of stepParts(node, tree)) out.push(...checkNodes(part, tree));
     }
   }
   return out;

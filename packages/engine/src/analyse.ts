@@ -77,6 +77,7 @@ import {
   LANGUAGE_TAG_PATTERN,
   LATEX_TAG,
   type LatexConverter,
+  MATERIALS_TAG,
   MATH_DISPLAYS,
   MATH_TAG,
   MAX_ATTRIBUTES_PER_ELEMENT,
@@ -109,6 +110,10 @@ import {
   REMOVED_WITH_CONTENT,
   RULE_TAG,
   type Severity,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
+  STEPS_VARIANTS,
   STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
@@ -193,6 +198,10 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   INSTRUCTION_TAG,
   TASK_LABEL_TAG,
   SUBTASK_TAG,
+  STEPS_TAG,
+  MATERIALS_TAG,
+  STEP_TAG,
+  STEP_TITLE_TAG,
   // A formula's, MathML's and LaTeX's alike: both are `math` in the view.
   MATH_TAG,
   ...TABLE_TAGS,
@@ -354,6 +363,8 @@ interface Scope {
   readonly column: boolean;
   /** In a task: no task in it. */
   readonly task: boolean;
+  /** In steps, their materials included: no steps in them. */
+  readonly steps: boolean;
   /** Directly in a task (`parent` is the task): where the task's own help goes. */
   readonly taskHelp?: HelpParts;
   /** Inside help: its tag and the id of the interaction it belongs to (null for a page's). */
@@ -475,7 +486,10 @@ function isBlank(nodes: readonly Node[]): boolean {
           n.tag === COLUMN_TAG ||
           n.tag === BOX_TAG ||
           n.tag === TASK_TAG ||
-          n.tag === SUBTASK_TAG) &&
+          n.tag === SUBTASK_TAG ||
+          n.tag === STEPS_TAG ||
+          n.tag === MATERIALS_TAG ||
+          n.tag === STEP_TAG) &&
           isBlank(n.children)),
   );
 }
@@ -500,7 +514,8 @@ function isSupportedFormat(value: string): boolean {
 
 /**
  * Where a badge or a hand-drawn mark may stand: in text (a block's, a caption's, a cell's, a frame's title or tag, a
- * task's instruction or tag), never in a link or a mark, nor in a component's child (its inline or text content).
+ * task's instruction or tag, a step's title), never in a link or a mark, nor in a component's child (its inline or text
+ * content).
  */
 function inlineInText(scope: Scope): boolean {
   const text =
@@ -508,7 +523,8 @@ function inlineInText(scope: Scope): boolean {
     scope.parent === BOX_TITLE_TAG ||
     scope.parent === BOX_LABEL_TAG ||
     scope.parent === INSTRUCTION_TAG ||
-    scope.parent === TASK_LABEL_TAG;
+    scope.parent === TASK_LABEL_TAG ||
+    scope.parent === STEP_TITLE_TAG;
   return (
     text &&
     !scope.inLink &&
@@ -534,6 +550,7 @@ function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
     scope.parent === BOX_TAG ||
     scope.parent === TASK_TAG ||
     scope.parent === SUBTASK_TAG ||
+    scope.parent === STEP_TAG ||
     // One in a table's data cell or a diagram's node (visitComponent counts them).
     scope.parent === TABLE_CELL_TAG ||
     scope.parent === DIAGRAM_NODE_TAG
@@ -770,6 +787,7 @@ class Analyser {
       box: null,
       column: false,
       task: false,
+      steps: false,
       help: null,
       page: null,
       pageIndex: 0,
@@ -1190,6 +1208,12 @@ class Analyser {
     }
     if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
     if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
+    if (tag === STEPS_TAG) return this.visitSteps(el, scope, place, where);
+    // A step or its materials outside steps: their content stays, to be validated.
+    if (tag === STEP_TAG || tag === MATERIALS_TAG) {
+      this.add(EngineIssue.STEPS_INVALID, {}, where);
+      return this.unwrapSteps(el, scope, place);
+    }
     if (tag === DIAGRAM_TAG) return this.visitDiagram(el, scope, place, where);
     if (tag === CHART_TAG) return this.visitChart(el, scope, place, where);
     // A node outside a diagram: its content stays, to be validated.
@@ -1238,14 +1262,15 @@ class Analyser {
         return [];
       }
       if (tag === COLUMNS_TAG) return [this.visitColumns(el, scope, place, where)];
-      // A frame's title or tag, a task's instruction, tag or sub-task out of its place (after the content, twice,
-      // outside its frame or task): its content stays.
+      // A frame's title or tag, a task's instruction, tag or sub-task, a step's title out of its place (after the
+      // content, twice, outside its frame, task or step): its content stays.
       if (
         tag === BOX_TITLE_TAG ||
         tag === BOX_LABEL_TAG ||
         tag === INSTRUCTION_TAG ||
         tag === TASK_LABEL_TAG ||
-        tag === SUBTASK_TAG
+        tag === SUBTASK_TAG ||
+        tag === STEP_TITLE_TAG
       ) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
         return this.visitNodes(el, scope, place.path);
@@ -1285,6 +1310,7 @@ class Analyser {
         scope.parent === BOX_TAG ||
         scope.parent === TASK_TAG ||
         scope.parent === SUBTASK_TAG ||
+        scope.parent === STEP_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? null };
@@ -1723,6 +1749,102 @@ class Analyser {
   }
 
   /**
+   * Steps: where a frame may stand (a page, the document without pages, a column, a task, a sub-task) or in a frame,
+   * outside components and help; in other steps they are `STEPS_NESTED`, elsewhere `PLACEMENT_INVALID`, one error for
+   * them all, and their content is validated where it stands. Their materials, once, may only lead them; then steps, at
+   * least one; anything else in them is `STEPS_INVALID`, once, and validated where they stand.
+   */
+  private visitSteps(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    const placed =
+      scope.host === null &&
+      scope.help === null &&
+      scope.mode === 'flow' &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        scope.parent === BOX_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages));
+    if (scope.steps || !placed) {
+      if (scope.steps) this.add(EngineIssue.STEPS_NESTED, { tag: STEPS_TAG }, where);
+      else this.add(EngineIssue.PLACEMENT_INVALID, { tag: STEPS_TAG }, where);
+      return this.visitNodes(el, scope, place.path, (child, childPlace) =>
+        child.tag === STEP_TAG || child.tag === MATERIALS_TAG
+          ? this.unwrapSteps(child, scope, childPlace)
+          : null,
+      );
+    }
+    const attrs = this.richAttributes(el, where, scope);
+    const variant = own(attrs, 'variant');
+    if (variant !== undefined && !(STEPS_VARIANTS as readonly string[]).includes(variant)) {
+      this.invalid(STEPS_TAG, 'variant', variant, 'enum', STEPS_VARIANTS, where);
+      delete attrs.variant;
+    }
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: STEPS_TAG, steps: true };
+    let steps = 0;
+    let materials = false;
+    let stray = false;
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag === STEP_TAG) {
+        steps++;
+        return [this.visitStep(child, inner, childPlace)];
+      }
+      if (child.tag === MATERIALS_TAG && !materials && steps === 0) {
+        materials = true;
+        const list = this.richAttributes(child, this.where(inner, childPlace, MATERIALS_TAG), inner);
+        const content: Scope = { ...inner, ...this.below(list, inner), parent: MATERIALS_TAG };
+        return [element(MATERIALS_TAG, list, this.visitNodes(child, content, childPlace.path))];
+      }
+      stray = true;
+      if (child.tag === MATERIALS_TAG) this.unwrapSteps(child, { ...scope, steps: true }, childPlace);
+      else this.visitElement(child, { ...scope, steps: true }, childPlace);
+      return [];
+    });
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) stray = true;
+    if (stray || steps === 0) this.add(EngineIssue.STEPS_INVALID, {}, where);
+    return [
+      element(
+        STEPS_TAG,
+        attrs,
+        children.filter((n) => n.type === 'element'),
+      ),
+    ];
+  }
+
+  /** A step: its title may only lead it, inline text without components; then a frame's content but no frame in it. */
+  private visitStep(el: ElementNode, scope: Scope, place: Place): ElementNode {
+    const where = this.where(scope, place, STEP_TAG);
+    const attrs = this.richAttributes(el, where, scope);
+    const palette = own(attrs, 'palette');
+    const slot = palette === undefined ? null : parseIntegerValue(palette);
+    if (palette !== undefined && !(slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE)) {
+      this.invalid(STEP_TAG, 'palette', palette, 'integer', [], where);
+      delete attrs.palette;
+    }
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: STEP_TAG };
+    const first = el.children.find((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag !== STEP_TITLE_TAG || child !== first) return null;
+      const title = this.richAttributes(child, this.where(inner, childPlace, STEP_TITLE_TAG), inner);
+      const text: Scope = {
+        ...inner,
+        ...this.below(title, inner),
+        parent: STEP_TITLE_TAG,
+        mode: 'inline',
+      };
+      return [element(STEP_TITLE_TAG, title, this.visitNodes(child, text, childPlace.path))];
+    });
+    return element(STEP_TAG, attrs, children);
+  }
+
+  /** The content of a step or materials that make no steps, validated where they stand, its title's text too. */
+  private unwrapSteps(el: ElementNode, scope: Scope, place: Place): Node[] {
+    return this.visitNodes(el, scope, place.path, (child, childPlace) =>
+      child.tag === STEP_TITLE_TAG ? this.visitNodes(child, scope, childPlace.path) : null,
+    );
+  }
+
+  /**
    * A layout: 2 to 4 columns, directly on a page or in the document, outside components. Whatever its shape, its
    * content is still validated, each piece as what it is.
    */
@@ -1762,8 +1884,8 @@ class Analyser {
   }
 
   /**
-   * A diagram: where a frame may stand (a page, the document without pages, a column, a frame, a task, a sub-task),
-   * outside components and help; elsewhere PLACEMENT_INVALID, and its content is validated where it stands. Its id is
+   * A diagram: where a frame may stand (a page, the document without pages, a column, a task, a sub-task), in a frame or
+   * a step, outside components and help; elsewhere PLACEMENT_INVALID, and its content is validated where it stands. Its id is
    * required, checked as any element's, and seeds its wobble: the view holds `seed`, a number made from it, never the
    * id. `shape` is required and `variant` checked against their values. It holds nodes: anything else in it is
    * DIAGRAM_INVALID, validated and left out. Then the nodes are counted for the shape and, where the shape has branches,
@@ -1781,6 +1903,7 @@ class Analyser {
         scope.parent === BOX_TAG ||
         scope.parent === TASK_TAG ||
         scope.parent === SUBTASK_TAG ||
+        scope.parent === STEP_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     if (!placed) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: DIAGRAM_TAG }, at);
@@ -1866,6 +1989,7 @@ class Analyser {
         scope.parent === BOX_TAG ||
         scope.parent === TASK_TAG ||
         scope.parent === SUBTASK_TAG ||
+        scope.parent === STEP_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     if (!placed) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHART_TAG }, at);
@@ -2214,7 +2338,10 @@ class Analyser {
     return element(FIGURE_TAG, attrs, children);
   }
 
-  /** Where a figure or a table may stand: directly in a page, the document, a column, a frame, a task, a rich block or help. */
+  /**
+   * Where a figure or a table may stand: directly in a page, the document, a column, a frame, a task, a step or the
+   * materials of steps, a rich block or help.
+   */
   private blockPlace(scope: Scope): boolean {
     return (
       scope.parent === PAGE_TAG ||
@@ -2223,6 +2350,8 @@ class Analyser {
       scope.parent === BOX_TAG ||
       scope.parent === TASK_TAG ||
       scope.parent === SUBTASK_TAG ||
+      scope.parent === STEP_TAG ||
+      scope.parent === MATERIALS_TAG ||
       scope.parent === CHART_TAG ||
       scope.parent === scope.host?.manifest.tag ||
       HELP_TAGS.has(scope.parent)
@@ -2664,7 +2793,12 @@ class Analyser {
         this.add(EngineIssue.COMPONENT_NESTED, { tag: child.tag, parent: tag }, where);
       } else if (child.tag === COLUMNS_TAG || child.tag === COLUMN_TAG) {
         this.add(EngineIssue.COLUMNS_INVALID, { tag: child.tag }, where);
-      } else if (child.tag === STYLE_TAG || child.tag === BOX_TAG || child.tag === TASK_TAG) {
+      } else if (
+        child.tag === STYLE_TAG ||
+        child.tag === BOX_TAG ||
+        child.tag === TASK_TAG ||
+        child.tag === STEPS_TAG
+      ) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       } else if (
         child.tag.includes('-') &&

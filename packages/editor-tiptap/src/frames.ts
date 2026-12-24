@@ -37,6 +37,7 @@ import {
   INSTRUCTION,
   isHead,
   LAYOUT,
+  STEPS,
   TASK,
   TASK_LABEL,
 } from './blocks.js';
@@ -46,11 +47,11 @@ const FIGURE = 'astlFigure';
 
 type Attributes = Record<string, string>;
 
-/** The decoration spec keys a frame title's view reads the frame's icon and its own placeholder from. */
+/** The decoration spec keys a title's view reads its frame's icon and its own placeholder from. */
 export const BOX_ICON = 'astlBoxIcon';
 export const BOX_EMPTY = 'astlBoxEmpty';
 
-/** The value of a spec key among a frame title's decorations (`BOX_ICON`, `BOX_EMPTY`), or null. */
+/** The value of a spec key among a title's decorations (`BOX_ICON`, `BOX_EMPTY`), or null. */
 export const specIn = (
   decorations: readonly { spec: Record<string, unknown> }[],
   key: string,
@@ -188,7 +189,7 @@ export function editFrameIn(tr: Transaction, at: FrameAt, edit: EditorFrameEdit)
 /**
  * The frame whose settings the selection brings, as the style targets list it: the frame selected whole, or the one
  * with the cursor in its title, its tag or its own text, when nothing of its own is between: no component, figure,
- * layout, task or table there, no inline component next to the cursor. Null otherwise.
+ * layout, steps, task or table there, no inline component next to the cursor. Null otherwise.
  */
 export function currentFrameAt(
   state: Pick<EditorState, 'selection'>,
@@ -208,6 +209,7 @@ export function currentFrameAt(
     if (
       node.type.name === FIGURE ||
       node.type.name === LAYOUT ||
+      node.type.name === STEPS ||
       node.type.name === TASK ||
       node.type.name === TABLE ||
       isComponent(node)

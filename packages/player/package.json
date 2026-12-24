@@ -67,6 +67,11 @@
       "types": "./dist/player/chart.d.ts",
       "default": "./dist/player/chart.js"
     },
+    "./steps": {
+      "@astl/source": "./src/player/steps.ts",
+      "types": "./dist/player/steps.d.ts",
+      "default": "./dist/player/steps.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

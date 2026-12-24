@@ -114,6 +114,13 @@ export const EngineIssue = {
   BOX_NESTED: 'BOX_NESTED',
   /** A task (`astl-task`) inside another: tasks do not nest. Its content is still validated, in the outer task. */
   TASK_NESTED: 'TASK_NESTED',
+  /** Steps (`astl-steps`) inside other steps: they do not nest. Their content is still validated, in the outer step. */
+  STEPS_NESTED: 'STEPS_NESTED',
+  /**
+   * Steps of the wrong shape: no step in them, text or an element other than a step (and one `astl-materials`, first)
+   * between them, or a step outside steps. The content is still validated, where it stands.
+   */
+  STEPS_INVALID: 'STEPS_INVALID',
   /**
    * A table of the wrong shape: a part out of its place (a cell outside a row, a row outside a table), text or another
    * element between rows and cells, rows that cover different columns, a span past its rows, no rows at all.

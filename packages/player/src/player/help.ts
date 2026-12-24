@@ -306,14 +306,14 @@ interface CheckRow {
 }
 
 /**
- * What holds blocks: a page, a column, a frame, a task, a sub-task, and the body the player puts a sub-task's content in
- * beside its letter (`markTasks`), where its rows go too, not beside it.
+ * What holds blocks: a page, a column, a frame, a task, a sub-task, a step or what to get ready for steps, and the body
+ * the player puts a sub-task's content in beside its letter (`markTasks`), where its rows go too, not beside it.
  */
 const holds = (el: Element): boolean =>
-  /^astl-(page|column|doc|box|task|subtask)$/.test(el.localName) ||
+  /^astl-(page|column|doc|box|task|subtask|step|materials)$/.test(el.localName) ||
   el.classList.contains('astl-subtask-body');
 
-/** Where an element's row goes: after the block of the page (or column, frame, task or sub-task) that holds it. */
+/** Where an element's row goes: after the block of the page (or column, frame, task, sub-task or step) that holds it. */
 function anchorOf(element: Element): Element {
   let anchor = element;
   while (anchor.parentElement !== null && !holds(anchor.parentElement)) anchor = anchor.parentElement;

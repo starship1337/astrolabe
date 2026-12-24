@@ -193,7 +193,8 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
  * The content keeps its language and direction: the document, inline `lang` spans, content controls. A row of help, and
  * a question's hint with it (its box, a field's "?" after it), is UI text in the UI language (`locale`); its hints and
  * feedback carry their element's language when they show. So are the words a diagram's node says after its own (how it
- * hangs on the others), a chart's summary and the button that shows its table.
+ * hangs on the others), a chart's summary and the button that shows its table, and a step's number in words. The heading
+ * of what to get ready for steps is in the language of the content.
  */
 export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
@@ -205,6 +206,10 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
     expect(said.lang, 'diagram words lang').toBe(locale);
   for (const words of doc.querySelectorAll<HTMLElement>('.astl-chart-summary, .astl-chart-toggle'))
     expect(words.lang, 'chart words lang').toBe(locale);
+  for (const said of doc.querySelectorAll<HTMLElement>('astl-step > .astl-vh'))
+    expect(said.lang, 'step number lang').toBe(locale);
+  for (const head of doc.querySelectorAll<HTMLElement>('.astl-materials-head'))
+    expect(head.lang, 'materials heading lang').toBe(model.metadata.lang);
   const template = document.createElement('template');
   template.innerHTML = model.view;
   // Off the card in the player too: see `expectReference`.
@@ -218,6 +223,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
           !el.classList.contains('astl-diagram-said') &&
           !el.classList.contains('astl-chart-summary') &&
           !el.classList.contains('astl-chart-toggle') &&
+          !el.classList.contains('astl-materials-head') &&
+          !el.matches('astl-step > .astl-vh') &&
           !el.closest('.astl-help, .astl-help-top, .astl-help-mark'),
       )
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);

@@ -36,6 +36,7 @@ import {
   LAYOUTS,
   type LayoutName,
   layoutHtml,
+  STEPS_SOURCE,
   type TableShape,
   tableHtml,
 } from '../style-model.js';
@@ -102,6 +103,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   [
     'task',
     svg`<path d="M5 3a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z"/><path d="M10 5.5h7.5"/><path d="M10 10.5h7.5M10 14.5h5" opacity="0.45"/>`,
+  ],
+  // Steps: two numbers in rings (paths, as the menus fill a <circle>) joined by a line, each with its text.
+  [
+    'steps',
+    svg`<path d="M5 2.5a2.25 2.25 0 1 1 0 4.5a2.25 2.25 0 1 1 0-4.5zM5 13a2.25 2.25 0 1 1 0 4.5a2.25 2.25 0 1 1 0-4.5zM5 7v6"/><path d="M10 4.75h7.5M10 15.25h7.5"/><path d="M10 8.5h5" opacity="0.45"/>`,
   ],
   // A table: a box of rows and columns, its header row apart.
   [
@@ -593,6 +599,16 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts steps at the cursor (`EditorStyles.insertLayout`), three empty ones, the cursor in the first one's title.
+   * Returns their HTML, or null without an editor or one that cannot.
+   */
+  insertSteps(): string | null {
+    if (this.adapter?.style?.insertLayout(STEPS_SOURCE) !== true) return null;
+    this.#inserted(STEPS_SOURCE);
+    return STEPS_SOURCE;
+  }
+
+  /**
    * Inserts a task at the cursor (`insertTask`), with a fresh id, the cursor in its instruction. Returns its HTML, or null
    * without an editor or one that cannot.
    */
@@ -1049,6 +1065,16 @@ export class AstlInsertMenu extends AuthoringElement {
               { content: 'frame' },
               () => {
                 this.insertFrame();
+              },
+            ),
+            this.#button(
+              'block',
+              'steps',
+              this.t('insert.steps'),
+              this.t('insert.steps.description'),
+              { content: 'steps' },
+              () => {
+                this.insertSteps();
               },
             ),
             sheet

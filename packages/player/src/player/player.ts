@@ -36,6 +36,7 @@ import {
   INSTRUCTION_TAG,
   isUngradedElement,
   type JsonValue,
+  MATERIALS_TAG,
   MATH_TAG,
   negotiateLocale,
   OPEN_SLOT_KIND,
@@ -48,6 +49,9 @@ import {
   roundScore,
   type SlotVerdict,
   type Snapshot,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
   type StateDetail,
   SUBTASK_TAG,
@@ -1253,6 +1257,14 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for steps, their look and the room they need: without their module what they hold stands in its order.
+    const stepping =
+      fragment.querySelector(STEPS_TAG) !== null
+        ? import('./steps.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for charts, their drawing, their look and their strings: without their module a chart is its table.
     const charting =
       fragment.querySelector(CHART_TAG) !== null
@@ -1308,6 +1320,7 @@ export class AstlPlayer extends LitElement {
     const styled = await styling;
     const ink = await inking;
     const diagram = await diagramming;
+    const steps = await stepping;
     const chart = await charting;
     const math = await mathing;
     const words = await wording;
@@ -1318,6 +1331,7 @@ export class AstlPlayer extends LitElement {
     styled?.adoptStyledSheet(this.renderRoot);
     ink?.adoptInkSheet(this.renderRoot);
     diagram?.adoptDiagramSheet(this.renderRoot);
+    steps?.adoptStepsSheet(this.renderRoot);
     chart?.adoptChartSheet(this.renderRoot);
     math?.adoptMathSheet(this.renderRoot);
     cleanView(
@@ -1351,6 +1365,7 @@ export class AstlPlayer extends LitElement {
     ink?.markInk(content);
     diagram?.markDiagrams(content, locale);
     chart?.markCharts(content, locale);
+    steps?.markSteps(content, locale);
     const giveEnds = words?.markWords(content, runtime.elements, this.renderRoot);
     customElements.upgrade(content);
     giveEnds?.();
@@ -1567,13 +1582,17 @@ export class AstlPlayer extends LitElement {
         tag === DIAGRAM_TAG ||
         tag === DIAGRAM_NODE_TAG ||
         tag === CHART_TAG ||
+        tag === STEPS_TAG ||
+        tag === MATERIALS_TAG ||
+        tag === STEP_TAG ||
         !tag.includes('-')
       ) {
         this.#collect(child, found, notice, fit);
         continue;
       }
-      // A Check element is no component: the help module draws it. A badge holds text, a frame's head and a task's
-      // inline text, drawn by the module of styles; a mark holds text and formatting, drawn by its own module.
+      // A Check element is no component: the help module draws it. A badge holds text, a frame's head, a task's and a
+      // step's inline text, drawn by the modules of styles and of steps; a mark holds text and formatting, drawn by its
+      // own module.
       if (
         tag === CHECK_TAG ||
         tag === BADGE_TAG ||
@@ -1581,7 +1600,8 @@ export class AstlPlayer extends LitElement {
         tag === BOX_TITLE_TAG ||
         tag === BOX_LABEL_TAG ||
         tag === INSTRUCTION_TAG ||
-        tag === TASK_LABEL_TAG
+        tag === TASK_LABEL_TAG ||
+        tag === STEP_TITLE_TAG
       )
         continue;
       const registration = runtime.elements.get(tag);

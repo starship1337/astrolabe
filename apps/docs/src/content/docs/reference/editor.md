@@ -216,7 +216,7 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
   "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task", "Horizontal line",
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Task", "Horizontal line",
   "Table" (a picker beside the list, in its place on a phone), the six diagrams and the four charts.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
@@ -366,13 +366,15 @@ source stays as it is.
   layout's text and in no frame there, or the layout or one of its columns selected whole, the layout carries it
   instead (with the class `astl-layout-current`): the cases where the style targets list the layout before any other
   element. So does a [frame](#styles) (`astl-box`, with the class `astl-box-current`) with the cursor in its title, its
-  tag or its own text, in no exercise, figure, layout, task or table there, or selected whole, a task (`astl-task`,
-  with the class `astl-task-current`) with the cursor in its own text, and a table (its box, with the class
-  `astl-table-current`) with the cursor in its caption or a cell's own text. In other text there is none. At most one
-  element has it.
-- A frame (`astl-box`), a task (`astl-task`) and a sub-task are no blocks: the blocks they hold are on the page's list,
-  in reading order, their heads aside. A move takes a block next to one into it (its last place going up, its first
-  going down), and its first or last block out of it; one left without content keeps an empty line.
+  tag or its own text, in no exercise, figure, layout, steps, task or table there, or selected whole, a task
+  (`astl-task`, with the class `astl-task-current`) with the cursor in its own text, steps (`astl-steps`, with the class
+  `astl-steps-current`) with the cursor in a title or a step's own text or in what to get ready, and a table (its box,
+  with the class `astl-table-current`) with the cursor in its caption or a cell's own text. In other text there is none.
+  At most one element has it.
+- A frame (`astl-box`), a task (`astl-task`), a sub-task and steps are no blocks: the blocks they hold are on the page's
+  list, in reading order, their heads aside. A move takes a block next to one into it (its last place going up, its
+  first going down), from a step into the next or the one before, and its first or last block out of it; one left
+  without content keeps an empty line. No block moves into what to get ready for steps, which holds no questions.
 - A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
   tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
   screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.
@@ -870,6 +872,22 @@ keeps the cursor and undoes in one step.
   which asks first when it holds anything; its style sections follow, closed ("Frame style" in the toolbar's style
   menu). A frame in a column holds no layout: one inserted there goes after the layout of the column. Undo takes each
   back.
+- **Steps.** "Steps" in the toolbar's "Layout" puts an `astl-steps` with three empty steps after the block with the
+  cursor (in the place of an empty line, and never in other steps: from inside a step, after them), the cursor in the
+  first title, written in place ("Step title" while it is empty; an empty title is not written). On the surface they are
+  drawn as the player draws them, in the room the editor has, numbered as they stand, the picture a step opens with
+  round and without a handle, as its size is the steps'. Enter in a title goes on in the step's first line; Backspace at
+  the start of that line goes back to the end of the title, at the start of a title it joins no steps, and in an empty
+  step it takes the step away (the only one takes the steps with it when there is nothing to get ready). A block
+  inserted with the cursor in a step goes in it (first, from its title); a layout, a frame or a task goes after the
+  steps, and a question inserted from what to get ready goes first in the first step. While the cursor is in a title, in
+  a step's own text or in what to get ready, that part has a dashed line in the accent colour around it, outside it, and
+  the steps carry `data-astl-current`. Their style form starts with "Steps", open: "Look" (list, pictures, strip), "A
+  list of what to get ready" (added first with the cursor in it, or taken away with what it holds; its heading, "You will
+  need:", is drawn in the document's language and is no text of the author's), for a strip the colour of each step, then,
+  for the step with the cursor, "Add a step after it", "Move up", "Move down" and "Remove this step", and last "Remove
+  the steps, keep the content" (each title a heading) and "Delete with content", which asks first when they hold
+  anything; a command that would change nothing there is disabled. Undo takes each back.
 - **Tasks.** "Task" in the toolbar's "Layout" puts an `astl-task` with a fresh id (`task-<n>`) after the block with the
   cursor (never in another task: from inside one, after it), the cursor in its instruction, written in place ("Task
   instruction" while it is empty; an empty instruction is not written), and an empty line under it. On the surface its

@@ -1,0 +1,27 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-steps[1]"
+  },
+  {
+    "code": "STEPS_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-steps[1]"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-steps[1] > astl-step[1]"
+  },
+  {
+    "code": "STEPS_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-step[1]"
+  },
+  {
+    "code": "STEPS_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-steps[2]"
+  }
+]

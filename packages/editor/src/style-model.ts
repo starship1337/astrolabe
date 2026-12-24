@@ -127,6 +127,9 @@ const column = (content = '<p></p>', grow: number | null = null) =>
  */
 export const FRAME_SOURCE = '<astl-box><astl-box-title></astl-box-title><p></p></astl-box>';
 
+/** The source of new steps (`astl-steps`, the insert menu's "Steps"): three, each an empty title over an empty line. */
+export const STEPS_SOURCE: string = `<astl-steps>${'<astl-step><astl-step-title></astl-step-title><p></p></astl-step>'.repeat(3)}</astl-steps>`;
+
 /** The source of a layout; `picture-text` takes the source of its picture. */
 export function layoutHtml(name: LayoutName, picture = ''): string {
   const columns =

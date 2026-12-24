@@ -130,7 +130,10 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 - Authors' styles: `style` on any element, checked by `cleanStyle` (`@astl/core/declarations`, never in the player's
   first load) in the engine, again in the player's chunk (`player/styled.ts`), and at parse on the surface. Layouts:
   `astl-columns` with 2-4 `astl-column` on a page or in a frame. Frames: `astl-box` (title, tag, then a page's
-  content) on a page or in a column, never in a frame (`BOX_NESTED`), two layout levels at most. Diagrams:
+  content) on a page or in a column, never in a frame (`BOX_NESTED`), two layout levels at most. Steps: `astl-steps`
+  (`variant`), an optional `astl-materials`, then `astl-step`s, each with an optional `astl-step-title` and a page's
+  blocks, where a frame goes or in one, never in steps (`STEPS_NESTED`); the player's lazy `player/steps.ts` numbers
+  them and puts a row only where it fits, on the editor's surface too. Diagrams:
   `astl-diagram` (`shape`, `variant`; its boxes `astl-node`, with `parent` and `palette`) where a frame goes, laid out
   from the shape by the player's lazy `player/diagram.ts`: the view holds the boxes in reading order with their
   `level`, never an `id` or a `parent`. Charts: `astl-chart` (`type`, the axis, `values`, `data`, `variant`) around

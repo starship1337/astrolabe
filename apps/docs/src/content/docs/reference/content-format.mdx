@@ -85,8 +85,8 @@ to go back a page for them ([a live example](/examples/reference-sheets/)).
 - **A title.** `label` is the sheet's name in the list and its heading, so it is required (`ATTRIBUTE_REQUIRED`), as is
   its `id`. `paper`, `style`, `class`, `lang` and `dir` are as on a page.
 - **What it holds.** What a page holds, except anything to answer: text, pictures, formulas, tables, diagrams, charts,
-  layouts, frames, callouts, audio, video and flash cards. A question, a word bank, a task, a Check element, a hint, an
-  explanation and feedback are `REFERENCE_QUESTION`. An empty sheet gets the warning `REFERENCE_EMPTY`.
+  layouts, frames, steps, callouts, audio, video and flash cards. A question, a word bank, a task, a Check element, a
+  hint, an explanation and feedback are `REFERENCE_QUESTION`. An empty sheet gets the warning `REFERENCE_EMPTY`.
 - **Public from the start.** A sheet is in the view and open under every policy, a test too, from the first moment.
   Never write an answer in one, or anything students should see only later: that is what an
   [explanation](#help-for-students) is for.
@@ -439,8 +439,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 
 - `<astl-columns>` goes directly on a page, in the document, or in a [frame](#frames) or a [task](#tasks) that is in
   no column, and holds 2 to 4 `<astl-column>`, nothing else; a column holds rich blocks, figures, block components,
-  frames and tasks (`COLUMNS_INVALID` otherwise, also for a layout in a column however deep or a column outside one,
-  and `PLACEMENT_INVALID` for a layout inside a component or a rich block).
+  frames, tasks and [steps](#steps) (`COLUMNS_INVALID` otherwise, also for a layout in a column however deep or a column
+  outside one, and `PLACEMENT_INVALID` for a layout inside a component or a rich block).
 - Columns wrap by themselves: a phone gets one column, in reading order. A layout starts below a floated picture, not
   squeezed beside it. Their settings are styles: `gap` and `align-items` on the layout, `flex-grow` on a column.
 - `<astl-match>` has a child of the same name: in a match, `<astl-column>` is the match's.
@@ -457,7 +457,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 </table>
 ```
 
-- A table is a block wherever a figure may be: a page, the document, a column, a frame, a task, a rich block, help.
+- A table is a block wherever a figure may be: a page, the document, a column, a frame, a task, a step, a rich block,
+  help.
   Its `caption` (optional, first) holds rich inline text; then rows (`tr`) in a head (`thead`, optional, once, before
   the bodies) and bodies (`tbody`); a row holds cells, `th` (a header, with `scope`: `row`, `col`, `rowgroup`,
   `colgroup`) and `td`, both with `colspan` and `rowspan`. A header cell holds inline content: text, formatting,
@@ -521,8 +522,8 @@ its empty cells merged, and small text so that more of it fits.
 
 - `<astl-diagram>` draws boxes (`<astl-node>`) joined by arrows or lines, laid out by the player from its `shape`,
   never from coordinates, so it fits any screen. It goes directly on a page, in the document, in a column of a layout,
-  in a frame, a task or a sub-task, and nowhere else (`PLACEMENT_INVALID`: not in a component, help, a table, text or
-  another diagram). It holds nodes and nothing else (`DIAGRAM_INVALID`, as is a node outside a diagram). Its `id` is
+  in a frame, a task, a sub-task or a step, and nowhere else (`PLACEMENT_INVALID`: not in a component, help, a table,
+  text or another diagram). It holds nodes and nothing else (`DIAGRAM_INVALID`, as is a node outside a diagram). Its `id` is
   required (editors keep each diagram apart by it, and it seeds a sketch's wobble: the view holds a number made from
   it with the host secret, `seed`, never the id); at most 40 nodes (`DIAGRAM_TOO_MANY_NODES`).
 - `shape` (required): `chain` (in a row, each node joined to the next by an arrow), `cycle` (round a circle from the
@@ -690,7 +691,7 @@ its empty cells merged, and small text so that more of it fits.
 - Its first child may be `<astl-box-title>`, then `<astl-box-tag>`, a second, outlined part of the title
   ("WORKSHEET"). Both hold text with formatting, a badge or a picture, whose `alt` names the frame when it is the
   title; not a component. Elsewhere either is `PLACEMENT_INVALID`. Then the frame holds what a page holds: rich blocks,
-  figures, block components, layouts, tasks and Check elements.
+  figures, block components, layouts, tasks, steps and Check elements.
 - Its questions grade exactly as outside it, a Check element in it checks as on a page, and the Check of a question in
   it stays in it.
 - `title-place`: `inside` (the default, at the top inside), `border` (on the top border), `pill` (a pill across the top
@@ -781,6 +782,54 @@ its empty cells merged, and small text so that more of it fits.
   itself is not read twice. On a phone the number stands beside the instruction, which runs under it.
 - `style` and `class` work on it and on its parts as on any element, and so does a tag's rule
   (`<astl-style for="astl-task">`).
+
+### Steps
+
+```html
+<astl-steps variant="strip">
+  <astl-materials>
+    <ul><li>a glass of cold water and a glass of warm water</li><li>sugar</li><li>a spoon</li></ul>
+  </astl-materials>
+  <astl-step>
+    <astl-step-title>Question</astl-step-title>
+    <p>Does sugar dissolve at the same speed in both?</p>
+  </astl-step>
+  <astl-step palette="4">
+    <astl-step-title>Trial</astl-step-title>
+    <p>Stir a spoon of sugar into each glass and measure the time.</p>
+  </astl-step>
+  <astl-step>
+    <astl-step-title>Conclusion</astl-step-title>
+    <p>In warm water sugar dissolves <astl-gap id="speed" answer="faster"></astl-gap>.</p>
+  </astl-step>
+</astl-steps>
+```
+
+- `<astl-steps>` shows the stages of making something, of an experiment or of a worked example, numbered by the player in
+  their order. It goes directly on a page, in the document, in a column of a layout, in a frame, a task or a sub-task,
+  and nowhere else (`PLACEMENT_INVALID`); steps in steps, however deep, are `STEPS_NESTED`, and what they hold is still
+  checked.
+- It holds `<astl-materials>` first, if there is something to get ready, then its `<astl-step>`s, at least one, and
+  nothing else (`STEPS_INVALID`, as is a step or a second list of materials out of place).
+- `<astl-materials>` holds text, lists, pictures and tables, with fields in the text, never a block component. It is a
+  tinted box beside the steps, or above them where there is no room for both, under the heading "You will need:", in
+  the language of the content where the player has strings in it. The heading is not in the source.
+- A step's first child may be `<astl-step-title>`: text with formatting, a badge or a picture, not a component. Then the
+  step holds text, figures, tables, block components, diagrams, charts and Check elements: no layout, frame or task. Its
+  questions grade as on the page, and a Check in a step without `for` takes the questions right above it there.
+- `variant` is the look. `list` (the default): the numbers in circles down the side. `pictures`: the steps in a row,
+  joined by arrows, each under its picture, which is the picture or the figure the step opens with (after its title),
+  drawn round and at one size whatever its own; a step without one shows its number that large. `strip`: the titles in a
+  row of arrow-shaped boxes, over a card for each step with something under its title. Another value is
+  `ATTRIBUTE_INVALID`.
+- `palette` on a step, 1 to 8, is its colour of the author palette in a strip; without it the steps take the colours in
+  turn. The other looks do not use it.
+- A row is there only where all of it fits, a strip's titles on two lines at most: elsewhere, and always on a phone, the
+  steps run down the page, each picture beside its words, each title of a strip over its card.
+- For screen readers the steps are a list, each opening with its number in words ("Step 2:"), then its title; the
+  numbers drawn are not read twice, and what to get ready is a group named by its heading.
+- `style` and `class` work on it and on its parts as on any element, and so does a tag's rule
+  (`<astl-style for="astl-step-title">`).
 
 ### Named styles
 
@@ -1053,10 +1102,10 @@ stay theirs, under each question.
 | `label` | The text of its button; without it, "Check" in the player's language |
 | `lang`, `dir` | Of its label |
 
-- **Where.** Directly on a page, in a column of a layout, in a frame, in a task or a sub-task, or in `<astl-doc>`
-  without pages: a block of its own. Anywhere else it is `PLACEMENT_INVALID`.
+- **Where.** Directly on a page, in a column of a layout, in a frame, in a task or a sub-task, in a step, or in
+  `<astl-doc>` without pages: a block of its own. Anywhere else it is `PLACEMENT_INVALID`.
 - **A task's own Check** (`check` on a [task](#tasks)) checks every graded question in the task, at its end; a frame's,
-  a task's and each sub-task's content are runs of their own, between edges.
+  a task's, each sub-task's and each step's content are runs of their own, between edges.
 - **A run of text** is what lies between two blocks of a page or of a column: between block components, Check elements
   and a layout's edges; a heading (`h2` to `h4`) starts a new one, as it usually starts a new exercise. Its paragraphs,
   lists, quotes and pictures are one run, and its graded inline questions (gaps, dropdowns, drop zones) are its

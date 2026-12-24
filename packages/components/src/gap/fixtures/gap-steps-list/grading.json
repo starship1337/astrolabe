@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "empty",
+        "left": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "water": "evaporates",
+      "left": "remains"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "water": "correct",
+        "left": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "water": "freezes",
+      "left": "goes"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "incorrect",
+        "left": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right",
+    "answers": {
+      "water": "evaporates",
+      "left": "goes"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "correct",
+        "left": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "water": ["evaporates"],
+      "left": ["remains"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "empty",
+        "left": "empty"
+      }
+    }
+  }
+]

@@ -548,6 +548,40 @@ test('Given the strict CSP, When a view has tasks, Then each is a named region w
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has steps, Then their module comes with them, their titles stand in one row placed through the CSSOM and down the page at 320 px, with no policy violation', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-steps-strip');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const steps = player(page).locator('astl-steps');
+  await expect(steps).toHaveAttribute('data-row', '');
+  const boxes = () =>
+    steps
+      .locator('astl-step-title')
+      .evaluateAll((titles) => titles.map((title) => title.getBoundingClientRect().toJSON()));
+  const row = await boxes();
+  expect(row).toHaveLength(5);
+  row.slice(1).forEach((box, i) => {
+    expect(box.top).toBe(row[i].top);
+    expect(box.left).toBeGreaterThan(row[i].left + 40);
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await expect(steps).not.toHaveAttribute('data-row');
+  const column = await boxes();
+  column.slice(1).forEach((box, i) => {
+    expect(box.top).toBeGreaterThan(column[i].bottom);
+    expect(box.left).toBe(column[i].left);
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await player(page).locator('astl-gap input').first().fill('70');
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
+  // Their module and their look (tokens' steps.ts, a chunk of its own as the editor's surface takes it too).
+  expect(scripts.some((script) => script.includes('/chunks/steps-'))).toBe(true);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

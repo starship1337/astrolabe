@@ -28,6 +28,15 @@ describe('scanElements', () => {
     expect(found(source).map((e) => e.tag)).toEqual(['astl-badge', 'astl-gap']);
   });
 
+  it('Given steps, Then it skips them, their titles and what to get ready, and finds what they hold', () => {
+    const badge = '<astl-badge id="b1">1</astl-badge>';
+    const source =
+      `<astl-doc lang="en"><astl-steps variant="strip"><astl-materials><p>${GAP}</p></astl-materials>` +
+      `<astl-step palette="2"><astl-step-title>${badge} Mix</astl-step-title><p><astl-gap id="g2" answer="x"></astl-gap></p></astl-step>` +
+      `<astl-step><astl-check id="c1"></astl-check></astl-step></astl-steps></astl-doc>`;
+    expect(found(source).map((e) => e.id)).toEqual(['g1', 'b1', 'g2', 'c1']);
+  });
+
   it('finds pages and components with exact offsets, in document order', () => {
     const page = `<astl-page id="p1" label="Rozgrzewka"><p>Lis to ${GAP}.</p></astl-page>`;
     const source = `<astl-doc lang="pl">\n  ${page}\n</astl-doc>\n`;

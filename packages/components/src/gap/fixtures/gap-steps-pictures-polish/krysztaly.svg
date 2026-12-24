@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <title>Kryształy na sznurku</title>
+  <rect width="160" height="160" fill="#eaf4fb"/>
+  <path d="M46 44h68v80a10 10 0 0 1-10 10H56a10 10 0 0 1-10-10z" fill="#ffffff" stroke="#6b7380" stroke-width="3"/>
+  <path d="M48 72h64v51a9 9 0 0 1-9 9H57a9 9 0 0 1-9-9z" fill="#a9d6f2"/>
+  <rect x="34" y="34" width="92" height="9" rx="3" fill="#f2c14e" stroke="#c9962a" stroke-width="2"/>
+  <path d="M80 43V116" fill="none" stroke="#7d5036" stroke-width="3" stroke-linecap="round"/>
+  <rect x="76" y="74" width="8" height="8" fill="#ffffff" stroke="#5a7c94" stroke-width="2" transform="rotate(35 80 78)"/>
+  <rect x="69" y="89" width="10" height="10" fill="#ffffff" stroke="#5a7c94" stroke-width="2" transform="rotate(35 74 94)"/>
+  <rect x="81.5" y="98.5" width="11" height="11" fill="#ffffff" stroke="#5a7c94" stroke-width="2" transform="rotate(35 87 104)"/>
+  <rect x="73" y="112" width="12" height="12" fill="#ffffff" stroke="#5a7c94" stroke-width="2" transform="rotate(35 79 118)"/>
+</svg>

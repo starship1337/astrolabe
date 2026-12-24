@@ -14,6 +14,8 @@ import {
   type EditorFrameEdit,
   type EditorLayoutEdit,
   type EditorLayoutShape,
+  type EditorStepsCommand,
+  type EditorStepsEdit,
   type EditorStyleChanges,
   type EditorStyleRule,
   type EditorStyleTarget,
@@ -23,6 +25,7 @@ import {
   MAX_BADGE_PALETTE,
   PAPERS,
   RULE_TAG,
+  STEPS_VARIANTS,
 } from '@astl/core';
 import {
   cleanStyle,
@@ -146,6 +149,9 @@ const sectionsOf = (
     case 'frame':
       // Its colour, look and title are its own fields; an author's style can draw another border, a radius, a shadow.
       return [box, spacing, text];
+    case 'steps':
+      // Their look, colours and order are their own commands; their style spaces them and sets their text and ground.
+      return [box, spacing, text];
     case 'table':
       // Its rows, columns, cells and headers are its own commands; its style draws its border, corners and ground.
       return [box, spacing, text];
@@ -243,6 +249,9 @@ export class AstlStyleForm extends AuthoringElement {
         gap: var(--astl-space-3);
         padding: var(--astl-space-3);
         padding-block-start: var(--astl-space-1);
+      }
+      .fields.inner {
+        padding: 0;
       }
       .field {
         display: flex;
@@ -692,6 +701,12 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editSteps(edit: EditorStepsEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editSteps?.(edit);
+    this.requestUpdate();
+  }
+
   #editDiagram(edit: EditorDiagramEdit): void {
     this.#askDelete = false;
     this.#styles()?.editDiagram?.(edit);
@@ -722,9 +737,12 @@ export class AstlStyleForm extends AuthoringElement {
     });
   }
 
-  /** The row that removes a layout or a frame, keeping its content or with it: asks first when there is some to lose. */
+  /**
+   * The row that removes a layout, a frame or steps, keeping the content or with it: asks first when there is some to
+   * lose.
+   */
   #removeRow(
-    kind: 'layout' | 'frame',
+    kind: 'layout' | 'frame' | 'steps',
     empty: boolean,
     edit: (edit: 'unwrap' | 'delete') => void,
   ): TemplateResult {
@@ -835,6 +853,94 @@ export class AstlStyleForm extends AuthoringElement {
           </label>
         </div>
         ${this.#removeRow('frame', state.empty, (edit) => this.#editFrame(edit))}
+      </div>
+    </details>`;
+  }
+
+  /**
+   * The steps' own commands, first in their form and open: their look (each written value, or the default, which writes
+   * none), their list of what to get ready; in a strip, which draws each step in a colour, the colour of each, named by
+   * its number and title; a step added after the one with the cursor, that one moved up or down or removed (each disabled
+   * where it would change nothing); then the steps removed with their content kept or deleted with it, which asks first
+   * when there is content to lose. Their style sections follow, closed.
+   */
+  #steps(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.steps?.() ?? null;
+    if (styles?.editSteps === undefined || state === null) return nothing;
+    const command = (edit: EditorStepsCommand) =>
+      html`<button type="button" data-edit=${edit} ?disabled=${!state.can[edit]} @click=${() => this.#editSteps(edit)}>
+        ${this.t(`steps.${edit}`)}
+      </button>`;
+    const variant = STEPS_VARIANTS.find((one) => one === state.variant) ?? STEPS_VARIANTS[0];
+    const named = (n: number, title: string) =>
+      title === '' ? this.t('steps.step', { n }) : this.t('steps.stepNamed', { n, title });
+    return html`<details open part="section" data-section="steps">
+      <summary>${this.t('steps.section')}</summary>
+      <div class="fields">
+        <div class="field wide" part="field">
+          <label for="steps-variant" part="label">${this.t('steps.variant')}</label>
+          <select
+            id="steps-variant"
+            data-steps="variant"
+            @change=${(event: Event) => {
+              const next = (event.target as HTMLSelectElement).value;
+              this.#editSteps({ variant: next === STEPS_VARIANTS[0] ? null : next });
+            }}
+          >
+            ${STEPS_VARIANTS.map(
+              (one) =>
+                html`<option value=${one} ?selected=${one === variant}>${this.t(`steps.variant.${one}`)}</option>`,
+            )}
+          </select>
+        </div>
+        <div class="field wide" part="field">
+          <label class="check" part="label">
+            <input
+              type="checkbox"
+              data-steps="materials"
+              .checked=${live(state.materials)}
+              @change=${(event: Event) => this.#editSteps({ materials: (event.target as HTMLInputElement).checked })}
+            />
+            <span>${this.t('steps.materials')}</span>
+          </label>
+        </div>
+        ${
+          variant === 'strip'
+            ? html`<fieldset part="field">
+                <legend part="label">${this.t('steps.colors')}</legend>
+                <div class="fields inner">
+                  ${state.steps.map(
+                    ({ title, palette }, i) => html`<div class="field">
+                      <label for="steps-color-${i}">${named(i + 1, title)}</label>
+                      <select
+                        id="steps-color-${i}"
+                        data-steps="palette"
+                        @change=${(event: Event) => {
+                          const next = (event.target as HTMLSelectElement).value;
+                          this.#editSteps({ step: i, palette: next === '' ? null : Number(next) });
+                        }}
+                      >
+                        <option value="" ?selected=${palette === null}>${this.t('steps.color.place')}</option>
+                        ${Array.from(
+                          { length: MAX_BADGE_PALETTE },
+                          (_, slot) =>
+                            html`<option value=${slot + 1} ?selected=${palette === slot + 1}>
+                              ${this.t('style.color.swatch', { n: slot + 1 })}
+                            </option>`,
+                        )}
+                      </select>
+                    </div>`,
+                  )}
+                </div>
+              </fieldset>`
+            : nothing
+        }
+        <div class="layout wide field" role="group" aria-label=${this.t('steps.one')}>
+          <span class="note">${this.t('steps.note')}</span>
+          ${command('add')} ${command('up')} ${command('down')} ${command('remove')}
+        </div>
+        ${this.#removeRow('steps', state.empty, (edit) => this.#editSteps(edit))}
       </div>
     </details>`;
   }
@@ -1242,10 +1348,11 @@ export class AstlStyleForm extends AuthoringElement {
               : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
-    // A layout's, a frame's or a table's form starts with its commands; then its style, closed.
+    // A layout's, a frame's, steps' or a table's form starts with its commands; then its style, closed.
     const layout =
       element?.kind === 'layout' ||
       element?.kind === 'frame' ||
+      element?.kind === 'steps' ||
       element?.kind === 'table' ||
       element?.kind === 'diagram' ||
       element?.kind === 'chart';
@@ -1255,13 +1362,15 @@ export class AstlStyleForm extends AuthoringElement {
           ? this.#layout()
           : element?.kind === 'frame'
             ? this.#frame()
-            : element?.kind === 'table'
-              ? this.#table()
-              : element?.kind === 'diagram'
-                ? this.#diagram()
-                : element?.kind === 'chart'
-                  ? this.#chart()
-                  : nothing
+            : element?.kind === 'steps'
+              ? this.#steps()
+              : element?.kind === 'table'
+                ? this.#table()
+                : element?.kind === 'diagram'
+                  ? this.#diagram()
+                  : element?.kind === 'chart'
+                    ? this.#chart()
+                    : nothing
       }
       ${sections.map(
         (

@@ -45,6 +45,8 @@
   "BADGE_TOO_LONG": "This badge holds more than {max} characters: keep a badge to a number or a word or two, and write longer text beside it.",
   "BOX_NESTED": "A frame cannot stand inside another frame: put it after the frame, or use a heading inside it.",
   "TASK_NESTED": "A task cannot stand inside another task: put it after the task, or make it a sub-task (astl-subtask).",
+  "STEPS_NESTED": "Steps cannot stand inside other steps: put them after the steps, or make one list of them.",
+  "STEPS_INVALID": "Steps hold what to get ready (<astl-materials>, once, first), then at least one step (<astl-step>), with nothing else between them, and a step stands only in steps.",
   "TABLE_INVALID": "A table holds a caption (<caption>, optional, first), then rows (<tr>) in a head (<thead>) and bodies (<tbody>), and each row cells (<th>, <td>) that cover the same columns as the other rows; a span (colspan, rowspan) stays within the rows of its part.",
   "TABLE_TOO_LARGE": "A table has at most {maxColumns} columns and {maxRows} rows; this one has {columns} columns and {rows} rows.",
   "DIAGRAM_INVALID": "A diagram holds nodes (<astl-node>) and nothing else between them, and a node stands only in a diagram.",

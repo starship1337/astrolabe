@@ -1,0 +1,88 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "empty",
+        "rectangle": "empty",
+        "triangle": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "half": "@half/divide",
+      "rectangle": "40",
+      "triangle": "@triangle/twenty"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "half": "correct",
+        "rectangle": "correct",
+        "triangle": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "half": "@half/double",
+      "rectangle": "13",
+      "triangle": "@triangle/thirty"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "incorrect",
+        "rectangle": "incorrect",
+        "triangle": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the questions right, the gap wrong",
+    "answers": {
+      "half": "@half/divide",
+      "rectangle": "13",
+      "triangle": "@triangle/twenty"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "correct",
+        "rectangle": "incorrect",
+        "triangle": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "half": ["@half/divide"],
+      "rectangle": ["40"],
+      "triangle": ["@triangle/twenty"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "empty",
+        "rectangle": "empty",
+        "triangle": "empty"
+      }
+    }
+  }
+]

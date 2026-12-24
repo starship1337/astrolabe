@@ -350,6 +350,7 @@ describe('"Elements" and "Templates"', () => {
       'layout-narrow-wide',
       'layout-picture-text',
       'frame',
+      'steps',
       'task',
       'rule',
       'table',

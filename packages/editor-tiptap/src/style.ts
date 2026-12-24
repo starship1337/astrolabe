@@ -26,8 +26,11 @@ import {
   INSTRUCTION_TAG,
   type InkShape,
   RULE_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
   TABLE_TAG,
   TASK_LABEL_TAG,
+  TASK_TAG,
 } from '@astl/core';
 import {
   cleanClass,
@@ -53,6 +56,8 @@ import {
   LAYOUT,
   LAYOUT_COLUMN,
   RULE,
+  STEP_TITLE,
+  STEPS,
   TASK,
   TASK_LABEL,
 } from './blocks.js';
@@ -62,6 +67,7 @@ import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 import { editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
 import { isBox, isSameSpan, reaches, replaceSpans, SPANS, spansOf } from './spans.js';
+import { editStepsIn, stepsAt, stepsState } from './steps.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
 
 type Attributes = Record<string, string>;
@@ -77,6 +83,16 @@ const CLEARED_MARKS: ReadonlySet<string> = new Set([
   'sup',
   'mark',
   INK,
+]);
+
+/** The nodes of what `insertLayout` takes besides a layout, by the tag of its source. */
+const INSERTED: ReadonlyMap<string, string> = new Map([
+  [BOX_TAG, BOX],
+  [TASK_TAG, TASK],
+  [STEPS_TAG, STEPS],
+  [TABLE_TAG, TABLE],
+  [DIAGRAM_TAG, DIAGRAM],
+  [CHART_TAG, CHART],
 ]);
 
 /** A node's attributes that hold `style` and `class`: a record (`attributes`, or a figure's), or `null`: the node's own. */
@@ -356,9 +372,11 @@ export function createStyles(
                   ? INSTRUCTION_TAG
                   : node.type.name === TASK_LABEL
                     ? TASK_LABEL_TAG
-                    : isDiagramNode(node)
-                      ? DIAGRAM_NODE_TAG
-                      : (tableTagOf(node) ?? tagOf(node)),
+                    : node.type.name === STEP_TITLE
+                      ? STEP_TITLE_TAG
+                      : isDiagramNode(node)
+                        ? DIAGRAM_NODE_TAG
+                        : (tableTagOf(node) ?? tagOf(node)),
       pos,
       node,
       holder: figure ? 'caption' : rich ? null : 'attributes',
@@ -403,6 +421,14 @@ export function createStyles(
         out.push({ kind: 'rule', tag: RULE_TAG, pos: selection.from, node: selected, holder: 'attributes' });
       else if (selected.type.name === BOX)
         out.push({ kind: 'frame', tag: BOX_TAG, pos: selection.from, node: selected, holder: 'attributes' });
+      else if (selected.type.name === STEPS)
+        out.push({
+          kind: 'steps',
+          tag: STEPS_TAG,
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
       else if (selected.type.name === TABLE)
         out.push({
           kind: 'table',
@@ -457,6 +483,8 @@ export function createStyles(
         out.push({ kind: 'layout', tag: COLUMNS_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === BOX)
         out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
+      else if (node.type.name === STEPS)
+        out.push({ kind: 'steps', tag: STEPS_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === TABLE) {
         // A chart's table: the chart first, its own form before its table's.
         const around = depth > 1 ? $from.node(depth - 1) : null;
@@ -862,18 +890,9 @@ export function createStyles(
       insert(html);
       if (editor.state.doc === before) return false;
       // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title),
-      // task (its instruction) or table (its first cell).
-      const name = /^\s*<astl-box[\s>]/.test(html)
-        ? BOX
-        : /^\s*<astl-task[\s>]/.test(html)
-          ? TASK
-          : /^\s*<table[\s>]/.test(html)
-            ? TABLE
-            : /^\s*<astl-diagram[\s>]/.test(html)
-              ? DIAGRAM
-              : /^\s*<astl-chart[\s>]/.test(html)
-                ? CHART
-                : LAYOUT;
+      // task (its instruction), steps (the first one's title) or table (its first cell).
+      const tag = /^\s*<([\w-]+)/.exec(html)?.[1]?.toLowerCase() ?? '';
+      const name = INSERTED.get(tag) ?? LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
       for (let depth = $from.depth; at === null && depth > 0; depth--) {
@@ -949,6 +968,25 @@ export function createStyles(
       const done = step((tr) => editFrameIn(tr, at, edit));
       // The look keeps the focus in the form; a tag added takes it, to be written in; the frame gone, the text.
       if (done && (typeof edit === 'string' || ('tag' in edit && edit.tag))) editor.view.focus();
+      return done;
+    },
+    steps() {
+      if (editor.isDestroyed) return null;
+      const at = stepsAt(editor.state);
+      return at === null ? null : stepsState(at);
+    },
+    editSteps(edit) {
+      const at = stepsAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editStepsIn(tr, at, edit));
+      // A step or a list of what to get ready added takes the cursor, to be written in; the steps gone, the text. The
+      // look, a colour and the order keep the focus in the form, for the next.
+      const writes =
+        typeof edit === 'string'
+          ? edit === 'add' || edit === 'unwrap' || edit === 'delete'
+          : 'materials' in edit && edit.materials;
+      if (done && writes) editor.view.focus();
+      else if (done) forgetPageSelection(editor);
       return done;
     },
     table() {

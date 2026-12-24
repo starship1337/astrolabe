@@ -197,6 +197,30 @@ export const TASK_NUMBERINGS = ['page', 'doc', 'none'] as const;
 export const TASK_NUMBERING_ATTRIBUTE = 'task-numbering';
 
 /**
+ * Steps: the stages of making something, of an experiment or of a worked example, numbered from 1 in their order. A
+ * block where a frame may stand (directly on a page, in the document, a column, a task or a sub-task) or in a frame,
+ * never in other steps (`STEPS_NESTED`). It holds `astl-step`s, at least one, after an optional `astl-materials` (what to
+ * get ready: text, lists and pictures, shown in a box beside the steps, or above them where there is no room), and nothing
+ * else (`STEPS_INVALID`). A step leads with an optional `astl-step-title`, inline text (formatting, a badge, a picture; no
+ * component), then holds text, figures, tables, block components, diagrams, charts and Check elements; its questions
+ * grade as they would on the page. Its look:
+ * - `list` (the default): the numbers in circles down the side;
+ * - `pictures`: the steps in a row joined by arrows, each under the picture that opens it, drawn round;
+ * - `strip`: the titles in a row of arrow-shaped boxes, then a card per step, in the step's `palette` colour, 1 to 8
+ *   (without one, a colour by its place: 1, 3, 5, 6, 7, then 2, 4, 8 and from 1 again).
+ * Where a row does not fit, `pictures` and `strip` run down the page.
+ */
+export const STEPS_TAG = 'astl-steps';
+export const MATERIALS_TAG = 'astl-materials';
+export const STEP_TAG = 'astl-step';
+export const STEP_TITLE_TAG = 'astl-step-title';
+export const STEPS_VARIANTS = ['list', 'pictures', 'strip'] as const;
+export type StepsVariant = (typeof STEPS_VARIANTS)[number];
+/** What steps carry in a view besides `lang`, `dir` and `style`, as in a source; a step carries its `palette`. */
+export const STEPS_ATTRIBUTES: readonly string[] = ['variant'];
+export const STEP_ATTRIBUTES: readonly string[] = ['palette'];
+
+/**
  * A badge: a number or a short text in a shape (a lesson number in a shield, a level pill, a tag). Inline, in text as
  * an inline component sits there, outside the children of components and never in a link or another badge; a rich
  * block's content (a callout's) may hold one. It holds plain text, at most MAX_BADGE_LENGTH characters
@@ -370,6 +394,8 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   [TASK_TAG]: TASK_ATTRIBUTES,
   [TASK_LABEL_TAG]: ['icon'],
   [SUBTASK_TAG]: ['level'],
+  [STEPS_TAG]: STEPS_ATTRIBUTES,
+  [STEP_TAG]: STEP_ATTRIBUTES,
   [TABLE_HEADER_CELL_TAG]: ['scope', 'colspan', 'rowspan'],
   [TABLE_CELL_TAG]: ['colspan', 'rowspan'],
 };

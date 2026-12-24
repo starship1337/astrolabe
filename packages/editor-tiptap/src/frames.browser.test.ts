@@ -440,6 +440,17 @@ describe('blocks and a frame', () => {
     expect(body(editor)).toBe(`${CHOICE}${FRAME('<p></p>')}<p>After</p>`);
   });
 
+  it("a page's own help between the text that moves into a frame stays on the page, the frame in one piece", async () => {
+    const hint = '<astl-hint><p>Look again.</p></astl-hint>';
+    const { editor } = await mountEditor({ value: doc(`<p>One</p>${hint}<p>Two</p>${FRAME(CHOICE)}`) });
+    const block = { page: null, index: 0 };
+    expect(editor.adapter?.moveBlock?.(block, 'down')).toBe(true);
+    expect(body(editor)).toBe(`${hint}${FRAME(`<p>One</p><p>Two</p>${CHOICE}`)}`);
+    // The help alone is no text to move.
+    expect(editor.adapter?.moveBlock?.(block, 'down')).toBe(false);
+    expect(body(editor)).toBe(`${hint}${FRAME(`<p>One</p><p>Two</p>${CHOICE}`)}`);
+  });
+
   it('numbers the blocks in a frame in reading order, its title aside', async () => {
     const { editor } = await mountEditor({
       value: doc(`<p>Before</p>${FRAME(`<p>Inside</p>${CHOICE}`)}<p>After</p>`),

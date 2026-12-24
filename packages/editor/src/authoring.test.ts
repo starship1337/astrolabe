@@ -2059,6 +2059,26 @@ describe('layouts and named styles', () => {
     expect(issue === undefined ? '' : en.describe(issue, source)).toContain('3');
   });
 
+  it('Given steps, Then the outline lists the blocks they hold in reading order, their titles aside', () => {
+    const steps =
+      `<astl-doc lang="en"><astl-page id="p1"><p>Top</p><astl-steps variant="strip"><astl-materials><p>a bowl</p></astl-materials>` +
+      `<astl-step><astl-step-title>Mix</astl-step-title><p>A <astl-gap id="g1" answer="x"></astl-gap></p>${question('q1')}</astl-step>` +
+      `<astl-step><p>Bake</p></astl-step></astl-steps><p>End</p></astl-page></astl-doc>`;
+    const { pages, points } = en.outline(steps);
+    expect(pages[0]?.blocks.map((b) => [b.kind, b.id])).toEqual([
+      ['text', null],
+      ['text', null],
+      ['text', null],
+      ['component', 'q1'],
+      ['text', null],
+      ['text', null],
+    ]);
+    expect(points).toBe(2);
+    const source = steps.replace('id="a" correct', 'id="a"');
+    const issue = en.validate(source).issues.find((i) => i.at.element === 'q1');
+    expect(issue === undefined ? '' : en.describe(issue, source)).toContain('4');
+  });
+
   it('Given only named styles and a component, Then the outline has no text block', () => {
     const { pages } = en.outline(`<astl-doc lang="en">${RULE}${question('q1')}</astl-doc>`);
     expect(pages[0]?.blocks.map((b) => b.id)).toEqual(['q1']);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type ElementNode, element, type Node, text } from './ast.js';
-import { CHECK_TAG, type CheckTree, checkFor, checkParts, planChecks } from './checks.js';
-import { COLUMN_TAG, COLUMNS_TAG } from './content.js';
+import { CHECK_TAG, type CheckTree, checkFor, checkNodes, checkParts, planChecks } from './checks.js';
+import { COLUMN_TAG, COLUMNS_TAG, MATERIALS_TAG, STEP_TAG, STEP_TITLE_TAG, STEPS_TAG } from './content.js';
 
 /** A tree of core AST nodes: `astl-gap` and `astl-select` are inline questions, `astl-choice` a block one, `astl-video` a block that is no question. */
 const INLINE = new Set(['astl-gap', 'astl-select']);
@@ -65,6 +65,39 @@ describe('checkParts', () => {
       { kind: 'text', questions: ['g6'] },
       { kind: 'text', questions: ['g7'] },
     ]);
+  });
+
+  it('reads steps one after another, each a run of its own, its title aside', () => {
+    const last = check({ id: 'c1' });
+    const content: Node[] = [
+      p(gap('g1')),
+      element(STEPS_TAG, {}, [
+        element(MATERIALS_TAG, {}, [element('ul', {}, [element('li', {}, [text('salt')])])]),
+        element(STEP_TAG, {}, [
+          element(STEP_TITLE_TAG, {}, [text('Pour')]),
+          p(gap('g2')),
+          element('astl-choice', { id: 'q1' }, []),
+        ]),
+        element(STEP_TAG, {}, [p(gap('g3')), p(gap('g4')), last]),
+      ]),
+      p(gap('g5')),
+    ];
+    const parts = checkParts(content, tree);
+    expect(parts).toEqual([
+      { kind: 'text', questions: ['g1'] },
+      { kind: 'edge' },
+      { kind: 'text', questions: [] },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g2'] },
+      { kind: 'block', question: 'q1' },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g3', 'g4'] },
+      { kind: 'check', for: null },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g5'] },
+    ]);
+    expect(planChecks(parts)).toMatchObject({ targets: [['g3', 'g4']], uncovered: [['g1'], ['g2'], ['g5']] });
+    expect(checkNodes(content, tree)).toEqual([last]);
   });
 
   it('makes one run of three paragraphs with a field each: one automatic Check after the third', () => {

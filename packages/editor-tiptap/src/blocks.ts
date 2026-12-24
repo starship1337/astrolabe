@@ -65,18 +65,42 @@ export const INSTRUCTION = 'astlInstruction';
 export const TASK_LABEL = 'astlTaskTag';
 export const SUBTASK = 'astlSubtask';
 
-/** Whether a node is the head of a frame (its title, its tag) or of a task (its instruction, a tag): no block. */
-export const isHead = (node: PMNode): boolean =>
-  node.type.name === BOX_TITLE ||
-  node.type.name === BOX_LABEL ||
-  node.type.name === INSTRUCTION ||
-  node.type.name === TASK_LABEL;
+/**
+ * The nodes of steps (`<astl-steps>`): what to get ready (`<astl-materials>`), then the list its steps (`<astl-step>`)
+ * stand in, which only the surface has (the player draws the same one), and a step's title (`<astl-step-title>`).
+ */
+export const STEPS = 'astlSteps';
+export const MATERIALS = 'astlMaterials';
+export const STEP_LIST = 'astlStepList';
+export const STEP = 'astlStep';
+export const STEP_TITLE = 'astlStepTitle';
 
-/** Whether a node holds blocks the page lists in reading order, being no block itself: a frame, a task, a sub-task. */
-export const isContainer = (node: PMNode): boolean =>
-  node.type.name === BOX || node.type.name === TASK || node.type.name === SUBTASK;
+const HEADS: ReadonlySet<string> = new Set([BOX_TITLE, BOX_LABEL, INSTRUCTION, TASK_LABEL, STEP_TITLE]);
 
-/** How many children lead `node` before its blocks: a frame's title and tag, a task's instruction and tags. */
+/** Whether a node is the head of a frame (its title, its tag), a task (its instruction, a tag) or a step: no block. */
+export const isHead = (node: PMNode): boolean => HEADS.has(node.type.name);
+
+const CONTAINERS: ReadonlySet<string> = new Set([BOX, TASK, SUBTASK, STEPS, MATERIALS, STEP_LIST, STEP]);
+
+/**
+ * Whether a node holds blocks the page lists in reading order, being no block itself: a frame, a task, a sub-task,
+ * steps and their parts.
+ */
+export const isContainer = (node: PMNode): boolean => CONTAINERS.has(node.type.name);
+
+/** The steps of the `STEPS` node at `pos`, each with where it starts. */
+export function stepsOf(node: PMNode, pos: number): { readonly pos: number; readonly node: PMNode }[] {
+  const out: { pos: number; node: PMNode }[] = [];
+  node.forEach((part, at) => {
+    if (part.type.name !== STEP_LIST) return;
+    part.forEach((step, offset) => {
+      out.push({ pos: pos + 1 + at + 1 + offset, node: step });
+    });
+  });
+  return out;
+}
+
+/** How many children lead `node` before its blocks: a frame's title and tag, a task's instruction, a step's title. */
 export function headCount(node: PMNode): number {
   let n = 0;
   while (n < node.childCount && isHead(node.child(n))) n++;
@@ -99,6 +123,15 @@ export function contentEnd(doc: PMNode): number {
   for (let i = contentCount(doc); i < doc.childCount; i++) end -= doc.child(i).nodeSize;
   return end;
 }
+
+/**
+ * The group of the help for students (`<astl-hint>`, `<astl-explanation>`, `<astl-feedback>`): rich content in a page,
+ * in a task (the task's, shown with its own Check) or in a block component, never in a column or in text (an inline
+ * component or an atom keeps its own as data). In the editor, a page's or a task's is a labelled box; its select sets
+ * the verdict a feedback text is for. A block component's is kept, not drawn (the frame's tags say it, the card edits
+ * it): it cannot be selected, so no key reaches it unseen.
+ */
+export const HELP = 'help';
 
 /** The node of `<astl-check>`, a Check for several questions: a block of its own. */
 export const CHECK_NODE = 'astlCheck';
@@ -164,8 +197,8 @@ export interface SurfaceChange {
 export const BLOCK_CHANGE = 'astlBlockChange';
 
 /**
- * The blocks directly in `node`, its head aside in a frame or a task, a document's sheets aside. A layout is one here: it
- * is what the blocks around it move past; so is a frame, a task or a sub-task, which they move into.
+ * The blocks directly in `node`, its head aside in a frame, a task or a step, a document's sheets aside. A layout is one
+ * here: it is what the blocks around it move past; so is a frame, a task, a sub-task or steps, which they move into.
  */
 function levelIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   const out: BlockRange[] = [];
@@ -192,8 +225,8 @@ function levelIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
 }
 
 /**
- * The blocks of a page in reading order: a layout is not one, the blocks in its columns are; nor a frame, a task or a
- * sub-task: its own are.
+ * The blocks of a page in reading order: a layout is not one, the blocks in its columns are; nor a frame, a task, a
+ * sub-task or steps: their own are.
  */
 function blocksIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   return levelIn(node, start, isBlock).flatMap((block) => {
@@ -290,18 +323,28 @@ function contentOf(block: BlockRange): Fragment {
 }
 
 /**
- * Takes a block out of its parent in `tr`; the only block of a frame, a task or a sub-task leaves an empty paragraph,
- * which it needs.
+ * A block's nodes as a move to another parent takes them (`moves`), and what stays: the help for students among them,
+ * which is its page's or its task's own.
  */
-function takeOut(tr: Transaction, block: BlockRange, only: boolean): void {
-  const paragraph = tr.doc.type.schema.nodes.paragraph;
-  if (only && paragraph !== undefined) tr.replaceWith(block.from, block.to, paragraph.create());
-  else tr.delete(block.from, block.to);
+function apart(block: BlockRange): { readonly moves: Fragment; readonly stays: Fragment } {
+  const nodes = contentOf(block).content;
+  const part = (help: boolean) => Fragment.from(nodes.filter((node) => node.type.isInGroup(HELP) === help));
+  return { moves: part(false), stays: part(true) };
 }
 
 /**
- * Puts `content` into the frame, task or sub-task at `pos` in `tr`: first after its head (`first`), else last; in the
- * place of the empty paragraph it holds when it holds nothing else. Returns where it went.
+ * Takes a block out of its parent in `tr`, but for what stays there; the only block of a frame, a task, a sub-task or a
+ * step (`only`) leaves an empty paragraph, which it needs.
+ */
+function takeOut(tr: Transaction, block: BlockRange, only: boolean, stays: Fragment): void {
+  const paragraph = tr.doc.type.schema.nodes.paragraph;
+  const line = only && paragraph !== undefined ? Fragment.from(paragraph.create()) : Fragment.empty;
+  tr.replaceWith(block.from, block.to, line.append(stays));
+}
+
+/**
+ * Puts `content` into the frame, task, sub-task or step at `pos` in `tr`: first after its head (`first`), else last; in
+ * the place of the empty paragraph it holds when it holds nothing else. Returns where it went.
  */
 function putInFrame(tr: Transaction, pos: number, content: Fragment, first: boolean): number {
   const box = tr.doc.nodeAt(pos);
@@ -321,10 +364,43 @@ function putInFrame(tr: Transaction, pos: number, content: Fragment, first: bool
 }
 
 /**
+ * Where a block goes from the first (`up`) or last place of the frame, task, sub-task or part of steps it is in, whose
+ * node is `parent` at `pos`: beside it (`at`), or into another step (`into`). From a step it goes to the step next to
+ * it, from the first or the last one beside the steps; from what to get ready, before the steps or into the first one.
+ */
+function exitOf(
+  doc: PMNode,
+  parent: PMNode,
+  pos: number,
+  direction: 'up' | 'down',
+): { readonly at: number } | { readonly into: number } {
+  const beside = (node: PMNode, start: number) => ({
+    at: direction === 'up' ? start : start + node.nodeSize,
+  });
+  const $pos = doc.resolve(pos);
+  if (parent.type.name === MATERIALS || parent.type.name === STEP) {
+    const depth = parent.type.name === STEP ? $pos.depth - 1 : $pos.depth;
+    const steps = $pos.node(depth);
+    const start = $pos.before(depth);
+    const all = stepsOf(steps, start);
+    const next =
+      parent.type.name === MATERIALS
+        ? direction === 'up'
+          ? undefined
+          : all[0]
+        : all[all.findIndex((step) => step.pos === pos) + (direction === 'up' ? -1 : 1)];
+    return next === undefined ? beside(steps, start) : { into: next.pos };
+  }
+  return beside(parent, pos);
+}
+
+/**
  * Moves a block one place up or down in `tr` (`EditorAdapter.moveBlock`), the cursor with it: its index on the page
  * after the move, or null, changing nothing, at the start or end of its page or column (a block never leaves its
  * column) or for a place without a block. It moves past a layout, into a frame, a task or a sub-task next to it (its
- * last block going up, its first going down) and, from its first or last place, out of it (before or after it).
+ * last block going up, its first going down) and, from its first or last place, out of it (before or after it). Steps
+ * next to it take it into their last or first step, never into what to get ready, and it goes through them step by step.
+ * The help for students between a text's paragraphs stays where it is when the text goes into or out of one of these.
  */
 export function moveBlockIn(
   tr: Transaction,
@@ -336,25 +412,26 @@ export function moveBlockIn(
   if (block === undefined) return null;
   const level = levelIn(block.parent, block.parentStart, isBlock);
   const other = level[level.findIndex((b) => b.from === block.from) + (direction === 'up' ? -1 : 1)];
-  const content = contentOf(block);
+  const { moves, stays } = apart(block);
   let at: number;
   if (other === undefined) {
-    // At the edge of a frame, a task or a sub-task: out of it, before or after it.
-    if (!isContainer(block.parent)) return null;
-    const pos = block.parentStart - 1;
-    const end = pos + block.parent.nodeSize;
-    takeOut(tr, block, level.length === 1);
-    at = direction === 'up' ? pos : tr.mapping.map(end);
-    tr.insert(at, content);
+    // At the edge of a frame, a task, a sub-task or a step: out of it.
+    if (!isContainer(block.parent) || moves.size === 0) return null;
+    const exit = exitOf(tr.doc, block.parent, block.parentStart - 1, direction);
+    takeOut(tr, block, level.length === 1, stays);
+    if ('into' in exit) at = putInFrame(tr, tr.mapping.map(exit.into), moves, direction === 'down');
+    else {
+      at = direction === 'up' ? exit.at : tr.mapping.map(exit.at);
+      tr.insert(at, moves);
+    }
   } else if (other.component === null && isContainer(block.parent.child(other.start))) {
-    // Into the one next to it. Going down, the block was before it: that one moves up by the block's size.
-    tr.delete(block.from, block.to);
-    at = putInFrame(
-      tr,
-      direction === 'up' ? other.from : other.from - content.size,
-      content,
-      direction === 'down',
-    );
+    // Into the one next to it.
+    if (moves.size === 0) return null;
+    const next = block.parent.child(other.start);
+    const steps = next.type.name === STEPS ? stepsOf(next, other.from) : [];
+    const into = (direction === 'up' ? steps.at(-1) : steps[0])?.pos ?? other.from;
+    takeOut(tr, block, false, stays);
+    at = putInFrame(tr, tr.mapping.map(into), moves, direction === 'down');
   } else {
     const [first, second] = direction === 'up' ? [other, block] : [block, other];
     const moved = contentOf(second);
@@ -375,9 +452,9 @@ export function moveBlockIn(
 }
 
 /**
- * Deletes a block in `tr` (`EditorAdapter.removeBlock`); the only block of a page, a column, a frame, a task or a
- * sub-task leaves an empty paragraph. The cursor goes to the block that took its place, else the one before. False,
- * changing nothing, for a place without a block.
+ * Deletes a block in `tr` (`EditorAdapter.removeBlock`); the only block of a page, a column, a frame, a task, a
+ * sub-task or a step leaves an empty paragraph. The cursor goes to the block that took its place, else the one before.
+ * False, changing nothing, for a place without a block.
  */
 export function removeBlockIn(tr: Transaction, place: EditorBlockPlace, isBlock: IsBlock): boolean {
   const block = containerOf(tr.doc, place.page, isBlock)?.blocks[place.index];

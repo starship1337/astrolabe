@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "seconds": "empty",
+        "hypothesis": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "seconds": "70",
+      "hypothesis": "confirmed"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "seconds": "correct",
+        "hypothesis": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "seconds": "110",
+      "hypothesis": "rejected"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "seconds": "incorrect",
+        "hypothesis": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right",
+    "answers": {
+      "seconds": "70",
+      "hypothesis": "rejected"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "seconds": "correct",
+        "hypothesis": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "seconds": ["70"],
+      "hypothesis": ["confirmed"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "seconds": "empty",
+        "hypothesis": "empty"
+      }
+    }
+  }
+]

@@ -8,6 +8,7 @@ export { inkCss } from './ink.js';
 export { mathCss } from './math.js';
 export { type PaperSelectors, paperCss } from './paper.js';
 export { nativeSelectCss } from './select.js';
+export { STEP_POINT, stepsCss } from './steps.js';
 export { tableCss } from './table.js';
 export { TASK_ICON_PATHS, TASK_MARK_PATH, taskCss } from './task.js';
 export type {
