@@ -111,19 +111,29 @@ describe('guards', () => {
     expect(isAttemptPolicy({ ...PRACTICE_POLICY, checkScope: 'page' })).toBe(false);
     expect(isAttemptPolicy({ ...PRACTICE_POLICY, feedback: 'always' })).toBe(false);
     expect(isAttemptPolicy({ ...PRACTICE_POLICY, explanations: null })).toBe(false);
+    expect(isAttemptPolicy({ ...TEST_POLICY, rubrics: 'submit' })).toBe(true);
+    expect(isAttemptPolicy({ ...TEST_POLICY, rubrics: true })).toBe(false);
   });
 
   it('accepts policies written before the help fields, with the defaults of their mode', () => {
-    const { hints, checkScope, feedback, explanations, ...old } = PRACTICE_POLICY;
+    const { hints, checkScope, feedback, explanations, rubrics, ...old } = PRACTICE_POLICY;
     expect(isAttemptPolicy(old)).toBe(true);
-    expect(helpPolicy(old as AttemptPolicy)).toEqual({ hints, checkScope, feedback, explanations });
+    expect(helpPolicy(old as AttemptPolicy)).toEqual({ hints, checkScope, feedback, explanations, rubrics });
     const test: AttemptPolicy = { ...old, mode: 'test', maxChecks: 0 };
     expect(helpPolicy(test)).toEqual({
       hints: false,
       checkScope: 'exercise',
       feedback: 'submit',
       explanations: 'submit',
+      rubrics: 'submit',
     });
+  });
+
+  it('brings rubrics with the answers of a test, or when its policy says so by itself', () => {
+    expect(helpPolicy(TEST_POLICY).rubrics).toBe('never');
+    expect(helpPolicy({ ...TEST_POLICY, reveal: 'answers' }).rubrics).toBe('submit');
+    expect(helpPolicy({ ...TEST_POLICY, rubrics: 'submit' }).rubrics).toBe('submit');
+    expect(helpPolicy({ ...PRACTICE_POLICY, rubrics: 'never' }).rubrics).toBe('never');
   });
 
   it('offers hints and checks of one interaction in practice only, and switches turn help off', () => {
@@ -142,6 +152,7 @@ describe('guards', () => {
       checkScope: 'interaction',
       feedback: 'never',
       explanations: 'submit',
+      rubrics: 'check',
     });
   });
 

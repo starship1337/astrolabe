@@ -97,6 +97,7 @@ import {
   type ElementRange,
   elementTree,
   escapeHtml,
+  freshId,
   scanElements,
   scanRanges,
   tokenize,
@@ -711,13 +712,6 @@ function sessionSalt(): string {
 }
 
 const TEMPLATE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-
-function freshId(prefix: string, used: ReadonlySet<string>): string {
-  for (let n = 1; ; n++) {
-    const id = `${prefix}-${n}`;
-    if (!used.has(id)) return id;
-  }
-}
 
 /**
  * The content of a document without its named styles: they are not on any page. What one holds stays: all that follows

@@ -44,12 +44,14 @@ export { AstlPictureDialog } from './elements/picture-dialog.js';
 export type { FieldChange } from './elements/picture-field.js';
 export { AstlPictureField, FIELD_CHANGE } from './elements/picture-field.js';
 export { AstlPreview } from './elements/preview.js';
+export type { AstlRubricForm } from './elements/rubric-form.js';
 export type { AstlStyleForm } from './elements/style-form.js';
 export type { HelpOpen, HelpPart, StyleOpen } from './elements/style-load.js';
 export {
   HELP_OPEN,
   loadFormulaDialog,
   loadHelpForm,
+  loadRubricForm,
   loadStyleElements,
   STYLE_OPEN,
 } from './elements/style-load.js';

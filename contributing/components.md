@@ -55,7 +55,9 @@ and `llms.txt`, so editors and agents learn a component from it:
   renaming or removing one is a breaking change.
 - `variants` change presentation only, never grading: every variant of a source grades the same.
 - `graded`, `slotKinds` and an `ungraded` boolean attribute say what is scored. An ungraded element of a graded type
-  (a choice's `opinion`) shows no verdict, gives no points, no Check and no help.
+  (a choice's `opinion`) shows no verdict, gives no points, no Check and no help. An ungraded type with a slot takes a
+  rubric: where its context has a `model` the element shows the answer alone, under that name, and an answer made in a
+  window of its own has `openWindow()`, for the author's model answer.
 - The editor descriptor's template and starters are what an author inserts: a starter inserts a whole exercise that
   validates without issues and plays in the preview (`starters.browser.test.ts`).
 

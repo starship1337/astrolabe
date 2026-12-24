@@ -24,6 +24,7 @@ import {
   insertTask,
   loadFormulaDialog,
   loadHelpForm,
+  loadRubricForm,
   loadStyleElements,
   STYLE_OPEN,
   TOOLBAR_ITEMS,
@@ -44,6 +45,7 @@ export type {
   AstlHelpForm,
   AstlInspector,
   AstlIssues,
+  AstlRubricForm,
   AstlStyleForm,
   AstlStyleRules,
   AstlToolbar,
@@ -80,8 +82,8 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `DEFAULT_FONTS` and `DEFAULT_STYLES`: the `fonts` and `styles` defaults, to extend. `loadStyleElements`: for a host
 // that places `<astl-style-form>` or `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
-// that places `<astl-help-form>` itself; `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` or
-// `<astl-formula-form>` itself.
+// that places `<astl-help-form>` itself; `loadRubricForm`: for a host that places `<astl-rubric-form>` itself;
+// `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` or `<astl-formula-form>` itself.
 // `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
 // `insertCheck`, `insertBadge`, `insertTask`, `insertDiagram` and `insertChart`: the insert menu's "Check button",
 // "Badge", "Task", diagrams and charts, for a host's own menu.
@@ -108,6 +110,7 @@ export {
   insertTask,
   loadFormulaDialog,
   loadHelpForm,
+  loadRubricForm,
   loadStyleElements,
   PAGE_ACTIONS,
   STYLE_OPEN,

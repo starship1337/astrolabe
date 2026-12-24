@@ -129,9 +129,11 @@ view switch and `toolbar-view` for each of its options, `toolbar-separator` for 
 `inspector-header`, `inspector-id`, `inspector-actions`, `inspector-issue`, `inspector-field` and `inspector-label`
 inside it: [the inspector](#the-inspector), and its help for students as `inspector-help`, `inspector-help-toggle`,
 `inspector-help-summary`, `inspector-help-body`, `inspector-help-add`, `inspector-help-move` and
-`inspector-help-remove`: [Help for students](#help-for-students), and `inspector-check-targets` and
-`inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview` (with its player's help parts
-`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows)). The insert menus have no part of their own:
+`inspector-help-remove`: [Help for students](#help-for-students); an open answer's rubric as `inspector-rubric`,
+`inspector-rubric-picture`, `inspector-rubric-tool`, `inspector-rubric-add`, `inspector-rubric-remove`,
+`inspector-rubric-total` and `inspector-rubric-clear`: [Grading an open answer](#grading-an-open-answer); and
+`inspector-check-targets` and `inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview` (with its player's help parts
+`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows), and its [rubric parts](/reference/player/#parts) as `preview-rubric`, `preview-rubric-actions` ... `preview-rubric-missing`). The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
@@ -341,8 +343,9 @@ yours too. `<astl-toolbar>` has the same slots, named `start` and `end`.
 Escape closes the toolbar's open popup: from inside it, and the focus goes back to its button, or from anywhere else in
 the editor, as the style panel stays open while the focus is elsewhere. That Escape stops inside the editor, so a keydown
 listener on `<astl-editor>` or above it hears only the Escapes no popup used; `defaultPrevented` cannot tell it, as
-ProseMirror cancels every Escape in the text. The picture dialog does the same. `editor.toolbar.popupOpen` says whether
-one of the toolbar's popups is open, for code that runs before it (a listener in the capture phase).
+ProseMirror cancels every Escape in the text. The picture dialog does the same, and so does the whole window in which a
+[model answer](#grading-an-open-answer) is drawn or written. `editor.toolbar.popupOpen` says whether one of the toolbar's
+popups is open, for code that runs before it (a listener in the capture phase).
 
 ```ts
 editor.addEventListener('keydown', (event) => {
@@ -467,6 +470,29 @@ question with an explanation takes no second one, and says so in the list. The p
 exercise under `PRACTICE_POLICY`: a Check for each question, hints, feedback and "Why?" as students get them. A host
 whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
 what they get.
+
+### Grading an open answer
+
+The card of a question that students answer in their own words or with a drawing has "Grading" ("Ocena") under its
+fields, loaded on first use: the question's [rubric](/reference/content-format/#rubrics-for-open-answers). Students see it
+only once their answer is checked, and all of it is optional.
+
+- **"Model answer"** is made with the student's own tools. "Draw the answer" or "Write the answer" opens the question over
+  the whole window with the board or the text editor students have. Each change is in the source at once; "Done" or
+  Escape leads back to the card, which shows the answer as students will see it, and "Change the drawing" or "Change the
+  text" opens it again. An answer in plain text is a field in the card.
+- **"What the points are for"** lists the criteria, a row for each: its text, its points (1 for a new one) and a button
+  that removes it. "Add a criterion", or Enter in the last row, adds a row, a draft that goes when it is left empty.
+  The card says what the points add up to and writes it as the rubric's `points`. A row edits plain text: one left
+  alone keeps its formatting and formulas, and one that has some says so.
+- **"Notes for the grader"** are for whoever grades: no student ever gets them.
+
+The surface draws none of it, as it shows the exercise as students get it: what a question holds goes with it in a copy, a
+move and an undo, and no key beside it takes it away. The preview shows it where the author compares there, as a student
+does. A question that has a rubric but takes none (a worked example, one turned into another type in the source) says so
+in its card, with "Remove the grading". Parts: `rubric` (the section), `rubric-picture` (the model answer shown),
+`rubric-tool` (the button that makes it), `rubric-add`, `rubric-remove` (a criterion's), `rubric-total` and `rubric-clear`
+("Remove the grading"), which `<astl-editor>` exports as `inspector-rubric`, `inspector-rubric-picture` and so on.
 
 ### Check buttons
 

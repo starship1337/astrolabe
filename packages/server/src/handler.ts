@@ -25,15 +25,7 @@ import {
   ProtocolPath,
   type SubmitResponse,
 } from '@astl/core';
-import {
-  areGradedElements,
-  helpShown,
-  hintCount,
-  isGradedElement,
-  isStorable,
-  nextHint,
-  resultHelp,
-} from '@astl/engine';
+import { helpShown, hintCount, isStorable, mayCheck, nextHint, resultHelp } from '@astl/engine';
 import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {
@@ -240,8 +232,9 @@ function pastDeadline(policy: AttemptPolicy, now: number, grace = 0): boolean {
 
 /**
  * Creates the grading endpoint. It answers only protocol-1 requests and never sends key data: check responses carry
- * the GradeResult, hints go out one at a time when the policy offers them, feedback and explanations when the policy
- * shows them (`helpShown`), and solutions with a submit only when the attempt's policy reveals answers.
+ * the GradeResult, hints go out one at a time when the policy offers them, feedback, explanations and rubrics (without
+ * their points and grader's notes) when the policy shows them (`helpShown`), and solutions with a submit only when the
+ * attempt's policy reveals answers.
  */
 export function createGradingHandler(options: GradingHandlerOptions): GradingHandler {
   const { engine, attempts } = options;
@@ -267,8 +260,8 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
       return problem(ProblemCode.checkNotAllowed);
     }
     if (page !== undefined && !key.pages.includes(page)) return problem(ProblemCode.notFound);
-    if (element !== undefined && !isGradedElement(key, element)) return problem(ProblemCode.notFound);
-    if (elements !== undefined && !areGradedElements(key, elements)) return problem(ProblemCode.notFound);
+    const named = element === undefined ? elements : [element];
+    if (named !== undefined && !mayCheck(key, policy, named)) return problem(ProblemCode.notFound);
     const max = policy.maxChecks;
     if (max !== null && record.checksUsed >= max) return problem(ProblemCode.checksExhausted);
     // Count first, then decide on the counted record: a parallel check cannot slip past maxChecks.

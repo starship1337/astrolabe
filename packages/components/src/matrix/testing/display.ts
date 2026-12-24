@@ -11,10 +11,13 @@ import {
   type ElementFeedback,
   type GradeResult,
   type GroupVerdict,
+  icuFormatter,
   roundScore,
   type SubmitResponse,
   type Translate,
 } from '@astl/core';
+import rubricEn from '../../../../player/src/messages/rubric/en.json' with { type: 'json' };
+import rubricPl from '../../../../player/src/messages/rubric/pl.json' with { type: 'json' };
 import { type ComponentModel, isVisible, text } from '../../testing/driver.js';
 
 const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];
@@ -58,6 +61,8 @@ export interface SummaryShown {
   readonly counts: readonly { readonly verdict: string; readonly text: string; readonly icon: boolean }[];
   /** The line about answers for the teacher (open slots), if any. */
   readonly teacher: string | null;
+  /** The line about what came to compare open answers with, if anything did. */
+  readonly compared: string | null;
   /** The practice-only line: nothing graded and nothing for the teacher. */
   readonly practice: string | null;
   readonly passed: string | null;
@@ -69,8 +74,10 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
   const section = root.querySelector('.result');
   if (section === null) return null;
   const score = section.querySelector('.score');
-  const teacher = section.querySelector('.teacher');
-  const practice = section.querySelector('.practice');
+  const [teacher, compared, practice, passed] = ['.teacher', '.compared', '.practice', '.passed'].map(
+    (line) => section.querySelector(line),
+  );
+  const said = (line: Element | null | undefined) => (line ? text(line) : null);
   return {
     title: text(section.querySelector('.result-title')),
     score: score === null ? null : text(score),
@@ -79,36 +86,60 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
       text: text(li),
       icon: isVisible(li.querySelector('svg')),
     })),
-    teacher: teacher === null ? null : text(teacher),
-    practice: practice === null ? null : text(practice),
-    passed: section.querySelector('.passed') ? text(section.querySelector('.passed')) : null,
-    later: score === null && teacher === null && practice === null ? text(section.querySelector('p')) : null,
+    teacher: said(teacher),
+    compared: said(compared),
+    practice: said(practice),
+    passed: said(passed),
+    later: score || teacher || compared || practice ? null : text(section.querySelector('p')),
   };
 }
 
 const scoreText = (t: Translate, result: GradeResult) =>
   t('result.score', { score: roundScore(result.score), max: roundScore(result.max) });
 
-/** Open slots of a fixture (`Metadata.open`: stored for the teacher) and how many of them `answers` fills. */
-export interface OpenAnswers {
-  readonly slots: number;
-  readonly answered: number;
-}
-
-export function openAnswersOf(open: readonly string[], answers: Answers): OpenAnswers {
-  return { slots: open.length, answered: open.filter((id) => (answers[id] ?? '') !== '').length };
+/**
+ * What a result says of the rubrics that came with it: to look at the model answers and tick what one's own answer has,
+ * and to answer first when a check finds nothing to compare. A check with nothing graded has its title too.
+ */
+function comparedOf(
+  response: CheckResponse | SubmitResponse,
+  answers: Answers,
+  locale: string,
+): { readonly title: string | null; readonly text: string } | null {
+  const rubrics = Object.entries(response.rubrics ?? {});
+  if (rubrics.length === 0) return null;
+  const words = locale === 'pl' ? rubricPl : rubricEn;
+  const say = (key: keyof typeof rubricEn, has = '') => icuFormatter.format(words[key], { has }, locale);
+  const over = 'submittedAt' in response;
+  const answered = rubrics.filter(([id]) => (answers[id] ?? '') !== '');
+  const criteria = answered.some(([, rubric]) => rubric.criteria.length > 0);
+  const model = (over ? rubrics : answered).some(([, rubric]) => rubric.modelAnswer !== null);
+  return {
+    title: over ? null : say('rubric.result.title'),
+    text:
+      over || answered.length > 0
+        ? say('rubric.result', criteria && model ? 'both' : model ? 'model' : 'criteria')
+        : say('rubric.result.first'),
+  };
 }
 
 /**
- * The summary and the live-region announcement the player chrome shows for a response, in its UI locale. With open
- * slots, a line about the teacher's answers; with nothing graded beside them, no score; with nothing graded and no
- * open slots, the practice-only line instead of a score.
+ * The summary and the live-region announcement the player chrome shows for a response to `answers`, in its UI locale.
+ * With open slots, a line about the teacher's answers (in a check only for those that nothing came to compare with);
+ * with nothing graded beside them, no score; with nothing graded and no open slots, the practice-only line instead of a
+ * score.
  */
 export function expectedSummary(
   response: CheckResponse | SubmitResponse,
   t: Translate,
-  open: OpenAnswers = { slots: 0, answered: 0 },
+  locale: string,
+  answers: Answers,
+  openSlots: readonly string[],
 ): { readonly summary: SummaryShown; readonly announcement: string } {
+  const open = {
+    slots: openSlots.length,
+    answered: openSlots.filter((id) => (answers[id] ?? '') !== '').length,
+  };
   const result = response.result;
   const passed = 'passed' in response ? response.passed : null;
   if (result === null) {
@@ -119,6 +150,7 @@ export function expectedSummary(
         score: null,
         counts: [],
         teacher: null,
+        compared: null,
         practice: null,
         passed: null,
         later,
@@ -128,8 +160,10 @@ export function expectedSummary(
   }
   const scored = result.max > 0;
   const passedText = passed === null || !scored ? null : t(passed ? 'result.passed' : 'result.notPassed');
+  const compared = comparedOf(response, answers, locale);
+  const unchecked = openSlots.some((id) => response.rubrics?.[id] === undefined);
   const teacher =
-    open.slots === 0
+    open.slots === 0 || (!('submittedAt' in response) && !unchecked)
       ? null
       : !('submittedAt' in response)
         ? t('result.teacher.unchecked')
@@ -142,12 +176,13 @@ export function expectedSummary(
     ...(scored ? [t('result.announce', { score: scoreText(t, result) })] : []),
     ...shown.map((v) => t('result.countAnnounce', { verdict: t(`verdict.${v}`), count: result.counts[v] })),
     ...(teacher === null ? [] : [teacher]),
+    ...(compared === null ? [] : [compared.text]),
     ...(practice === null ? [] : [practice]),
     ...(passedText === null ? [] : [passedText]),
   ].join(' ');
   return {
     summary: {
-      title: t('result.title'),
+      title: (!scored && compared?.title) || t('result.title'),
       score: scored ? scoreText(t, result) : null,
       counts: shown.map((v) => ({
         verdict: v,
@@ -155,6 +190,8 @@ export function expectedSummary(
         icon: true,
       })),
       teacher,
+      // As `text` reads the page: a no-break space is a space.
+      compared: compared?.text.replace(/\s+/g, ' ') ?? null,
       practice,
       passed: passedText,
       later: null,

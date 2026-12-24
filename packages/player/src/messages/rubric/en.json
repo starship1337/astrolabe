@@ -1,0 +1,14 @@
+{
+  "rubric.show": "{has, select, criteria {Check what you have} other {Show the model answer}}",
+  "rubric.hide": "{has, select, criteria {Hide the list} other {Hide the model answer}}",
+  "rubric.first": "{kind, select, drawing {Solve the task on the board first.} other {Write your answer first.}}",
+  "rubric.model": "Model answer",
+  "rubric.criteria": "{has, select, criteria {What does your answer have?} other {Compare it with yours. What do you have?}}",
+  "rubric.none": "Tick what your answer has.",
+  "rubric.all": "You have everything. Well done!",
+  "rubric.missing": "Missing: {criteria}.",
+  "rubric.quoted": "“{criterion}”",
+  "rubric.result.title": "Compare your answer",
+  "rubric.result": "{has, select, criteria {Tick what your answer has under it.} model {Look at the model answer under the question.} other {Look at the model answer under yours and tick what you have.}}",
+  "rubric.result.first": "Answer the question first, then compare your answer."
+}

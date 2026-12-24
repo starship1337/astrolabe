@@ -1,0 +1,33 @@
+[
+  {
+    "name": "obliczenia bez furtki",
+    "answers": {
+      "siatka": "Obwód działki:\n$2 \\cdot 30+2 \\cdot 20=100$\nTrzeba kupić 100 m."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "słowami, bez obliczeń",
+    "answers": {
+      "siatka": "Dodaję długości boków i odejmuję metr na furtkę.\nPotrzeba 99 metrów."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "bez odpowiedzi",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

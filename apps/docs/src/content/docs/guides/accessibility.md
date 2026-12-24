@@ -73,6 +73,11 @@ once typing pauses. The tools are a toolbar with one stop, and each has a key. A
 keys: selected, it is said in words ("Formula 1/2. Enter opens it."), and the focus goes to its field and back to the
 text. Undo and redo say so. The whole window is a modal dialog with the question in it.
 
+**Comparing an open answer.** A [model answer](/reference/player/#comparing-an-open-answer) follows the student's own in
+the reading order, under its name, with nothing to edit in it; a drawing is described as the student's own is. The
+criteria are a named group of checkboxes, and what is missing is read out after each tick. The button above them says
+whether they show (`aria-expanded`); while it waits for an answer it stays in the Tab order and is described by the reason.
+
 **Scratchpad.** The [scratchpad](/reference/player/#scratchpad) is such a board too, for the student alone. Its button
 says whether it is open (`aria-expanded`), and the focus goes to the sheet as it opens and back to the button as it
 closes. Beside the card it is a region named "Scratchpad", over the whole window a modal dialog. As it comes and goes,

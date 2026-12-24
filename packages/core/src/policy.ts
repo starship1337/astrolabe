@@ -45,6 +45,12 @@ export interface AttemptPolicy {
   readonly checkScope?: CheckScope;
   readonly feedback?: HelpMoment;
   readonly explanations?: HelpMoment;
+  /**
+   * When the rubrics of open answers come, a model answer and criteria to compare with. Absent: `check` in practice, and
+   * elsewhere `submit` if the policy reveals the answers. Set, they come at the hand-in with the score alone too: a test
+   * may keep its correct answers to itself and still show how an open question could be answered.
+   */
+  readonly rubrics?: HelpMoment;
 }
 
 export const PRACTICE_POLICY: AttemptPolicy = {
@@ -59,6 +65,7 @@ export const PRACTICE_POLICY: AttemptPolicy = {
   checkScope: 'interaction',
   feedback: 'check',
   explanations: 'check',
+  rubrics: 'check',
 };
 
 export const TEST_POLICY: AttemptPolicy = {
@@ -81,6 +88,7 @@ export interface HelpPolicy {
   readonly checkScope: CheckScope;
   readonly feedback: HelpMoment;
   readonly explanations: HelpMoment;
+  readonly rubrics: HelpMoment;
 }
 
 export function helpPolicy(policy: AttemptPolicy): HelpPolicy {
@@ -91,6 +99,7 @@ export function helpPolicy(policy: AttemptPolicy): HelpPolicy {
     checkScope: practice ? (policy.checkScope ?? base.checkScope ?? 'exercise') : 'exercise',
     feedback: policy.feedback ?? base.feedback ?? 'never',
     explanations: policy.explanations ?? base.explanations ?? 'never',
+    rubrics: policy.rubrics ?? base.rubrics ?? (policy.reveal === 'answers' ? 'submit' : 'never'),
   };
 }
 
@@ -112,6 +121,7 @@ export function isAttemptPolicy(value: unknown): value is AttemptPolicy {
     (v.hints === undefined || typeof v.hints === 'boolean') &&
     (v.checkScope === undefined || v.checkScope === 'exercise' || v.checkScope === 'interaction') &&
     (v.feedback === undefined || isMoment(v.feedback)) &&
-    (v.explanations === undefined || isMoment(v.explanations))
+    (v.explanations === undefined || isMoment(v.explanations)) &&
+    (v.rubrics === undefined || isMoment(v.rubrics))
   );
 }

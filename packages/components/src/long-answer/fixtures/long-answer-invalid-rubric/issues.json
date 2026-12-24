@@ -1,0 +1,17 @@
+[
+  {
+    "code": "RUBRIC_POINTS",
+    "severity": "error",
+    "path": "astl-doc > astl-long-answer#tides > astl-rubric[1]"
+  },
+  {
+    "code": "MODEL_ANSWER_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-long-answer#tides > astl-rubric[1] > astl-model-answer[1]"
+  },
+  {
+    "code": "CRITERION_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-long-answer#waves > astl-rubric[1] > astl-criterion#wind"
+  }
+]

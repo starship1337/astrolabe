@@ -7,6 +7,7 @@ import {
   type AttemptPolicy,
   type Checker,
   MAX_WRITING_LENGTH,
+  type PlayerElementApi,
   PRACTICE_POLICY,
   type Snapshot,
   type SubmitRequest,
@@ -45,8 +46,11 @@ afterEach(() => {
 const PROMPT = 'Show that <em>n</em> + <em>n</em> is even.';
 const NAME = 'Show that n + n is even.';
 const HALF = '$\\frac{1}{2}$';
+/** A formula never breaks over lines: this one is wider than a phone. */
+const WIDE = 'So $(n-1)^2+n^2+(n+1)^2=n^2-2n+1+n^2+n^2+2n+1=3n^2+2$';
 
-type Answer = HTMLElement & { readonly updateComplete: Promise<unknown> };
+type Answer = HTMLElement &
+  Pick<PlayerElementApi, 'openWindow'> & { readonly updateComplete: Promise<unknown> };
 interface Mounted {
   readonly player: AstlPlayer;
   readonly submits: SubmitRequest[];
@@ -68,10 +72,11 @@ interface Options {
 
 async function mount(value = '', options: Options = {}): Promise<Mounted> {
   const { tools = 'format formula', attrs = '', policy = PRACTICE_POLICY, lang = 'en', theme } = options;
+  const formatted = tools === '' ? '' : ` tools="${tools}"`;
   const [before, after] = options.around ?? ['', ''];
   const engine = conformanceEngine();
   const compiled = await engine.compile(
-    `<astl-doc lang="${lang}">${before}<astl-long-answer id="why" tools="${tools}"${attrs}><astl-prompt>${PROMPT}</astl-prompt></astl-long-answer>${after}</astl-doc>`,
+    `<astl-doc lang="${lang}">${before}<astl-long-answer id="why"${formatted}${attrs}><astl-prompt>${PROMPT}</astl-prompt></astl-long-answer>${after}</astl-doc>`,
     { salt: 'the same at every visit' },
   );
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
@@ -989,6 +994,42 @@ describe('the whole window', () => {
   });
 });
 
+describe('the whole window, opened by a host', () => {
+  it('has the focus in the text, and says when it is closed, whatever closes it', async () => {
+    for (const [how, close] of [
+      ['its button', (at: Mounted) => tool(at, 'Done')],
+      ['Escape', () => userEvent.keyboard('{Escape}')],
+      ['a hand-in', (at: Mounted) => at.player.submit()],
+      ['its element gone from the page', async (at: Mounted) => at.player.remove()],
+    ] as const) {
+      const at = await mount('One');
+      let closed = 0;
+      for (let i = 0; i < 2; i++) void at.el.openWindow?.().then(() => closed++);
+      await settled(at);
+      expect([at.root.querySelector('dialog.window')?.matches(':modal'), focus(at), closed], how).toEqual([
+        true,
+        'text',
+        0,
+      ]);
+      await close(at);
+      await settled(at);
+      expect([at.root.querySelector('dialog.window'), closed], how).toEqual([null, 2]);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('is there only with the editor: not for plain text, nor for an answer handed in', async () => {
+    const plain = await mount('One', { tools: '' });
+    expect(plain.el.openWindow).toBeNull();
+    document.body.replaceChildren();
+    const at = await mount('One');
+    expect(at.el.openWindow).toBeTypeOf('function');
+    await at.player.submit();
+    await settled(at);
+    expect(at.el.openWindow).toBeNull();
+  });
+});
+
 describe('handed in', () => {
   it('goes to the teacher as it is, and is shown with nothing to change and no verdict', async () => {
     const at = await mount(WRITINGS.experiment, { policy: TEST_POLICY, attrs: ' minwords="5"' });
@@ -1015,6 +1056,27 @@ describe('handed in', () => {
     await settled(at);
     expect(at.submits.map((request) => request.answers)).toEqual([{ [at.el.id]: 'So $x=2$' }]);
     expect(field(at)).toBeNull();
+  });
+
+  it('with a formula wider than the box, scrolls to its end, with the keyboard too', async () => {
+    await page.viewport(390, 844);
+    const at = await mount(WIDE, { policy: TEST_POLICY });
+    await at.player.submit();
+    await settled(at);
+    const text = textOf(at);
+    const seen = () => [text.scrollWidth > text.clientWidth, getComputedStyle(text).backgroundSize];
+    expect(seen()).toEqual([true, '0px 100%, 12px 100%']);
+    expect(await stops(at.root)).toEqual(allSeen('div'));
+    text.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await vi.waitFor(() => expect(text.scrollLeft).toBeGreaterThan(12));
+    await vi.waitFor(() => expect(seen()).toEqual([true, '12px 100%, 12px 100%']));
+    await expectNoSeriousViolations(at.player);
+    // Where it all fits, there is nothing to stop at.
+    await page.viewport(1280, 900);
+    await settled(at);
+    expect(seen()).toEqual([false, '0px 100%, 0px 100%']);
+    expect(await stops(at.root)).toEqual({});
   });
 });
 

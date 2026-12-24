@@ -50,10 +50,11 @@ flowchart TD
 | `WritingLine`, `readWriting`, `writeWriting` (`writing.ts`, `@astl/core/writing`) | player, engine | the answer of a writing slot, [sign by sign](/reference/formatted-answers/) |
 | `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot, [field by field](/reference/drawings/) |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
-| `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts and explanations |
+| `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts, explanations and rubrics |
 | `ProblemDetails`, `ProblemCode`, `ProtocolPath` (`protocol.ts`) | `@astl/server`, yours | HTTP binding of the checker (protocol 1) |
-| `AttemptPolicy`, `helpPolicy` (`policy.ts`) | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal, and help for students (hints, checks of one interaction, when feedback and explanations come), with defaults by mode |
+| `AttemptPolicy`, `helpPolicy` (`policy.ts`) | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal, and help for students (hints, checks of one interaction, when feedback, explanations and rubrics come), with defaults by mode |
 | `ElementHelp`, `Feedback`, help tags (`help.ts`) | engine, player | what a view offers of help, what a checker sends of it |
+| `Rubric`, `Criterion`, rubric tags (`rubric.ts`) | engine, player | the [rubric](/reference/content-format/#rubrics-for-open-answers) of an open answer, as a checker sends it |
 | `Snapshot` (`snapshot.ts`) | player | restore an attempt after reload, with the student's scratchpad and the order they saw (`seed`) |
 | `PlayerElementApi`, `ElementContext`, `ElementFeedback`, `PlayerEvent` (`player.ts`) | each component element | how `<astl-player>` talks to elements |
 | `SourceCompiler` (`player.ts`) | `astrolabe.js`, yours | turns a light-DOM source with answers into a view and a checker (HTML with answers) |

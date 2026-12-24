@@ -28,6 +28,8 @@ import { latexConverter } from '../../packages/engine/dist/latex.js';
 import { playerMessages } from '../../packages/player/dist/messages.js';
 import helpEn from '../../packages/player/src/messages/help/en.json' with { type: 'json' };
 import helpPl from '../../packages/player/src/messages/help/pl.json' with { type: 'json' };
+import rubricEn from '../../packages/player/src/messages/rubric/en.json' with { type: 'json' };
+import rubricPl from '../../packages/player/src/messages/rubric/pl.json' with { type: 'json' };
 import { testDefinitions } from '../../packages/player/src/testing/components/index.js';
 import { driverOf } from './drivers.js';
 import type { Fixture } from './fixtures.mjs';
@@ -186,9 +188,11 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
 const i18n = createI18n({
   catalogs: [
     ...playerMessages,
-    // The help module's strings (its rows' labels and Checks), in the player's namespace.
+    // The strings of the help module (its rows' labels and Checks) and of the rubrics', in the player's namespace.
     { namespace: 'astl.player', locale: 'en', messages: helpEn },
     { namespace: 'astl.player', locale: 'pl', messages: helpPl },
+    { namespace: 'astl.player', locale: 'en', messages: rubricEn },
+    { namespace: 'astl.player', locale: 'pl', messages: rubricPl },
     ...builtInEditors.flatMap((editor) => editor.messages ?? []),
   ],
 });

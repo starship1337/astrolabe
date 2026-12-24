@@ -12,6 +12,10 @@ export interface KeySecrets {
   readonly correctOptions: readonly string[];
   /** The HTML of hints, explanations and feedback texts: only where the policy lets them through. */
   readonly help: readonly string[];
+  /** Model answers and the HTML of criteria: only where the policy lets them through. */
+  readonly rubrics: readonly string[];
+  /** Grader's notes: never. */
+  readonly notes: readonly string[];
 }
 
 export function keySecrets(key: AnswerKey): KeySecrets {
@@ -31,11 +35,29 @@ export function keySecrets(key: AnswerKey): KeySecrets {
     ...(h.explanation === null ? [] : [h.explanation]),
     ...Object.values(h.feedback).filter((f): f is string => typeof f === 'string'),
   ]);
-  return { texts, correctOptions, help };
+  const found = Object.values(key.rubrics ?? {});
+  const rubrics = found.flatMap((r) => [
+    ...r.criteria.map((criterion) => criterion.html),
+    ...(r.modelAnswer === null ? [] : [r.modelAnswer]),
+  ]);
+  const notes = found.flatMap((r) => (r.graderNote === null ? [] : [r.graderNote]));
+  return { texts, correctOptions, help, rubrics, notes };
 }
 
-/** Field names of key slots. `correct` is key data too unless it is a GradeResult's `result.correct` or a count. */
-const KEY_FIELDS: ReadonlySet<string> = new Set(['accept', 'values', 'tolerance', 'profile', 'kind', 'key']);
+/**
+ * Field names of key slots, and of a rubric what only a grader sees. `correct` is key data too unless it is a
+ * GradeResult's `result.correct` or a count.
+ */
+const KEY_FIELDS: ReadonlySet<string> = new Set([
+  'accept',
+  'values',
+  'tolerance',
+  'profile',
+  'kind',
+  'key',
+  'points',
+  'graderNote',
+]);
 /** Protocol words that may equal a short accepted answer by chance. */
 const VERDICTS: ReadonlySet<string> = new Set(['correct', 'partial', 'incorrect', 'empty']);
 
@@ -47,10 +69,15 @@ export interface LeakOptions {
   /** A top-level `solution` is allowed (a submit under a policy that reveals answers). */
   readonly solution?: boolean;
   /**
-   * The help this response may carry: a hint's `html` (a hint response), and the `feedback` and `explanations` fields
-   * (when `helpShown` says so for the request). Help text anywhere else is a leak.
+   * What this response may carry: a hint's `html` (a hint response), and the `feedback`, `explanations` and `rubrics`
+   * fields (when `helpShown` says so for the request). Their text anywhere else is a leak.
    */
-  readonly help?: { readonly hint?: boolean; readonly feedback?: boolean; readonly explanations?: boolean };
+  readonly help?: {
+    readonly hint?: boolean;
+    readonly feedback?: boolean;
+    readonly explanations?: boolean;
+    readonly rubrics?: boolean;
+  };
 }
 
 /** Descriptions of key data found in a JSON response body; empty when there is none. */
@@ -74,12 +101,18 @@ export function findLeaks(body: string, secrets: KeySecrets, options: LeakOption
     if (correct.has(text) && !known.has(text)) leaks.push(`${path}: correct option id ${text}`);
     if (texts.has(fold(text)) && !VERDICTS.has(text)) leaks.push(`${path}: accepted answer "${text}"`);
     if (!helpAt(path) && secrets.help.some((h) => text.includes(h))) leaks.push(`${path}: help text`);
+    if (
+      !(allowed.rubrics === true && path.startsWith('rubrics.')) &&
+      secrets.rubrics.some((r) => text.includes(r))
+    )
+      leaks.push(`${path}: text of a rubric`);
+    if (secrets.notes.some((note) => text.includes(note))) leaks.push(`${path}: a grader's note`);
   };
   const walk = (value: unknown, path: string): void => {
     if (path === 'solution' && options.solution) return;
     // A solution outside a revealing submit, whatever its values look like.
     if (path === 'solution' && value !== null) leaks.push('solution: outside a revealing submit');
-    for (const field of ['feedback', 'explanations'] as const) {
+    for (const field of ['feedback', 'explanations', 'rubrics'] as const) {
       if (path === field && allowed[field] !== true) leaks.push(`${field}: outside what the policy shows`);
     }
     if (typeof value === 'string') scan(value, path);

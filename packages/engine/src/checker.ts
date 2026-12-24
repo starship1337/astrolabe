@@ -22,7 +22,7 @@ import {
   type SubmitRequest,
   type SubmitResponse,
 } from '@astl/core';
-import { areGradedElements, helpShown, hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
+import { helpShown, hintCount, mayCheck, nextHint, resultHelp } from './help.js';
 import { round6 } from './round.js';
 
 export interface LocalChecker extends Checker {
@@ -65,7 +65,8 @@ function passes(result: GradeResult, passMark: number): boolean {
 /**
  * A stateful Checker for one attempt: `check` only under a practice policy and within `maxChecks` (one interaction
  * only with `checkScope: 'interaction'`), `hint` one at a time when the policy offers hints, one `submit`, the hints
- * used taken off every grade, and `reveal`, `passMark`, `feedback` and `explanations` applied to the responses.
+ * used taken off every grade, and `reveal`, `passMark`, `feedback`, `explanations` and `rubrics` applied to the
+ * responses.
  */
 export function localChecker(
   engine: Engine,
@@ -102,8 +103,8 @@ export function localChecker(
         throw problem(ProblemCode.checkNotAllowed);
       }
       if (page !== undefined && !key.pages.includes(page)) throw problem(ProblemCode.notFound);
-      if (element !== undefined && !isGradedElement(key, element)) throw problem(ProblemCode.notFound);
-      if (elements !== undefined && !areGradedElements(key, elements)) throw problem(ProblemCode.notFound);
+      const named = element === undefined ? elements : [element];
+      if (named !== undefined && !mayCheck(key, policy, named)) throw problem(ProblemCode.notFound);
       if (checksLeft() === 0) throw problem(ProblemCode.checksExhausted);
       checks++;
       const scope =

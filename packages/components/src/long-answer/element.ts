@@ -1,4 +1,10 @@
-import { type ComponentManifest, countWords, MAX_WRITING_LENGTH, type MessageCatalog } from '@astl/core';
+import {
+  type ComponentManifest,
+  countWords,
+  directionOf,
+  MAX_WRITING_LENGTH,
+  type MessageCatalog,
+} from '@astl/core';
 import { type ElementRegistration, SingleSlotElement } from '@astl/player';
 import { paperCss } from '@astl/tokens';
 import {
@@ -46,6 +52,8 @@ const LINE_RULES = unsafeCSS(
  * With `tools` the answer is formatted text (`@astl/core/writing`), written in an editor (writing.ts), whose module
  * loads with the first answer to write; where there is nothing to write, only what shows such a text does (written.ts).
  * Until it is there, and if it never comes, the text area takes the answer: any text is one.
+ *
+ * A model answer (`context.model`) is its text alone, in a box as high as it.
  */
 export class LongAnswerElement extends SingleSlotElement {
   static override manifest: ComponentManifest = longAnswerManifest;
@@ -145,14 +153,30 @@ export class LongAnswerElement extends SingleSlotElement {
         overflow-wrap: anywhere;
       }
     `,
+    // A model answer: the text, in the frame and with the space inside it that its place gives (`ElementContext.model`).
+    css`
+      .model {
+        padding: var(--astl-model-inset, 14px 18px);
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: var(--astl-radius-m);
+        background: var(--astl-surface);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    `,
     LINE_RULES,
     blockStyles,
   ];
 
   #pause: ReturnType<typeof setTimeout> | undefined;
   /** What shows a formatted answer, and whether one can write in it. */
-  #text: (Written & { readonly loading?: Promise<void> | null; focus?(beginning?: string): void }) | null =
-    null;
+  #text:
+    | (Written & {
+        readonly loading?: Promise<void> | null;
+        focus?(beginning?: string): void;
+        open?(): void;
+      })
+    | null = null;
   #writes = false;
   #loading: Promise<void> | null = null;
 
@@ -168,14 +192,41 @@ export class LongAnswerElement extends SingleSlotElement {
 
   // ------------------------------------------------------------------------------------------ formatted answers
 
+  /** Who waits for the whole window to close. */
+  readonly #waiting = new Set<() => void>();
+
+  /** The editor's own window: plain text has none, nor does an answer with nothing more to write. */
+  get openWindow(): (() => Promise<void>) | null {
+    return this.#open && this.tokensAttribute('tools').length > 0 ? () => this.#openWindow() : null;
+  }
+
+  async #openWindow(): Promise<void> {
+    await this.updateComplete;
+    const text = this.#text;
+    if (text?.open === undefined) throw new Error('astl-long-answer: its editor did not load');
+    await new Promise<void>((closed) => {
+      this.#waiting.add(closed);
+      text.open?.();
+    });
+  }
+
+  /** Whether there is something to write. */
+  get #open(): boolean {
+    return !this.disabled && this.example === null;
+  }
+
   /** Loads what shows a formatted answer: the editor where there is something to write. */
   #load(): void {
-    const writes = !this.disabled && this.example === null;
+    const writes = this.#open;
     if (this.#loading !== null || (this.#text !== null && (this.#writes || !writes))) return;
     const element = this;
     const options: TextOptions = {
       report: (value) => this.updateValue(value),
       announce: (text) => this.announce(text),
+      closed: () => {
+        for (const closed of this.#waiting) closed();
+        this.#waiting.clear();
+      },
       t: (key, params) => this.t(key, params),
       get ui() {
         return element.uiLanguage;
@@ -190,7 +241,7 @@ export class LongAnswerElement extends SingleSlotElement {
           styles: writingStyles,
         }))
       : import('./written.js').then(({ Written, writtenStyles }) => ({
-          text: new Written(options),
+          text: new Written(this, options),
           styles: writtenStyles,
         }));
     this.#loading = module.then(
@@ -235,6 +286,7 @@ export class LongAnswerElement extends SingleSlotElement {
 
   #renderText(text: Written, rows: number): TemplateResult {
     const { example } = this;
+    const { model } = this.context;
     return html`<div part="long-answer">
       ${text.render({
         value: example ?? this.value,
@@ -249,6 +301,7 @@ export class LongAnswerElement extends SingleSlotElement {
         kept: this.context.kept === true,
         locked: this.disabled || example !== null,
         example: example !== null,
+        ...(model === undefined ? {} : { model }),
       })}
     </div>`;
   }
@@ -279,6 +332,7 @@ export class LongAnswerElement extends SingleSlotElement {
     if (this.#text !== null && this.tokensAttribute('tools').length > 0)
       return this.#renderText(this.#text, rows);
     if (this.example !== null) return this.#renderExample(this.example, rows, paper);
+    if (this.context.model !== undefined) return this.#renderModel(this.context.model);
     const { counter, hint } = this.#notes();
     const ui = this.uiLanguage;
     // The label holds the prompt and the box: the prompt names it, and the whole label is a target that focuses it.
@@ -331,6 +385,15 @@ export class LongAnswerElement extends SingleSlotElement {
         data-paper=${ifDefined(PAPERS.has(paper) ? paper : undefined)}
         lang=${ifDefined(this.contentLang || undefined)}
       >${example}</div>
+    </div>`;
+  }
+
+  /** A model answer under its name: the text alone. */
+  #renderModel(name: string): TemplateResult {
+    const { lang, dir } = this.uiLanguage;
+    const content = this.contentLang;
+    return html`<div part="long-answer" role="group" aria-label=${name} lang=${lang} dir=${dir}>
+      <div class="model" part="model" lang=${ifDefined(content || undefined)} dir=${directionOf(content)}>${this.value}</div>
     </div>`;
   }
 

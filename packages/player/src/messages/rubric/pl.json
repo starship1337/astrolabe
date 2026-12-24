@@ -1,0 +1,14 @@
+{
+  "rubric.show": "{has, select, criteria {Sprawdź, co masz} other {Porównaj z rozwiązaniem}}",
+  "rubric.hide": "{has, select, criteria {Ukryj listę} other {Ukryj rozwiązanie}}",
+  "rubric.first": "{kind, select, drawing {Najpierw rozwiąż zadanie na tablicy.} other {Najpierw napisz odpowiedź.}}",
+  "rubric.model": "Przykładowe rozwiązanie",
+  "rubric.criteria": "{has, select, criteria {Co masz w swojej odpowiedzi?} other {Porównaj ze swoim. Co masz?}}",
+  "rubric.none": "Zaznacz to, co jest w twoim rozwiązaniu.",
+  "rubric.all": "Masz wszystko. Brawo!",
+  "rubric.missing": "Brakuje: {criteria}.",
+  "rubric.quoted": "„{criterion}”",
+  "rubric.result.title": "Porównaj rozwiązanie",
+  "rubric.result": "{has, select, criteria {Zaznacz pod swoją odpowiedzią, co w niej masz.} model {Zajrzyj do przykładowego rozwiązania pod pytaniem.} other {Zajrzyj do przykładowego rozwiązania pod swoją odpowiedzią i zaznacz, co masz.}}",
+  "rubric.result.first": "Najpierw rozwiąż zadanie, a potem porównaj swoje rozwiązanie."
+}

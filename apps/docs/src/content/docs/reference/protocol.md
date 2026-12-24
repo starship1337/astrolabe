@@ -28,14 +28,16 @@ segment, the action.
   never leaks verdicts before submission. With `element` it grades one interaction only, when the policy's
   `checkScope` is `interaction` (the practice default); it counts against `maxChecks` like any check. With `elements`
   it grades the interactions a [Check for several questions](/reference/content-format/#checks-for-several-questions)
-  names, at once, under the same rule: one check, counted once.
+  names, at once, under the same rule: one check, counted once. Either may name an open question with a
+  [rubric](#rubrics-of-open-answers) when checks bring those: it is not graded, the response has its rubric.
 - Upgrade the grader with the player or before it. A grader before 0.3 does not know `elements` and grades the whole
   exercise for such a check; a 0.3 player then takes only the results of the check's own questions.
 - `hint` gives the next hint of one interaction or page, only when the practice policy offers hints (`hints`, on by
   default in practice). The grader records every hint it gives; later checks and the submit take their costs off.
 - `submit` is final: a second submit answers `409` `attempt_closed`.
 - Responses never contain answer-key data. Solutions are sent only by `submit` and only when the policy reveals answers.
-  Hints, feedback texts and explanations are key-side data too: see [Help for students](#help-for-students).
+  Hints, feedback texts and explanations are key-side data too: see [Help for students](#help-for-students), and so are
+  [rubrics](#rubrics-of-open-answers).
 
 ## Bodies
 
@@ -62,13 +64,15 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
   "checksLeft": null,
   // only when the policy shows them now, and only those with a text
   "feedback": { "kd3f...": { "variant": "correct", "html": "Well done." } },
-  "explanations": { "kx91...": "<p>Grey is the British spelling.</p>" }
+  "explanations": { "kx91...": "<p>Grey is the British spelling.</p>" },
+  // by open question, when the policy shows them now: an answer as the question's slot keeps it, and what it needs
+  "rubrics": { "k5tq...": { "modelAnswer": "$5 \\cdot 4=20$", "criteria": [{ "id": "kn3v...", "html": "Gives the unit" }] } }
 }
 
 // SubmitRequest
 { "answers": { "kd3f...": "Gray" } }
 
-// SubmitResponse (feedback and explanations as in CheckResponse, when the policy shows them at the hand-in)
+// SubmitResponse (feedback, explanations and rubrics as in CheckResponse, when the policy shows them at the hand-in)
 { "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
 
 // HintRequest: a view element id, a view page id for the page's own hints, or a task's Check id for the task's
@@ -169,3 +173,24 @@ and `nextHint(key, id, used)` from `@astl/engine` build these bodies.
 A grader records hints itself: the request never says how many were used. `@astl/server` keeps them in
 `AttemptRecord.hintsUsed` through the store's `recordHint`, and passes them to every later grade. A host that
 re-grades a submission later passes them too: `engine.grade(key, answers, { hintsUsed: record.hintsUsed })`.
+
+## Rubrics of open answers
+
+A [rubric](/reference/content-format/#rubrics-for-open-answers) holds a model answer, so compile moves it into the
+answer key (`AnswerKey.rubrics`) and the view only says what a question has to compare with (`rubric`). A grader
+sends it as the attempt's policy says:
+
+| `AttemptPolicy` field | Values | Practice default | Test default |
+|---|---|---|---|
+| `rubrics` | `never`, `check`, `submit` | `check` | `submit` when the policy reveals answers, else `never` |
+
+- `check` sends rubrics with check responses, `submit` (and `check`) with the submit response, unless the policy reveals
+  nothing. Set to `submit`, they come at the hand-in with `reveal: "score"` too: a test may keep its correct answers to
+  itself and still show how an open question could be answered.
+- A check of the exercise or a page brings the rubrics of every open question on it. With `checkScope: "interaction"` a
+  check may name one open question alone (`element`), or among others (`elements`): it counts against `maxChecks`,
+  grades nothing for it and brings its rubric. One without anything to compare with is `404` `not_found`.
+- A response has the model answer and the criteria, with an opaque id each, and never the points or the grader's note:
+  `mayCheck(key, policy, ids)`, `helpShown(policy, "check" | "submit")` and `resultHelp(key, result, shown, element)`
+  from `@astl/engine` apply these rules.
+- What students tick beside the criteria is theirs: the player keeps it in the browser and sends nothing.

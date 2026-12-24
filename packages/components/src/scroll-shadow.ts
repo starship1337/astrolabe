@@ -29,9 +29,13 @@ export const scrollShadowStyles: CSSResult = css`
  * Keeps the shadows of the host's `astl-scroll` box up to date: as it scrolls, as the host updates, and with the width
  * of the mark the box holds (`astl-width-mark`, of no height). Never with the size of the box or of what scrolls in it:
  * a host fits that to a new width, and so changes their height, in an observer of its own, which browsers report as a
- * ResizeObserver loop.
+ * ResizeObserver loop. A box with nothing in it to focus (`bare`) takes the focus itself while there is more to see, so
+ * that a keyboard scrolls it too.
  */
-export function followScroll(host: ReactiveControllerHost & { readonly renderRoot: ParentNode }): void {
+export function followScroll(
+  host: ReactiveControllerHost & { readonly renderRoot: ParentNode },
+  { bare = false }: { readonly bare?: boolean } = {},
+): void {
   let box: HTMLElement | null = null;
   let observer: ResizeObserver | null = null;
   const draw = () => {
@@ -42,6 +46,9 @@ export function followScroll(host: ReactiveControllerHost & { readonly renderRoo
     // Both widths are whole numbers, so a pixel more may be none. Through the CSSOM, which a strict CSP allows.
     const shadow = (hidden: number) => `${Math.min(WIDEST, Math.max(0, hidden - 1))}px 100%`;
     box.style.setProperty('background-size', `${shadow(left)}, ${shadow(more - left)}`);
+    if (!bare) return;
+    if (more > 1) box.tabIndex = 0;
+    else box.removeAttribute('tabindex');
   };
   // A frame later: a host sizes what scrolls once it has updated, or in that observer.
   const drawSoon = () => requestAnimationFrame(draw);

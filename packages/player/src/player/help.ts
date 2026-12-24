@@ -65,7 +65,6 @@ import {
   type GroupResult,
   type GroupVerdict,
   helpPolicy,
-  inertStyles,
   isUngradedElement,
   type MessageCatalog,
   PAGE_CHECK_ATTRIBUTE,
@@ -83,8 +82,8 @@ import en from '../messages/help/en.json' with { type: 'json' };
 import pl from '../messages/help/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
-import { adoptMathSheet, cleanMath } from './math.js';
-import { cleanContent } from './view.js';
+import { adoptMathSheet } from './math.js';
+import { anchorOf, holds, own, place, placed, readContent } from './rows.js';
 import { SLOW_MS } from './waiting.js';
 
 /** The help strings of the player namespace: in this module, so a view without help never loads them. */
@@ -119,6 +118,8 @@ export interface HelpHost {
    * what to say of it, which the module says with the check that completed it.
    */
   overall(response: CheckResponse | null): string | null;
+  /** What to say of the rubrics a page's check brought (rubric.ts), which the module says with its result; null for none. */
+  compared(response: CheckResponse): string | null;
   announce(message: string): void;
   /** Where a question's hint goes now (`<astl-player hint-position>`). */
   hintPosition(): HintPosition;
@@ -162,31 +163,11 @@ export function readHelp(el: Element): ElementHelp | null {
 /** What a graded interaction without help of its own offers, where practice checks one question at a time. */
 const NO_HELP: ElementHelp = { hints: [], explanation: false, feedback: [] };
 
-/**
- * Help content from a checker (rich text of format 1) as clean live DOM in a `div`: cleaned in an inert document like
- * a view's content, without components or other custom elements, and without styles (the engine writes none into
- * help; a `style` from elsewhere is parsed under its inert name, so a strict CSP reports nothing, and goes).
- */
-export function readContent(content: string, urlPolicy: UrlPolicy): HTMLElement {
-  const template = document.createElement('template');
-  template.innerHTML = inertStyles(content);
-  const holder = template.content.ownerDocument.createElement('div');
-  holder.append(template.content);
-  cleanContent(holder, { manifests: new Map(), urlPolicy, math: cleanMath }, false, false);
-  for (const el of Array.from(holder.querySelectorAll('*'))) if (el.localName.includes('-')) el.remove();
-  const live = document.importNode(holder, true);
-  live.className = 'help-content';
-  return live;
-}
-
 const isFeedback = (v: unknown): v is Feedback =>
   typeof v === 'object' &&
   v !== null &&
   typeof (v as Feedback).html === 'string' &&
   FEEDBACK_VARIANTS.includes((v as Feedback).variant);
-
-const own = <T>(record: Readonly<Record<string, T>> | undefined, id: string): T | undefined =>
-  typeof record === 'object' && record !== null && Object.hasOwn(record, id) ? record[id] : undefined;
 
 /** The engine's rule for several groups: nothing answered is empty, all right correct, some right partial. */
 function overall(verdicts: readonly GroupVerdict[]): GroupVerdict | null {
@@ -305,21 +286,6 @@ interface CheckRow {
   busy: boolean;
 }
 
-/**
- * What holds blocks: a page, a column, a frame, a task, a sub-task, a step or what to get ready for steps, and the body
- * the player puts a sub-task's content in beside its letter (`markTasks`), where its rows go too, not beside it.
- */
-const holds = (el: Element): boolean =>
-  /^astl-(page|column|doc|box|task|subtask|step|materials)$/.test(el.localName) ||
-  el.classList.contains('astl-subtask-body');
-
-/** Where an element's row goes: after the block of the page (or column, frame, task, sub-task or step) that holds it. */
-function anchorOf(element: Element): Element {
-  let anchor = element;
-  while (anchor.parentElement !== null && !holds(anchor.parentElement)) anchor = anchor.parentElement;
-  return anchor;
-}
-
 /** Blocks of text a field's hints go after (phrasing only), and those they go into, at their end. */
 const AFTER_LINE = new Set(['p', 'h2', 'h3', 'h4']);
 const INTO_LINE = new Set(['li', 'td', 'th', 'caption', 'figcaption', 'blockquote']);
@@ -349,37 +315,6 @@ function topOf(element: Element, inline: boolean, anchor: Element): Top | null {
     why: null,
     corner: false,
   };
-}
-
-/**
- * What a floated or placed block writes of its place: its row takes the same, and clears the float. `margin` brings a
- * centring an author wrote as `margin: 0 auto`, which the style keeps as the four sides.
- */
-const PLACING = [
-  'float',
-  'width',
-  'inline-size',
-  'max-width',
-  'max-inline-size',
-  'margin',
-  'margin-inline',
-  'margin-inline-start',
-  'margin-inline-end',
-];
-
-/** Whether a block floats or is placed (`PLACING`): what goes beside it then stays in its row. */
-function placed(anchor: Element): boolean {
-  return anchor instanceof HTMLElement && PLACING.some((name) => anchor.style.getPropertyValue(name) !== '');
-}
-
-function place(box: HTMLElement, anchor: Element): void {
-  if (!(anchor instanceof HTMLElement)) return;
-  for (const name of PLACING) {
-    const value = anchor.style.getPropertyValue(name);
-    if (value !== '') box.style.setProperty(name, value);
-  }
-  const float = anchor.style.getPropertyValue('float');
-  if (float !== '' && float !== 'none') box.style.setProperty('clear', float);
 }
 
 /** What a button with the question gives: a hint, or the explanation. */
@@ -1446,9 +1381,12 @@ export function mountHelp(host: HelpHost): Help {
       // The player says a whole result itself.
       compose();
     } else if (change.type === 'element') {
+      // An open answer has no row: its check brings what to compare it with (rubric.ts), and no result.
+      const entry = rows.find((r) => r.id === change.id);
+      if (entry === undefined) return;
       apply(change.response, new Set([change.id]));
       take(change.response);
-      say(told(rows.find((r) => r.id === change.id)), compose());
+      say(told(entry), compose());
     } else if (change.type === 'elements') {
       // Only its questions: a server that does not know `elements` grades everything, and the rest is not asked.
       const ids = new Set(change.ids);
@@ -1471,7 +1409,7 @@ export function mountHelp(host: HelpHost): Help {
         VERDICT_ORDER.flatMap((v) =>
           counts[v] > 0 ? [t('result.countAnnounce', { verdict: t(`verdict.${v}`), count: counts[v] })] : [],
         ).join(' ');
-      say(page, compose());
+      say(page, host.compared(change.response), compose());
     } else if (change.type === 'answers') {
       const changed = Object.keys(change.answers);
       for (const entry of rows) {

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MODEL_ANSWER_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-drawing#tree > astl-rubric[1] > astl-model-answer[1]"
+  }
+]

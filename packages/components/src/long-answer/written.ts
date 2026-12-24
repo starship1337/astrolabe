@@ -1,7 +1,7 @@
 /**
- * A formatted answer (`@astl/core/writing`) with nothing to write it with: handed in, in review, or the answer of a
- * worked example. The editor (writing.ts) is one of these too: it says how much is written in the same words, and its
- * text looks the same.
+ * A formatted answer (`@astl/core/writing`) with nothing to write it with: handed in, in review, the answer of a worked
+ * example or a model answer. The editor (writing.ts) is one of these too: it says how much is written in the same words,
+ * and its text looks the same.
  */
 import { directionOf } from '@astl/core';
 import { readWriting, writingNodes, writingWords } from '@astl/core/writing';
@@ -16,7 +16,8 @@ import {
 } from '@astl/player/controls';
 import { styles } from '@astl/player/interaction';
 import { mathCss } from '@astl/tokens';
-import { type CSSResult, css, html, nothing, type TemplateResult, unsafeCSS } from 'lit';
+import { type CSSResult, css, html, type LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
+import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
 import en from './messages/writing/en.json' with { type: 'json' };
 import pl from './messages/writing/pl.json' with { type: 'json' };
 import type { Tools } from './text.js';
@@ -39,6 +40,8 @@ export interface TextView {
   /** There is nothing to write: the answer is handed in, or `example` is another one's. */
   readonly locked: boolean;
   readonly example: boolean;
+  /** What a model answer is named: it shows as its text alone, under a name in the place of the question. */
+  readonly model?: string;
 }
 
 /** What it needs of its element. */
@@ -46,6 +49,8 @@ export interface TextOptions extends WordsHost {
   /** The answer changed. */
   report(value: string): void;
   announce(text: string): void;
+  /** The whole window closed. */
+  closed?(): void;
 }
 
 export class Written {
@@ -55,31 +60,35 @@ export class Written {
   #nodes: readonly Node[] = [];
   #counted = { value: '', count: 0 };
 
-  constructor(options: TextOptions, ...words: readonly Strings[]) {
+  constructor(host: LitElement, options: TextOptions, ...words: readonly Strings[]) {
     this.words = wordsOf(options, WORDS, ...words);
+    followScroll(host, { bare: true });
   }
 
   render(view: TextView): TemplateResult {
-    const { value, task, rows, example } = view;
+    const { value, task, rows, example, model } = view;
     const { ui, lang } = this.words;
     if (value !== this.#value) {
       this.#value = value;
       this.#nodes = writingNodes(readWriting(value)).map((node) => build(node, HTML_NAMESPACE));
     }
-    return html`${task.content}
+    return html`${model === undefined ? task.content : nothing}
       <div
         class="written"
-        part=${example ? 'example' : 'input'}
+        part=${model !== undefined ? 'model' : example ? 'example' : 'input'}
         role="group"
-        aria-labelledby=${task.id}
+        aria-label=${model ?? nothing}
+        aria-labelledby=${model === undefined ? task.id : nothing}
         lang=${ui.lang}
         dir=${ui.dir}
         ${styles({ '--rows': `${rows}` })}
       >
         ${example ? html`<span class="astl-vh">${this.words.t('example.label', { answer: '' })}</span>` : nothing}
-        <div class="text" lang=${lang || nothing} dir=${directionOf(lang)}>${this.#nodes}</div>
+        <div class="text astl-scroll" lang=${lang || nothing} dir=${directionOf(lang)}
+          ><div class="astl-width-mark"></div>${this.#nodes}</div
+        >
         ${
-          example || this.said(value, view.least) === ''
+          example || model !== undefined || this.said(value, view.least) === ''
             ? nothing
             : html`<div class="foot">${this.count(value, view.least)}</div>`
         }
@@ -115,9 +124,13 @@ export class Written {
   }
 }
 
-/** The text of an answer in its box, and the line under it. */
+/**
+ * The text of an answer in its box, and the line under it. A formula never breaks over lines: with nothing to write,
+ * a text with one wider than the box scrolls sideways to its end.
+ */
 export const writtenStyles: readonly CSSResult[] = [
   unsafeCSS(mathCss('.text')),
+  scrollShadowStyles,
   css`
     .written {
       overflow: clip;
@@ -154,9 +167,20 @@ export const writtenStyles: readonly CSSResult[] = [
       font-size: 1.08em;
       white-space: nowrap;
     }
+    .written > .text {
+      overflow-y: hidden;
+    }
+    .written > .text:focus-visible {
+      outline: var(--astl-focus-width) solid var(--astl-focus);
+      outline-offset: calc(-1 * var(--astl-focus-width));
+    }
     .written[part='example'] > .text {
       color: var(--astl-example-ink);
       font-family: var(--astl-font-hand);
+    }
+    .written[part='model'] > .text {
+      min-block-size: 0;
+      padding: var(--astl-model-inset, 14px 18px);
     }
   `,
   css`

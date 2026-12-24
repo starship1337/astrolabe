@@ -7,6 +7,8 @@ import {
   html,
   type ReactiveController,
   type ReactiveControllerHost,
+  type SVGTemplateResult,
+  svg,
   type TemplateResult,
   unsafeCSS,
 } from 'lit';
@@ -19,6 +21,14 @@ export function inheritTokens(selector: string): CSSResult {
   const names = [tokens.scale, tokens.themes.light, tokens.themeScale.light].flatMap(Object.keys);
   const lines = ['color-scheme: inherit;', ...names.map((name) => `--astl-${name}: inherit;`)];
   return unsafeCSS(`${selector} {\n${lines.join('\n')}\n}`);
+}
+
+/** The sizes of a page on `selector`, in the window it opens: what a host makes small is its card. */
+export function pageSizes(selector: string): CSSResult {
+  const names = ['size-ui', 'size-small', 'outline-width', 'target-min'] as const;
+  return unsafeCSS(
+    `${selector} { ${names.map((name) => `--astl-${name}: ${tokens.scale[name]};`).join(' ')} }`,
+  );
 }
 
 /** Shared look of the kit elements: a card, native controls with 44px targets, visible focus. Tokens only. */
@@ -178,6 +188,9 @@ export const kitStyles: CSSResultGroup = [
 export const addIcon: TemplateResult = html`<svg class="plus" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
   <path d="M10 4v12M4 10h12" />
 </svg>`;
+
+/** The shape of a bin (viewBox 20), stroked by a card's `.glyph` rule. */
+export const binShape: SVGTemplateResult = svg`<path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6M9 9v4M11 9v4"/>`;
 
 /**
  * The card's buttons (the inspector's, the help form's, a picture field's) as compact as the surface's authoring

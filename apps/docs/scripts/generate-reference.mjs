@@ -49,7 +49,12 @@ const escapeText = (text, mdx) =>
     .split(/(`[^`]*`)/)
     .map((part, i) => {
       if (i % 2 === 1) return part;
-      const html = part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      // An asterisk too: a message that names **bold** says it with its asterisks.
+      const html = part
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\*/g, '\\*');
       return mdx ? html.replace(/\{/g, '&#123;').replace(/\}/g, '&#125;') : html;
     })
     .join('');
@@ -618,7 +623,7 @@ function componentPage(item, slugOf) {
     out.push(
       manifest.slotKinds.length === 0
         ? 'Not graded: no slots and no scoring.'
-        : `Not graded: its ${codes(manifest.slotKinds)} slots are stored with the attempt for the teacher, get no verdict and add nothing to the maximum ([Open answers](/reference/content-format/#open-answers)).`,
+        : `Not graded: its ${codes(manifest.slotKinds)} slots are stored with the attempt for the teacher, get no verdict and add nothing to the maximum ([Open answers](/reference/content-format/#open-answers)). An \`<astl-rubric>\` in it holds a model answer and what the points are for ([Rubrics](/reference/content-format/#rubrics-for-open-answers)).`,
     );
   } else {
     out.push(

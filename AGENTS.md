@@ -147,6 +147,11 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   `KeyHelp.elements`, its questions; shown in that Check's row). Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
+- Rubrics: `astl-rubric` (`points`) directly in an ungraded component with a slot, with `astl-criterion` (`id`, `points`),
+  one `astl-model-answer` (an answer of the question's slot as text, never HTML) and one `astl-grader-note`. Key-side data
+  like help: `AnswerKey.rubrics`; the view says only what there is (`rubric="criteria model-answer"`). `AttemptPolicy.rubrics`
+  says when a checker sends it, never with the points or the note; nothing grades by it, and what a student ticks stays in
+  `Snapshot.ui`. The player's `player/rubric.ts` and the editor's rubric form are lazy.
 - Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark` (a word in one of several colours), `letter` are graded;
   `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and so are `writing` (at most 20,000:

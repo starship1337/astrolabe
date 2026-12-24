@@ -16,7 +16,10 @@ export interface Snapshot {
   readonly page: number;
   readonly checks: number;
   readonly submitted: boolean;
-  /** Non-answer UI state per element id (e.g. a flashcard index). */
+  /**
+   * Non-answer UI state per element id (e.g. a flashcard index); under `astl:rubrics`, the criteria the student ticked
+   * while comparing open answers, by element id.
+   */
   readonly ui: Readonly<Record<string, JsonValue>>;
   /** What is on the player's scratchpad, as a drawing (`@astl/core/drawing`): never an answer. Absent while it is empty. */
   readonly scratchpad?: string;

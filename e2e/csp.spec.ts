@@ -298,6 +298,29 @@ test('Given the strict CSP, When a student writes a formatted answer with a form
   expect(await violations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student compares a drawing with the model answer, Then the module and its look come with the view, the copy of the board is drawn and no policy is violated', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'drawing/drawing-rubric');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  expect(scripts.filter((script) => script.includes('/chunks/rubric-'))).toHaveLength(1);
+  const box = await player(page).locator('astl-drawing .sheet').boundingBox();
+  const [x, y] = [box?.x ?? 0, box?.y ?? 0];
+  // Above the bar of styles, which stands on the sheet's last squares.
+  await page.mouse.move(x + 40, y + 100);
+  await page.mouse.down();
+  await page.mouse.move(x + 240, y + 40, { steps: 8 });
+  await page.mouse.up();
+  await player(page).getByRole('button', { name: 'Show the model answer' }).click();
+  const copy = player(page).locator('[part="model-answer"]');
+  await expect(copy.locator('svg.drawing > g')).toHaveCount(4);
+  await expect(copy.locator('.sheet')).toHaveCSS('background-image', /^linear-gradient/);
+  await player(page).getByRole('checkbox', { name: 'The rectangle has the right size' }).check();
+  await expect(player(page).locator('[part="criterion"]').first()).toHaveCSS('display', 'flex');
+  expect(await violations(page)).toEqual([]);
+});
+
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
 async function strictAttempt(page: Page, exercise: string, attributes = '') {
   const backend = await (

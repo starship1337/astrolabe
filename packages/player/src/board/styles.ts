@@ -675,13 +675,19 @@ const whole = css`
   }
 `;
 
-/** Too narrow a place to draw in: a picture of the board, and under it the button that opens the whole window. */
+/**
+ * Too narrow a place to draw in: a picture of the board, and under it the button that opens the whole window. An inert
+ * board is the picture alone: its place opens it some other way.
+ */
 const card = css`
   .card .sheet {
     cursor: pointer;
   }
   .card > .group {
     border-block-start: 1px solid var(--astl-line);
+  }
+  :host([inert]) .card > .group {
+    display: none;
   }
   .open {
     inline-size: 100%;

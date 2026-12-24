@@ -449,6 +449,19 @@ describe('an exercise placed like a picture', () => {
     expectNoOverflow(narrow);
   });
 
+  it('its handle is no place for the caret: an arrow key at the end of its text goes on past it', async () => {
+    const { editor } = await mountEditor({ value: doc(CHOICE(END) + TEXT) });
+    const before = body(editor);
+    await caretAfter(editor, 'A mole');
+    expect(frameOf(editor).querySelector(':scope > .astl-picture-handle')).not.toBeNull();
+    await userEvent.keyboard('{ArrowRight}');
+    // ProseMirror reads where the browser put the caret a task later.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await userEvent.keyboard('So: ');
+    await settled(editor);
+    expect(body(editor)).toBe(before.replace('</astl-choice><p>', '</astl-choice><p>So: '));
+  });
+
   it("its position line opens its card, as a picture's does", async () => {
     const { editor } = await mountEditor({ value: doc(CHOICE(END) + TEXT) });
     await caretAfter(editor, 'Which one');

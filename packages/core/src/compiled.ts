@@ -7,6 +7,7 @@
 import type { DocKind } from './content.js';
 import type { FeedbackVariant } from './help.js';
 import type { JsonObject } from './json.js';
+import type { Criterion } from './rubric.js';
 import type { ScoringGroup } from './scoring.js';
 
 export const KEY_FORMAT_VERSION = 1;
@@ -45,6 +46,17 @@ export interface KeyHelp {
   readonly elements?: readonly string[];
 }
 
+/** The rubric of an open answer (see rubric.ts): key-side, as it holds the answer. */
+export interface KeyRubric {
+  /** The most a person may give; 0 when the rubric is only to compare with. */
+  readonly points: number;
+  readonly criteria: readonly (Criterion & { readonly points: number })[];
+  /** An answer as the question's slot (`KeySlot.kind`) keeps it; null when there is none. */
+  readonly modelAnswer: string | null;
+  /** Plain text for whoever grades, never for a student; null when there is none. */
+  readonly graderNote: string | null;
+}
+
 export interface AnswerKey {
   readonly format: typeof KEY_FORMAT_VERSION;
   /** Content language of the document. Slots inherit it unless their key says otherwise. */
@@ -57,6 +69,8 @@ export interface AnswerKey {
   readonly pages: readonly string[];
   /** Help by view element id, view page id and a task's Check element id; absent when the source has none. */
   readonly help?: Readonly<Record<string, KeyHelp>>;
+  /** Rubrics by the view id of their open answer; absent when the source has none. */
+  readonly rubrics?: Readonly<Record<string, KeyRubric>>;
 }
 
 export interface PageMetadata {
@@ -97,6 +111,11 @@ export interface Metadata {
    * order, so a server or a teacher's view can pick these answers out of a submission. They add nothing to `maxScore`.
    */
   readonly open: readonly string[];
+  /**
+   * The points a person may give open answers by their rubrics: in all, and by slot. They are outside `maxScore`.
+   * Absent without any.
+   */
+  readonly openPoints?: { readonly total: number; readonly slots: Readonly<Record<string, number>> };
   readonly groups: number;
   readonly maxScore: number;
   /** Words of running text, for reading-time estimates. */
@@ -125,6 +144,7 @@ export function isAnswerKey(value: unknown): value is AnswerKey {
     v.slots !== null &&
     Array.isArray(v.groups) &&
     Array.isArray(v.pages) &&
-    (v.help === undefined || (typeof v.help === 'object' && v.help !== null))
+    (v.help === undefined || (typeof v.help === 'object' && v.help !== null)) &&
+    (v.rubrics === undefined || (typeof v.rubrics === 'object' && v.rubrics !== null))
   );
 }

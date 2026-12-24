@@ -1,6 +1,6 @@
 ---
 title: Open answers
-description: Three tasks for a teacher to read - an explanation with bold words and formulas, a solution worked out step by step and a drawing on squared paper.
+description: Three tasks for a teacher to read - an explanation with bold words and formulas, a solution worked out step by step and a drawing on squared paper - with a model answer to compare them with.
 sidebar:
   label: Open answers
 ---
@@ -11,7 +11,8 @@ import { openExercise, pageWith } from '../../../lib/examples.ts';
 
 Some answers no program can check: an explanation, a solution with every step of it, a plan. Here are three such tasks
 for a teacher to read. Write why ice floats, with a list or a word in bold. On the next page work the time out: type
-`25*10*1.6=400`, press `Enter` and go on in the next line. On the last one draw the circuit.
+`25*10*1.6=400`, press `Enter` and go on in the next line. On the last one draw the circuit. Once there is an answer, the
+button under it shows a model answer and what the points are for: tick what yours has.
 
 What you write and draw stays in this browser, so it is there again after a reload of the page.
 
@@ -29,10 +30,14 @@ What you write and draw stays in this browser, so it is there again after a relo
 - **`minwords`**, which tells the student how much is asked for. Nothing blocks a shorter answer.
 - **[`<astl-drawing>`](/reference/components/astl-drawing/)**: a sheet of squared paper with
   [its tools and their letters](/reference/drawings/#the-board).
+- **[`<astl-rubric>`](/reference/content-format/#rubrics-for-open-answers)** in each question: the criteria, a model answer
+  written as a student writes one, and a note that no student gets. The drawing has criteria alone; a model answer there
+  is a drawing, which an author makes [in the editor](/reference/editor/#grading-an-open-answer) on the student's own board.
 - **`scratchpad` and `persist`** on the player: [a board for notes](/examples/scratchpad/) that is no answer, and work that
   comes back after a reload.
 
-None of these answers is graded: they are [stored for the teacher](/reference/content-format/#open-answers). To show them
+None of these answers is graded: they are [stored for the teacher](/reference/content-format/#open-answers), and what a
+student ticks [stays in the browser](/reference/player/#comparing-an-open-answer). To show the answers
 outside the player, on a teacher's list say, there are
 [`writingHtml`](/reference/formatted-answers/#show-one-without-the-player) and
 [`drawingSvg`](/reference/drawings/#show-a-drawing-without-the-player).

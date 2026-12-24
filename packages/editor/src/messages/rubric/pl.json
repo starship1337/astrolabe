@@ -1,0 +1,20 @@
+{
+  "rubric.title": "Ocena",
+  "rubric.about": "Uczeń zobaczy to dopiero po sprawdzeniu.",
+  "rubric.model": "Przykładowe rozwiązanie",
+  "rubric.write": "{kind, select, drawing {Narysuj rozwiązanie} other {Napisz rozwiązanie}}",
+  "rubric.change": "{kind, select, drawing {Zmień rysunek} other {Zmień tekst}}",
+  "rubric.broken": "Najpierw popraw błędy w tym pytaniu.",
+  "rubric.failed": "Nie udało się tego otworzyć. Spróbuj jeszcze raz.",
+  "rubric.criteria": "Za co są punkty",
+  "rubric.criterionN": "Kryterium {n}",
+  "rubric.pointsN": "Kryterium {n}: punkty",
+  "rubric.removeN": "Usuń kryterium {n}",
+  "rubric.addCriterion": "Dodaj kryterium",
+  "rubric.total": "Razem {points, plural, one {# pkt} few {# pkt} many {# pkt} other {# pkt}}",
+  "rubric.graderNote": "Uwagi dla oceniającego",
+  "rubric.graderNoteAbout": "Uczeń nigdy ich nie widzi.",
+  "rubric.formatted": "Ten tekst ma formatowanie. Zmiana w tym polu zostawi sam tekst.",
+  "rubric.unused": "To pytanie z niej nie korzysta, więc nikt jej nie widzi.",
+  "rubric.remove": "Usuń ocenę"
+}

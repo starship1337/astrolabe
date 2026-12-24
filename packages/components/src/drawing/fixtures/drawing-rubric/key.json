@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "a5dd2b6d97585d97b40d28150e027e6f4c82095a20454e32c0e7e9db43783a21",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kmfalsqgy236mu3ro": {
+      "kind": "drawing",
+      "group": "kmfalsqgy236mu3ro",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "kmfalsqgy236mu3ro": {
+      "points": 4,
+      "criteria": [
+        {
+          "id": "kgp3btsjiny5fxkfn",
+          "html": "The rectangle has the right size",
+          "points": 1
+        },
+        {
+          "id": "kcsodsiybsvhnidou",
+          "html": "Both diagonals go from corner to corner",
+          "points": 1
+        },
+        {
+          "id": "kyjc2iajuqsisn4r2",
+          "html": "All of them are counted, the ones made of two as well",
+          "points": 2
+        }
+      ],
+      "modelAnswer": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[60,40],\"size\":[160,100]},{\"type\":\"line\",\"from\":[60,40],\"to\":[220,140],\"color\":\"blue\"},{\"type\":\"line\",\"from\":[60,140],\"to\":[220,40],\"color\":\"blue\"},{\"type\":\"text\",\"at\":[260,60],\"text\":\"4 small triangles\\nand 4 made of two:\\n8 in all\",\"size\":[170,78]}]}",
+      "graderNote": "Only the four small ones counted: one of the two points."
+    }
+  }
+}

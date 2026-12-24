@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "8a9aed337e9903faf37cb4246da47dd1c41da6cf4745a6665c3277d36870c455",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "k6ubcbbhzrtpextsz": {
+      "kind": "writing",
+      "group": "k6ubcbbhzrtpextsz",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "k6ubcbbhzrtpextsz": {
+      "points": 4,
+      "criteria": [
+        {
+          "id": "ks7ipmzmwpqaisgxe",
+          "html": "Obliczony obwód: <math><mrow><mn>2</mn><mo>⋅</mo><mn>30</mn><mo>+</mo><mn>2</mn><mo>⋅</mo><mn>20</mn><mo>=</mo><mn>100</mn></mrow></math>",
+          "points": 2
+        },
+        {
+          "id": "kuam6fbtfpsuu2xvw",
+          "html": "Odjęte wejście",
+          "points": 1
+        },
+        {
+          "id": "kpgs2bzdmdo5k2z2e",
+          "html": "Jednostka w odpowiedzi",
+          "points": 1
+        }
+      ],
+      "modelAnswer": "Siatka biegnie wzdłuż wszystkich czterech boków:\n$2 \\cdot 30+2 \\cdot 20=100$\nTam, gdzie się wchodzi, siatki nie ma:\n$100-1=99$\n**Trzeba kupić 99 m siatki.**",
+      "graderNote": "Kto kupuje 100 m na zapas i to napisze, ma komplet punktów."
+    }
+  }
+}

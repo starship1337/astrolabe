@@ -24,6 +24,7 @@ import {
   itemCount,
   KEY_FORMAT_VERSION,
   type KeyHelp,
+  type KeyRubric,
   type KeySlot,
   type Metadata,
   type Node,
@@ -35,6 +36,7 @@ import {
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
   type ReferenceMetadata,
+  RUBRIC_ATTRIBUTE,
   type ScoringGroup,
   type SlotKind,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -42,9 +44,9 @@ import {
   TASK_TAG,
   type UrlPolicy,
 } from '@astl/core';
-import type { ComponentRecord, DocRecord, HelpRecord, ReferenceRecord } from './analyse.js';
+import type { ComponentRecord, DocRecord, HelpRecord, ReferenceRecord, RubricRecord } from './analyse.js';
 import { guardView } from './guard.js';
-import { helpAttributes } from './help.js';
+import { helpAttributes, rubricParts } from './help.js';
 import { parseHtml, serializeHtml } from './html.js';
 import {
   elementPath,
@@ -201,6 +203,15 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (costs.some((c) => c > 0)) costly.push({ attrs, id, costs });
     return attrs;
   };
+  /** The rubrics by the view id of their question: into the key, and into `attrs` what a student can compare with. */
+  const rubrics: Record<string, KeyRubric> = {};
+  const compare = (record: RubricRecord | null, ctx: CompileContext, attrs: Record<string, string>) => {
+    if (record === null) return attrs;
+    const rubric = keyRubric(record, ctx);
+    rubrics[ctx.opaque()] = rubric;
+    const parts = rubricParts(rubric);
+    return parts.length === 0 ? attrs : { ...attrs, [RUBRIC_ATTRIBUTE]: parts.join(' ') };
+  };
   /** The questions of each task's help (by its Check's opaque id), for what its hints take off. */
   const owned = new Map<string, ReadonlySet<string>>();
   /**
@@ -239,7 +250,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const source = seeds.size === 0 ? rec.element : seeded(rec.element);
     const view = rec.definition.toView(source, ctx);
     guardView(view, source, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
-    return rec.help === null ? view : { ...view, attrs: offer(ctx.opaque(), rec.help, { ...view.attrs }) };
+    return { ...view, attrs: compare(rec.rubric, ctx, offer(ctx.opaque(), rec.help, { ...view.attrs })) };
   };
   /** The view attributes of a page or a reference sheet, of those in `allowed`. */
   const pageAttrs = (page: ElementNode, allowed: readonly string[], id: string): Record<string, string> => {
@@ -376,6 +387,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     groups,
     // Only with help, so the keys of sources without any stay as they were.
     ...(Object.keys(help).length === 0 ? {} : { help }),
+    ...(Object.keys(rubrics).length === 0 ? {} : { rubrics }),
   };
   const references = doc.references.map(({ sourceId, label }) => ({
     id: idOf(referencePath(sourceId)),
@@ -409,6 +421,17 @@ function keyHelp(record: HelpRecord): KeyHelp {
     feedback,
   };
 }
+
+const keyRubric = (record: RubricRecord, ctx: CompileContext): KeyRubric => ({
+  points: record.points,
+  criteria: record.criteria.map(({ id, content, points }) => ({
+    id: ctx.opaque(id),
+    html: helpHtml(content),
+    points,
+  })),
+  modelAnswer: record.modelAnswer,
+  graderNote: record.graderNote,
+});
 
 function compileContext(
   rec: ComponentRecord,
@@ -501,6 +524,13 @@ function metadataOf(
 ): Metadata {
   const { groups, viewHash } = key;
   const slots = Object.values(key.slots);
+  // What a person may give each open answer: its rubric's points, at the question's first slot.
+  const openPoints = Object.fromEntries(
+    Object.entries(key.rubrics ?? {}).flatMap(([question, { points }]) => {
+      const slot = open.find((id) => key.slots[id]?.group === question);
+      return points > 0 && slot !== undefined ? [[slot, points]] : [];
+    }),
+  );
   const maxOf = (list: readonly ScoringGroup[]): number =>
     round6(list.reduce((sum, g) => sum + groupMax(g.rule, g.points, itemCount(g)), 0));
   const pages: PageMetadata[] = doc.pages.map((p, i) => ({
@@ -529,6 +559,14 @@ function metadataOf(
     elements: sortedRecord(records.map((r) => [r.definition.manifest.tag, 1])),
     slots: slots.length,
     open,
+    ...(Object.keys(openPoints).length === 0
+      ? {}
+      : {
+          openPoints: {
+            total: round6(Object.values(openPoints).reduce((sum, points) => sum + points, 0)),
+            slots: openPoints,
+          },
+        }),
     groups: groups.length,
     maxScore: maxOf(groups),
     words: countWords(pageNodes),

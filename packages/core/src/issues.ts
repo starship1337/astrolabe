@@ -106,6 +106,16 @@ export const EngineIssue = {
   FEEDBACK_DUPLICATE: 'FEEDBACK_DUPLICATE',
   /** Two explanations in one interaction or page. */
   EXPLANATION_DUPLICATE: 'EXPLANATION_DUPLICATE',
+  /** A rubric (`astl-rubric`) in a question that takes no open answer, or shows a worked example: it goes (warning). */
+  RUBRIC_NOT_OPEN: 'RUBRIC_NOT_OPEN',
+  /** A rubric without criteria: students have a model answer at most, and nothing to go through (warning). */
+  RUBRIC_NO_CRITERIA: 'RUBRIC_NO_CRITERIA',
+  /** The points of a rubric's criteria do not add up to its own. */
+  RUBRIC_POINTS: 'RUBRIC_POINTS',
+  /** A criterion that says nothing: its points are for nothing anybody could see. */
+  CRITERION_EMPTY: 'CRITERION_EMPTY',
+  /** A model answer the question's slot could not keep: HTML, too long, or no drawing where one is asked for. */
+  MODEL_ANSWER_INVALID: 'MODEL_ANSWER_INVALID',
   /** A layout of the wrong shape: `<astl-columns>` directly on a page, holding 2 to 4 `<astl-column>`, not nested. */
   COLUMNS_INVALID: 'COLUMNS_INVALID',
   /** A badge with more text than MAX_BADGE_LENGTH characters: it shows whole, but no longer reads as a badge (warning). */

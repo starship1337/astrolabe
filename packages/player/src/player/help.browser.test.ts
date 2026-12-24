@@ -19,7 +19,7 @@ import {
 } from '../../../components/src/testing/fixtures.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
-import { readContent } from './help.js';
+import { readContent } from './rows.js';
 
 beforeAll(() => {
   definePlayer({ elements: [gapElement, choiceElement] });

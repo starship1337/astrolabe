@@ -12,6 +12,8 @@ import helpPl from './messages/help/pl.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 import referenceEn from './messages/reference/en.json' with { type: 'json' };
 import referencePl from './messages/reference/pl.json' with { type: 'json' };
+import rubricEn from './messages/rubric/en.json' with { type: 'json' };
+import rubricPl from './messages/rubric/pl.json' with { type: 'json' };
 import savedEn from './messages/saved/en.json' with { type: 'json' };
 import savedPl from './messages/saved/pl.json' with { type: 'json' };
 import scratchpadEn from './messages/scratchpad/en.json' with { type: 'json' };
@@ -63,6 +65,10 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', stepsEn))).toEqual([]);
     expect(compareCatalogs(help('en', stepsEn), help('pl', stepsPl))).toEqual([]);
     expect(Object.keys(stepsEn).filter((key) => key in en)).toEqual([]);
+    // The strings of rubrics, loaded with views whose open answers have any.
+    expect(checkCatalog(help('en', rubricEn))).toEqual([]);
+    expect(compareCatalogs(help('en', rubricEn), help('pl', rubricPl))).toEqual([]);
+    expect(Object.keys(rubricEn).filter((key) => key in en || key in helpEn)).toEqual([]);
     // The strings of the line about work brought back, loaded with `persist`.
     expect(checkCatalog(help('en', savedEn))).toEqual([]);
     expect(compareCatalogs(help('en', savedEn), help('pl', savedPl))).toEqual([]);
@@ -83,6 +89,7 @@ describe('astl.player catalogs', () => {
       controlsEn,
       scratchpadEn,
       savedEn,
+      rubricEn,
       pl,
       helpPl,
       contentsPl,
@@ -91,6 +98,7 @@ describe('astl.player catalogs', () => {
       controlsPl,
       scratchpadPl,
       savedPl,
+      rubricPl,
     ];
     for (const messages of catalogs) {
       for (const text of Object.values(messages)) {

@@ -42,6 +42,7 @@ import {
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
+  RUBRIC_ATTRIBUTE,
   STEP_ATTRIBUTES,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -363,11 +364,11 @@ function cleanChild(child: Element, spec: ChildSpec, cleaning: Cleaning): void {
 
 /**
  * A component keeps `id`, `v`, `lang`, `dir`, its public and derived attributes (the engine's view keeps a
- * component's language) and what it offers of help (`HELP_ATTRIBUTES`), and its declared public children; a rich
- * block also keeps its rich content around them.
+ * component's language) and what it offers: help (`HELP_ATTRIBUTES`), or where nothing is graded a rubric
+ * (`RUBRIC_ATTRIBUTE`); and its declared public children; a rich block also keeps its rich content around them.
  */
 function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
-  keepPublic(el, allAttributes(manifest), cleaning, manifest.graded ? HELP_ATTRIBUTES : []);
+  keepPublic(el, allAttributes(manifest), cleaning, manifest.graded ? HELP_ATTRIBUTES : [RUBRIC_ATTRIBUTE]);
   if (manifest.content === 'flow') {
     cleanContent(el, cleaning, false, false, manifest);
     return;
@@ -431,6 +432,11 @@ export function viewTags(fragment: DocumentFragment): Set<string> {
 /** Whether a read view offers help (hints, explanations, feedback): then the help module loads with it. */
 export function hasHelp(fragment: DocumentFragment): boolean {
   return fragment.querySelector(HELP_ATTRIBUTES.map((name) => `[${name}]`).join()) !== null;
+}
+
+/** Whether a read view has open answers with something to compare them with: then their module loads with it. */
+export function hasRubrics(fragment: DocumentFragment): boolean {
+  return fragment.querySelector(`[${RUBRIC_ATTRIBUTE}]`) !== null;
 }
 
 /** Whether a read view is a book (`kind="book"` on its `astl-doc`): then the book's module loads with it. */

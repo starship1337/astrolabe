@@ -79,6 +79,7 @@ import { loadElements, runtime } from '../runtime.js';
 import type { Book } from './book.js';
 import type { Contents, ContentsHost, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
+import type { Rubrics } from './rubric.js';
 import type { SavedLine } from './saved.js';
 import type { Scratchpad } from './scratchpad.js';
 import { playerStyles } from './styles.js';
@@ -87,6 +88,7 @@ import {
   cleanView,
   hasHelp,
   hasReferences,
+  hasRubrics,
   isBook,
   isStyled,
   isView,
@@ -135,6 +137,8 @@ const ASKED_BY: Readonly<Record<Asking, string>> = {
 };
 
 const SNAPSHOT_DELAY_MS = 300;
+/** What the student ticked of the rubrics, among the elements' own states in a snapshot (`ui`): no element id. */
+const RUBRICS_UI = 'astl:rubrics';
 const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];
 /** Minutes left at which the timer is announced. */
 const TIMER_ALERTS: readonly number[] = [5, 1];
@@ -347,6 +351,8 @@ export class AstlPlayer extends LitElement {
   #unsubscribe: (() => void) | null = null;
   /** The rows of hints, feedback and explanations, when the view offers help or practice checks one question. */
   #help: Help | null = null;
+  /** What to compare the open answers with (player/rubric.ts), when the view has any and the policy ever shows it. */
+  #rubrics: Rubrics | null = null;
   /**
    * Practice checking one question at a time: the overall result the help module composes from the latest checks
    * once every question has one (no request of its own), else null.
@@ -847,10 +853,11 @@ export class AstlPlayer extends LitElement {
     const passed = 'passed' in response ? response.passed : null;
     const scored = result !== null && this.#scored(result);
     const teacher = this.#teacherText(t, response);
+    const compared = this.#rubrics?.told(response) ?? null;
     // Nothing graded and nothing for the teacher (flash cards alone): practice only, instead of a score.
-    const practice = result !== null && !scored && teacher === null;
+    const practice = result !== null && !scored && teacher === null && compared === null;
     return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
-      <h2 class="result-title" id="result-title">${t('result.title')}</h2>
+      <h2 class="result-title" id="result-title">${(!scored && compared?.title) || t('result.title')}</h2>
       ${
         result === null
           ? html`<p>${t('result.submitted')} ${t('result.later')}</p>`
@@ -868,6 +875,7 @@ export class AstlPlayer extends LitElement {
                 : nothing
             }
               ${teacher === null ? nothing : html`<p class="teacher">${teacher}</p>`}
+              ${compared === null ? nothing : html`<p class="compared">${compared.text}</p>`}
               ${practice ? html`<p class="practice">${t('result.practice')}</p>` : nothing}
               ${passed === null || !scored ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}`
       }
@@ -881,35 +889,40 @@ export class AstlPlayer extends LitElement {
 
   /**
    * The line about the answers of ungraded components (open answers, for the teacher), or null without any: sent to
-   * the teacher by a submit (how many, next to a score), not checked by a check.
+   * the teacher by a submit (how many, next to a score), not checked by a check, which may bring something to compare
+   * them with instead (player/rubric.ts).
    */
   #teacherText(t: Translate, response: CheckResponse | SubmitResponse): string | null {
     const open = this.#openAnswers();
     if (open.slots === 0 || response.result === null) return null;
-    if (!('submittedAt' in response)) return t('result.teacher.unchecked');
+    if (!('submittedAt' in response)) return open.unchecked === 0 ? null : t('result.teacher.unchecked');
     return response.result.max === 0
       ? t('result.teacher.sent')
       : t('result.teacher.count', { count: open.answered });
   }
 
   /**
-   * Slots of ungraded components (open answers and drawings: optional, never graded), and how many hold an answer the
-   * server keeps: one longer than its kind allows is never stored, so it never counts as sent.
+   * Slots of ungraded components (open answers and drawings: optional, never graded), how many hold an answer the
+   * server keeps (one longer than its kind allows is never stored, so it never counts as sent), and how many a check
+   * brings nothing for.
    */
-  #openAnswers(): { readonly slots: number; readonly answered: number } {
+  #openAnswers(): { readonly slots: number; readonly answered: number; readonly unchecked: number } {
     const answers = this.#controller?.answers ?? {};
     let slots = 0;
     let answered = 0;
+    let unchecked = 0;
     for (const { element, manifest } of this.#mounted) {
       if (manifest.graded) continue;
       const kind = manifest.slotKinds[0] ?? OPEN_SLOT_KIND;
+      const compared = this.#rubrics?.has(element) === true;
       for (const id of element.slotIds) {
         slots++;
+        if (!compared) unchecked++;
         const value = answers[id] ?? '';
         if (value !== '' && fitsAnswer(value, kind)) answered++;
       }
     }
-    return { slots, answered };
+    return { slots, answered, unchecked };
   }
 
   #renderFooter(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
@@ -1074,8 +1087,10 @@ export class AstlPlayer extends LitElement {
       if (count > 0) parts.push(t('result.countAnnounce', { verdict: t(`verdict.${v}`), count }));
     }
     const teacher = this.#teacherText(t, response);
+    const compared = this.#rubrics?.told(response) ?? null;
     if (teacher !== null) parts.push(teacher);
-    else if (!scored) parts.push(t('result.practice'));
+    if (compared !== null) parts.push(compared.text);
+    else if (teacher === null && !scored) parts.push(t('result.practice'));
     const passed = 'passed' in response ? response.passed : null;
     if (passed !== null && scored) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
     return parts.join(' ');
@@ -1169,6 +1184,8 @@ export class AstlPlayer extends LitElement {
     this.#unsubscribe = null;
     this.#help?.destroy();
     this.#help = null;
+    this.#rubrics?.destroy();
+    this.#rubrics = null;
     this.#overall = null;
     this.#controller = null;
     this.#mounted = [];
@@ -1219,6 +1236,14 @@ export class AstlPlayer extends LitElement {
     const helping =
       each || hasHelp(fragment)
         ? import('./help.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
+    // And for what open answers are compared with: without its module nothing is, and they play as any open answer.
+    const comparing =
+      hasRubrics(fragment) && helpPolicy(this.policy).rubrics !== 'never'
+        ? import('./rubric.js').catch((error) => {
             console.error(error);
             return null;
           })
@@ -1420,7 +1445,7 @@ export class AstlPlayer extends LitElement {
 
     let inline = 0;
     const player = this;
-    const attach = ({ element, manifest }: Found): void =>
+    const attach = ({ element, manifest }: Found, model?: string): void =>
       element.attach({
         locale,
         t: elementTranslator(i18n, locale, manifest.messages),
@@ -1434,6 +1459,7 @@ export class AstlPlayer extends LitElement {
         get kept() {
           return player.#saved != null && player.#kept;
         },
+        ...(model === undefined ? {} : { model }),
       });
     const mounted: Mounted[] = found.map((one) => {
       attach(one);
@@ -1507,8 +1533,24 @@ export class AstlPlayer extends LitElement {
           const t = this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE);
           return response === null ? null : this.#resultAnnouncement(t, response);
         },
+        compared: (response) => this.#rubrics?.told(response)?.text ?? null,
         announce: (message) => this.#announce(message),
         hintPosition: () => (this.hintPosition === 'top' ? 'top' : 'row'),
+      }) ?? null;
+    const rubrics = await comparing;
+    if (generation !== this.#generation) return;
+    this.#rubrics =
+      rubrics?.mountRubrics({
+        controller,
+        mounted,
+        locale,
+        urlPolicy: runtime.urlPolicy,
+        root: this.renderRoot,
+        kept: controller.restored ? snapshot?.ui[RUBRICS_UI] : undefined,
+        check: (id) => this.check(id),
+        attach: (element, manifest, name) => attach({ element, manifest }, name),
+        announce: (message) => this.#announce(message),
+        changed: () => this.#scheduleSnapshot(),
       }) ?? null;
     const book = pages.length > 1 ? await booking : null;
     if (generation !== this.#generation) return;
@@ -2023,6 +2065,8 @@ export class AstlPlayer extends LitElement {
       const state = element.getUiState?.();
       if (state !== undefined) ui[element.id] = state;
     }
+    const ticked = this.#rubrics?.ui;
+    if (ticked !== undefined) ui[RUBRICS_UI] = ticked;
     return ui;
   }
 
@@ -2173,9 +2217,16 @@ export class AstlPlayer extends LitElement {
     return theme !== null && THEMES.includes(theme) ? theme : 'auto';
   }
 
-  /** The open dialogs: the player's (a drawer, a sheet's), then the scratchpad's and those of the elements. */
+  /**
+   * The open dialogs: the player's (a drawer, a sheet's), then the scratchpad's and those of the elements, the model
+   * answers among them.
+   */
   #dialogs(): HTMLElement[] {
-    const inside = [this.#query('astl-scratchpad'), ...this.#mounted.map(({ element }) => element)];
+    const inside = [
+      this.#query('astl-scratchpad'),
+      ...this.#mounted.map(({ element }) => element),
+      ...(this.#rubrics?.models ?? []),
+    ];
     return [this.renderRoot, ...inside.map((element) => element?.shadowRoot)].flatMap((root) => [
       ...(root?.querySelectorAll<HTMLElement>('dialog[open]') ?? []),
     ]);

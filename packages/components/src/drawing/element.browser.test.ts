@@ -6,6 +6,7 @@
 import {
   type AttemptPolicy,
   type Checker,
+  type PlayerElementApi,
   PRACTICE_POLICY,
   type SubmitRequest,
   TEST_POLICY,
@@ -31,7 +32,8 @@ afterEach(() => document.body.replaceChildren());
 const PROMPT = 'Draw a <em>plan</em> of your room.';
 const NAME = 'Draw a plan of your room.';
 
-type Board = HTMLElement & { readonly updateComplete: Promise<unknown> };
+type Board = HTMLElement &
+  Pick<PlayerElementApi, 'openWindow'> & { readonly updateComplete: Promise<unknown> };
 interface Mounted {
   readonly player: AstlPlayer;
   readonly submits: SubmitRequest[];
@@ -248,6 +250,29 @@ describe('the focus', () => {
     button(root, stopsOf.at(-1) as string).click();
     await settled(mounted);
     expect(await stops(root)).toEqual(allSeen('Hide the question', 'application', 'Main colour', last));
+  });
+});
+
+describe('the whole window, opened by a host', () => {
+  it('has the focus on the sheet, and says when it is closed, whatever closes it', async () => {
+    for (const [how, close] of [
+      ['its button', async ({ root }: Mounted) => button(root, 'Done').click()],
+      ['Escape', () => userEvent.keyboard('{Escape}')],
+      ['a hand-in', ({ player }: Mounted) => player.submit()],
+      ['its element gone from the page', async ({ player }: Mounted) => player.remove()],
+    ] as const) {
+      const mounted = await mount();
+      const { board, root } = mounted;
+      let closed = 0;
+      // Whoever asks while it is open waits for the same end.
+      for (let i = 0; i < 2; i++) void board.openWindow?.().then(() => closed++);
+      await settled(mounted);
+      expect([root.querySelector('.window')?.matches(':modal'), closed], how).toEqual([true, 0]);
+      expect(root.activeElement, how).toBe(sheetOf(root));
+      await close(mounted);
+      await settled(mounted);
+      expect([root.querySelector('.window'), closed], how).toEqual([null, 2]);
+    }
   });
 });
 

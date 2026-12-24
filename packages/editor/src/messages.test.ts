@@ -9,11 +9,30 @@ import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
 import { builtInMenuMessages } from '../../components/src/menu-messages.js';
 import { testEditors } from '../../player/src/testing/components/index.js';
-import { editorMessages } from './messages.js';
+import formulaEn from './messages/formula-dialog/en.json' with { type: 'json' };
+import formulaPl from './messages/formula-dialog/pl.json' with { type: 'json' };
+import helpEn from './messages/help/en.json' with { type: 'json' };
+import helpPl from './messages/help/pl.json' with { type: 'json' };
+import rubricEn from './messages/rubric/en.json' with { type: 'json' };
+import rubricPl from './messages/rubric/pl.json' with { type: 'json' };
+import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 import { styleMessages } from './style-messages.js';
 import { pictureZonesEditor } from './testing/picture-fields.js';
 
 const DASH = String.fromCodePoint(0x2014);
+
+/** The catalogs a form of the kit brings with it (their modules draw, so the tests here take the files). */
+const catalogs = (en: MessageCatalog['messages'], pl: MessageCatalog['messages']): MessageCatalog[] => [
+  { namespace: EDITOR_NAMESPACE, locale: 'en', messages: en },
+  { namespace: EDITOR_NAMESPACE, locale: 'pl', messages: pl },
+];
+const KIT: readonly (readonly [string, readonly MessageCatalog[]])[] = [
+  ['the kit', editorMessages],
+  ['the style form and rules', styleMessages],
+  ['the help for students', catalogs(helpEn, helpPl)],
+  ['the grading of an open answer', catalogs(rubricEn, rubricPl)],
+  ['the formula dialog', catalogs(formulaEn, formulaPl)],
+];
 
 function pair(catalogs: readonly MessageCatalog[]): [MessageCatalog, MessageCatalog] {
   const en = catalogs.find((c) => c.locale === 'en');
@@ -23,17 +42,14 @@ function pair(catalogs: readonly MessageCatalog[]): [MessageCatalog, MessageCata
 }
 
 describe('kit catalogs', () => {
-  it.each([
-    ['the kit', editorMessages],
-    ['the style form and rules', styleMessages],
-  ])('are complete in Polish, with every plural category: %s', (_, catalogs) => {
-    const [en, pl] = pair(catalogs);
+  it.each(KIT)('are complete in Polish, with every plural category: %s', (_, own) => {
+    const [en, pl] = pair(own);
     expect(checkCatalog(en)).toEqual([]);
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 
   it('contain no em dash', () => {
-    for (const catalog of [...editorMessages, ...styleMessages]) {
+    for (const catalog of KIT.flatMap(([, own]) => own)) {
       for (const message of Object.values(catalog.messages)) expect(message).not.toContain(DASH);
     }
   });

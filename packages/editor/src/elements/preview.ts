@@ -1,5 +1,5 @@
-import { type AttemptPolicy, type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astl/core';
-import { type AstlPlayer, definePlayer, type FieldLook, type HintPosition, type PageNav } from '@astl/player';
+import { type AttemptPolicy, type Issue, PRACTICE_POLICY } from '@astl/core';
+import type { AstlPlayer, FieldLook, HintPosition, PageNav } from '@astl/player';
 import {
   type CSSResultGroup,
   css,
@@ -9,22 +9,19 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import type { Authoring } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';
+import { keepPlayerEvents, registerPlayer } from './play.js';
 import { inheritTokens, kitStyles, NarrowCard, narrowCard, narrowMark } from './styles.js';
 
 type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
 
-/** Authorings whose elements are already registered with the player. */
-const registered = new WeakSet<Authoring>();
-
 /**
- * The player's help parts, forwarded under their own names, so a host's stylesheet for its students' help rows reaches
- * the preview's too (`astl-preview::part(hint-cost)`).
+ * The parts of the player's help and of its comparisons with a model answer, forwarded under their own names, so a
+ * host's stylesheet for what its students see reaches the preview's too (`astl-preview::part(hint-cost)`).
  */
-const HELP_PARTS =
-  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-icon, hint-cost, hints, hint, hint-label, help-feedback, help-why, help-problem, help-top, help-offer, help-button, help-icon, help-note, help-note-label, why-offer, why-button, why-icon, why, why-label, hint-close, why-close, help-close, help-tip';
+const PLAYER_PARTS =
+  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-icon, hint-cost, hints, hint, hint-label, help-feedback, help-why, help-problem, help-top, help-offer, help-button, help-icon, help-note, help-note-label, why-offer, why-button, why-icon, why, why-label, hint-close, why-close, help-close, help-tip, rubric, rubric-actions, rubric-button, rubric-reason, rubric-box, rubric-title, model-answer, criteria, criterion, rubric-missing';
 
 /**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`
@@ -103,9 +100,7 @@ export class AstlPreview extends AuthoringElement {
 
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     const root = super.createRenderRoot();
-    // A preview attempt is not a student's: its player events (results, answers, state) never reach the host page.
-    for (const type of Object.values(PlayerEvent))
-      root.addEventListener(type, (event) => event.stopPropagation());
+    keepPlayerEvents(root);
     return root;
   }
 
@@ -126,15 +121,7 @@ export class AstlPreview extends AuthoringElement {
     const generation = ++this.#generation;
     this.#stale = false;
     try {
-      if (!registered.has(authoring)) {
-        definePlayer({
-          elements: authoring.elements,
-          styleTemplates: authoring.styleTemplates,
-          // The page's players share one policy: the default never replaces one a host set for its students.
-          ...(authoring.urlPolicy === isSafeUrl ? {} : { urlPolicy: authoring.urlPolicy }),
-        });
-        registered.add(authoring);
-      }
+      registerPlayer(authoring);
       this.#set('loading');
       const source = adapter.getSource();
       const { policy } = this;
@@ -217,7 +204,7 @@ export class AstlPreview extends AuthoringElement {
       ${
         state === 'idle'
           ? nothing
-          : html`<astl-player part="player" exportparts=${HELP_PARTS} locale=${authoring.locale} theme=${theme}
+          : html`<astl-player part="player" exportparts=${PLAYER_PARTS} locale=${authoring.locale} theme=${theme}
               .hintPosition=${this.hintPosition} .fieldLook=${this.fieldLook} .pageNav=${this.pageNav} ?hidden=${state !== 'ready'}></astl-player>`
       }
     </section>`;

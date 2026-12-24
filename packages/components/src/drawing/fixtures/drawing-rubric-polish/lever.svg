@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 280" width="560" height="280">
+  <title>A plank on a support, with a heavy crate at its left end and a small box at its right end</title>
+  <rect width="560" height="280" fill="#f4f6f9"/>
+  <rect y="240" width="560" height="40" fill="#d9d2c3"/>
+  <polygon points="280,170 245,240 315,240" fill="#7a8494"/>
+  <rect x="60" y="156" width="440" height="14" rx="4" fill="#b98a55"/>
+  <rect x="70" y="86" width="90" height="70" fill="#8a5a33"/>
+  <path d="M70 86l90 70M160 86l-90 70" stroke="#6b4425" stroke-width="5"/>
+  <rect x="440" y="116" width="50" height="40" fill="#5aa6e0"/>
+</svg>

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "dwie strzałki, bez podpisów",
+    "answers": {
+      "deska": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"arrow\",\"from\":[120,160],\"to\":[120,260]},{\"type\":\"arrow\",\"from\":[460,160],\"to\":[460,200]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "bez odpowiedzi",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

@@ -131,7 +131,7 @@ export class Writing extends Written implements ReactiveController {
   #focused = false;
 
   constructor(host: LitElement, options: TextOptions) {
-    super(options, CONTROL_WORDS);
+    super(host, options, CONTROL_WORDS);
     const { words } = this;
     this.#host = host;
     this.#options = options;
@@ -185,7 +185,9 @@ export class Writing extends Written implements ReactiveController {
     this.#editor?.destroy();
     this.#editor = null;
     this.#do(closeFormula);
-    if (this.#window.open) this.#window.hide();
+    if (!this.#window.open) return;
+    this.#window.hide();
+    this.#options.closed?.();
   }
 
   hostUpdate(): void {
@@ -217,6 +219,11 @@ export class Writing extends Written implements ReactiveController {
   /** The formula field's module while it loads: what an element's `updateComplete` waits for. */
   get loading(): Promise<void> | null {
     return this.#dock.loading;
+  }
+
+  /** Opens the whole window, the focus in the text. */
+  open(): void {
+    if (!this.#window.open) this.#expand();
   }
 
   /** Who wrote the answer in another field goes on after its `beginning`. */
@@ -419,6 +426,7 @@ export class Writing extends Written implements ReactiveController {
     this.#do(closeFormula);
     this.#window.hide();
     this.#focus = '[data-row="window"] .tool';
+    this.#options.closed?.();
   }
 
   /** A press on a tool leaves the focus in the text or in the dock's field. */

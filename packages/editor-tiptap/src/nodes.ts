@@ -75,6 +75,7 @@ import {
   type Paper,
   planChecks,
   REFERENCE_TAG,
+  RUBRIC_TAG,
   RULE_TAG,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -492,9 +493,9 @@ const updater =
 function summary(manifest: ComponentManifest | null, attrs: Record<string, unknown>): string {
   const main = manifest?.attributes.find((a) => a.type === 'string')?.name;
   if (main !== undefined) return (attrs.attributes as Attributes)[main] ?? '';
-  // Its help for students is not what it holds: the frame's tags say it, the card edits it.
+  // Its help for students is not what it holds: the frame's tags say it, the card edits it. Nor is a rubric.
   const children = (attrs.children as readonly Kept[]).filter(
-    (c) => typeof c === 'string' || !HELP_TAGS.has(c.tag),
+    (c) => typeof c === 'string' || !(HELP_TAGS.has(c.tag) || c.tag === RUBRIC_TAG),
   );
   const elements = children.filter((c) => typeof c !== 'string');
   return elements.length > 0
@@ -578,6 +579,18 @@ function lineIcon(name: keyof typeof SVG_ICONS, className: string): SVGSVGElemen
   return svg;
 }
 
+/** A child of a component that is not drawn as a node of its own: a picture's zone or pin, a rubric. */
+const isUnseen = (node: PMNode): boolean => node.isAtom && !NodeSelection.isSelectable(node);
+
+/** Whether an unseen child is next to the cursor, at the end (1) or the start (-1) of the text it is in. */
+function unseenBeside({ selection }: EditorState, side: 1 | -1): boolean {
+  const { $from } = selection;
+  if (!selection.empty || $from.depth < 2) return false;
+  if ($from.parentOffset !== (side === 1 ? $from.parent.content.size : 0)) return false;
+  const beside = $from.node(-1).maybeChild($from.index(-1) + side);
+  return beside !== null && isUnseen(beside);
+}
+
 /** The decoration spec key a chip reads the text of its reference from (`referencesExtension`). */
 const REFERENCE = 'astlReference';
 
@@ -590,16 +603,20 @@ const referenceIn = (decorations: readonly { spec: Record<string, unknown> }[]):
   return null;
 };
 
+/** The rubric of an open answer (`<astl-rubric>`), in the block of its question. */
+const RUBRIC = nodeName(RUBRIC_TAG);
+
 /**
  * An element kept whole as data: a component (inline, shown as a chip such as "[grey]"; or a block, framed and
  * labelled, with its picture when it has picture fields) or a text child of a rich block (a chip on its own line,
- * allowed only where its block allows it; a zone or a pin, which its block's picture shows, takes no line).
+ * allowed only where its block allows it). A zone or a pin, which its block's picture shows, and a rubric, which the
+ * card shows, are not drawn (`isUnseen`): nothing on the surface selects them, and no key takes them away.
  */
 function atomNode(
   tag: string,
   manifest: ComponentManifest | null,
   label: string,
-  place: 'inline' | 'block' | 'child' | 'zone',
+  place: 'inline' | 'block' | 'child' | 'zone' | 'rubric',
   pictures?: PictureView,
   authoring?: Authoring,
 ): Node {
@@ -612,8 +629,9 @@ function atomNode(
     ...(place === 'inline' ? { group: place } : place === 'block' ? { group: `block ${QUESTION}` } : {}),
     inline: place === 'inline',
     atom: true,
-    selectable: true,
-    addAttributes: () => keptAttributes,
+    selectable: place !== 'zone' && place !== 'rubric',
+    // Only an author writes a rubric: ProseMirror never makes one to fill a question.
+    addAttributes: () => (place === 'rubric' ? { ...keptAttributes, ...authoredAttributes } : keptAttributes),
     parseHTML: () => [{ tag }],
     renderHTML: ({ node }) => [
       tag,
@@ -623,7 +641,7 @@ function atomNode(
     addNodeView:
       () =>
       ({ node, decorations, getPos, editor }) => {
-        if (place === 'zone') {
+        if (place === 'zone' || place === 'rubric') {
           const dom = document.createElement('div');
           dom.hidden = true;
           return { dom, update: (next: NodeLike) => next.type.name === name };
@@ -1422,19 +1440,23 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
   );
   // The rich child a block has once (a prompt): a block without one gets it from a button too.
   const single = manifest.children.find((c) => c.content === 'inline' && c.max === 1);
+  const drawn = [...manifest.children.map((c) => nodeName(c.tag)), HELP];
   return Node.create({
     name,
     group: `block ${QUESTION}`,
-    // A block holds help for students among its children (an ungraded one too: the engine says it has none).
+    // A block holds help for students among its children, and a rubric (one that takes none too: the engine says so).
     content:
       manifest.content === 'flow'
         ? `${manifest.children
             .filter((c) => c.place === 'lead')
             .map((c) => `${nodeName(c.tag)}${repeats(c) ? '*' : '?'}`)
-            .join(' ')} (${[...FLOW_NODES, HELP].join(' | ')})+`.trimStart()
-        : `(${[...manifest.children.map((c) => nodeName(c.tag)), HELP].join(' | ')})+`,
+            .join(' ')} (${[...FLOW_NODES, HELP, RUBRIC].join(' | ')})+`.trimStart()
+        : // One child at least that is drawn: a question whose prompt is missing gets an empty one, beside a rubric too.
+          `${RUBRIC}* (${drawn.join(' | ')}) (${[...drawn, RUBRIC].join(' | ')})*`,
     defining: true,
     isolating: true,
+    // Beside a child that is not drawn the cursor would be nowhere, and typing there would add a second prompt.
+    ...(manifest.content === 'flow' ? {} : { allowGapCursor: false }),
     addAttributes: () => sourceAttributes,
     parseHTML: () => [{ tag: manifest.tag }],
     renderHTML: ({ node }) => [manifest.tag, { ...node.attrs.attributes }, 0],
@@ -1889,6 +1911,9 @@ function placeHandle(
   const handle = document.createElement('span');
   handle.className = 'astl-picture-handle';
   handle.setAttribute('aria-hidden', 'true');
+  // No place for the caret: an arrow key at the end of a block's text stopped in it, where what is typed is lost and
+  // Backspace takes away the block's last child, a rubric too.
+  handle.contentEditable = 'false';
   // No drag of the picture itself, whose node is draggable, from its handle.
   handle.addEventListener('mousedown', (event) => event.preventDefault());
   // Nor a scroll of the browser's from a quick finger, which the next tap would stop (Chromium on a touch screen).
@@ -4199,6 +4224,22 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
       /** What the last Ctrl/Cmd+A selected in a field: the next press, with nothing moved, selects everything. */
       let field: Selection | null = null;
       const none = ({ editor }: { editor: Editor }) => noParagraph(editor.state);
+      /**
+       * An empty prompt goes (the block is isolating, so StarterKit's Backspace kept it), and so does an empty colour,
+       * when the block shows other children: the cursor goes to the start of the next one.
+       */
+      const dropEmpty = (editor: Editor): boolean => {
+        const { selection } = editor.state;
+        const { $from } = selection;
+        if (!selection.empty || $from.depth < 2 || !singles.has($from.parent.type.name)) return false;
+        const others = $from.node(-1).children.filter((child) => child.type.name !== RUBRIC).length - 1;
+        if ($from.parent.content.size > 0 || others < 1) return false;
+        const start = $from.before();
+        const tr = editor.state.tr.delete(start, $from.after());
+        tr.setSelection(Selection.near(tr.doc.resolve(start)));
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      };
       return {
         // The keys do nothing there, as the buttons (`allowed` of the adapter).
         ...Object.fromEntries(PARAGRAPH_KEYS.map((key) => [key, none])),
@@ -4216,19 +4257,9 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
           field = editor.state.selection;
           return true;
         },
-        // An empty prompt goes on Backspace as on Delete (the block is isolating, so Backspace kept it), and so does an
-        // empty colour, when the block has other children: the cursor goes to the start of the next one.
-        Backspace: ({ editor }) => {
-          const { selection } = editor.state;
-          const { $from } = selection;
-          if (!selection.empty || $from.depth < 2 || !singles.has($from.parent.type.name)) return false;
-          if ($from.parent.content.size > 0 || $from.node(-1).childCount < 2) return false;
-          const start = $from.before();
-          const tr = editor.state.tr.delete(start, $from.after());
-          tr.setSelection(Selection.near(tr.doc.resolve(start)));
-          editor.view.dispatch(tr.scrollIntoView());
-          return true;
-        },
+        // Next to a child that is not drawn, neither key takes it away.
+        Backspace: ({ editor }) => dropEmpty(editor) || unseenBeside(editor.state, -1),
+        Delete: ({ editor }) => dropEmpty(editor) || unseenBeside(editor.state, 1),
         Enter: ({ editor }) => {
           const { state } = editor;
           const { $from } = state.selection;
@@ -4562,6 +4593,7 @@ function richBlocksExtension(authoring: Authoring, manifests: readonly Component
     const manifest = blocks.get(selection.node.type.name);
     if (manifest === undefined) return false;
     const content = selection.node.children.flatMap((child) => {
+      if (child.type.name === RUBRIC) return [];
       if (specOf(manifest, child) === undefined) return [child];
       return child.content.size > 0 ? [paragraph.create(null, child.content)] : [];
     });
@@ -5188,6 +5220,7 @@ export function astrolabeExtensions(
     ),
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
+    atomNode(RUBRIC_TAG, null, '', 'rubric'),
     checkNode(authoring),
     checksExtension(authoring, manifests),
     referencesExtension(authoring, manifests),

@@ -501,9 +501,12 @@ const KIT_ICONS: readonly string[] = [
 
 /** The inspector's parts, forwarded so hosts can restyle its header, banners and fields (`::part(inspector-issue)`). */
 const INSPECTOR_PARTS =
-  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label, style: inspector-style, help: inspector-help, help-toggle: inspector-help-toggle, help-summary: inspector-help-summary, help-body: inspector-help-body, help-add: inspector-help-add, help-move: inspector-help-move, help-remove: inspector-help-remove, check-targets: inspector-check-targets, checked-by: inspector-checked-by';
+  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label, style: inspector-style, help: inspector-help, help-toggle: inspector-help-toggle, help-summary: inspector-help-summary, help-body: inspector-help-body, help-add: inspector-help-add, help-move: inspector-help-move, help-remove: inspector-help-remove, rubric: inspector-rubric, rubric-picture: inspector-rubric-picture, rubric-tool: inspector-rubric-tool, rubric-add: inspector-rubric-add, rubric-remove: inspector-rubric-remove, rubric-total: inspector-rubric-total, rubric-clear: inspector-rubric-clear, check-targets: inspector-check-targets, checked-by: inspector-checked-by';
 
-/** The preview player's help parts, forwarded so hosts can restyle its help rows (`::part(preview-hint-cost)`). */
+/**
+ * The parts of the preview player's help and comparisons with a model answer, forwarded so hosts can restyle them
+ * (`::part(preview-hint-cost)`).
+ */
 const PREVIEW_PARTS = [
   'help',
   'check',
@@ -535,6 +538,16 @@ const PREVIEW_PARTS = [
   'why-close',
   'help-close',
   'help-tip',
+  'rubric',
+  'rubric-actions',
+  'rubric-button',
+  'rubric-reason',
+  'rubric-box',
+  'rubric-title',
+  'model-answer',
+  'criteria',
+  'criterion',
+  'rubric-missing',
 ]
   .map((name) => `${name}: preview-${name}`)
   .join(', ');

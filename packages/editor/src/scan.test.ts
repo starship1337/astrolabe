@@ -37,6 +37,13 @@ describe('scanElements', () => {
     expect(found(source).map((e) => e.id)).toEqual(['g1', 'b1', 'g2', 'c1']);
   });
 
+  it('Given a rubric outside a question, Then it is no component, and what it holds is on the page', () => {
+    const source =
+      `<astl-doc lang="en"><astl-rubric points="1"><astl-criterion id="c1" points="1">${GAP}</astl-criterion>` +
+      '<astl-model-answer>x</astl-model-answer><astl-grader-note>y</astl-grader-note></astl-rubric></astl-doc>';
+    expect(found(source).map((e) => e.id)).toEqual(['g1']);
+  });
+
   it('finds pages and components with exact offsets, in document order', () => {
     const page = `<astl-page id="p1" label="Rozgrzewka"><p>Lis to ${GAP}.</p></astl-page>`;
     const source = `<astl-doc lang="pl">\n  ${page}\n</astl-doc>\n`;

@@ -828,3 +828,54 @@ describe('help: checks of one interaction, hints, feedback and explanations', ()
     });
   });
 });
+
+describe('rubrics of open answers', () => {
+  const answered = async (policy: AttemptPolicy = PRACTICE_POLICY) => {
+    const ids = {
+      name: await resolveRef('name'),
+      spoons: await resolveRef('spoons'),
+      home: await resolveRef('home'),
+    };
+    return { ...ids, ...(await setup(policy, { fixture: getFixture('long-answer/long-answer-rubric') })) };
+  };
+  const rubric = {
+    modelAnswer: expect.stringMatching(/^I would take the wooden one\.\nHeat travels/),
+    criteria: [
+      { id: expect.any(String), html: 'Picks the one made of wood' },
+      { id: expect.any(String), html: 'Says that metal carries heat <strong>faster</strong>' },
+    ],
+  };
+
+  it('a check of the page brings them beside the grades, without points and the note for the grader', async () => {
+    const { post, name, spoons } = await answered();
+    const body = await expectJson(await post('check', { answers: { [name]: 'conductor' } }));
+    expect((body.result as GradeResult).score).toBe(1);
+    expect(body.rubrics).toEqual({ [spoons]: rubric });
+  });
+
+  it('a check of an open question alone grades nothing, brings its rubric and counts', async () => {
+    const { post, memory, attempt, spoons, home } = await answered({ ...PRACTICE_POLICY, maxChecks: 1 });
+    await expectProblem(await post('check', { answers: {}, element: home }), 'not_found', 404);
+    const body = await expectJson(await post('check', { answers: {}, element: spoons }));
+    expect((body.result as GradeResult).max).toBe(0);
+    expect([body.rubrics, body.checksLeft]).toEqual([{ [spoons]: rubric }, 0]);
+    expect((await memory.get(attempt.id))?.checksUsed).toBe(1);
+    await expectProblem(await post('check', { answers: {}, element: spoons }), 'checks_exhausted', 403);
+  });
+
+  it('come at the hand-in of a test with the answers, or by themselves when its policy says so', async () => {
+    for (const [policy, shown] of [
+      [TEST_POLICY, false],
+      [{ ...TEST_POLICY, reveal: 'answers' }, true],
+      [{ ...TEST_POLICY, rubrics: 'submit' }, true],
+      [{ ...TEST_POLICY, reveal: 'nothing', rubrics: 'submit' }, false],
+      [{ ...PRACTICE_POLICY, rubrics: 'never' }, false],
+    ] as const) {
+      const { post, spoons } = await answered(policy);
+      const body = await expectJson(await post('submit', { answers: {} }));
+      expect(body.rubrics, JSON.stringify(policy)).toEqual(shown ? { [spoons]: rubric } : undefined);
+    }
+    const quiet = await answered({ ...PRACTICE_POLICY, rubrics: 'submit' });
+    await expectProblem(await quiet.post('check', { answers: {}, element: quiet.spoons }), 'not_found', 404);
+  });
+});

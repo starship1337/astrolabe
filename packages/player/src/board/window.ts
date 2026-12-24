@@ -183,6 +183,10 @@ export class WholeWindow {
         aria-labelledby=${id ?? nothing}
         aria-label=${label ?? nothing}
         ${styles(top === undefined || height === undefined ? {} : { '--window-top': this.#px(top), '--window-height': this.#px(height) })}
+        @keydown=${(event: KeyboardEvent) => {
+          // An Escape is the window's here: heard around the element, it would close a dialog that holds the player too.
+          if (event.key === 'Escape') event.stopPropagation();
+        }}
         @cancel=${(event: Event) => {
           event.preventDefault();
           this.#options.leave();

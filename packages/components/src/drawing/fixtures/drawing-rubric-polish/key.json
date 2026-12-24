@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "2054a3573cb5989feb29895b4cdd3546b4d2dd3ca2115122b5416c3474171db4",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "koi67prmeqahojhv4": {
+      "kind": "drawing",
+      "group": "koi67prmeqahojhv4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "koi67prmeqahojhv4": {
+      "points": 3,
+      "criteria": [
+        {
+          "id": "kqpfxehm6twlnjwz2",
+          "html": "Obie strzałki są skierowane w dół",
+          "points": 1
+        },
+        {
+          "id": "ke2hxuhjq7lrfhyvx",
+          "html": "Zaczynają się tam, gdzie ładunek dotyka deski",
+          "points": 1
+        },
+        {
+          "id": "k4ymoivu54cwmbn5a",
+          "html": "Ta od skrzyni jest dłuższa",
+          "points": 1
+        }
+      ],
+      "modelAnswer": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"arrow\",\"from\":[135,176],\"to\":[135,276],\"color\":\"red\",\"thick\":true},{\"type\":\"arrow\",\"from\":[485,176],\"to\":[485,216],\"color\":\"red\",\"thick\":true},{\"type\":\"text\",\"at\":[148,226],\"text\":\"siła skrzyni\",\"size\":[104,26],\"color\":\"red\"},{\"type\":\"text\",\"at\":[364,226],\"text\":\"siła pudełka\",\"size\":[108,26],\"color\":\"red\"}]}",
+      "graderNote": null
+    }
+  }
+}

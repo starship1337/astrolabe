@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "454fc2e023a53760e4389ec5163034f04456148c18aa67502e5041762f0ae471",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "krui3l5sxyfd2t3gq": {
+      "kind": "text",
+      "group": "krui3l5sxyfd2t3gq",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["conductor"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kk3qhtdcdnji65n7a": {
+      "kind": "open",
+      "group": "kk3qhtdcdnji65n7a",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    },
+    "klvaeff3qstsid2u2": {
+      "kind": "open",
+      "group": "klvaeff3qstsid2u2",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [
+    {
+      "id": "krui3l5sxyfd2t3gq",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["krui3l5sxyfd2t3gq"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ],
+  "rubrics": {
+    "kk3qhtdcdnji65n7a": {
+      "points": 3,
+      "criteria": [
+        {
+          "id": "kuysel74xs5z24l7u",
+          "html": "Picks the one made of wood",
+          "points": 1
+        },
+        {
+          "id": "kopl4cfhhgttafupw",
+          "html": "Says that metal carries heat <strong>faster</strong>",
+          "points": 2
+        }
+      ],
+      "modelAnswer": "I would take the wooden one.\nHeat travels up through metal quickly, so its handle is hot by now. Wood carries heat slowly and its handle stays cool.",
+      "graderNote": "“Because it is not hot” names no reason: one point at most."
+    }
+  }
+}

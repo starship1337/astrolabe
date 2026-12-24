@@ -11,6 +11,7 @@ import {
   type Checker,
   CheckerError,
   type CheckRequest,
+  type KeyRubric,
   PRACTICE_POLICY,
   TEST_POLICY,
 } from '@astl/core';
@@ -124,6 +125,33 @@ it('the leak scan finds key data: key slots, solutions, accepted answers and uns
   expect(
     findLeaks(JSON.stringify({ result: engine.grade(key, { [gap as string]: 'puppy' }) }), secrets),
   ).toEqual([]);
+});
+
+it('the leak scan finds a rubric outside what the policy shows, and what only a grader sees anywhere', async () => {
+  const key = await keyOf(fixtures.find((f) => f.id === 'long-answer/long-answer-rubric') as Fixture);
+  const secrets = keySecrets(key);
+  const [id, rubric] = Object.entries(key.rubrics ?? {})[0] as [string, KeyRubric];
+  const { points: _, graderNote: note, ...shown } = rubric;
+  const criteria = shown.criteria.map(({ id, html }) => ({ id, html }));
+  const response = JSON.stringify({ rubrics: { [id]: { modelAnswer: shown.modelAnswer, criteria } } });
+  expect(findLeaks(response, secrets, { help: { rubrics: true } })).toEqual([]);
+  expect(findLeaks(response, secrets)).toEqual([
+    'rubrics: outside what the policy shows',
+    `rubrics.${id}.modelAnswer: text of a rubric`,
+    `rubrics.${id}.criteria[0].html: text of a rubric`,
+    `rubrics.${id}.criteria[1].html: text of a rubric`,
+  ]);
+  const whole = findLeaks(JSON.stringify({ rubrics: { [id]: rubric } }), secrets, {
+    help: { rubrics: true },
+  });
+  expect(whole).toEqual([
+    `rubrics.${id}.points: key field`,
+    `rubrics.${id}.criteria[0].points: key field`,
+    `rubrics.${id}.criteria[1].points: key field`,
+    `rubrics.${id}.graderNote: key field`,
+    `rubrics.${id}.graderNote: a grader's note`,
+  ]);
+  expect(findLeaks(JSON.stringify({ hint: note }), secrets)).toEqual(["hint: a grader's note"]);
 });
 
 it('treats fixed public answer values (true/false statements) as public, and still finds their solutions', async () => {

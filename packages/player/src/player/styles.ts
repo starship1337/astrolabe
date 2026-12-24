@@ -315,6 +315,7 @@ export const playerStyles: CSSResultGroup = [
     }
     .passed,
     .teacher,
+    .compared,
     .practice {
       margin-block: var(--astl-space-2) 0;
       font-weight: 600;

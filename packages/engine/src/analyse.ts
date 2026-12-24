@@ -36,6 +36,7 @@ import {
   CONTENT_ATTRIBUTES,
   type ComponentDefinition,
   type ComponentManifest,
+  CRITERION_TAG,
   checkFor,
   checkNodes,
   checkParts,
@@ -61,6 +62,7 @@ import {
   type FeedbackVariant,
   FIGURE_TAG,
   fitsReference,
+  GRADER_NOTE_TAG,
   type GroundColors,
   HELP_TAGS,
   HINT_TAG,
@@ -96,8 +98,11 @@ import {
   MAX_TASK_LEVEL,
   MIN_COLUMNS,
   MIN_DIAGRAM_NODES,
+  MODEL_ANSWER_TAG,
+  maxAnswerLength,
   type Node,
   type NormalisationProfile,
+  OPEN_SLOT_KIND,
   PAGE_ATTRIBUTES,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
@@ -108,7 +113,10 @@ import {
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
+  RUBRIC_TAG,
+  RUBRIC_TAGS,
   RULE_TAG,
+  SCORING_ATTRIBUTES,
   type Severity,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -139,6 +147,7 @@ import {
   tokensOf,
   URL_ATTRIBUTES,
   type UrlPolicy,
+  unindented,
 } from '@astl/core';
 import { type ChartScaleOptions, chartRangeValid } from '@astl/core/chart';
 import {
@@ -159,8 +168,10 @@ import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@ast
 import { parseNumber } from '@astl/core/numbers';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
+import { label } from './kit/index.js';
 import { mostAttributes } from './limits.js';
 import { round6 } from './round.js';
+import { isStorable } from './storable.js';
 
 /**
  * Where inline components may sit: text-holding blocks, captions, table cells, diagram nodes and inline formatting,
@@ -211,6 +222,8 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
+/** What the points of a rubric and of its criteria may be: what a question's may. */
+const POINTS = SCORING_ATTRIBUTES.find((spec) => spec.name === 'points') as AttributeSpec;
 
 export interface ComponentRecord {
   readonly definition: ComponentDefinition;
@@ -225,6 +238,8 @@ export interface ComponentRecord {
   readonly localIds: readonly string[];
   /** Its help (`astl-hint`, `astl-explanation`, `astl-feedback` children), taken out of the element; null for none. */
   readonly help: HelpRecord | null;
+  /** The rubric of an open answer (`astl-rubric`), taken out of the element; null for none. */
+  readonly rubric: RubricRecord | null;
 }
 
 /** The help of an interaction or a page as the source has it: the sanitised content of each part. */
@@ -233,6 +248,20 @@ export interface HelpRecord {
   readonly hints: readonly { readonly content: readonly Node[]; readonly cost: number }[];
   readonly explanation: readonly Node[] | null;
   readonly feedback: Readonly<Partial<Record<FeedbackVariant, readonly Node[]>>>;
+}
+
+/** The rubric of an open answer as the source has it. */
+export interface RubricRecord {
+  /** The sum of the criteria's; without criteria the rubric's own, 0 when it has none. */
+  readonly points: number;
+  /** In source order: a local id of the question, sanitised inline content, points. */
+  readonly criteria: readonly {
+    readonly id: string;
+    readonly content: readonly Node[];
+    readonly points: number;
+  }[];
+  readonly modelAnswer: string | null;
+  readonly graderNote: string | null;
 }
 
 export interface PageRecord {
@@ -330,6 +359,18 @@ interface Host {
   readonly places: Map<ElementNode, Where>;
   readonly localIds: Set<string>;
   readonly help: HelpParts;
+  /** An open answer: of an ungraded type with something to answer, not a worked example. It takes a rubric. */
+  readonly open: boolean;
+  /** Its rubrics read so far: one is allowed. */
+  readonly rubrics: RubricParts[];
+  /** The errors in them, which are no errors of the element its definition reads. */
+  rubricErrors: number;
+}
+
+/** A rubric as read, with its model answer where it was: what the question's slot can keep is known once it is read. */
+interface RubricParts extends RubricRecord {
+  /** `text` is null when it holds HTML. */
+  readonly model: { readonly text: string | null; readonly at: Where } | null;
 }
 
 /** Help read so far for one owner; `where` says where each part was, for issues found once the owner is read. */
@@ -557,6 +598,14 @@ function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
   );
 }
 
+/** Whether elements of a type hold an open answer, which may have a rubric: ungraded, with something to answer. */
+const takesRubric = (manifest: ComponentManifest): boolean =>
+  !manifest.graded && manifest.slotKinds.length > 0;
+
+/** Directly in a rich block, where its help and its rubric go: beside its text, not in it. */
+const directlyIn = (host: Host, scope: Scope): boolean =>
+  host.manifest.content === 'flow' && scope.parent === host.manifest.tag;
+
 function outOfRange(value: number, spec: AttributeSpec): boolean {
   return (spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max);
 }
@@ -705,6 +754,9 @@ class Analyser {
         this.owners.set(tag, known === undefined ? manifest.tag : `${known}, ${manifest.tag}`);
       }
     }
+    const open = [...options.definitions.values()].filter(({ manifest }) => takesRubric(manifest));
+    if (open.length > 0) this.owners.set(RUBRIC_TAG, open.map(({ manifest }) => manifest.tag).join(', '));
+    for (const tag of RUBRIC_TAGS) if (tag !== RUBRIC_TAG) this.owners.set(tag, RUBRIC_TAG);
   }
 
   run(source: string): Analysis {
@@ -1051,7 +1103,8 @@ class Analyser {
       INLINE_TAGS.has(tag) ||
       RULE_TARGETS.has(tag) ||
       this.options.definitions.has(tag) ||
-      this.owners.has(tag)
+      // A rubric takes no style, as help does not (see `inline`).
+      (this.owners.has(tag) && !RUBRIC_TAGS.has(tag))
     );
   }
 
@@ -1169,7 +1222,7 @@ class Analyser {
     if (tag === CHECK_TAG) return this.visitCheck(el, scope, where);
     if (HELP_TAGS.has(tag)) {
       const host = scope.host;
-      const own = host !== null && host.manifest.content === 'flow' && scope.parent === host.manifest.tag;
+      const own = host !== null && directlyIn(host, scope);
       const onPage =
         host === null &&
         scope.help === null &&
@@ -1182,6 +1235,10 @@ class Analyser {
       else if (task !== undefined) this.visitHelp(el, scope, place, where, task, null);
       // Misplaced help goes with its content: it may hold the answer, and must not reach the view.
       else this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+      return [];
+    }
+    if (tag === RUBRIC_TAG && scope.host !== null && directlyIn(scope.host, scope)) {
+      this.visitRubric(el, scope, place, where, scope.host);
       return [];
     }
     const definition = this.options.definitions.get(tag);
@@ -2658,6 +2715,9 @@ class Analyser {
       places: childPlaces,
       localIds,
       help: noHelp(),
+      open: takesRubric(manifest) && definition.example?.(raw) !== true,
+      rubrics: [],
+      rubricErrors: 0,
     };
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: tag, host };
     // A rich block's content is rich text (its inline children are collected on the way); others hold children only.
@@ -2678,11 +2738,20 @@ class Analyser {
         this.add(EngineIssue.CHILD_COUNT, params, where);
       }
     }
+    const [rubric = null] = host.rubrics;
+    if (host.rubrics.length > 1) {
+      const params = { tag, child: RUBRIC_TAG, min: 0, max: 1, count: host.rubrics.length };
+      this.add(EngineIssue.CHILD_COUNT, params, where);
+    }
 
     const node = element(tag, attrs, children);
-    if (this.errors === errorsBefore) {
+    if (this.errors === errorsBefore + host.rubricErrors) {
       const page = scope.pageIndex;
-      this.checks.push(() => this.runDefinition(definition, node, language.lang, where, childPlaces, page));
+      this.checks.push(() => {
+        const before = this.errors;
+        this.runDefinition(definition, node, language.lang, where, childPlaces, page);
+        if (this.errors === before) this.checkModelAnswer(definition, node, language, rubric);
+      });
     }
     if (id !== undefined) {
       const record: ComponentRecord = {
@@ -2693,6 +2762,7 @@ class Analyser {
         ...language,
         localIds: [...localIds],
         help: helpRecord(host.help),
+        rubric,
       };
       this.components.set(node, record);
       if (!this.bySource.has(id)) this.bySource.set(id, record);
@@ -2787,6 +2857,8 @@ class Analyser {
         out.push(node);
       } else if (HELP_TAGS.has(child.tag) && scope.host !== null) {
         this.visitHelp(child, scope, childPlace, where, scope.host.help, scope.host);
+      } else if (child.tag === RUBRIC_TAG && scope.host !== null) {
+        this.visitRubric(child, scope, childPlace, where, scope.host);
       } else if (REMOVED_WITH_CONTENT.has(child.tag)) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag: child.tag }, where, 'warning');
       } else if (this.options.definitions.has(child.tag)) {
@@ -2842,10 +2914,8 @@ class Analyser {
         continue;
       }
       attrs[name] = value;
-      if (attr.type !== 'id') this.checkValue(attr, value, child.tag, where);
-      else if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag: child.tag }, where);
-      else if (localIds.has(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
-      else localIds.add(value);
+      if (attr.type === 'id') this.localId(value, child.tag, localIds, where);
+      else this.checkValue(attr, value, child.tag, where);
     }
     this.inline(attrs, child.attrs, child.tag, where, scope);
     this.checkRequired(spec.attributes, attrs, child.tag, where);
@@ -2910,22 +2980,8 @@ class Analyser {
       this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag, attribute: 'when' }, where);
       valid = false;
     }
-    const inner: Scope = {
-      ...scope,
-      parent: tag,
-      inLink: false,
-      inMark: false,
-      mode: host?.manifest.display === 'inline' ? 'inline' : 'flow',
-      host: null,
-      help: { tag, element: host?.id ?? null },
-    };
-    this.inHelp = true;
-    let content: Node[];
-    try {
-      content = this.visitNodes(el, inner, place.path);
-    } finally {
-      this.inHelp = false;
-    }
+    const mode = host?.manifest.display === 'inline' ? 'inline' : 'flow';
+    const content = this.visitKeySide(el, scope, place, mode, host);
     if (host !== null && !host.graded) {
       this.add(EngineIssue.HELP_UNGRADED, { tag }, where, 'warning');
       return;
@@ -2949,6 +3005,138 @@ class Analyser {
       parts.feedback[when] = content;
     } else parts.hints.push({ content, cost });
     parts.where.push({ tag, at: where });
+  }
+
+  /** Content that goes into the key, of `host` or of a page: without components, and without styles (`inline`). */
+  private visitKeySide(
+    el: ElementNode,
+    scope: Scope,
+    place: Place,
+    mode: Scope['mode'],
+    host: Host | null,
+  ): Node[] {
+    const help = { tag: el.tag, element: host?.id ?? null };
+    const inner: Scope = { ...scope, parent: el.tag, inLink: false, inMark: false, mode, host: null, help };
+    this.inHelp = true;
+    try {
+      return this.visitNodes(el, inner, place.path);
+    } finally {
+      this.inHelp = false;
+    }
+  }
+
+  /**
+   * The rubric of an open answer (`host`), never into the tree (compile puts it into the key): criteria, whose ids are
+   * the question's own local ids and whose points add up to the rubric's, at most one model answer (`checkModelAnswer`)
+   * and one grader's note. In a question that takes none it is left out unread, with a warning.
+   */
+  private visitRubric(el: ElementNode, scope: Scope, place: Place, where: Where, host: Host): void {
+    const tag = el.tag;
+    const id = host.id ?? '';
+    if (!host.open) {
+      this.add(EngineIssue.RUBRIC_NOT_OPEN, { tag: host.manifest.tag }, where, 'warning');
+      return;
+    }
+    const errorsBefore = this.errors;
+    this.onlyAttributes(el, ['points'], where);
+    const points = this.pointsOf(el, where);
+    const criteria: RubricRecord['criteria'][number][] = [];
+    let model: RubricParts['model'] = null;
+    let note: string | null = null;
+    const counts = new Map<string, number>();
+    for (const child of el.children) {
+      const order = this.order++;
+      if (child.type === 'text') {
+        if (!isHtmlWhitespace(child.value))
+          this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: 'text' }, { ...where, order });
+        continue;
+      }
+      const index = (counts.get(child.tag) ?? 0) + 1;
+      counts.set(child.tag, index);
+      const childPlace: Place = { path: `${place.path} > ${segment(child, index)}`, order, index };
+      const at = this.where(scope, childPlace, child.tag);
+      if (child.tag === CRITERION_TAG) {
+        this.onlyAttributes(child, ['id', 'points'], at);
+        const criterion = own(child.attrs, 'id');
+        if (criterion === undefined) this.add(EngineIssue.ID_MISSING, { tag: child.tag }, at);
+        else this.localId(criterion, child.tag, host.localIds, at);
+        const content = this.visitKeySide(child, scope, childPlace, 'inline', host);
+        if (label({ ...child, children: content }) === '') this.add(EngineIssue.CRITERION_EMPTY, { id }, at);
+        criteria.push({ id: criterion ?? '', content, points: this.pointsOf(child, at) ?? 1 });
+      } else if (child.tag === MODEL_ANSWER_TAG || child.tag === GRADER_NOTE_TAG) {
+        this.onlyAttributes(child, [], at);
+        const answer = child.tag === MODEL_ANSWER_TAG;
+        // An answer is text as the student's own box keeps it: HTML in it was meant some other way.
+        const html = answer && child.children.some((n) => n.type === 'element');
+        const nodes = answer ? child.children : this.visitKeySide(child, scope, childPlace, 'text', host);
+        const text = unindented(textIn(nodes));
+        if (index > 1) {
+          const params = { tag, child: child.tag, min: 0, max: 1, count: index };
+          this.add(EngineIssue.CHILD_COUNT, params, where);
+        } else if (text === '' && !html) this.add(EngineIssue.HELP_EMPTY, { tag: child.tag }, at, 'warning');
+        else if (answer) model = { text: html ? null : text, at };
+        else note = text;
+      } else this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: child.tag }, at);
+    }
+    const sum = round6(criteria.reduce((all, criterion) => all + criterion.points, 0));
+    if (criteria.length === 0 && model === null && note === null)
+      this.add(EngineIssue.HELP_EMPTY, { tag }, where, 'warning');
+    else {
+      if (criteria.length === 0) this.add(EngineIssue.RUBRIC_NO_CRITERIA, { id }, where, 'warning');
+      else if (points !== null && points !== sum && this.errors === errorsBefore)
+        this.add(EngineIssue.RUBRIC_POINTS, { id, points, sum }, where);
+      host.rubrics.push({
+        points: criteria.length === 0 ? (points ?? 0) : sum,
+        criteria,
+        modelAnswer: model?.text ?? null,
+        graderNote: note,
+        model,
+      });
+    }
+    host.rubricErrors += this.errors - errorsBefore;
+  }
+
+  /** ATTRIBUTE_REMOVED for every attribute but these. */
+  private onlyAttributes(el: ElementNode, names: readonly string[], where: Where): void {
+    for (const attribute of Object.keys(el.attrs)) {
+      if (!names.includes(attribute))
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute }, where, 'warning');
+    }
+  }
+
+  /** The `points` of a rubric or a criterion; null without them, or when they are none (POINTS_INVALID). */
+  private pointsOf(el: ElementNode, where: Where): number | null {
+    const value = own(el.attrs, 'points');
+    const points = value === undefined ? null : parseDecimalValue(value);
+    if (points !== null && !outOfRange(points, POINTS)) return points;
+    if (value !== undefined) this.add(EngineIssue.POINTS_INVALID, { value }, where);
+    return null;
+  }
+
+  /**
+   * MODEL_ANSWER_INVALID: a model answer the question's own slot could not keep, by the kind its definition gives that
+   * slot. The ids it gets here are made up: only the kind is read.
+   */
+  private checkModelAnswer(
+    definition: ComponentDefinition,
+    node: ElementNode,
+    language: Pick<Scope, 'lang' | 'dir'>,
+    rubric: RubricParts | null,
+  ): void {
+    const model = rubric?.model ?? null;
+    if (model === null) return;
+    const id = `k${'a'.repeat(16)}`;
+    const [slot] = definition.slots(node, {
+      ...language,
+      profile: this.options.profile,
+      opaque: () => id,
+      opaqueOf: () => id,
+      permute: (items) => [...items],
+    });
+    const kind = slot?.kind ?? OPEN_SLOT_KIND;
+    if (model.text !== null && isStorable(model.text, kind)) return;
+    const params = { id: model.at.element ?? '', kind, max: maxAnswerLength(kind) };
+    this.add(EngineIssue.MODEL_ANSWER_INVALID, params, model.at);
   }
 
   private runDefinition(
@@ -2978,6 +3166,13 @@ class Analyser {
         this.add(code, params, at, options.severity ?? 'error', manifest.messages);
       },
     });
+  }
+
+  /** The id of a component's child: unique in the component. */
+  private localId(value: string, tag: string, taken: Set<string>, where: Where): void {
+    if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag }, where);
+    else if (taken.has(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
+    else taken.add(value);
   }
 
   /** A page or component id: one namespace for the whole document. */

@@ -141,7 +141,22 @@ const note: ComponentDefinition = {
   toView: (el, ctx) => kit.publicView(el, noteManifest, ctx),
 };
 
-const engine = createEngine({ components: [blank, pick, note], secret: SECRET, latex: latexConverter });
+/** An open answer: ungraded, with one slot. */
+const openManifest: ComponentManifest = {
+  ...noteManifest,
+  tag: 'x-open',
+  slotKinds: ['open'],
+  children: [],
+  messages: 'x.open',
+};
+const open: ComponentDefinition = {
+  manifest: openManifest,
+  validate() {},
+  slots: (_el, ctx) => [{ id: ctx.opaque(), kind: 'open', key: {} }],
+  toView: (el, ctx) => kit.publicView(el, openManifest, ctx),
+};
+
+const engine = createEngine({ components: [blank, pick, note, open], secret: SECRET, latex: latexConverter });
 /** Without a LaTeX converter. */
 const plain = createEngine({ components: [blank, pick, note], secret: SECRET });
 
@@ -174,6 +189,8 @@ describe('generic issues', () => {
     'STYLE_LOW_CONTRAST',
     'HELP_UNGRADED',
     'HELP_EMPTY',
+    'RUBRIC_NOT_OPEN',
+    'RUBRIC_NO_CRITERIA',
     'PAGE_HELP_UNCHECKED',
     'TASK_HELP_UNCHECKED',
     'CHECK_EMPTY',
@@ -190,6 +207,9 @@ describe('generic issues', () => {
       `<astl-chart id="c1"${attrs}><table><tr><th>Pet</th><th>Pupils</th></tr>${rows}</table></astl-chart><p>${GAP}</p>`,
     );
   const CHART_AT = { tag: 'astl-chart', element: 'c1', path: 'astl-doc > astl-chart#c1' };
+  const rubric = (parts: string, points = '') =>
+    doc(`<x-open id="o1"><astl-rubric${points}>${parts}</astl-rubric></x-open>`);
+  const RUBRIC_AT = { tag: 'astl-rubric', element: 'o1', path: 'astl-doc > x-open#o1 > astl-rubric[1]' };
   const diagram = (shape: string, nodes: string) =>
     doc(`<astl-diagram id="d1" shape="${shape}">${nodes}</astl-diagram><p>${GAP}</p>`);
   const cases: [string, string, Partial<Issue['at']>, typeof engine?][] = [
@@ -564,6 +584,27 @@ describe('generic issues', () => {
         `${PICK.replace('</x-pick>', '<astl-explanation>A.</astl-explanation><astl-explanation>B.</astl-explanation></x-pick>')}`,
       ),
       { element: 'p1', tag: 'astl-explanation' },
+    ],
+    [
+      EngineIssue.RUBRIC_NOT_OPEN,
+      doc(PICK.replace('</x-pick>', '<astl-rubric points="2"></astl-rubric></x-pick>')),
+      { element: 'p1', tag: 'astl-rubric', path: 'astl-doc > x-pick#p1 > astl-rubric[1]' },
+    ],
+    [EngineIssue.RUBRIC_NO_CRITERIA, rubric('<astl-model-answer>Cats.</astl-model-answer>'), RUBRIC_AT],
+    [
+      EngineIssue.RUBRIC_POINTS,
+      rubric('<astl-criterion id="a">A.</astl-criterion>', ' points="3"'),
+      RUBRIC_AT,
+    ],
+    [
+      EngineIssue.CRITERION_EMPTY,
+      rubric('<astl-criterion id="a"> <em></em></astl-criterion>'),
+      { element: 'o1', tag: 'astl-criterion', path: `${RUBRIC_AT.path} > astl-criterion#a` },
+    ],
+    [
+      EngineIssue.MODEL_ANSWER_INVALID,
+      rubric('<astl-criterion id="a">A.</astl-criterion><astl-model-answer><p>A.</p></astl-model-answer>'),
+      { element: 'o1', tag: 'astl-model-answer', path: `${RUBRIC_AT.path} > astl-model-answer[1]` },
     ],
     [
       EngineIssue.CHECK_EMPTY,
@@ -1648,7 +1689,7 @@ describe('createEngine', () => {
   });
 
   it('lists manifests in registration order', () => {
-    expect(engine.manifests.map((m) => m.tag)).toEqual(['x-blank', 'x-pick', 'x-note']);
+    expect(engine.manifests.map((m) => m.tag)).toEqual(['x-blank', 'x-pick', 'x-note', 'x-open']);
   });
 });
 

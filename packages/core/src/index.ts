@@ -87,6 +87,7 @@ export type {
   Compilation,
   KeyHelp,
   KeyHint,
+  KeyRubric,
   KeySlot,
   Metadata,
   PageMetadata,
@@ -323,6 +324,17 @@ export type {
   VerdictCounts,
 } from './result.js';
 export { roundScore } from './result.js';
+export type { Criterion, Rubric, RubricPart } from './rubric.js';
+export {
+  CRITERION_TAG,
+  GRADER_NOTE_TAG,
+  MODEL_ANSWER_TAG,
+  RUBRIC_ATTRIBUTE,
+  RUBRIC_PARTS,
+  RUBRIC_TAG,
+  RUBRIC_TAGS,
+  unindented,
+} from './rubric.js';
 export type { ScoringGroup, ScoringItem, ScoringRule } from './scoring.js';
 export { groupMax, itemCount, SCORING_RULES } from './scoring.js';
 export type { GradeContext, NormalisationProfile, SlotKind } from './slots.js';

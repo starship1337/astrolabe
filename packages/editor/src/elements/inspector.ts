@@ -3,6 +3,7 @@ import {
   type EditorBlockPlace,
   type EditorStyleTargetKind,
   type InspectorField,
+  RUBRIC_TAG,
   tokensOf,
 } from '@astl/core';
 import {
@@ -45,12 +46,14 @@ import {
   loadFormulaDialog,
   loadFormulaInput,
   loadHelpForm,
+  loadRubricForm,
   loadStyleElements,
   STYLE_OPEN,
   type StyleOpen,
 } from './style-load.js';
 import {
   addIcon,
+  binShape,
   compactButtons,
   inheritTokens,
   kitStyles,
@@ -69,11 +72,18 @@ interface PendingFocus {
 const ACTION_ICONS = {
   moveUp: svg`<path d="M10 16V4M5 9l5-5 5 5"/>`,
   moveDown: svg`<path d="M10 4v12M5 11l5 5 5-5"/>`,
-  delete: svg`<path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6M9 9v4M11 9v4"/>`,
+  delete: binShape,
 } satisfies Readonly<Record<string, SVGTemplateResult>>;
 
 /** The parts of the help for students (`<astl-help-form>`), forwarded so hosts can restyle its disclosure and buttons. */
 const HELP_PARTS = 'help, help-toggle, help-summary, help-body, help-add, help-move, help-remove';
+
+/** Likewise the parts of an open answer's grading (`<astl-rubric-form>`). */
+const RUBRIC_PARTS =
+  'rubric, rubric-picture, rubric-tool, rubric-add, rubric-remove, rubric-total, rubric-clear';
+
+/** A question that has a rubric, whether it takes one or not. */
+const HAS_RUBRIC = new RegExp(`<${RUBRIC_TAG}\\b`, 'i');
 
 /** What a `url` field says while a file is stored for it, or its library is open, and once that ended. */
 interface FileWords {
@@ -196,7 +206,7 @@ export class AstlInspector extends AuthoringElement {
     narrowCard,
     compactButtons,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
-    inheritTokens('astl-picture-field, astl-style-form, astl-help-form, astl-formula-form'),
+    inheritTokens('astl-picture-field, astl-style-form, astl-help-form, astl-rubric-form, astl-formula-form'),
     css`
       .style {
         display: flex;
@@ -1377,6 +1387,10 @@ export class AstlInspector extends AuthoringElement {
       const manifest = authoring.descriptor(model.tag)?.manifest;
       const help = manifest?.graded === true && model.ungraded !== true;
       if (help) void loadHelpForm().catch(() => {});
+      // The grading of an open answer ends it, after its fields; one a question has but does not take can go there too.
+      const open = manifest !== undefined && !manifest.graded && manifest.slotKinds.length > 0;
+      const rubric = open || HAS_RUBRIC.test(source ?? '');
+      if (rubric) void loadRubricForm().catch(() => {});
       body = html`${this.#head(model)}${this.#issues(model)}${this.#checkedBy(model)}
         ${
           help
@@ -1384,7 +1398,13 @@ export class AstlInspector extends AuthoringElement {
                 ?inline=${manifest?.display === 'inline'} exportparts=${HELP_PARTS}></astl-help-form>`
             : nothing
         }
-        <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
+        <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>
+        ${
+          rubric
+            ? html`<astl-rubric-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}
+                exportparts=${RUBRIC_PARTS}></astl-rubric-form>`
+            : nothing
+        }`;
     }
     return html`${narrowMark}<section
       class="kit"

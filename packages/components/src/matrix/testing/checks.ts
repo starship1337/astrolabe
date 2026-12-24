@@ -44,6 +44,9 @@ export function translators(locale: string): Translators {
   return { player, of: (component) => byTag.get(component.tag) ?? player };
 }
 
+/** The player's own rows among the content: help, and what to compare an open answer with. */
+const ROWS = '.astl-help, .astl-help-top, .astl-help-mark, .astl-rubric';
+
 const visible = (el: Element | null | undefined): el is Element => !!el && el.getClientRects().length > 0;
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const hidden = (el: Element) => el.closest('.astl-vh') !== null;
@@ -190,18 +193,17 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
 }
 
 /**
- * The content keeps its language and direction: the document, inline `lang` spans, content controls. A row of help, and
- * a question's hint with it (its box, a field's "?" after it), is UI text in the UI language (`locale`); its hints and
- * feedback carry their element's language when they show. So are the words a diagram's node says after its own (how it
- * hangs on the others), a chart's summary and the button that shows its table, and a step's number in words. The heading
- * of what to get ready for steps is in the language of the content.
+ * The content keeps its language and direction: the document, inline `lang` spans, content controls. A row of help or of
+ * a rubric, and a question's hint with it (its box, a field's "?" after it), is UI text in the UI language (`locale`);
+ * its hints, feedback, criteria and model answer carry their element's language when they show. So are the words a
+ * diagram's node says after its own (how it hangs on the others), a chart's summary and the button that shows its table,
+ * and a step's number in words. The heading of what to get ready for steps is in the language of the content.
  */
 export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
   const doc = root.querySelector('.root > .canvas > astl-doc') as HTMLElement;
   expect([doc.lang, doc.dir], 'astl-doc lang and dir').toEqual([model.metadata.lang, model.metadata.dir]);
-  for (const row of doc.querySelectorAll<HTMLElement>('.astl-help, .astl-help-top, .astl-help-mark'))
-    expect(row.lang, 'help row lang').toBe(locale);
+  for (const row of doc.querySelectorAll<HTMLElement>(ROWS)) expect(row.lang, 'row lang').toBe(locale);
   for (const said of doc.querySelectorAll<HTMLElement>('.astl-diagram-said'))
     expect(said.lang, 'diagram words lang').toBe(locale);
   for (const words of doc.querySelectorAll<HTMLElement>('.astl-chart-summary, .astl-chart-toggle'))
@@ -225,7 +227,7 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
           !el.classList.contains('astl-chart-toggle') &&
           !el.classList.contains('astl-materials-head') &&
           !el.matches('astl-step > .astl-vh') &&
-          !el.closest('.astl-help, .astl-help-top, .astl-help-mark'),
+          !el.closest(ROWS),
       )
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);
   expect(tagged(doc), 'inline lang and dir').toEqual(tagged(template.content));
@@ -242,8 +244,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
 
 /**
  * Layout of what is visible: nothing wider than the player or the canvas, no clipped text, 44px targets (24px
- * text entry), verdict-only border styles, readable text, radios and checkboxes at the inline start, parts apart,
- * and each type's own checks.
+ * text entry), verdict-only border styles, readable text (in the model answers too), radios and checkboxes at the
+ * inline start, parts apart, and each type's own checks.
  */
 export function expectLayout(mounted: Mounted, where: string): void {
   const { root, host, model } = mounted;
@@ -285,7 +287,8 @@ export function expectLayout(mounted: Mounted, where: string): void {
     if (style.overflowY !== 'visible')
       expect(el.scrollHeight, `${name} text clipped vertically`).toBeLessThanOrEqual(el.clientHeight + 1);
   }
-  const roots = [root, ...[...mounted.elements.values()].map((el) => el.shadowRoot as ShadowRoot)];
+  const models = root.querySelectorAll('.astl-rubric [part="model-answer"]');
+  const roots = [root, ...[...mounted.elements.values(), ...models].map((el) => el.shadowRoot as ShadowRoot)];
   for (const shadow of roots) {
     expectTargetSizes(shadow, where);
     expectVerdictBordersOnly(shadow, where);

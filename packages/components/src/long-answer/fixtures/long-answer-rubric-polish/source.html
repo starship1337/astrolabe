@@ -1,0 +1,19 @@
+<astl-doc lang="pl">
+  <h2>Siatka na ogrodzenie</h2>
+  <astl-long-answer id="siatka" tools="format formula" rows="6">
+    <astl-prompt>Prostokątna działka ma <strong>30 m</strong> długości i <strong>20 m</strong> szerokości. Furtka ma metr szerokości. Ile metrów siatki trzeba kupić na ogrodzenie? Zapisz obliczenia.</astl-prompt>
+    <astl-rubric points="4">
+      <astl-criterion id="obwod" points="2">Obliczony obwód: <astl-latex>2 \cdot 30 + 2 \cdot 20 = 100</astl-latex></astl-criterion>
+      <astl-criterion id="furtka">Odjęte wejście</astl-criterion>
+      <astl-criterion id="jednostka">Jednostka w odpowiedzi</astl-criterion>
+      <astl-model-answer>
+        Siatka biegnie wzdłuż wszystkich czterech boków:
+        $2 \cdot 30+2 \cdot 20=100$
+        Tam, gdzie się wchodzi, siatki nie ma:
+        $100-1=99$
+        **Trzeba kupić 99 m siatki.**
+      </astl-model-answer>
+      <astl-grader-note>Kto kupuje 100 m na zapas i to napisze, ma komplet punktów.</astl-grader-note>
+    </astl-rubric>
+  </astl-long-answer>
+</astl-doc>

@@ -99,6 +99,11 @@ function contentEnd(range: ElementRange): number {
   return range.endTag?.start ?? range.end;
 }
 
+/** The content of an element as written. */
+export function contentOf(source: string, range: ElementRange): string {
+  return source.slice(range.startTag.end, contentEnd(range));
+}
+
 /** Replaces the content of an element, turning `<x-y/>` into `<x-y>...</x-y>`. */
 function contentEdit(source: string, range: ElementRange, html: string): Edit {
   const tag = range.startTag;
@@ -126,6 +131,35 @@ function separator(source: string, root: ElementRange, children: readonly Elemen
       ? source.slice(Math.max(root.startTag.end, spaceBefore(source, a.start)), a.start)
       : source.slice(a.end, b.start);
   return /^\s*$/.test(gap) ? gap : '';
+}
+
+/**
+ * Replaces the children of the first element in `html` that have one of `tags` with others, after its other children.
+ * `added` gets the whitespace that goes before each: the line break and indent of those, when they are on lines of
+ * their own.
+ */
+export function replaceChildren(
+  html: string,
+  tags: ReadonlySet<string>,
+  added: (separator: string) => readonly string[],
+): string {
+  const replaced = elementTree(html)[0]?.children.filter((child) => tags.has(child.name)) ?? [];
+  // Out first, then in: an insertion where a removal starts would shift it.
+  const cleared = applyEdits(
+    html,
+    replaced.map((child) => ({ start: spaceBefore(html, child.start), end: child.end, text: '' })),
+  );
+  const root = elementTree(cleared)[0];
+  if (root === undefined) return html;
+  const last = root.children.at(-1);
+  const sep = last === undefined ? '' : separator(cleared, root, [last]);
+  const text = added(sep)
+    .map((one) => sep + one)
+    .join('');
+  if (text === '') return cleared;
+  return applyEdits(cleared, [
+    last === undefined ? appendEdit(cleared, root, text) : { start: last.end, end: last.end, text },
+  ]);
 }
 
 function textListEdits(source: string, root: ElementRange, tag: string, values: readonly string[]): Edit[] {

@@ -52,16 +52,42 @@ export const openExercise = `<astl-doc lang="en">
   <astl-page id="explain" label="Explain">
     <astl-long-answer id="ice" tools="format formula" rows="6" minwords="25" placeholder="Ice floats because">
       <astl-prompt>Why does ice float on water? Use the words <strong>density</strong> and <strong>volume</strong>.</astl-prompt>
+      <astl-rubric points="3">
+        <astl-criterion id="room">Says that water takes up more room as it freezes</astl-criterion>
+        <astl-criterion id="lighter">Compares how dense ice and water are</astl-criterion>
+        <astl-criterion id="why">Says that what is less dense floats</astl-criterion>
+        <astl-model-answer>
+          Water expands as it freezes. The same mass then has a larger **volume**, so ice has a lower **density**:
+          * water: $1000\\text{ kg/m}^3$
+          * ice: $917\\text{ kg/m}^3$
+          What is less dense than a liquid floats on it.
+        </astl-model-answer>
+        <astl-grader-note>The numbers are not needed.</astl-grader-note>
+      </astl-rubric>
     </astl-long-answer>
   </astl-page>
   <astl-page id="solve" label="Work it out">
     <astl-long-answer id="pool" tools="formula" rows="6">
       <astl-prompt>A pool is 25 m long, 10 m wide and 1.6 m deep. A pump fills it with 20 m³ of water an hour. How long does that take? Write every step.</astl-prompt>
+      <astl-rubric points="4">
+        <astl-criterion id="pool-volume" points="2">Works out how much water the pool holds</astl-criterion>
+        <astl-criterion id="division">Divides it by what the pump gives in an hour</astl-criterion>
+        <astl-criterion id="hours">Gives the time with its unit</astl-criterion>
+        <astl-model-answer>
+          $25\\cdot 10\\cdot 1.6=400\\text{ m}^3$
+          $\\frac{400}{20}=20\\text{ h}$
+        </astl-model-answer>
+      </astl-rubric>
     </astl-long-answer>
   </astl-page>
   <astl-page id="draw" label="Draw">
     <astl-drawing id="circuit" rows="14">
       <astl-prompt>Draw a circuit with a battery, a switch and two bulbs in parallel. Write a name beside each part.</astl-prompt>
+      <astl-rubric points="3">
+        <astl-criterion id="parts">Has a battery, a switch and two bulbs, each with its name</astl-criterion>
+        <astl-criterion id="parallel">Each bulb has a branch of its own</astl-criterion>
+        <astl-criterion id="closed">Every wire leads back to the battery</astl-criterion>
+      </astl-rubric>
     </astl-drawing>
   </astl-page>
 </astl-doc>`;

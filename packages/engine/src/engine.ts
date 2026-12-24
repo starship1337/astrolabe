@@ -36,6 +36,8 @@ import {
   type NormalisationProfile,
   PAGE_TAG,
   REFERENCE_TAG,
+  RUBRIC_ATTRIBUTE,
+  RUBRIC_TAGS,
   SCORING_RULES,
   type SlotKind,
   STEP_TAG,
@@ -84,6 +86,8 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   STEP_TITLE_TAG,
   DIAGRAM_NODE_TAG,
   CHART_TAG,
+  ...HELP_TAGS,
+  ...RUBRIC_TAGS,
 ]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
@@ -128,6 +132,7 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
         name.startsWith('on') ||
         CONTENT_ATTRIBUTES.has(name) ||
         HELP_ATTRIBUTES.includes(name) ||
+        name === RUBRIC_ATTRIBUTE ||
         name === CLASS_ATTRIBUTE ||
         seen.has(name)
       ) {
@@ -143,7 +148,8 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
       !ELEMENT_TAG_PATTERN.test(child.tag) ||
       childTags.has(child.tag) ||
       child.tag === tag ||
-      HELP_TAGS.has(child.tag)
+      HELP_TAGS.has(child.tag) ||
+      RUBRIC_TAGS.has(child.tag)
     ) {
       bad(`child tag "${child.tag}" is invalid, reserved or declared twice`);
     }

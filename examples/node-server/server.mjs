@@ -67,7 +67,7 @@ function reply(res, status, body, headers = {}) {
 const escapeHtml = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-function page({ title, name, names, mode, viewHash, attemptId }) {
+function page({ title, name, names, mode, policy, viewHash, attemptId }) {
   const link = (m) => {
     const query = new URLSearchParams({ ...(names.length > 1 ? { exercise: name } : {}), mode: m });
     return `<a href="/?${query}"${m === mode ? ' aria-current="page"' : ''}>${MODES[m]}</a>`;
@@ -95,7 +95,7 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
     <script type="module" src="/astrolabe-player.js"></script>
     <script type="module">
       // The page tells the player which buttons to show; the server enforces the policy either way.
-      document.querySelector('astl-player').policy = ${JSON.stringify(POLICIES[mode])};
+      document.querySelector('astl-player').policy = ${JSON.stringify(policy)};
     </script>
   </head>
   <body>
@@ -113,9 +113,9 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
 
 /**
  * Compiles `exercises` (name -> source; the name is the compile salt) and returns a node:http request listener.
- * The first exercise is the one at `/`; others are at `/?exercise=<name>`.
+ * The first exercise is the one at `/`; others are at `/?exercise=<name>`. `policies`: what an attempt allows, by mode.
  */
-export async function createApp({ exercises, secret, title = 'Animals and numbers' }) {
+export async function createApp({ exercises, secret, title = 'Animals and numbers', policies = POLICIES }) {
   // Every built-in component and look; the secret from the environment, never a default.
   const engine = createEngine({ secret });
   const compiled = new Map();
@@ -150,10 +150,13 @@ export async function createApp({ exercises, secret, title = 'Animals and number
         if (version === undefined) return reply(res, 404, 'Unknown exercise');
         // Demo switch, so the example shows both modes. In production the policy comes from the server-side
         // assignment (the teacher set this attempt up as a test), never from the URL: a student could pick practice.
-        const mode = url.searchParams.get('mode') === 'test' ? 'test' : 'practice';
+        const asked = url.searchParams.get('mode') ?? '';
+        const mode = Object.hasOwn(policies, asked) ? asked : 'practice';
+        const policy = policies[mode];
         // One attempt per page load; a real host would tie it to the signed-in student.
-        const attempt = await attempts.create({ key: version.key, policy: POLICIES[mode] });
-        const html = page({ title, name, names, mode, viewHash: version.viewHash, attemptId: attempt.id });
+        const attempt = await attempts.create({ key: version.key, policy });
+        const { viewHash } = version;
+        const html = page({ title, name, names, mode, policy, viewHash, attemptId: attempt.id });
         return reply(res, 200, html, {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'no-store',

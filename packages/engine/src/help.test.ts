@@ -285,7 +285,7 @@ describe('result help', () => {
     const { words, pages } = idsOf(view);
     const [w1, , w3] = words as [string, string, string];
     const [p1] = pages as [string];
-    const all = { feedback: true, explanations: true };
+    const all = { feedback: true, explanations: true, rubrics: true };
     const half = resultHelp(key, engine.grade(key, { [w1]: 'cat' }), all);
     expect(half.feedback).toEqual({
       [w1]: { variant: 'correct', html: 'Purrfect.' },
@@ -307,13 +307,13 @@ describe('result help', () => {
     const { key, view } = await compiled();
     const [w1] = idsOf(view).words as [string];
     const result = engine.grade(key, { [w1]: 'cat' }, { element: w1 });
-    expect(resultHelp(key, result, { feedback: true, explanations: false }, w1)).toEqual({
+    expect(resultHelp(key, result, { feedback: true, explanations: false, rubrics: true }, w1)).toEqual({
       feedback: { [w1]: { variant: 'correct', html: 'Purrfect.' } },
     });
-    expect(resultHelp(key, result, { feedback: false, explanations: true }, w1)).toEqual({
+    expect(resultHelp(key, result, { feedback: false, explanations: true, rubrics: true }, w1)).toEqual({
       explanations: { [w1]: 'Cats purr when calm.' },
     });
-    expect(resultHelp(key, result, { feedback: false, explanations: false })).toEqual({});
+    expect(resultHelp(key, result, { feedback: false, explanations: false, rubrics: false })).toEqual({});
   });
 
   it('serves hints in order, then none', async () => {
@@ -409,20 +409,18 @@ describe('localChecker', () => {
 
 describe('policy and view attributes', () => {
   it('shows feedback and explanations after a check as the policy says, at the hand-in only with the answers', () => {
-    expect(helpShown(PRACTICE_POLICY, 'check')).toEqual({ feedback: true, explanations: true });
-    expect(helpShown(PRACTICE_POLICY, 'submit')).toEqual({ feedback: true, explanations: true });
-    expect(helpShown(TEST_POLICY, 'check')).toEqual({ feedback: false, explanations: false });
-    expect(helpShown(TEST_POLICY, 'submit')).toEqual({ feedback: false, explanations: false });
+    const shown = (policy: AttemptPolicy, moment: 'check' | 'submit') => {
+      const { feedback, explanations } = helpShown(policy, moment);
+      return [feedback, explanations];
+    };
+    expect(shown(PRACTICE_POLICY, 'check')).toEqual([true, true]);
+    expect(shown(PRACTICE_POLICY, 'submit')).toEqual([true, true]);
+    expect(shown(TEST_POLICY, 'check')).toEqual([false, false]);
+    expect(shown(TEST_POLICY, 'submit')).toEqual([false, false]);
     const revealing: AttemptPolicy = { ...TEST_POLICY, reveal: 'answers' };
-    expect(helpShown(revealing, 'submit')).toEqual({ feedback: true, explanations: true });
-    expect(helpShown({ ...revealing, explanations: 'never' }, 'submit')).toEqual({
-      feedback: true,
-      explanations: false,
-    });
-    expect(helpShown({ ...PRACTICE_POLICY, reveal: 'score' }, 'submit')).toEqual({
-      feedback: false,
-      explanations: false,
-    });
+    expect(shown(revealing, 'submit')).toEqual([true, true]);
+    expect(shown({ ...revealing, explanations: 'never' }, 'submit')).toEqual([true, false]);
+    expect(shown({ ...PRACTICE_POLICY, reveal: 'score' }, 'submit')).toEqual([false, false]);
   });
 
   it('writes only the view attributes with something to say', () => {
@@ -513,7 +511,7 @@ describe("a task's own help", () => {
 
   it("brings the task's feedback and explanation with a check of its questions, never of one of them", async () => {
     const { key, w1, w2, w3, check } = await setup();
-    const all = { feedback: true, explanations: true };
+    const all = { feedback: true, explanations: true, rubrics: true };
     const checked = (answers: Record<string, string>, element?: string | readonly string[]) =>
       resultHelp(
         key,

@@ -18,12 +18,15 @@
 //   them through a dynamic import only.
 // - The style allow-list (core's declarations.ts) is in the player's first load only behind a dynamic import: it comes
 //   with the views that have styles or layouts. astrolabe-player.js must reach it, or the marker is stale.
-// - The style form, the style rules and the help form (help for students in the inspector) are outside the editor's
-//   first load and in no player: a dynamic import brings them. astrolabe-editor.js must reach them, or the markers are
-//   stale.
+// - The style form, the style rules, the help form (help for students in the inspector) and the rubric form (the grading
+//   of an open answer there) are outside the editor's first load and in no player: a dynamic import brings them.
+//   astrolabe-editor.js must reach them, or the markers are stale.
 // - The player's help for students (hints, checks of one interaction, feedback, explanations: player/help.ts) is in
 //   its first load only behind a dynamic import: it comes with the views that offer help. astrolabe-player.js must
 //   reach it, or the marker is stale.
+// - The player's rubrics (what a student compares an open answer with: player/rubric.ts) are in its first load only
+//   behind a dynamic import: they come with the views that have any. astrolabe-player.js must reach them, or the marker
+//   is stale.
 // - The player's books (spreads of two pages and their turn: player/book.ts) are in its first load only behind a
 //   dynamic import: they come with the views that are books. astrolabe-player.js must reach them, or the marker is
 //   stale.
@@ -61,7 +64,7 @@
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's (the drawing element with its board has a budget of its own), what styles and layouts, the help,
-//   books, the table of contents, reference sheets, the scratchpad (closed and opened), what `persist` keeps, the
+//   rubrics, books, the table of contents, reference sheets, the scratchpad (closed and opened), what `persist` keeps, the
 //   editor of a formatted answer, hand-drawn marks, diagrams, steps, the words around fields, tied words and formulas
 //   add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
@@ -162,8 +165,11 @@ const BUDGETS = {
   // passed on to the elements, and kept when another item changes) came to 126.1 / 42.9. 126.5 / 43 until 2026-12-24:
   // steps (keeping them, their parts and their titles in the cleaning, each step a run of its own in the check rule,
   // their looks and two issue codes in the format, the import of their module) came to 127.3 / 43.4. The rest of them
-  // comes with their views (`steps` below).
-  firstLoad: { raw: 127.5 * KIB, gzip: 43.5 * KIB },
+  // comes with their views (`steps` below). 127.5 / 43.5 until 2026-12-24: rubrics (their names and five issue codes in
+  // the format, when the policy shows them, the place for a model answer in an element's context, a checker's rubrics
+  // handed on, what a result says of comparing, the import of their module) came to 129.3 / 44.1. The rest of them comes
+  // with their views (`rubric` below).
+  firstLoad: { raw: 129.5 * KIB, gzip: 44.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -190,19 +196,24 @@ const BUDGETS = {
   // and bars, a formula and a text that stay clear of a phone's screen keyboard came to 100.1 / 37.8. 100.25 / 38 until
   // 2026-12-23: the small modules it shares with the editor of a formatted answer in chunks of their own came to 100.6
   // / 38.7. 100.75 / 38.75 until 2026-12-24: a finger's moves kept for the sheet (`ownTouch`) came to 101.0 / 38.9.
-  // 101.25 / 39 until 2026-12-24: a formula kept in sight as its dock grows came to 101.3 / 39.0.
+  // 101.25 / 39 until 2026-12-24: a formula kept in sight as its dock grows came to 101.3 / 39.0. 101.5 / 39 until
+  // 2026-12-24: a drawing shown as the model answer, the whole window opened by a host and the space before a unit in a
+  // formula came to 101.9 / 39.2.
   drawing: {
     own: { raw: 8.5 * KIB, gzip: 4.25 * KIB },
-    firstUse: { raw: 101.5 * KIB, gzip: 39 * KIB },
+    firstUse: { raw: 102 * KIB, gzip: 39.5 * KIB },
   },
   // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
   // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
   // ProseMirror (203 / 62 of it), the bars, the window and the formula dock it shares with the board. Measured 36.9 /
   // 15.1 and 289.1 / 94.8 on 2026-12-23. 290 / 95.25 to write until 2026-12-24: a formula kept in sight as its dock
-  // grows came to 290.0 / 95.1, 14 bytes over.
+  // grows came to 290.0 / 95.1, 14 bytes over. 290.25 / 95.25 until 2026-12-24: the whole window opened by a host came
+  // to 290.4 / 95.3. 37.5 / 15.25 to read and 290.5 / 95.5 to write until 2026-12-24: a formula wider than the box
+  // scrolled to, with the shadow of the other boxes that scroll, and the space before a unit came to 39.0 / 16.0 and
+  // 292.2 / 96.1.
   writing: {
-    read: { raw: 37.5 * KIB, gzip: 15.25 * KIB },
-    written: { raw: 290.25 * KIB, gzip: 95.25 * KIB },
+    read: { raw: 39.25 * KIB, gzip: 16.25 * KIB },
+    written: { raw: 292.5 * KIB, gzip: 96.5 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -369,8 +380,11 @@ const BUDGETS = {
   // 912.1 / 282.7. 659.5 / 202.5 until 2026-12-24: two overlapping sets to sort into (the engine's reading and grading
   // of them, three issues, two fields of the inspector and a starter in en and pl) came to 918.2 / 284.2. 665.5 / 204
   // until 2026-12-24: a word search in one line (its letters and their issue, the fields of each layout, a starter in en
-  // and pl) came to 922.1 / 285.2.
-  editorFirstLoad: (types) => ({ raw: (669.5 + 11 * types) * KIB, gzip: (205 + 3.5 * types) * KIB }),
+  // and pl) came to 922.1 / 285.2. 669.5 / 205 until 2026-12-24: rubrics (the engine's reading of one, its check of the
+  // model answer and its five issues in en and pl, their places in the key, the view and the local checker, the player's
+  // part, see `firstLoad`, the preview's parts and the import of the rubric form) came to 938.1 / 291.5. The form itself
+  // loads with the card of an open question.
+  editorFirstLoad: (types) => ({ raw: (685.5 + 11 * types) * KIB, gzip: (211.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -420,8 +434,13 @@ const BUDGETS = {
   // after a space a line may break at, in a box of their own that wraps; its box of hints and explanation under the
   // table) came to 35.7 / 12.7. 36 / 12.75 until 2026-12-11: a task's own help in its Check's row (the row with the
   // Check, how its questions came out and the task's hints, feedback and explanation, what a check of the task says,
-  // its words in en and pl) came to 37.1 / 13.0.
-  help: { raw: 37.5 * KIB, gzip: 13.25 * KIB },
+  // its words in en and pl) came to 37.1 / 13.0. 37.5 / 13.25 until 2026-12-24: the rows under a question in a module
+  // of their own, which rubrics share, came to 37.6 / 13.6.
+  help: { raw: 37.75 * KIB, gzip: 13.75 * KIB },
+  // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
+  // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
+  // Measured 17.3 / 7.6 on 2026-12-24.
+  rubric: { raw: 17.5 * KIB, gzip: 7.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -444,10 +463,11 @@ const BUDGETS = {
   // to 96.7 / 36.3; 96.75 / 36.5 until it shared small modules with the editor of a formatted answer: 97.2 / 37.2.
   // 97.25 / 37.25 for the board until 2026-12-24: a finger's moves kept for the sheet came to 97.5 / 37.4. 25.5 / 9.25
   // closed until 2026-12-24: the bar leaves what a pointer presses under it where it is, which came to 25.6 / 9.3.
-  // 97.75 / 37.5 for the board until 2026-12-24: a formula kept in sight as its dock grows came to 97.8 / 37.4.
+  // 97.75 / 37.5 for the board until 2026-12-24: a formula kept in sight as its dock grows came to 97.8 / 37.4. 98 /
+  // 37.5 until 2026-12-24: the whole window opened by a host and the space before a unit in a formula came to 98.2 / 37.6.
   scratchpad: {
     closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
-    opened: { raw: 98 * KIB, gzip: 37.5 * KIB },
+    opened: { raw: 98.25 * KIB, gzip: 37.75 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -606,8 +626,10 @@ const BUDGETS = {
   // commands, the style form's section, their messages; see `editorFirstLoad` and `steps`) came to 2407.3 / 703.0.
   // 2407.75 / 703.5 until 2026-12-24: two overlapping sets to sort into (their drawing and its places; see
   // `editorFirstLoad`) came to 2420.2 / 706.4. 2420.75 / 707 until 2026-12-24: a word search in one line (its ribbon of
-  // letters and the loops on it; see `editorFirstLoad`) came to 2428.3 / 708.8.
-  standalone: { raw: 2428.75 * KIB, gzip: 709.25 * KIB },
+  // letters and the loops on it; see `editorFirstLoad`) came to 2428.3 / 708.8. 2428.75 / 709.25 until 2026-12-24:
+  // rubrics (the engine, the player's comparison, the card's form, their messages; see `editorFirstLoad` and `rubric`)
+  // came to 2467.1 / 720.1.
+  standalone: { raw: 2467.5 * KIB, gzip: 720.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -618,6 +640,7 @@ const EDITOR_SOURCES = [...TIPTAP_SOURCES, ['an editor package', /\/editor[^/]*\
 const WRITING = '/components/src/long-answer/writing.ts';
 const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
+const RUBRIC_SOURCES = [['the rubrics', /\/player\/src\/player\/rubric\.ts$/]];
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
 /** Reference sheets in the player: loaded with a view that has any, never up front. */
@@ -641,6 +664,7 @@ const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
   ['the help form', /\/editor\/src\/elements\/help-form\.ts$/],
+  ['the rubric form', /\/editor\/src\/elements\/rubric-form\.ts$/],
 ];
 
 /** Manifest keys reachable from `key` through static imports, and dynamic ones too when `dynamic`. */
@@ -749,7 +773,7 @@ const eagerForm = markers(closure(editor, false), STYLE_FORM_SOURCES);
 if (eagerForm.length > 0) problems.push(`astrolabe-editor.js loads ${eagerForm.join(', ')} up front`);
 if (markers(closure(editor, true), STYLE_FORM_SOURCES).length !== STYLE_FORM_SOURCES.length) {
   problems.push(
-    'astrolabe-editor.js does not reach the style form, the rules and the help form: update the check',
+    'astrolabe-editor.js does not reach the style form, the rules, the help form and the rubric form: update the check',
   );
 }
 for (const key of [player, full]) {
@@ -767,6 +791,12 @@ if (markers(closure(player, false), HELP_SOURCES).length > 0) {
 }
 if (markers(closure(player, true), HELP_SOURCES).length !== HELP_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the help for students: update the check');
+}
+if (markers(closure(player, false), RUBRIC_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the rubrics up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), RUBRIC_SOURCES).length !== RUBRIC_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the rubrics: update the check');
 }
 if (markers(closure(player, false), BOOK_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the books up front, not behind a dynamic import');
@@ -941,6 +971,13 @@ for (const key of helping) {
   const adding = adds(key, player);
   line('  + help for students', adding.text);
   over('help for students', adding, BUDGETS.help);
+}
+const rubrics = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/rubric.ts'));
+if (rubrics.length === 0) problems.push('astrolabe-player.js has no chunk of rubrics');
+for (const key of rubrics) {
+  const adding = adds(key, player);
+  line('  + rubrics', adding.text);
+  over('rubrics', adding, BUDGETS.rubric);
 }
 const books = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/book.ts'));
 if (books.length === 0) problems.push('astrolabe-player.js has no chunk of books');

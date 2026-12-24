@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "454fc2e023a53760e4389ec5163034f04456148c18aa67502e5041762f0ae471",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 3,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-gap": 1,
+    "astl-long-answer": 2
+  },
+  "slots": 3,
+  "open": ["kk3qhtdcdnji65n7a", "klvaeff3qstsid2u2"],
+  "openPoints": {
+    "total": 3,
+    "slots": {
+      "kk3qhtdcdnji65n7a": 3
+    }
+  },
+  "groups": 1,
+  "maxScore": 1,
+  "words": 49,
+  "extra": {}
+}

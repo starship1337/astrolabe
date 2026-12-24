@@ -1,0 +1,20 @@
+{
+  "rubric.title": "Grading",
+  "rubric.about": "Students see this only once their answer is checked.",
+  "rubric.model": "Model answer",
+  "rubric.write": "{kind, select, drawing {Draw the answer} other {Write the answer}}",
+  "rubric.change": "{kind, select, drawing {Change the drawing} other {Change the text}}",
+  "rubric.broken": "Correct the errors in this question first.",
+  "rubric.failed": "This did not open. Try again.",
+  "rubric.criteria": "What the points are for",
+  "rubric.criterionN": "Criterion {n}",
+  "rubric.pointsN": "Criterion {n}: points",
+  "rubric.removeN": "Remove criterion {n}",
+  "rubric.addCriterion": "Add a criterion",
+  "rubric.total": "{points, plural, one {# point} other {# points}} in all",
+  "rubric.graderNote": "Notes for the grader",
+  "rubric.graderNoteAbout": "Students never see them.",
+  "rubric.formatted": "This text has formatting. A change in this field keeps only the text.",
+  "rubric.unused": "This question does not use it, so nobody sees it.",
+  "rubric.remove": "Remove the grading"
+}

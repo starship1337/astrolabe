@@ -17,15 +17,8 @@ import {
   textContent,
 } from '@astl/core';
 import { parseHtml } from '@astl/engine';
-import {
-  applyEdits,
-  attributeValue,
-  type ElementRange,
-  elementTree,
-  escapeAttribute,
-  escapeText,
-  spaceBefore,
-} from './scan.js';
+import { contentOf, replaceChildren } from './edit.js';
+import { attributeValue, elementTree, escapeAttribute, escapeText } from './scan.js';
 
 export interface HelpHint {
   /** Its content as written. */
@@ -41,14 +34,6 @@ export interface HelpValue {
   readonly feedback: Readonly<Partial<Record<FeedbackVariant, string>>>;
 }
 
-const inner = (source: string, range: ElementRange): string =>
-  range.endTag === null && range.startTag.selfClosing
-    ? ''
-    : source.slice(range.startTag.end, range.endTag?.start ?? range.end);
-
-const helpChildren = (root: ElementRange): ElementRange[] =>
-  root.children.filter((c) => HELP_TAGS.has(c.name));
-
 const isVariant = (value: string | null): value is FeedbackVariant =>
   FEEDBACK_VARIANTS.includes(value as FeedbackVariant);
 
@@ -58,8 +43,8 @@ export function readHelp(html: string): HelpValue {
   const hints: HelpHint[] = [];
   let explanation: string | null = null;
   const feedback: Partial<Record<FeedbackVariant, string>> = {};
-  for (const child of root === undefined ? [] : helpChildren(root)) {
-    const content = inner(html, child);
+  for (const child of root?.children.filter((c) => HELP_TAGS.has(c.name)) ?? []) {
+    const content = contentOf(html, child);
     if (child.name === HINT_TAG) hints.push({ html: content, cost: attributeValue(child.startTag, 'cost') });
     else if (child.name === EXPLANATION_TAG) explanation ??= content;
     else {
@@ -85,28 +70,7 @@ function helpSource(help: HelpValue): string[] {
 
 /** Replaces the help of the first element in `html` with `help`, after its other children. */
 export function writeHelp(html: string, help: HelpValue): string {
-  const first = elementTree(html)[0];
-  if (first === undefined) return html;
-  // Out first, then in: an insertion where a removal starts would shift it.
-  const cleared = applyEdits(
-    html,
-    helpChildren(first).map((c) => ({ start: spaceBefore(html, c.start), end: c.end, text: '' })),
-  );
-  const added = helpSource(help);
-  const root = elementTree(cleared)[0];
-  if (root === undefined || added.length === 0) return cleared;
-  const last = root.children.at(-1);
-  if (last === undefined) {
-    const at = root.endTag?.start ?? root.end;
-    const closed = root.endTag === null && root.startTag.selfClosing;
-    return closed
-      ? `${cleared.slice(0, root.start)}${cleared.slice(root.start, spaceBefore(cleared, root.startTag.end - 2))}>${added.join('')}</${root.name}>${cleared.slice(root.end)}`
-      : applyEdits(cleared, [{ start: at, end: at, text: added.join('') }]);
-  }
-  // On their own lines when the children are.
-  const gap = cleared.slice(spaceBefore(cleared, last.start), last.start);
-  const sep = /^\s*$/.test(gap) ? gap : '';
-  return applyEdits(cleared, [{ start: last.end, end: last.end, text: added.map((a) => sep + a).join('') }]);
+  return replaceChildren(html, HELP_TAGS, () => helpSource(help));
 }
 
 /** The text of a node with its line breaks, as a field shows them (`textHelp` writes them back as `<br>`). */

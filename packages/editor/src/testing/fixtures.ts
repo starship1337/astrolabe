@@ -83,8 +83,11 @@ function describeFixture(fixture: Fixture): void {
       error: authoring.t('astl.editor', 'severity.error'),
       warning: authoring.t('astl.editor', 'severity.warning'),
     };
+    // `text` has every space plain, those between the thousands of a number in Polish too.
     expect(items.map(text)).toEqual(
-      expected.map((i) => `${word[i.severity]}: ${authoring.describe(i, fixture.source)}`),
+      expected.map((i) =>
+        `${word[i.severity]}: ${authoring.describe(i, fixture.source)}`.replace(/\s+/g, ' '),
+      ),
     );
     if (expected.length === 0) {
       expect(text(root(kit.issues).querySelector('.summary'))).toBe(

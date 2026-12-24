@@ -1,6 +1,7 @@
 /**
- * Help over an answer key: the feedback texts and explanations a result brings, and the next hint of an interaction,
- * a page or a task. Pure functions, shared by `localChecker` and the grading endpoint, so both answer the same.
+ * Help over an answer key: the feedback texts, the explanations and the rubrics a result brings, and the next hint of
+ * an interaction, a page or a task. Pure functions, shared by `localChecker` and the grading endpoint, so both answer
+ * the same.
  */
 import {
   type AnswerKey,
@@ -14,23 +15,43 @@ import {
   type HintResponse,
   helpPolicy,
   type KeyHelp,
+  type KeyRubric,
   type ResultHelp,
+  RUBRIC_PARTS,
+  type Rubric,
+  type RubricPart,
 } from '@astl/core';
 
-/**
- * Whether a check or the hand-in brings feedback texts and explanations under a policy: after a check when the policy
- * says `check`; at the hand-in when it says `check` or `submit`, and only with the answers (`reveal: 'answers'`), as a
- * feedback text names the right answer as surely as a solution does.
- */
-export function helpShown(
-  policy: AttemptPolicy,
-  moment: 'check' | 'submit',
-): { readonly feedback: boolean; readonly explanations: boolean } {
-  const help = helpPolicy(policy);
-  const shown = (when: HelpMoment): boolean =>
-    moment === 'check' ? when === 'check' : when !== 'never' && policy.reveal === 'answers';
-  return { feedback: shown(help.feedback), explanations: shown(help.explanations) };
+/** What a result may bring with it. */
+export interface HelpShown {
+  readonly feedback: boolean;
+  readonly explanations: boolean;
+  readonly rubrics: boolean;
 }
+
+/**
+ * Whether a check or the hand-in brings feedback texts, explanations and rubrics under a policy: after a check when the
+ * policy says `check`; at the hand-in when it says `check` or `submit`. Feedback texts and explanations come at the
+ * hand-in with the answers only (`reveal: 'answers'`), as a feedback text names the right answer as surely as a
+ * solution does; rubrics come unless nothing is revealed (their default already asks for the answers, `helpPolicy`).
+ */
+export function helpShown(policy: AttemptPolicy, moment: 'check' | 'submit'): HelpShown {
+  const help = helpPolicy(policy);
+  const shown = (when: HelpMoment, revealed: boolean): boolean =>
+    moment === 'check' ? when === 'check' : when !== 'never' && revealed;
+  const answers = policy.reveal === 'answers';
+  return {
+    feedback: shown(help.feedback, answers),
+    explanations: shown(help.explanations, answers),
+    rubrics: shown(help.rubrics, policy.reveal !== 'nothing'),
+  };
+}
+
+/** What a rubric has for a student to compare an answer with (`RUBRIC_ATTRIBUTE` in the view); empty for nothing. */
+export const rubricParts = (rubric: KeyRubric): readonly RubricPart[] =>
+  RUBRIC_PARTS.filter((part) =>
+    part === 'criteria' ? rubric.criteria.length > 0 : rubric.modelAnswer !== null,
+  );
 
 /** The view attributes (`HELP_ATTRIBUTES`) for what an element or page offers: only those with something to say. */
 export function helpAttributes(help: ElementHelp): Record<string, string> {
@@ -76,19 +97,18 @@ function elementsOf(key: AnswerKey): Map<string, string> {
   return out;
 }
 
-/** Whether `id` is a graded view element of the key: what a check of one interaction may name. */
-export function isGradedElement(key: AnswerKey, id: string): boolean {
-  return [...elementsOf(key).values()].includes(id);
-}
-
 /**
- * Whether `ids` name graded view elements of the key, each of them: what a check of a Check element's questions may
- * name (at least one, and no more than the key has).
+ * Whether a check may name these view elements (`CheckRequest.element`, `elements`): each a graded one of the key or,
+ * where checks bring rubrics, an open answer with something to compare it with; at least one, and no more than there are.
  */
-export function areGradedElements(key: AnswerKey, ids: unknown): ids is readonly string[] {
+export function mayCheck(key: AnswerKey, policy: AttemptPolicy, ids: unknown): ids is readonly string[] {
   if (!Array.isArray(ids) || ids.length === 0) return false;
-  const graded = new Set(elementsOf(key).values());
-  return ids.length <= graded.size && ids.every((id) => typeof id === 'string' && graded.has(id));
+  const known = new Set(elementsOf(key).values());
+  if (helpShown(policy, 'check').rubrics) {
+    for (const [id, rubric] of Object.entries(key.rubrics ?? {}))
+      if (rubricParts(rubric).length > 0) known.add(id);
+  }
+  return ids.length <= known.size && ids.every((id) => typeof id === 'string' && known.has(id));
 }
 
 /**
@@ -109,18 +129,50 @@ function feedbackFor(help: KeyHelp, verdict: GroupVerdict): Feedback | null {
 }
 
 /**
- * The help a result brings, for what it graded: each graded element's feedback for its verdict and its explanation;
- * each task's whose questions were all graded, by their overall verdict, unless one element was checked or a Check
- * element's questions other than the task's own (`element`); and, unless either was checked, each graded page's own,
- * its feedback picked by the page's overall verdict. `shown` says which of the two the policy gives now
- * (`helpShown`). Empty parts are left out.
+ * What a result brings, for what was checked: `shown` says what the policy gives now (`helpShown`), `element` which
+ * elements were named, if any. Empty parts are left out.
+ * - Feedback and explanations: each graded element's feedback for its verdict and its explanation; each task's whose
+ *   questions were all graded, by their overall verdict, unless one element was checked or a Check element's questions
+ *   other than the task's own; and, unless either was checked, each graded page's own, its feedback picked by the
+ *   page's overall verdict.
+ * - Rubrics: those of the open answers named, or of every one on the pages checked.
  */
 export function resultHelp(
   key: AnswerKey,
   result: GradeResult,
-  shown: { readonly feedback: boolean; readonly explanations: boolean },
+  shown: HelpShown,
   element?: string | readonly string[],
 ): ResultHelp {
+  return { ...resultTexts(key, result, shown, element), ...resultRubrics(key, result, shown, element) };
+}
+
+function resultRubrics(
+  key: AnswerKey,
+  result: GradeResult,
+  shown: HelpShown,
+  element: string | readonly string[] | undefined,
+): Pick<ResultHelp, 'rubrics'> {
+  if (key.rubrics === undefined || !shown.rubrics) return {};
+  const named = element === undefined ? null : new Set([element].flat());
+  const pageOf = new Map(Object.values(key.slots).map((slot) => [slot.group, slot.page]));
+  const checked = (id: string): boolean =>
+    named === null ? Object.hasOwn(result.pages, pageOf.get(id) ?? '') : named.has(id);
+  const rubrics: Record<string, Rubric> = {};
+  for (const [id, rubric] of Object.entries(key.rubrics)) {
+    if (!checked(id) || rubricParts(rubric).length === 0) continue;
+    // Part by part, so that nothing else of the key ever goes along: the points and the note are the grader's.
+    const criteria = rubric.criteria.map((criterion) => ({ id: criterion.id, html: criterion.html }));
+    rubrics[id] = { modelAnswer: rubric.modelAnswer, criteria };
+  }
+  return Object.keys(rubrics).length === 0 ? {} : { rubrics };
+}
+
+function resultTexts(
+  key: AnswerKey,
+  result: GradeResult,
+  shown: HelpShown,
+  element: string | readonly string[] | undefined,
+): Pick<ResultHelp, 'feedback' | 'explanations'> {
   if (key.help === undefined || (!shown.feedback && !shown.explanations)) return {};
   const elements = elementsOf(key);
   const pageOf = new Map(key.groups.map((g) => [g.id, g.page]));

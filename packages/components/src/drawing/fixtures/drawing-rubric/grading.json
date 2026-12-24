@@ -1,0 +1,22 @@
+[
+  {
+    "name": "the figure without the count",
+    "answers": {
+      "triangles": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,40],\"size\":[160,100]},{\"type\":\"line\",\"from\":[40,40],\"to\":[200,140]},{\"type\":\"line\",\"from\":[40,140],\"to\":[200,40]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

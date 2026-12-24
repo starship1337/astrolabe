@@ -10,7 +10,7 @@ import { drawingUiMessages } from './ui-messages.js';
 /**
  * `<astl-drawing>`: a board (`@astl/player/board`) under the slotted prompt, which names it. One slot, the element id,
  * whose answer is the drawing (`@astl/core/drawing`): no verdict and no solution, and once handed in the board shows
- * what was drawn.
+ * what was drawn. A model answer (`context.model`) is the same board without the prompt, as high as its drawing.
  */
 export class DrawingElement extends SingleSlotElement {
   static override manifest: ComponentManifest = drawingManifest;
@@ -47,12 +47,29 @@ export class DrawingElement extends SingleSlotElement {
     return super.getUpdateComplete();
   }
 
+  /** Who waits for the whole window to close. */
+  readonly #waiting = new Set<() => void>();
+
+  async openWindow(): Promise<void> {
+    await this.updateComplete;
+    const board = this.#board;
+    if (board === null) return;
+    await new Promise<void>((closed) => {
+      this.#waiting.add(closed);
+      board.open();
+    });
+  }
+
   /** The board, made with the first render: it works in the shadow root. */
   #make(): Board {
     const element = this;
     return new Board(this, {
       report: (value) => this.updateValue(value),
       announce: (text) => this.announce(text),
+      closed: () => {
+        for (const closed of this.#waiting) closed();
+        this.#waiting.clear();
+      },
       t: (key, params) => this.t(key, params),
       get ui() {
         return element.uiLanguage;
@@ -66,14 +83,15 @@ export class DrawingElement extends SingleSlotElement {
   protected override render(): TemplateResult {
     this.#board ??= this.#make();
     const src = this.stringAttribute('src');
+    const { model } = this.context;
     return this.#board.render({
       value: this.value,
-      task: {
+      task: model ?? {
         id: 'prompt',
         content: html`<div class="prompt" id="prompt" part="prompt"><slot></slot></div>`,
       },
       paper: this.stringAttribute('paper') as Paper,
-      rows: this.numberAttribute('rows') as number,
+      rows: model === undefined ? (this.numberAttribute('rows') as number) : 0,
       picture:
         src === null
           ? null

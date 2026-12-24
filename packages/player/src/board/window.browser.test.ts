@@ -124,6 +124,14 @@ describe('the whole window', () => {
     expect(find(host, 'dialog')).toBeNull();
   });
 
+  it('keeps its Escape: what listens around the element, a dialog that holds the player, never hears it', async () => {
+    const host = await inWindow({ items: [RECT] });
+    const heard: string[] = [];
+    host.addEventListener('keydown', ({ key }) => heard.push(key));
+    await keys(host, '{ArrowUp}', '{Escape}');
+    expect([find(host, 'dialog'), heard]).toEqual([null, ['ArrowUp']]);
+  });
+
   it('keeps what is being typed when it opens and when it closes', async () => {
     const host = await mountBoard();
     await press(host, 'Tekst');

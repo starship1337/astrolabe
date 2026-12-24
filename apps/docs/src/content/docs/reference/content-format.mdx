@@ -1,6 +1,6 @@
 ---
 title: "Content format 1"
-description: "The HTML format of exercises: document, pages, reference sheets, ids, rich text, components, scoring, help for students, checks for several questions, view and answer key."
+description: "The HTML format of exercises: document, pages, reference sheets, ids, rich text, components, scoring, help for students, rubrics for open answers, checks for several questions, view and answer key."
 sidebar:
   label: Content format
 ---
@@ -321,8 +321,9 @@ A gap takes a fraction or a formula as its answer with `type`:
   they are, and functions by their names where a word starts (`sin x`, `sin^2 x`, `tg α`, `log_2 8`, `ln x`; inside
   a word, `xsin` is four letters). A decimal comma belongs to a number where the content language writes one
   (`3,5`). The LaTeX of a small subset is taken too: `\frac{3}{4}`, `\sqrt[3]{x}`, `x^{2}`, `\cdot`, `\times`,
-  `\div`, `\pm`, `\le`, `\ge`, `\ne`, `\approx`, `\pi` and the Greek letters, `\left(`, `\right)`, `\text{}` and the
-  functions `\sin`, `\log` and their kin. The answer is written in either; a command students cannot type (an
+  `\div`, `\pm`, `\le`, `\ge`, `\ne`, `\approx`, `\pi` and the Greek letters, `\left(`, `\right)`, the functions
+  `\sin`, `\log` and their kin, and `\text{}`, which keeps the space before a unit (`26\text{ m}` or
+  `26\,\text{m}`; grading takes no notice of it). The answer is written in either; a command students cannot type (an
   integral) is `GAP_FORMULA_UNSUPPORTED`, and a formula with a part still to type (`x^`, `3/`) or a bracket left
   open is `GAP_FORMULA_INVALID`.
 - `chemistry`: a formula or an equation in mhchem's notation, read the way mhchem reads it: digits after an element
@@ -992,6 +993,8 @@ the rules below hold for all three.
   scoring group does: it gets no verdict and no solution, and adds nothing to `maxScore`.
 - The metadata counts open slots in `slots` (as `astl-ready` does) and lists their ids in `open`, so a server or a
   teacher's view can pick these answers out of a submission; the key says which are formatted and which are drawings.
+- What an open answer is worth, and a model answer students compare theirs with, stand in its
+  [rubric](#rubrics-for-open-answers).
 - The player never counts an empty open answer in the hand-in confirmation. After a hand-in, a result with nothing
   graded says the answers went to the teacher (no score); with graded parts too, the score covers those and a line
   says how many answers go to the teacher. A check says answers for the teacher are not checked. With nothing graded
@@ -1078,6 +1081,56 @@ directly in a task with `check` (the task's help).
   errors; help in an ungraded component (`HELP_UNGRADED`) or empty (`HELP_EMPTY`) is a warning, and is dropped; help
   on a page without `check` is the warning `PAGE_HELP_UNCHECKED`, and stays; help in a task without `check` is the
   warning `TASK_HELP_UNCHECKED`, and goes. Help anywhere else is `PLACEMENT_INVALID`.
+
+## Rubrics for open answers
+
+A question students answer in their own words or with a drawing (`<astl-long-answer>`, `<astl-drawing>`) can hold a
+rubric: what its points are for, an answer worth all of them, and a note for whoever grades. Students get the model
+answer and the criteria once they have answered, and go through their own work with them.
+
+```html
+<astl-long-answer id="area" tools="format formula">
+  <astl-prompt>The base of a parallelogram is 5 cm and its height is 4 cm. Work out its area.</astl-prompt>
+  <astl-rubric points="3">
+    <astl-criterion id="method" points="2">Multiplies the base by the height</astl-criterion>
+    <astl-criterion id="unit">Gives the unit in the result</astl-criterion>
+    <astl-model-answer>
+      Cut off a triangle and move it to the other side: a rectangle of the same size.
+      $5 \cdot 4=20$
+      The area is **20 cm²**.
+    </astl-model-answer>
+    <astl-grader-note>The right result without any working: one point.</astl-grader-note>
+  </astl-rubric>
+</astl-long-answer>
+```
+
+| Element | Attributes | What it is |
+|---|---|---|
+| `<astl-rubric>` | `points`: what the criteria add up to; may be left out | The rubric, directly in the question; one per question |
+| `<astl-criterion>` | `id` (required, unique in the question), `points` (default `1`) | One thing the points are for: text with inline formatting and formulas |
+| `<astl-model-answer>` | none | An answer worth every point; one per rubric |
+| `<astl-grader-note>` | none | Plain text for whoever grades, such as what else to accept. No student ever gets it; one per rubric |
+
+- **A model answer is an answer.** It is written as the question keeps what a student writes, never as HTML: plain
+  text; with `tools`, [text with a few signs](/reference/formatted-answers/) (a line for each paragraph, `**bold**`,
+  `$x^2$`); in a drawing, the JSON of [`drawing/1`](/reference/drawings/). So the author makes it with the student's
+  own tools, and the player shows it exactly as an answer. As in any HTML text, `<` is `&lt;` and `&` is `&amp;`. The
+  margin its lines share in the source and the blank lines around it are left out; a blank line inside it stays, as an
+  empty one of the answer.
+- **Points** are for a person to give: nothing grades an open answer, so they add nothing to `maxScore`. The metadata
+  has them in `openPoints`, `{ "total", "slots" }`, by the question's slot. Students see no points of criteria.
+- **When.** The policy's `rubrics` says it ([the protocol](/reference/protocol/#rubrics-of-open-answers)): in practice with
+  a check, in a test at the hand-in when it reveals the answers, or when the policy asks for them by themselves.
+- **The view keeps none of it.** Compiling moves the rubric into the key (`rubrics`, below); the view only says
+  what there is to compare with: `rubric="criteria model-answer"` on the question, or one of the two. A rubric with
+  nothing but a grader's note says nothing.
+- **Any type** with `graded: false` and a slot takes one, components of your own too. A graded question and a
+  [worked example](#worked-examples) take none.
+- **Issues.** `RUBRIC_POINTS` (the criteria do not add up to `points`), `CRITERION_EMPTY`, `MODEL_ANSWER_INVALID` (HTML,
+  too long for the slot, or no drawing where one is asked for) and a second rubric, model answer or note
+  (`CHILD_COUNT`) are errors. Warnings are `RUBRIC_NO_CRITERIA` (students can read the model answer, with nothing to go
+  through), `RUBRIC_NOT_OPEN` (in a question that takes none: it is left out) and `HELP_EMPTY` (an empty part, left
+  out). A rubric outside a question is `CHILD_OUTSIDE`.
 
 ## Checks for several questions
 
@@ -1190,3 +1243,7 @@ html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the vi
 element, also has `"elements"`: the view ids of the questions that Check has. Only the checker reads it, to send what
 the policy allows; the key of a source without help has no `help`. A grader older than 0.27 serves a task's hints
 for free and never sends its feedback or explanation: upgrade the grader before the views.
+
+A key whose source has rubrics also holds `rubrics`, by the question's id: `{ "points", "criteria": [{ "id", "html",
+"points" }], "modelAnswer": text or null, "graderNote": text or null }`. A grader older than 0.34 sends none of it and
+refuses a check of an open question alone: upgrade it before the views here too.

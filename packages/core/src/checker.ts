@@ -7,6 +7,7 @@ import type { Answers } from './answers.js';
 import type { Feedback } from './help.js';
 import type { ProblemDetails } from './protocol.js';
 import type { GradeResult, Solution } from './result.js';
+import type { Rubric } from './rubric.js';
 
 export interface CheckRequest {
   /** What is graded: the player leaves out the answers of ungraded types (open answers, drawings). */
@@ -15,7 +16,8 @@ export interface CheckRequest {
   readonly page?: string;
   /**
    * View element id: grade that interaction only, under a policy with `checkScope: 'interaction'`. It counts against
-   * `maxChecks` like any check. Never together with `page`.
+   * `maxChecks` like any check. Never together with `page`. An open answer with a rubric may be named too when checks
+   * bring those (`AttemptPolicy.rubrics`): nothing is graded, the response has the rubric.
    */
   readonly element?: string;
   /**
@@ -26,14 +28,16 @@ export interface CheckRequest {
 }
 
 /**
- * Help that comes with a result when the policy shows it (the engine's `helpShown`), for what was graded: absent when there is
- * none, so responses without help stay as they were.
+ * What comes with a result when the policy shows it (the engine's `helpShown`), for what was checked: absent when there
+ * is none, so responses without help stay as they were.
  */
 export interface ResultHelp {
   /** By view element id, and by view page id for a page's own feedback (picked by the page's score). */
   readonly feedback?: Readonly<Record<string, Feedback>>;
   /** HTML by view element id or view page id. */
   readonly explanations?: Readonly<Record<string, string>>;
+  /** What to compare the open answers with, by view element id: their rubrics, without points and grader's notes. */
+  readonly rubrics?: Readonly<Record<string, Rubric>>;
 }
 
 export interface CheckResponse extends ResultHelp {

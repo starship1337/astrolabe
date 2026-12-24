@@ -1,0 +1,13 @@
+<astl-doc lang="en">
+  <h2>Hidden triangles</h2>
+  <astl-drawing id="triangles" rows="10">
+    <astl-prompt>Draw a rectangle <strong>8 squares</strong> long and <strong>5 squares</strong> high, and join its opposite corners. How many triangles can you find in it?</astl-prompt>
+    <astl-rubric points="4">
+      <astl-criterion id="size">The rectangle has the right size</astl-criterion>
+      <astl-criterion id="diagonals">Both diagonals go from corner to corner</astl-criterion>
+      <astl-criterion id="count" points="2">All of them are counted, the ones made of two as well</astl-criterion>
+      <astl-model-answer>{"format":"drawing/1","items":[{"type":"rect","at":[60,40],"size":[160,100]},{"type":"line","from":[60,40],"to":[220,140],"color":"blue"},{"type":"line","from":[60,140],"to":[220,40],"color":"blue"},{"type":"text","at":[260,60],"text":"4 small triangles\nand 4 made of two:\n8 in all","size":[170,78]}]}</astl-model-answer>
+      <astl-grader-note>Only the four small ones counted: one of the two points.</astl-grader-note>
+    </astl-rubric>
+  </astl-drawing>
+</astl-doc>

@@ -193,7 +193,7 @@ type Token =
   | { readonly t: 'frac' }
   | { readonly t: 'sqrt' }
   | { readonly t: 'text'; readonly text: string }
-  | { readonly t: 'space' }
+  | { readonly t: 'space'; readonly set?: boolean }
   | { readonly t: 'error'; readonly text: string };
 
 /** Characters that are a token by themselves. */
@@ -218,6 +218,16 @@ const SINGLE: Readonly<Record<string, Token>> = {
 const isDigit = (c: string | undefined): boolean => c !== undefined && c >= '0' && c <= '9';
 const isLatin = (c: string | undefined): boolean => c !== undefined && /^[A-Za-z]$/.test(c);
 const isGreek = (c: string): boolean => /^[Α-Ωα-ωϑϕ]$/u.test(c);
+
+/** Whether LaTeX sets a space where the next token goes (`\,`); one typed between two parts of a formula sets none. */
+function spaceSet(tokens: readonly Token[]): boolean {
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const token = tokens[i];
+    if (token?.t !== 'space') return false;
+    if (token.set === true) return true;
+  }
+  return false;
+}
 
 /** Reads a math formula's characters into tokens. Problems go to `problems`. */
 function tokenize(source: string, decimalComma: boolean, problems: FormulaProblem[]): Token[] {
@@ -271,7 +281,7 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
       if (name === undefined) {
         const next = at(i + 1) ?? '';
         i += 2;
-        if (',;:! '.includes(next) && next !== '') tokens.push({ t: 'space' });
+        if (',;:! '.includes(next) && next !== '') tokens.push({ t: 'space', set: next !== '!' });
         else if (next === '{') tokens.push({ t: 'open', ch: '{' });
         else if (next === '}') tokens.push({ t: 'close', ch: '}' });
         else if (next === '%') tokens.push({ t: 'op', text: '%' });
@@ -308,7 +318,10 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
         }
         if (depth !== 0) problems.push({ code: 'unclosed', bracket: '{' });
         i = Math.min(j + 1, chars.length);
-        tokens.push({ t: 'text', text: text.replace(/\s+/gu, ' ').trim() });
+        const words = text.replace(/\s+/gu, ' ');
+        // A unit keeps the space before it, in its text (`26\text{ m}`) or set by LaTeX (`26\,\text{m}`).
+        if (spaceSet(tokens)) tokens.push({ t: 'text', text: ` ${words.trimStart()}` });
+        else tokens.push({ t: 'text', text: name === 'mathrm' ? words.trim() : words });
       } else if (name === 'operatorname') {
         // A function by its name (`\operatorname{tg}`), as the value of a typed tg is written.
         const group = /^\s*\{([A-Za-z]+)\}/.exec(chars.slice(i).join(''));
@@ -1224,7 +1237,7 @@ function latexOf(node: FormulaNode): string {
 
 /**
  * The tree grading compares: one sign for multiplication and one for division, numbers with a decimal point, no
- * braces of groups. Its LaTeX is the key.
+ * braces of groups, no space around a text. Its LaTeX is the key.
  */
 function same(node: FormulaNode): FormulaNode {
   switch (node.type) {
@@ -1238,6 +1251,8 @@ function same(node: FormulaNode): FormulaNode {
       return node.text === '×' ? op('·') : node.text === '÷' ? op(':') : node;
     case 'name':
       return isFunction(node) ? { ...node, text: SAME_FUNCTION.get(node.text) ?? node.text } : node;
+    case 'text':
+      return { type: 'text', text: node.text.trim() };
     case 'fence':
       return { ...node, body: same(node.body) };
     case 'frac':
@@ -1492,7 +1507,8 @@ function mathOf(node: FormulaNode, small = false): MathNode {
       return fn ? el('mrow', [drawn, FUNCTION_APPLICATION]) : drawn;
     }
     case 'text':
-      return el('mtext', [node.text]);
+      // MathML drops a space at an end of a text, unless it does not break.
+      return el('mtext', [node.text.replace(/^ | $/g, '\u00a0')]);
     case 'empty':
       return el('mi', ['□'], { mathvariant: 'normal', 'data-empty': '' });
     case 'error':

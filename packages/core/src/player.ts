@@ -52,6 +52,14 @@ export interface ElementContext {
    * it changes, and the player then has every Lit element render again.
    */
   readonly kept?: boolean;
+  /**
+   * Set on a copy of an open answer's element that shows a model answer beside the student's own, under this name
+   * ("Model answer"). It is disabled and has its answer; what the student's box has beside the answer goes (its prompt,
+   * a counter, lines left to write on), and assistive technology hears this name in the prompt's place. The player sets
+   * the frame it draws (`--astl-outline`, `--astl-outline-width`, `--astl-radius-m`) and the space between that and a
+   * text (`--astl-model-inset`): there is no frame where the answer fills its place.
+   */
+  readonly model?: string;
 }
 
 export interface PlayerElementApi {
@@ -78,6 +86,12 @@ export interface PlayerElementApi {
   /** Non-answer UI state worth restoring after a reload. */
   getUiState?(): JsonValue;
   setUiState?(state: JsonValue): void;
+  /**
+   * Opens the answer over the whole window, with the question and every tool the student has, and resolves once that
+   * window is closed: an editor has the author write a model answer in it. Absent or null where the element has no such
+   * window (a plain box of text). Rejects when what draws it does not load.
+   */
+  readonly openWindow?: (() => Promise<void>) | null;
 }
 
 /** DOM events. All bubble and are composed (they cross shadow roots). */

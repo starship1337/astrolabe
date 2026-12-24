@@ -1,5 +1,6 @@
 // The node-server example's app with every valid fixture as an exercise (salt = fixture id), at
 // /?exercise=<type>/<name>&mode=practice|test: the HTML + backend flows then run over all datasets, not one exercise.
+// mode=test-rubrics is a test that shows the rubrics of its open answers once it is handed in, with the score alone.
 // Fixtures of the test-only components (never in the umbrella) get the same flow from a small app of their own:
 // an engine with their definitions, pages that register their elements, views under /testing/v/ and attempts under
 // /testing/api/attempts/.
@@ -18,7 +19,12 @@ const valid = allFixtures().filter((fixture) => fixture.valid);
 const exercises = Object.fromEntries(
   valid.filter((fixture) => !fixture.testOnly).map((fixture) => [fixture.id, fixture.source]),
 );
-const app = await createApp({ exercises, secret: process.env.ASTL_SECRET, title: 'Datasets' });
+const policies = {
+  practice: PRACTICE_POLICY,
+  test: TEST_POLICY,
+  'test-rubrics': { ...TEST_POLICY, rubrics: 'submit' },
+};
+const app = await createApp({ exercises, secret: process.env.ASTL_SECRET, title: 'Datasets', policies });
 const testApp = await createTestApp(
   valid.filter((fixture) => fixture.testOnly),
   process.env.ASTL_SECRET,

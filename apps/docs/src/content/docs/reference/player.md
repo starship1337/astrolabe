@@ -127,7 +127,7 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Start over" once every question has a result, which asks first where it would take a written or drawn answer or a [scratchpad](#scratchpad). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
+| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Show the model answer" under [an open question that has one](#comparing-an-open-answer); "Start over" once every question has a result, which asks first where it would take a written or drawn answer or a [scratchpad](#scratchpad). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty; shows what `reveal` allows |
 | `review` | none | read only |
 
@@ -457,12 +457,39 @@ two take up to 1576px with the player's own space around them, which a host may 
   under the thumb, two fingers move the sheet and zoom, and the board keeps above a keyboard on the screen.
 
 The whole window is a modal dialog of the player's own, not the browser's full screen: it works in a frame, and
-"Done" or Escape leads back to the page. The question stays at hand in it.
+"Done" or Escape leads back to the page. That Escape stays in the player, so a dialog of yours around it stays open. The
+question stays at hand in the window.
 
 A drawing is an answer like any other. `getAnswers()`, `astl-change`, snapshots (`persist`) and the hand-in carry it as
 a string of up to 100,000 characters, so a host that stores answers needs room for that. It is never checked and earns
 no points: after a hand-in the result says that it goes to the teacher, and the board only shows it. The arrow keys move
 the cursor of a board and turn no page (`page-keys`) while the focus is in it.
+
+## Comparing an open answer
+
+No program grades an answer in a student's own words or a drawing. So its question can hold a
+[rubric](/reference/content-format/#rubrics-for-open-answers), a model answer and what the points are for, and once
+students have answered they go through their own work with it. [A live example](/examples/open-answers/).
+
+- **In practice** the question has a button under it, "Show the model answer" ("Check what you have" where there
+  are criteria alone). Until there is an answer it waits, and says why beside it ("Write your answer first."). The first
+  press is the question's own check, one of `maxChecks`; from then on the button hides and shows what came. A page's own
+  Check brings the rubrics of its questions too, open under each one that has an answer; with `checkScope: 'exercise'` the
+  buttons come only with such a check, or with the one of everything.
+- **After a hand-in** there is no button: what the policy reveals shows at once. Under a question left empty that is the
+  model answer alone.
+- **The model answer** comes right under the student's own and looks as an answer does: a text with its lists and
+  formulas, a drawing as high as what is on it, with "Full window".
+- **The criteria** are checkboxes, "Compare it with yours. What do you have?". The line under them says what is missing
+  ("Missing: “Gives the unit in the result”.") and is read out after each tick.
+- **Nothing is graded by it.** The ticks show no points, change no result and go nowhere. The snapshot has them
+  (`Snapshot.ui`, under `astl:rubrics`), so `persist` keeps them over a reload. What the checker sent is not in it: the
+  button asks again. "Start over" clears the ticks.
+
+When a rubric comes is the policy's to say, [`AttemptPolicy.rubrics`](/reference/protocol/#rubrics-of-open-answers): with a
+check in practice, unless you set `submit` or `never`; in a test at the hand-in when it reveals the answers, or when you
+set `submit`. It loads as a module of its own, with the views that have any. Without it (a chunk that fails to load) the
+exercise plays as if there were none.
 
 ## Work kept in the browser
 
@@ -521,7 +548,10 @@ hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of
 in a view with [reference sheets](#reference-sheets), those too, whatever the `page-nav`, and `contents-bar` (the row of
 buttons above the card), `contents-tab` (each tab), `reference-button` (with `contents-button`: "Reference"),
 `reference-title` (the open sheet's), `reference-sheet` (the sheet, which scrolls) and `reference-dialog` ("Enlarge");
-with [`scratchpad`](#scratchpad), `contents-bar` too, `scratchpad-button` (with `contents-button`), `scratchpad` (its
+under [an open question with a rubric](#comparing-an-open-answer), `rubric` (all of it), `rubric-actions` (its button's
+row), `rubric-button`, `rubric-reason` (why the button waits), `rubric-box` (what came), `rubric-title` (its titles),
+`model-answer`, `criteria` (the group), `criterion` (each of them, with its checkbox) and `rubric-missing` (the line under
+them); with [`scratchpad`](#scratchpad), `contents-bar` too, `scratchpad-button` (with `contents-button`), `scratchpad` (its
 panel beside the card) and `scratchpad-title`; with [`persist`](#work-kept-in-the-browser), `saved` (the line about what came back); in a book,
 `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 
@@ -530,6 +560,8 @@ panel beside the card) and `scratchpad-title`; with [`persist`](#work-kept-in-th
 Component elements talk to the player only through `PlayerElementApi` (`@astl/core`): `slotIds`,
 `getAnswers()`, `setAnswers()`, `feedback`, `solution`, `disabled`, `units()` and `attach(context)`; an element graded
 in parts also lists its `groupIds` and gets their verdicts in `feedback.groups`, and one whose slots count together as
-items (the rows of a grid with several ticks) gets the items' in `feedback.items`. The base classes
+items (the rows of a grid with several ticks) gets the items' in `feedback.items`. An open answer's element shows a
+[model answer](#comparing-an-open-answer) where its context has a `model`, and with `openWindow()` a host opens it over the
+whole window, as an editor does for an author to make one. The base classes
 `AstlElement` and `SingleSlotElement` in `@astl/player` implement most of it; see
 [Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astl/player/).

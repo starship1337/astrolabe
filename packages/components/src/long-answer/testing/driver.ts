@@ -53,7 +53,10 @@ interface ShownText {
   /** Of each line: whether it is a paragraph or an item, its text (a formula as □), and the pieces with each mark. */
   readonly lines: readonly (readonly string[])[];
   readonly locked: boolean;
-  /** How many words it says there are, and whether it says that is enough; null for a worked example, which says neither. */
+  /**
+   * How many words it says there are, and whether it says that is enough; null where it says neither: a worked example,
+   * and an answer handed in with nothing written.
+   */
   readonly count: readonly [words: number, enough: boolean] | null;
   /** What screen readers hear before a worked example. */
   readonly said: string;
@@ -190,7 +193,10 @@ export const driver: ComponentDriver<Model, readonly string[]> = {
       return {
         lines,
         locked: state.disabled || example !== null,
-        count: example === null ? [count, words > 0 && count >= words] : null,
+        count:
+          example !== null || (state.disabled && count + words === 0)
+            ? null
+            : [count, words > 0 && count >= words],
         said: example === null ? '' : t('example.label', { answer: '' }).trim(),
       };
     }

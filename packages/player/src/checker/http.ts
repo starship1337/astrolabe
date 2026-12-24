@@ -62,16 +62,14 @@ function parseJson(text: string): unknown {
 
 /**
  * The help fields of a response when they are objects. Their entries are the player's to check where it shows them
- * (the help module, loaded with views that offer help), like the HTML in them.
+ * (the modules loaded with views that offer help or rubrics), like the HTML in them.
  */
-function helpOf({ feedback, explanations }: Record<string, unknown>): ResultHelp {
-  const object = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
-  return {
-    ...(object(feedback) ? { feedback: feedback as NonNullable<ResultHelp['feedback']> } : {}),
-    ...(object(explanations)
-      ? { explanations: explanations as NonNullable<ResultHelp['explanations']> }
-      : {}),
-  };
+function helpOf(data: Record<string, unknown>): ResultHelp {
+  const fields = ['feedback', 'explanations', 'rubrics'].filter((name) => {
+    const value = data[name];
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  });
+  return Object.fromEntries(fields.map((name) => [name, data[name]])) as ResultHelp;
 }
 
 export function httpChecker(options: HttpCheckerOptions): Checker {

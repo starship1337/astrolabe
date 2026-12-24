@@ -400,6 +400,36 @@ describe('editing the children of a block', () => {
     expect(issuesOf(source)).toEqual([]);
   });
 
+  it('keeps the zones of a picture, which are not drawn in the text, through every key beside them', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(
+      '<astl-doc lang="en"><astl-hotspot id="q1" src="https://example.com/map.svg" alt="A map" width="400" height="300">' +
+        '<astl-prompt>Where is the lake?</astl-prompt>' +
+        '<astl-hotspot-region id="lake" x="10" y="10" width="20" height="20" correct></astl-hotspot-region>' +
+        '<astl-hotspot-region id="wood" x="50" y="50" width="20" height="20"></astl-hotspot-region>' +
+        '</astl-hotspot><p>Look at the map.</p></astl-doc>',
+    );
+    const source = adapter.getSource();
+    expect(issuesOf(source)).toEqual([]);
+    const question = adapter.getElement('q1');
+    for (const keys of [
+      ['{Delete}', '{Delete}'],
+      ['{ArrowRight}', '{Backspace}'],
+      ['{ArrowRight}', 'x'],
+    ]) {
+      adapter.setSource(source);
+      cursorAfter(editor, 'the lake?');
+      for (const key of keys) {
+        await userEvent.keyboard(key);
+        // ProseMirror reads where the browser put the caret a task later.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      expect(adapter.getElement('q1'), keys.join(', ')).toBe(question);
+    }
+    // The last one went on into the paragraph after the question.
+    expect(adapter.getSource()).toContain('<p>xLook at the map.</p>');
+  });
+
   // Pages are isolating, so TipTap lifts no empty paragraph out of one: a regression guard.
   it('adds a paragraph on Enter in an empty paragraph of a page, and never splits the page', async () => {
     const { editor, adapter } = open();

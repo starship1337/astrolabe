@@ -33,7 +33,8 @@ checks).
   - without slots (flash cards, media) they need no grading cases: fixtures without slots skip the point rules and play
     "nothing to answer" through the matrix and the e2e tests;
   - with open slots (`slotKinds: ['open']`, `['writing']` or `['drawing']`) they still have answers to enter and store:
-    their fixtures need an empty case and one that writes every open slot (scores count only graded parts), and the
+    their fixtures need an empty case and one that writes every open slot (scores count only graded parts), one of them
+    has a rubric with a model answer, and one a model answer the slot does not take. The
     matrix and the e2e tests enter them by keyboard like any answer. Their drivers count no empty units and show no
     verdict.
 - Goldens: `UPDATE_GOLDENS=1 pnpm vitest run packages/components/src/conformance.test.ts` rewrites them; then run

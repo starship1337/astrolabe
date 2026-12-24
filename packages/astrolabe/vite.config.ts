@@ -42,6 +42,8 @@ export function trimCss(): Plugin {
  * entry, plus what they import (Lit). Lit directives only elements use stay with the elements, and so do the
  * player's interaction controllers (`@astl/player/interaction`). Nor is what only styled views need in it: the style
  * allow-list, and the module that reads it; nor what only views with help need: the help for students and its messages;
+ * nor what only open answers with a rubric need: their module (`player/rubric.ts`) and its messages, nor the rows it
+ * shares with the help (`player/rows.ts`);
  * nor what only books need: their module; nor what only players with a table of contents need: its module and its
  * messages (a lazy module kept in the group would be resolved in place, with a helper that lands in another chunk: the
  * contents' module did so and drew the engine into the player's first load); nor what only views with reference sheets
@@ -72,7 +74,7 @@ export function trimCss(): Plugin {
  * on (`player/src/board/`) with its strings, which come with the drawing element and with an opened scratchpad.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|book|contents|reference|bar|scratchpad|saved|ink|pen|diagram|chart|steps|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|saved|ink|pen|diagram|chart|steps|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

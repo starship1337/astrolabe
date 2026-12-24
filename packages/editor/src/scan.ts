@@ -17,6 +17,7 @@ import {
   MATERIALS_TAG,
   PAGE_TAG,
   REFERENCE_TAG,
+  RUBRIC_TAGS,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -316,7 +317,8 @@ export function scanRanges(source: string): ScannedElementRange[] {
       // layout, a frame, a diagram's box, a chart's table or a step holds is on its page, and so is what follows a
       // self-closed named style, which HTML reads as its content. Nor is a task's head or one of its sub-tasks: what
       // they hold is in the task.
-      // Nor is help for students on a page: what it holds (a component, wrongly) is on the page too.
+      // Nor is help for students on a page, or a rubric outside a question: what they hold (a component, wrongly) is on
+      // the page too.
       if (
         name === STYLE_TAG ||
         name === COLUMNS_TAG ||
@@ -334,7 +336,8 @@ export function scanRanges(source: string): ScannedElementRange[] {
         name === MATERIALS_TAG ||
         name === STEP_TAG ||
         name === STEP_TITLE_TAG ||
-        HELP_TAGS.has(name)
+        HELP_TAGS.has(name) ||
+        RUBRIC_TAGS.has(name)
       ) {
         walk(range.children);
         continue;
@@ -374,6 +377,14 @@ export function usedIds(source: string): Set<string> {
     if (id !== null) ids.add(id);
   }
   return ids;
+}
+
+/** The first of `prefix-1`, `prefix-2`, ... that nothing has. */
+export function freshId(prefix: string, used: ReadonlySet<string>): string {
+  for (let n = 1; ; n++) {
+    const id = `${prefix}-${n}`;
+    if (!used.has(id)) return id;
+  }
 }
 
 const NBSP = String.fromCodePoint(0xa0);

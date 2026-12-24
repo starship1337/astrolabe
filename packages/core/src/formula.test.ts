@@ -128,8 +128,24 @@ describe('maths: what students type', () => {
     expect(latex('\\left( x \\right)')).toBe('(x)');
     expect(latex('2 \\times 3 \\div 4')).toBe('2\\times 3\\div 4');
     expect(latex('\\pi r^{2}')).toBe('\\pi r^{2}');
-    expect(latex('5\\,\\text{cm}')).toBe('5\\text{cm}');
     expect(latex('|x|')).toBe('|x|');
+  });
+
+  it('keeps the space before a unit, written in its text or set before it, and grades without it', () => {
+    expect(latex('26\\text{ m}')).toBe('26\\text{ m}');
+    expect(latex('5\\,\\text{cm}')).toBe('5\\text{ cm}');
+    expect(latex('5\\; \\mathrm{kg}')).toBe('5\\text{ kg}');
+    expect(latex('\\text{gdy }x=1')).toBe('\\text{gdy }x=1');
+    expect(drawn('26\\text{ m}')).toContain('<mn>26</mn><mtext>\u00a0m</mtext>');
+    expect(drawn('5\\,\\text{cm}')).toBe(drawn('5\\text{ cm}'));
+    expect(formulaText(readFormula('26\\text{ m}', pl))).toBe('26 m');
+    // As in LaTeX, a typed space sets none, nor does one inside \mathrm or a negative one.
+    expect(drawn('5 \\text{cm}')).toContain('<mtext>cm</mtext>');
+    expect(drawn('5\\mathrm{ cm }')).toContain('<mtext>cm</mtext>');
+    expect(drawn('5\\!\\text{cm}')).toContain('<mtext>cm</mtext>');
+    expect(key('26\\text{ m}')).toBe(key('26\\text{m}'));
+    expect(key('5\\,\\text{cm}')).toBe(key('5\\text{cm}'));
+    expect(key('\\text{ a b }')).not.toBe(key('\\text{ab}'));
   });
 
   it('says what is not complete or not known, never throwing', () => {
@@ -437,6 +453,8 @@ describe('both notations: text made of their own signs', () => {
     '\\sqrt',
     '\\cdot',
     '\\text{a}',
+    '\\text{ a}',
+    '\\,\\text{a}',
     '\\left(',
     '\\right)',
     '->',

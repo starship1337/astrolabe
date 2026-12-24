@@ -178,8 +178,8 @@ export interface BoardView {
   readonly task: Task;
   readonly paper: Paper;
   /**
-   * The height of the sheet on the page, in squares; or `fill`, as high as its place leaves, and what is longer scrolls
-   * in it.
+   * The height of the sheet on the page, in squares: at least that, and 0 for what the drawing needs; or `fill`, as
+   * high as its place leaves, and what is longer scrolls in it.
    */
   readonly rows: number | 'fill';
   readonly picture: {
@@ -582,7 +582,7 @@ export class Board implements ReactiveController {
     if (this.whole) return sheetInWindow(this.#size, this.#zoom, items, this.#picture);
     const rows = this.#view?.rows ?? 0;
     if (rows === 'fill') return sheetInPlace(this.#size, items, this.#picture);
-    return sheetOnPage(this.#size[0], this.#card ? CARD_ROWS : rows, items, this.#picture);
+    return sheetOnPage(this.#size[0], this.#card && rows > 0 ? CARD_ROWS : rows, items, this.#picture);
   }
 
   /** The sheet scrolls in a frame of its own: the whole window, or a place the board fills. */
@@ -1358,6 +1358,7 @@ export class Board implements ReactiveController {
     }
     if (locked && this.#view?.locked === false) {
       this.#settle();
+      if (this.whole) this.#options.closed?.();
       this.#window.hide();
     }
     if (view.picture?.src !== this.#view?.picture?.src) this.#natural = null;
