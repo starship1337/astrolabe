@@ -356,8 +356,9 @@ describe('the scratchpad beside the card', () => {
     expect(player.matches(':state(scratchpad)')).toBe(false);
     window.scrollTo(0, 1600);
     await rest(player);
-    const line = $$(player, 'astl-page:not([hidden]) > p').find((p) => p.getBoundingClientRect().bottom > 0);
-    const seen = line?.getBoundingClientRect().top ?? 0;
+    // The first line that is wholly on the screen: the one the window's edge cuts may wrap anew above it.
+    const line = $$(player, 'astl-page:not([hidden]) > p').find((p) => p.getBoundingClientRect().top >= 0);
+    const seen = line?.getBoundingClientRect().top ?? Number.NaN;
     await openPad(player);
     expect([openAt(player), player.matches(':state(scratchpad)')]).toEqual(['side', true]);
     expect(player.clientWidth).toBe(1200);

@@ -304,11 +304,12 @@ it('a text and a formula take as much of the sheet whatever the size of the text
 
 it('nothing moves when the typing ends: a text and a formula are drawn where they were typed', async () => {
   const host = await mountBoard();
-  const place = (node: Element | Range | null): readonly number[] => {
-    const box = node?.getBoundingClientRect();
-    return [box?.left ?? Number.NaN, box?.top ?? Number.NaN, box?.right ?? Number.NaN];
+  const place = (node: Element | Range | null) => (node as Element).getBoundingClientRect();
+  const expectThere = (now: DOMRect, was: DOMRect) => {
+    expect([now.left, now.top]).toEqual([expect.closeTo(was.left, 0), expect.closeTo(was.top, 0)]);
+    // Where letters are hinted (Linux), a word is up to a px wider in a drawing than in a line of text.
+    expect(Math.abs(now.width - was.width)).toBeLessThan(2);
   };
-  const near = (side: number): unknown => expect.closeTo(side, 0);
   await press(host, 'Tekst');
   await click(host, [100, 114]);
   await keys(host, 'bok');
@@ -316,12 +317,12 @@ it('nothing moves when the typing ends: a text and a formula are drawn where the
   typed.selectNodeContents(find(host, '.typing > span') as Element);
   const text = place(typed);
   await keys(host, '{Escape}');
-  expect(place(find(host, 'svg.drawing text'))).toEqual(text.map(near));
+  expectThere(place(find(host, 'svg.drawing text')), text);
   await press(host, 'Wzór i obliczenia');
   await click(host, [300, 114]);
   await field(host);
   await keys(host, '1/2+x^2');
   const formula = place(find(host, '.typed math'));
   await keys(host, '{Escape}');
-  expect(place(find(host, 'svg.drawing math'))).toEqual(formula.map(near));
+  expectThere(place(find(host, 'svg.drawing math')), formula);
 });

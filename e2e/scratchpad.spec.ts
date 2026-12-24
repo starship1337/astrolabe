@@ -162,6 +162,8 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await open(page, 'gap/gap-reference-pages', 'practice');
+    // The formula fields come with their module, in the place of plain ones.
+    await expect(field(page).and(page.locator('.formula-input'))).toHaveCount(2);
     await field(page).first().fill('x^2+');
     await field(page).last().scrollIntoViewIfNeeded();
     const place = () =>
