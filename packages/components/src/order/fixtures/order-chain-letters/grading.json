@@ -1,0 +1,113 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "bird": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "bird/o": "1",
+      "bird/s": "2",
+      "bird/t": "3",
+      "bird/r": "4",
+      "bird/i": "5",
+      "bird/c": "6",
+      "bird/h": "7"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "bird": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: backwards but for the middle letter",
+    "answers": {
+      "bird/o": "7",
+      "bird/s": "6",
+      "bird/t": "5",
+      "bird/r": "4",
+      "bird/i": "3",
+      "bird/c": "2",
+      "bird/h": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "bird": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "two letters changed over: all or nothing",
+    "answers": {
+      "bird/o": "2",
+      "bird/s": "1",
+      "bird/t": "3",
+      "bird/r": "4",
+      "bird/i": "5",
+      "bird/c": "6",
+      "bird/h": "7"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "bird": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "two letters in one box, not a student order",
+    "answers": {
+      "bird/o": "1",
+      "bird/s": "1",
+      "bird/t": "3",
+      "bird/r": "4",
+      "bird/i": "5",
+      "bird/c": "6",
+      "bird/h": "7"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "bird": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "bird/s": "2",
+      "bird/t": "3",
+      "bird/r": "4",
+      "bird/i": "5",
+      "bird/c": "6",
+      "bird/h": 7
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "bird": "incorrect"
+      }
+    }
+  }
+]

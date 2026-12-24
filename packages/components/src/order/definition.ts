@@ -18,11 +18,6 @@ function itemId(item: ElementNode): string {
   return kit.stringAttr(item, 'id') ?? '';
 }
 
-/** Text as a student reads it: whitespace runs collapsed. */
-function label(item: ElementNode): string {
-  return kit.text(item).replace(/\s+/gu, ' ').trim();
-}
-
 function hasLink(nodes: readonly Node[]): boolean {
   return nodes.some(
     (n) => isElement(n) && ((n.tag === 'a' && kit.stringAttr(n, 'href') !== null) || hasLink(n.children)),
@@ -33,12 +28,16 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
   const seen = new Set<string>();
   for (const item of kit.children(el, 'astl-item')) {
-    const text = label(item);
+    const text = kit.label(item);
     if (text === '') {
-      ctx.report('ORDER_ITEM_EMPTY', { id, item: itemId(item) }, { child: item });
+      // A picture alone is named by its alt text: it needs one. Literal codes, for the docs' severity.
+      if (kit.hasPicture(item))
+        ctx.report('ORDER_ITEM_ALT_EMPTY', { id, item: itemId(item) }, { child: item });
+      else ctx.report('ORDER_ITEM_EMPTY', { id, item: itemId(item) }, { child: item });
       continue;
     }
-    // Items are moved by tapping them: a link inside one would open instead (and nest a control in a button).
+    // Items are pressed (to move them, or to number them): a link inside one would open instead, and nest a control in
+    // a control.
     if (hasLink(item.children)) ctx.report('ORDER_ITEM_LINK', { id, item: itemId(item) }, { child: item });
     // Compared like typed answers (case, edge punctuation, quotes): items that differ only there look or sound the
     // same to some students, so a swap of the two could not be graded fairly.

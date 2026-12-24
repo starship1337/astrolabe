@@ -1,0 +1,96 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tydzien": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "tydzien/d1": "1",
+      "tydzien/d2": "2",
+      "tydzien/d3": "3",
+      "tydzien/d4": "4",
+      "tydzien/d5": "5",
+      "tydzien/d6": "6",
+      "tydzien/d7": "7"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "tydzien": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the week starts a day too early",
+    "answers": {
+      "tydzien/d1": "2",
+      "tydzien/d2": "3",
+      "tydzien/d3": "4",
+      "tydzien/d4": "5",
+      "tydzien/d5": "6",
+      "tydzien/d6": "7",
+      "tydzien/d7": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tydzien": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the first five days in place",
+    "answers": {
+      "tydzien/d1": "1",
+      "tydzien/d2": "2",
+      "tydzien/d3": "3",
+      "tydzien/d4": "4",
+      "tydzien/d5": "5",
+      "tydzien/d6": "7",
+      "tydzien/d7": "6"
+    },
+    "expect": {
+      "score": 0.714286,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tydzien": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "tydzien/d1": {
+        "day": 1
+      },
+      "tydzien/d2": "2",
+      "tydzien/d3": "3",
+      "tydzien/d4": "4",
+      "tydzien/d5": "5",
+      "tydzien/d6": "6",
+      "tydzien/d7": "7"
+    },
+    "expect": {
+      "score": 0.857143,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tydzien": "partial"
+      }
+    }
+  }
+]

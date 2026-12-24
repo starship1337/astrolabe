@@ -1,8 +1,9 @@
 /**
  * `<astl-order>` in the real bundle (astrolabe.js, HTML with answers), the way a student meets it: a keyboard-only solve
  * of the list with every move announced, a reload that keeps a partly ordered list, two taps (mouse and touch) instead
- * of dragging, dragging with a mouse and with a finger on the grip, and axe while an item is picked up. Every valid
- * order fixture is also solved by keyboard in fixtures.spec.ts.
+ * of dragging, dragging with a mouse and with a finger on the grip, and axe while an item is picked up; numbers typed
+ * beside the items, graded as the same items moved, one typed twice kept over a reload; a chain filled with two taps
+ * an item. Every valid order fixture is also solved by keyboard in fixtures.spec.ts.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { STATIC_ORIGIN } from './support/env.js';
@@ -77,6 +78,40 @@ async function arrange(page: Page, order: Locator, target: readonly string[]): P
 
 const live = (page: Page) => player(page).locator('.live');
 
+/** Serves a page that plays `source` at `path` of the static origin, and opens it. */
+async function open(page: Page, path: string, source: string, attributes = ''): Promise<void> {
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Order</title>
+    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe.js"></script></head>
+    <body><astl-player locale="en"${attributes}>${source}</astl-player></body></html>`;
+  await page.route(`${STATIC_ORIGIN}${path}`, (route) =>
+    route.fulfill({ status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body }),
+  );
+  await page.goto(`${STATIC_ORIGIN}${path}`);
+  await waitReady(page);
+}
+
+/** Of each item, in the order it stands in: its text, the number in its box (none in a list) and its verdict. */
+const marked = (order: Locator) =>
+  order.locator('[part~="item"]').evaluateAll((rows) =>
+    rows.map((row) => ({
+      text: (row.querySelector('slot')?.assignedNodes() ?? [])
+        .map((n) => n.textContent)
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      number: row.querySelector('input')?.value ?? null,
+      verdict: (row as HTMLElement).dataset.verdict ?? null,
+    })),
+  );
+
+/** Waits until the page has kept the attempt: snapshots are written after a short pause. */
+const kept = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('astl:snapshot:')).length),
+    )
+    .toBe(1);
+
 test('Given the bread list, When a keyboard user picks up a step, moves it and puts it down, Then every move is announced and the arranged list grades correct', async ({
   page,
 }) => {
@@ -115,15 +150,7 @@ test('Given the bread list, When a keyboard user picks up a step, moves it and p
 test('Given a page that keeps progress, When a student reloads a partly ordered list, Then the same order comes back and grades the same', async ({
   page,
 }) => {
-  const source = readFixture('order', 'order-basic').source;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Order persist</title>
-    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe.js"></script></head>
-    <body><astl-player locale="en" persist>${source}</astl-player></body></html>`;
-  await page.route(`${STATIC_ORIGIN}/order-persist.html`, (route) =>
-    route.fulfill({ status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: html }),
-  );
-  await page.goto(`${STATIC_ORIGIN}/order-persist.html`);
-  await waitReady(page);
+  await open(page, '/order-persist.html', readFixture('order', 'order-basic').source, ' persist');
   const order = list(page);
   const before = (await state(order)).texts;
   await page.keyboard.press('Tab');
@@ -132,12 +159,7 @@ test('Given a page that keeps progress, When a student reloads a partly ordered 
   await page.keyboard.press('Space');
   const moved = (await state(order)).texts;
   expect(moved).toEqual([before[1], before[0], ...before.slice(2)]);
-  // Snapshots are written after a short pause.
-  await expect
-    .poll(() =>
-      page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('astl:snapshot:')).length),
-    )
-    .toBe(1);
+  await kept(page);
   await page.reload();
   await waitReady(page);
   expect((await state(list(page))).texts, 'the partly ordered list is back').toEqual(moved);
@@ -181,6 +203,73 @@ test('Given the bread list, When a mouse user drags a step onto another, Then it
   expect((await state(order)).lifted, 'put down').toBe(0);
 });
 
+test('Given four paragraphs to number, When a keyboard user types 2, 1, 4 and 3 beside them, Then each has the verdict it gets in a list moved into that order', async ({
+  page,
+}) => {
+  const { source } = readFixture('order', 'order-numbers-paragraphs');
+  await page.goto(STATIC_ORIGIN + pagePath('order-numbers-paragraphs'));
+  await waitReady(page);
+  const numbers = list(page);
+  for (const number of ['2', '1', '4', '3']) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(number);
+  }
+  await checkEach(player(page));
+  const typed = await marked(numbers);
+  expect(typed.map(({ number }) => number)).toEqual(['2', '1', '4', '3']);
+  const [correct = []] = correctOrders('order-numbers-paragraphs');
+  expect(typed.map(({ verdict }) => verdict)).toEqual(
+    typed.map(({ text, number }) => (correct[Number(number) - 1] === text ? 'correct' : 'incorrect')),
+  );
+  await expectNoSeriousViolations(page);
+  await screenshots(page, 'order-numbers-checked');
+
+  // The same paragraphs as a list, moved into the order the numbers say.
+  await open(page, '/order-moved.html', source.replace(' variant="numbers"', ''));
+  const byNumber = typed.toSorted((a, b) => Number(a.number) - Number(b.number));
+  await page.keyboard.press('Tab');
+  await arrange(
+    page,
+    list(page),
+    byNumber.map(({ text }) => text),
+  );
+  await checkEach(player(page));
+  expect((await marked(list(page))).map(({ text, verdict }) => [text, verdict])).toEqual(
+    byNumber.map(({ text, verdict }) => [text, verdict]),
+  );
+});
+
+test('Given a page that keeps progress, When a student types 1 twice and reloads, Then both boxes still say 1 with a note, and neither counts as an answer', async ({
+  page,
+}) => {
+  await open(page, '/order-numbers.html', readFixture('order', 'order-numbers-polish').source, ' persist');
+  const note = list(page).locator('[part~="note"]');
+  for (const number of ['1', '1', '3', '4']) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(number);
+  }
+  const twice = t('ui.numbers.repeated', { count: 1, numbers: '1' });
+  await expect(note).toHaveText(twice);
+  await expect(live(page)).toHaveText(twice);
+  await kept(page);
+  await page.reload();
+  await waitReady(page);
+  expect((await marked(list(page))).map(({ number }) => number)).toEqual(['1', '1', '3', '4']);
+  await expect(note).toHaveText(twice);
+  await checkEach(player(page));
+  const [correct = []] = correctOrders('order-numbers-polish');
+  const checked = await marked(list(page));
+  const right = checked.filter(({ text, number }, k) => k > 1 && correct[Number(number) - 1] === text);
+  expect(checked.map(({ verdict }) => verdict)).toEqual([
+    'empty',
+    'empty',
+    ...checked.slice(2).map((item) => (right.includes(item) ? 'correct' : 'incorrect')),
+  ]);
+  await expect(player(page).locator('.result .score')).toHaveText(
+    scoreText({ score: right.length / 4, max: 1 }),
+  );
+});
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
@@ -196,6 +285,43 @@ test.describe('on a touch screen', () => {
     await buttons.nth(0).tap();
     expect((await state(order)).texts).toEqual([before[5], ...before.slice(0, 5), ...before.slice(6)]);
     await screenshots(page, 'order-sentence-touch');
+  });
+
+  test('Given a food chain, When a student taps each word and then its box, two of them the wrong way round, Then arrows join the boxes, each is marked and the right chain is shown', async ({
+    page,
+  }) => {
+    await page.goto(STATIC_ORIGIN + pagePath('order-chain-polish'));
+    await waitReady(page);
+    const chain = list(page);
+    const [correct = []] = correctOrders('order-chain-polish');
+    expect(correct).toHaveLength(5);
+    const filled = [...correct.slice(0, 3), ...correct.slice(3).reverse()];
+    for (const [k, word] of filled.entries()) {
+      const left = await chain
+        .locator('button[data-item]')
+        .evaluateAll((chips) =>
+          chips.map((chip) => chip.querySelector('slot')?.assignedNodes()[0]?.textContent),
+        );
+      await chain.locator('button[data-item]').nth(left.indexOf(word)).tap();
+      await chain.locator('[part~="box"]').nth(k).tap();
+    }
+    await expect(live(page)).toHaveText(
+      t('ui.chain.put', { item: filled[4] ?? '', n: 5, placed: 5, total: 5 }),
+    );
+    const boxes = chain.locator('button[data-box]');
+    expect(await boxes.evaluateAll((all) => all.map((box) => box.getAttribute('aria-label')))).toEqual(
+      filled.map((item, k) => t('ui.chain.holds', { n: k + 1, item })),
+    );
+    await expect(chain.locator('[part~="arrow"]')).toHaveCount(4);
+    await checkEach(player(page));
+    expect(
+      await chain
+        .locator('[part~="box"]')
+        .evaluateAll((all) => all.map((box) => (box as HTMLElement).dataset.verdict)),
+    ).toEqual(['correct', 'correct', 'correct', 'incorrect', 'incorrect']);
+    await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 3 / 5, max: 1 }));
+    await expectNoSeriousViolations(page);
+    await screenshots(page, 'order-chain-checked');
   });
 
   test('Given the bread list, When a student drags a step by its grip, Then it moves and the page does not scroll', async ({

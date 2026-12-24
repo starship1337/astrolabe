@@ -114,7 +114,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-choice` | The student picks one answer or several. | yes | `list` (default), `cards`, `row`, `grid` |
 | `astl-select` (inline) | The student picks one answer inside the text. | yes | `dropdown` (default), `search`, `buttons`, `slashes` |
 | `astl-true-false` | The student marks each statement true or false. | yes | `list` (default), `table` |
-| `astl-order` | The student puts items in the right order. | yes | `vertical` (default), `horizontal` |
+| `astl-order` | The student puts items in the right order, numbers them or builds a chain. | yes | `vertical` (default), `horizontal`, `numbers`, `chain` |
 | `astl-categorise` | The student sorts cards into groups. | yes | none |
 | `astl-match` | The student matches rows with columns or joins lines. | yes | `grid` (default), `lines` |
 | `astl-word-bank` | Words the student puts into the gaps of the text. | no | none |

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 120" width="132" height="120">
+  <title>A seed in the soil</title>
+  <rect width="132" height="120" rx="6" fill="#eaf4fb"/>
+  <path d="M0 92h132v22a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#a47148"/>
+  <ellipse cx="66" cy="105" rx="9" ry="6" fill="#e9d8a6" stroke="#7d5036" stroke-width="2"/>
+</svg>

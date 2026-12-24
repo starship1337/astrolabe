@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 120" width="132" height="120">
+  <title>A plant with many leaves</title>
+  <rect width="132" height="120" rx="6" fill="#eaf4fb"/>
+  <path d="M0 92h132v22a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z" fill="#a47148"/>
+  <path d="M66 96V44" stroke="#3f8a3a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M66 80q13 -18.2 26 -3.9q-10.4 14.3 -26 3.9z" fill="#57a64f"/>
+  <path d="M66 68q-13 -18.2 -26 -3.9q10.4 14.3 26 3.9z" fill="#57a64f"/>
+  <path d="M66 56q11 -15.399999999999999 22 -3.3q-8.8 12.100000000000001 -22 3.3z" fill="#57a64f"/>
+  <path d="M66 48q-9 -12.6 -18 -2.6999999999999997q7.2 9.9 18 2.6999999999999997z" fill="#57a64f"/>
+</svg>

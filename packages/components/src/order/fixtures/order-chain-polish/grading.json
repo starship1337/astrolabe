@@ -1,0 +1,97 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "lancuch": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "lancuch/trawa": "1",
+      "lancuch/konik": "2",
+      "lancuch/zaba": "3",
+      "lancuch/waz": "4",
+      "lancuch/jastrzab": "5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "lancuch": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every link one box too late",
+    "answers": {
+      "lancuch/trawa": "2",
+      "lancuch/konik": "3",
+      "lancuch/zaba": "4",
+      "lancuch/waz": "5",
+      "lancuch/jastrzab": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "lancuch": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: two links changed over",
+    "answers": {
+      "lancuch/trawa": "1",
+      "lancuch/konik": "2",
+      "lancuch/zaba": "4",
+      "lancuch/waz": "3",
+      "lancuch/jastrzab": "5"
+    },
+    "expect": {
+      "score": 0.6,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "lancuch": "partial"
+      }
+    }
+  },
+  {
+    "name": "partial: only the first box filled",
+    "answers": {
+      "lancuch/trawa": "1"
+    },
+    "expect": {
+      "score": 0.2,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "lancuch": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "lancuch/trawa": 1,
+      "lancuch/konik": "2"
+    },
+    "expect": {
+      "score": 0.2,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "lancuch": "partial"
+      }
+    }
+  }
+]

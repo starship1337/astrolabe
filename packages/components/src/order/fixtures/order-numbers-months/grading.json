@@ -1,0 +1,140 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "miesiace": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "miesiace/m1": "1",
+      "miesiace/m2": "2",
+      "miesiace/m3": "3",
+      "miesiace/m4": "4",
+      "miesiace/m5": "5",
+      "miesiace/m6": "6",
+      "miesiace/m7": "7",
+      "miesiace/m8": "8",
+      "miesiace/m9": "9",
+      "miesiace/m10": "10",
+      "miesiace/m11": "11",
+      "miesiace/m12": "12"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "miesiace": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every month one place too early",
+    "answers": {
+      "miesiace/m1": "12",
+      "miesiace/m2": "1",
+      "miesiace/m3": "2",
+      "miesiace/m4": "3",
+      "miesiace/m5": "4",
+      "miesiace/m6": "5",
+      "miesiace/m7": "6",
+      "miesiace/m8": "7",
+      "miesiace/m9": "8",
+      "miesiace/m10": "9",
+      "miesiace/m11": "10",
+      "miesiace/m12": "11"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "miesiace": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "two months changed over: all or nothing",
+    "answers": {
+      "miesiace/m1": "1",
+      "miesiace/m2": "2",
+      "miesiace/m3": "3",
+      "miesiace/m4": "4",
+      "miesiace/m5": "5",
+      "miesiace/m6": "6",
+      "miesiace/m7": "7",
+      "miesiace/m8": "8",
+      "miesiace/m9": "9",
+      "miesiace/m10": "11",
+      "miesiace/m11": "10",
+      "miesiace/m12": "12"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "miesiace": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one month without a number",
+    "answers": {
+      "miesiace/m1": "1",
+      "miesiace/m2": "2",
+      "miesiace/m3": "3",
+      "miesiace/m4": "4",
+      "miesiace/m5": "5",
+      "miesiace/m6": "6",
+      "miesiace/m7": "7",
+      "miesiace/m8": "8",
+      "miesiace/m9": "9",
+      "miesiace/m10": "10",
+      "miesiace/m11": "11"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "miesiace": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "miesiace/m1": {
+        "month": 1
+      },
+      "miesiace/m2": "2",
+      "miesiace/m3": "3",
+      "miesiace/m4": "4",
+      "miesiace/m5": "5",
+      "miesiace/m6": "6",
+      "miesiace/m7": "7",
+      "miesiace/m8": "8",
+      "miesiace/m9": "9",
+      "miesiace/m10": "10",
+      "miesiace/m11": "11",
+      "miesiace/m12": "12"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "miesiace": "incorrect"
+      }
+    }
+  }
+]

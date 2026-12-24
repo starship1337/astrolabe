@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <title>A caterpillar</title>
+  <rect width="72" height="72" rx="8" fill="#eef5ea"/>
+  <g fill="#8bbf3f" stroke="#4f7a1d" stroke-width="2"><circle cx="16" cy="44" r="8"/><circle cx="28" cy="38" r="8"/><circle cx="41" cy="38" r="8"/><circle cx="54" cy="34" r="9"/></g>
+  <g fill="#23331a"><circle cx="52" cy="32" r="1.6"/><circle cx="58" cy="32" r="1.6"/></g>
+</svg>

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "plant": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "plant/seed": "1",
+      "plant/sprout": "2",
+      "plant/leaves": "3",
+      "plant/flower": "4"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "plant": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the other way round",
+    "answers": {
+      "plant/seed": "4",
+      "plant/sprout": "3",
+      "plant/leaves": "2",
+      "plant/flower": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "plant": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the middle two changed over",
+    "answers": {
+      "plant/seed": "1",
+      "plant/sprout": "3",
+      "plant/leaves": "2",
+      "plant/flower": "4"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "plant": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "plant/seed": ["1"],
+      "plant/sprout": "2",
+      "plant/leaves": "3",
+      "plant/flower": "4"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "plant": "partial"
+      }
+    }
+  }
+]

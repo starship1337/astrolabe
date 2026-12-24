@@ -1,8 +1,8 @@
 /**
- * Shared CSS of the chips students pick up and place, a `.chip` box around its button: the cards of categorise and
- * the words of the word bank. Imported only by them (one small chunk with their elements, none with the others). An
- * element lists it after its own rules and before `blockStyles`; to refine a rule here, it uses a more specific
- * selector.
+ * Shared CSS of the chips students pick up and place, a `.chip` box around its button: the cards of categorise, the
+ * words of the word bank and the items and boxes of a chain (order). Imported only by them (one small chunk with their
+ * elements, none with the others). An element lists it after its own rules and before `blockStyles`; to refine a rule
+ * here, it uses a more specific selector.
  */
 import { type CSSResultGroup, css } from 'lit';
 

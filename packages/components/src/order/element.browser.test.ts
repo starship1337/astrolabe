@@ -1,17 +1,8 @@
-import {
-  type ChangeDetail,
-  compareCatalogs,
-  createI18n,
-  type ElementContext,
-  type MessageCatalog,
-  PlayerEvent,
-  type Snapshot,
-} from '@astl/core';
-import { playerMessages } from '@astl/player';
+import { compareCatalogs, type MessageCatalog, type Snapshot } from '@astl/core';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
-import { describeElementMatrix, installTokens } from '../../../player/src/testing/index.js';
+import { describeElementMatrix } from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { mountPlayer, settle as settlePlayer } from '../matrix/testing/player.js';
 import { conformanceEngine } from '../testing/fixtures.js';
@@ -20,23 +11,10 @@ import { swipe } from '../testing/pointer.js';
 import { OrderElement, orderElement } from './element.js';
 import { orderManifest } from './manifest.js';
 import { orderDatasets } from './testing/datasets.js';
+import { answersOf, IDS, ITEMS, idOf, mount, rootOf as root, view } from './testing/mount.js';
 import { orderUiMessages } from './ui-messages.js';
 
-const ID = 'kx91qwertyuiopas';
-const IDS = [
-  'ka0bqwertyuiopas',
-  'k55cqwertyuiopas',
-  'kr2mqwertyuiopas',
-  'kt7dqwertyuiopas',
-  'kq4eqwertyuiopas',
-] as const;
-const NAMES = ['Bread', 'Butter', 'Jam', 'Plate', 'Knife'] as const;
-const ITEMS: readonly (readonly [string, string])[] = IDS.map((id, k) => [id, NAMES[k] ?? ''] as const);
 const datasets = await orderDatasets();
-
-const view = (attributes = '', items: readonly (readonly [string, string])[] = ITEMS) =>
-  `<astl-order id="${ID}" v="1"${attributes}><astl-prompt>Lay the <em>table</em>.</astl-prompt>` +
-  `${items.map(([id, text]) => `<astl-item id="${id}">${text}</astl-item>`).join('')}</astl-order>`;
 
 beforeAll(() => {
   if (!customElements.get(orderManifest.tag)) customElements.define(orderManifest.tag, OrderElement);
@@ -47,45 +25,6 @@ afterEach(async () => {
   await cdp().send('Emulation.setEmulatedMedia', { features: [] });
 });
 
-interface Mounted {
-  readonly order: OrderElement;
-  readonly announced: string[];
-  readonly changes: ChangeDetail[];
-}
-
-function context(locale: string, announced: string[]): ElementContext {
-  const i18n = createI18n({ catalogs: [...playerMessages, ...orderUiMessages] });
-  return {
-    locale,
-    t: (key, params) => {
-      const own = i18n.t(locale, 'astl.order', key, params);
-      return own === key ? i18n.t(locale, 'astl.player', key, params) : own;
-    },
-    announce: (message) => announced.push(message),
-    number: 0,
-    seed: null,
-  };
-}
-
-async function mount(markup: string, options: { locale?: string; width?: number } = {}): Promise<Mounted> {
-  installTokens();
-  const host = document.createElement('div');
-  host.className = 'astl-test-canvas astl-theme';
-  host.lang = 'en';
-  host.dir = 'ltr';
-  host.style.inlineSize = `${options.width ?? 480}px`;
-  host.innerHTML = markup;
-  const order = host.querySelector('astl-order') as OrderElement;
-  const announced: string[] = [];
-  order.attach(context(options.locale ?? 'en', announced));
-  const changes: ChangeDetail[] = [];
-  order.addEventListener(PlayerEvent.change, (e) => changes.push((e as CustomEvent<ChangeDetail>).detail));
-  document.body.append(host);
-  await order.updateComplete;
-  return { order, announced, changes };
-}
-
-const root = (order: OrderElement) => order.shadowRoot as ShadowRoot;
 const buttons = (order: OrderElement) => [...root(order).querySelectorAll<HTMLButtonElement>('button.item')];
 const rows = (order: OrderElement) => [...root(order).querySelectorAll<HTMLElement>('.items > .row')];
 const shown = (order: OrderElement) => buttons(order).map((b) => b.dataset.item ?? '');
@@ -98,10 +37,6 @@ const texts = (order: OrderElement) =>
   );
 const focused = (order: OrderElement) =>
   Number((root(order).activeElement as HTMLElement | null)?.dataset.position ?? -1);
-const idOf = (name: string) => ITEMS.find(([, t]) => t === name)?.[0] ?? '';
-/** Answers for an arrangement given as item texts: each item's 1-based position. */
-const answersOf = (...names: string[]) =>
-  Object.fromEntries(names.map((name, k) => [idOf(name), String(k + 1)]));
 /** The correct order of the dataset: the view order. */
 const SOLUTION = Object.fromEntries(IDS.map((id, k) => [id, String(k + 1)]));
 
@@ -379,10 +314,6 @@ describe('astl-order, vertical list', () => {
     order.disabled = true;
     await order.updateComplete;
     const solution = root(order).querySelector('[part~="solution"]') as HTMLElement;
-    const parts = new Set(
-      [...root(order).querySelectorAll('[part]')].flatMap((el) => (el.getAttribute('part') ?? '').split(' ')),
-    );
-    expect([...parts].sort()).toEqual([...orderManifest.cssParts].sort());
     expect(solution.querySelector('.astl-solution-label')?.textContent?.trim()).toBe('Correct order');
     expect([...solution.querySelectorAll('li')].map((li) => li.dataset.item)).toEqual(IDS);
     expect([...solution.querySelectorAll('li .text')].map((t) => t.textContent?.trim())).toEqual(
@@ -449,6 +380,24 @@ describe('astl-order, horizontal row', () => {
     await keys(order, ' ', '{ArrowDown}');
     expect(announced).toEqual(['Picked up “Bread”, position 1 of 5.']);
     expect(texts(order)[0]).toBe('Bread');
+  });
+});
+
+describe('astl-order, every layout', () => {
+  it('renders the parts its manifest names, and no other, in one layout or another', async () => {
+    const parts = new Set<string>();
+    for (const variant of orderManifest.variants?.values ?? []) {
+      const { order } = await mount(view(` variant="${variant}"`));
+      order.setAnswers(answersOf('Jam', 'Bread', 'Butter', 'Plate', 'Knife'));
+      // Two items with one number: the note.
+      if (variant === 'numbers') order.setAnswers({ [idOf('Knife')]: '1' });
+      order.feedback = { slots: {}, group: 'incorrect' };
+      order.solution = SOLUTION;
+      await order.updateComplete;
+      for (const el of root(order).querySelectorAll('[part]'))
+        for (const part of (el.getAttribute('part') ?? '').split(' ')) parts.add(part);
+    }
+    expect([...parts].sort()).toEqual([...orderManifest.cssParts].sort());
   });
 });
 
@@ -579,11 +528,12 @@ describe('astl-order in the player', () => {
 });
 
 describe('table-driven: fixture datasets x states x themes, pl and en', () => {
-  it('covers every valid order fixture: both variants, 3 (the smallest), 5 and 10 items', () => {
+  it('covers every valid order fixture: every layout, 3 (the smallest), 5, 10 and 12 items', () => {
     const sizes = new Set(datasets.flatMap((d) => d.elements.map((e) => e.slotIds.length)));
-    for (const n of [3, 5, 10]) expect(sizes.has(n)).toBe(true);
+    for (const n of [3, 5, 10, 12]) expect(sizes.has(n)).toBe(true);
     expect(Math.min(...sizes)).toBe(3);
-    expect(datasets.some((d) => d.markup.includes('variant="horizontal"'))).toBe(true);
+    for (const variant of ['horizontal', 'numbers', 'chain'])
+      expect(datasets.some((d) => d.markup.includes(`variant="${variant}"`))).toBe(true);
   });
   describeElementMatrix([orderElement], datasets);
 });

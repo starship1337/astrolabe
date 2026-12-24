@@ -74,9 +74,14 @@ export async function swipe(from: Element, to: Element): Promise<readonly boolea
   return finger(a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, b);
 }
 
-/** A short touch, which the browser turns into a click. */
+/**
+ * A short touch, which the browser turns into a click. Both ends are sent at once: a finger that stays down until the
+ * first answer comes back is a long press on a busy machine, which starts a drag instead.
+ */
 export async function tap(point: Point): Promise<void> {
-  await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [top(point)] });
-  await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await Promise.all([
+    cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [top(point)] }),
+    cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+  ]);
   await new Promise((resolve) => setTimeout(resolve, 50));
 }

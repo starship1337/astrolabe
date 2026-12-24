@@ -1,4 +1,6 @@
 {
-  "editor.description": "The student puts items in the right order.",
-  "template.cycle.description": "Four stages of a life cycle to put in order"
+  "editor.description": "The student puts items in the right order, numbers them or builds a chain.",
+  "template.cycle.description": "Four stages of a life cycle to put in order",
+  "template.numbers.description": "Four sentences, each with a box for its number",
+  "template.chain.description": "Five boxes joined by arrows, filled from the words under them"
 }

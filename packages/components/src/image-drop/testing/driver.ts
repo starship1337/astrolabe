@@ -3,13 +3,14 @@
  * of the label on it. The keyboard enters from the zones: Enter on an empty zone makes it wait, the arrow keys choose
  * a label, Enter puts it there. Test-only.
  */
-import type { ElementNode, Node } from '@astl/core';
+import type { ElementNode } from '@astl/core';
 import {
   byId,
   type ComponentDriver,
   groupShown,
   isVisible,
   type Step,
+  sayOf,
   shownChildren,
   text,
   type VerdictShown,
@@ -47,14 +48,6 @@ interface ImageDropShown {
 
 const childrenOf = (el: ElementNode, tag: string) =>
   el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === tag);
-
-/** What a label says: its text with each picture's alt text, whitespace collapsed. */
-function sayOf(nodes: readonly Node[]): string {
-  const parts = nodes.map((n): string =>
-    n.type === 'text' ? n.value : n.tag === 'img' ? ` ${n.attrs.alt ?? ''} ` : sayOf(n.children),
-  );
-  return parts.join('').replace(/\s+/g, ' ').trim();
-}
 
 /** The labels as the element renders them (shuffled per attempt with a seed). */
 const renderedLabels = (element: Element) =>

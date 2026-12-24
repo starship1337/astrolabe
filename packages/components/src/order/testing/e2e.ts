@@ -1,7 +1,8 @@
 /**
- * The end-to-end driver of `<astl-order>` (see testing/e2e.ts): one tab stop for the list; arrows move the focus,
- * Space picks an item up, arrows move it, Space puts it down. Slots are the items, answered with 1-based positions.
- * Test-only.
+ * The end-to-end driver of `<astl-order>` (see testing/e2e.ts). Slots are the items, answered with 1-based positions.
+ * A list has one tab stop: arrows move the focus, Space picks an item up, arrows move it, Space puts it down. Numbers
+ * are typed beside the items. In a chain, Space picks an item to place, the arrow keys choose its box and Enter puts it
+ * there. Test-only.
  */
 import type { Page } from '@playwright/test';
 import { childrenOf, type E2eDriver, press } from '../../testing/e2e.js';
@@ -55,17 +56,39 @@ async function arrange(page: Page, host: string, values: ReadonlyMap<string, str
 
 export const driver: E2eDriver = {
   tag: 'astl-order',
-  focus: () => ({ kind: 'order' }),
-  slots: (focus) => focus.slots,
+  focus: (focus) =>
+    focus.tag !== 'astl-order'
+      ? {}
+      : focus.data.position !== undefined
+        ? { kind: 'order' }
+        : focus.data.box !== undefined
+          ? { kind: 'box', value: focus.data.box }
+          : { kind: focus.localName === 'input' ? 'number' : 'item', value: focus.data.item ?? '' },
+  slots: (focus) => (focus.kind === 'order' ? focus.slots : focus.kind === 'box' ? [] : [focus.value]),
   async enter(page, focus, values) {
-    await arrange(page, focus.host, values);
-    return false;
+    if (focus.kind === 'order') {
+      await arrange(page, focus.host, values);
+      return false;
+    }
+    const position = values.get(focus.value) ?? '';
+    if (focus.kind === 'number') {
+      await page.keyboard.type(position);
+      return false;
+    }
+    // The boxes in order, the focus then goes on to the next item to place.
+    await press(page, 'Space');
+    for (let n = 1; n <= Number(position); n++) await press(page, 'ArrowDown');
+    await press(page, 'Enter');
+    return true;
   },
-  // A list sends a complete arrangement (every item its own position) or nothing.
+  // A list sends a complete arrangement (every item its own position) or nothing; elsewhere some items may be left
+  // out, and each of the others has a position of its own.
   playable(element, values) {
     const items = childrenOf(element, 'astl-item').map((i) => i.attrs.id ?? '');
-    const placed = items.map((item) => values[item] ?? '').sort();
-    const wanted = items.map((_, k) => String(k + 1)).sort();
-    return placed.join() === wanted.join() ? values : null;
+    const wanted = items.map((_, k) => String(k + 1));
+    const placed = Object.values(values);
+    const own = new Set(placed).size === placed.length && placed.every((p) => wanted.includes(p));
+    const listed = !['numbers', 'chain'].includes(element.attrs.variant ?? '');
+    return own && (!listed || placed.length === items.length) ? values : null;
   },
 };

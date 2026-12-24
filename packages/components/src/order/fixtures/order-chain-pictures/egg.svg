@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <title>An egg on a leaf</title>
+  <rect width="72" height="72" rx="8" fill="#eef5ea"/>
+  <path d="M8 46q28-34 56-12q-22 30-56 12z" fill="#7fb77e"/>
+  <ellipse cx="36" cy="34" rx="6" ry="8" fill="#fdf6d8" stroke="#8a7a3c" stroke-width="2"/>
+</svg>

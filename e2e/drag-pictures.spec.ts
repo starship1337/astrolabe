@@ -1,9 +1,9 @@
 /**
- * Pictures in what a student drags: an order's items, categorise's cards and image-drop's labels, in the real bundle
- * (astrolabe.js, HTML with answers). A picture is one of the browser's own drag sources (an `img` is draggable), so a
- * mouse press on it could start the browser's drag of the picture, which takes the pointer away from the item: the
- * item has to drag by its picture as it does by its text. The pictures are the files of the fixture folders, served
- * on the static origin in place of the asset host the fixtures name.
+ * Pictures in what a student drags: an order's items (in a list and in a chain), categorise's cards and image-drop's
+ * labels, in the real bundle (astrolabe.js, HTML with answers). A picture is one of the browser's own drag sources (an
+ * `img` is draggable), so a mouse press on it could start the browser's drag of the picture, which takes the pointer
+ * away from the item: the item has to drag by its picture as it does by its text. The pictures are the files of the
+ * fixture folders, served on the static origin in place of the asset host the fixtures name.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { FIXTURE_ASSETS } from '../packages/components/src/testing/assets.js';
@@ -100,6 +100,18 @@ test('Given a list of shapes with pictures, When a mouse user drags the last sha
   );
   expect(await texts()).toEqual([before[2], before[0], before[1]]);
   await expect(order.locator('.row[data-lifted]')).toHaveCount(0);
+});
+
+test('Given a chain of pictures, When a mouse user drags the last one to place by its picture onto the first box, Then it is in that box', async ({
+  page,
+}) => {
+  await open(page, '/e2e/drag-pictures/chain.html', servedSource('order', 'order-chain-pictures'));
+  const chain = player(page).locator('.canvas astl-order');
+  const last = chain.locator('button[data-item]').last();
+  const item = await last.getAttribute('data-item');
+  await drag(page, await pictureIn(last), await middleOf(chain.locator('[part~="box"]').first()));
+  await expect(chain.locator(`button[data-box="1"] slot[data-item="${item}"]`)).toHaveCount(1);
+  await expect(chain.locator('[data-dragging], [aria-pressed="true"]')).toHaveCount(0);
 });
 
 test('Given shapes to sort with pictures, When a mouse user drags "Square" by its picture onto "Straight sides", Then the card is placed there', async ({

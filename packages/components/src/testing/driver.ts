@@ -14,6 +14,7 @@ import type {
   ElementFeedback,
   ElementNode,
   GroupVerdict,
+  Node,
   PlayerElementApi,
   Solution,
   Translate,
@@ -171,6 +172,13 @@ export const isVisible = (el: Element | null | undefined): el is Element =>
   !!el && el.getClientRects().length > 0;
 export const text = (el: Element | null | undefined): string =>
   (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** What the nodes of a view element say: their text with each picture's alt text, whitespace collapsed. */
+export function sayOf(nodes: readonly Node[]): string {
+  const parts = nodes.map((n): string =>
+    n.type === 'text' ? n.value : n.tag === 'img' ? ` ${n.attrs.alt ?? ''} ` : sayOf(n.children),
+  );
+  return parts.join('').replace(/\s+/g, ' ').trim();
+}
 /** What an element's worked example shows: the text of its `example` part (or `shown`), and its hidden sentence. */
 export const exampleShown = (root: ShadowRoot, shown?: string): ExampleShown => ({
   example: (shown ?? text(root.querySelector('[part~="example"]'))).replace(/\s+/g, ' ').trim(),

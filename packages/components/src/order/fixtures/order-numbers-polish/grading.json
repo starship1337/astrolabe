@@ -1,0 +1,116 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "doswiadczenie": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "doswiadczenie/ziarno": "1",
+      "doswiadczenie/woda": "2",
+      "doswiadczenie/miara": "3",
+      "doswiadczenie/tabela": "4"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "doswiadczenie": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every sentence one place too late",
+    "answers": {
+      "doswiadczenie/ziarno": "2",
+      "doswiadczenie/woda": "3",
+      "doswiadczenie/miara": "4",
+      "doswiadczenie/tabela": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "doswiadczenie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the last two changed over",
+    "answers": {
+      "doswiadczenie/ziarno": "1",
+      "doswiadczenie/woda": "2",
+      "doswiadczenie/miara": "4",
+      "doswiadczenie/tabela": "3"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "doswiadczenie": "partial"
+      }
+    }
+  },
+  {
+    "name": "one number twice, not a student order",
+    "answers": {
+      "doswiadczenie/ziarno": "1",
+      "doswiadczenie/woda": "1",
+      "doswiadczenie/miara": "3",
+      "doswiadczenie/tabela": "4"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "doswiadczenie": "partial"
+      }
+    }
+  },
+  {
+    "name": "numbers the list does not have",
+    "answers": {
+      "doswiadczenie/ziarno": "0",
+      "doswiadczenie/woda": "5",
+      "doswiadczenie/miara": "3",
+      "doswiadczenie/tabela": "4"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "doswiadczenie": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "doswiadczenie/ziarno": true,
+      "doswiadczenie/woda": "2",
+      "doswiadczenie/miara": "3",
+      "doswiadczenie/tabela": "4"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "doswiadczenie": "partial"
+      }
+    }
+  }
+]

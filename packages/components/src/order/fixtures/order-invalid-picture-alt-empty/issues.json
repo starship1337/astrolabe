@@ -1,0 +1,12 @@
+[
+  {
+    "code": "ORDER_ITEM_ALT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-order#shapes > astl-item#small"
+  },
+  {
+    "code": "ORDER_ITEM_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-order#shapes > astl-item#large"
+  }
+]

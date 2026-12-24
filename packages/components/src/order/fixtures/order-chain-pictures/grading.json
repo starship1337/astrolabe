@@ -1,0 +1,82 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "stages": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "stages/egg": "1",
+      "stages/caterpillar": "2",
+      "stages/chrysalis": "3",
+      "stages/butterfly": "4"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "stages": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every stage one box too late",
+    "answers": {
+      "stages/egg": "2",
+      "stages/caterpillar": "3",
+      "stages/chrysalis": "4",
+      "stages/butterfly": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "stages": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the first two changed over",
+    "answers": {
+      "stages/egg": "2",
+      "stages/caterpillar": "1",
+      "stages/chrysalis": "3",
+      "stages/butterfly": "4"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "stages": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "stages/egg": "1",
+      "stages/caterpillar": false,
+      "stages/chrysalis": "3",
+      "stages/butterfly": "4"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "stages": "partial"
+      }
+    }
+  }
+]

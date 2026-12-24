@@ -1,0 +1,95 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "story": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "story/note": "1",
+      "story/box": "2",
+      "story/map": "3",
+      "story/kittens": "4"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "story": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: numbered 2, 1, 4, 3",
+    "answers": {
+      "story/note": "2",
+      "story/box": "1",
+      "story/map": "4",
+      "story/kittens": "3"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "story": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the last two changed over",
+    "answers": {
+      "story/note": "1",
+      "story/box": "2",
+      "story/map": "4",
+      "story/kittens": "3"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "story": "partial"
+      }
+    }
+  },
+  {
+    "name": "partial: two paragraphs still without a number",
+    "answers": {
+      "story/note": "1",
+      "story/map": "3"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "story": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "story/note": 1,
+      "story/box": "2"
+    },
+    "expect": {
+      "score": 0.25,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "story": "partial"
+      }
+    }
+  }
+]

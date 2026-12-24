@@ -182,7 +182,7 @@ and `llms.txt`, so editors and agents learn a component from it:
   the new number below.
 
 Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 126.5 / 43 KiB; a
-type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 44 / 15.25 KiB, but the
+type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 49.5 / 18.25 KiB, but the
 drawing element's, with the board it is drawn on, 101.25 / 39 KiB; a formatted answer at most 37.5 / 15.25 KiB to
 show and 290 / 95.25 KiB to write, with the engine of its editor; the module of styles, layouts, badges, frames, tasks,
 tables and paper at most 38.5 / 12.75 KiB, the help for students at most 37.5 / 13.25 KiB, the books at most 4.5 / 2.25
@@ -193,8 +193,8 @@ most 23.5 / 9.5 KiB, charts at most 27.5 / 10.5 KiB, the words around fields at 
 2.5 / 1.5 KiB, formulas at most 5.5 / 2.75 KiB (the LaTeX converter only behind a dynamic import, never in a player),
 the formula field with the reader of the students' notation (`@astl/player/formula-field`, which the editor's formula
 dialog and inspector share) at most 52.5 / 19.25 KiB (loaded with the first formula gap or formula on a board or in a
-text); the editor's first load 633 + 11 KiB raw and 195.25 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js`
-(everything in one classic script) at most 2315 / 679.5 KiB.
+text); the editor's first load 638.5 + 11 KiB raw and 196.75 + 3.5 KiB gzip per built-in type;
+`astrolabe.standalone.js` (everything in one classic script) at most 2339 / 685 KiB.
 
 ## The editor side
 

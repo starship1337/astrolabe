@@ -43,7 +43,10 @@ function elementCase(el: ElementNode, key: AnswerKey, dir: 'ltr' | 'rtl'): Eleme
   const solution = engine.solution(key);
   // Item ids in the correct order: the solution gives each item (slot) its 1-based position.
   const correct = [...slots].sort((a, b) => Number(solution[a]) - Number(solution[b]));
-  const vertical = el.attrs.variant !== 'horizontal';
+  const layout = el.attrs.variant ?? 'vertical';
+  // Numbers and boxes give each item its position by itself; a list is one answer.
+  const listed = layout === 'vertical' || layout === 'horizontal';
+  const numbered = layout === 'vertical' || layout === 'numbers';
   const arrange = (order: readonly string[]): Answers =>
     Object.fromEntries(order.map((item, k) => [item, String(k + 1)]));
   const graded = (order: readonly string[]): VerdictCase => {
@@ -63,7 +66,7 @@ function elementCase(el: ElementNode, key: AnswerKey, dir: 'ltr' | 'rtl'): Eleme
   // The first two swapped: the others (at least one, a list has 3 items or more) stay in place.
   const swapped = [correct[1] ?? '', correct[0] ?? '', ...correct.slice(2)];
   const partial = group.rule === 'proportional';
-  const forward = vertical ? '{ArrowDown}' : dir === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
+  const forward = layout === 'vertical' ? '{ArrowDown}' : dir === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
   return {
     tag: 'astl-order',
     id,
@@ -83,12 +86,16 @@ function elementCase(el: ElementNode, key: AnswerKey, dir: 'ltr' | 'rtl'): Eleme
         ? []
         : [
             collapse(
-              `${t('ui.solution')} ${correct.map((item, k) => `${vertical ? `${k + 1} ` : ''}${texts.get(item) ?? ''}`).join(' ')}`,
+              `${t(layout === 'chain' ? 'ui.chain.solution' : 'ui.solution')} ${correct.map((item, k) => `${numbered ? `${k + 1} ` : ''}${texts.get(item) ?? ''}`).join(' ')}`,
             ),
           ],
-    labels: (t) => [t('ui.hint', { count: slots.length })],
-    // Pick up the first item, move it one place on in reading order, put it down.
-    editKeys: ` ${forward} `,
+    labels: (t) => [
+      listed ? t('ui.hint', { count: slots.length }) : t(`ui.${layout}.hint`, { count: slots.length }),
+    ],
+    // Pick up the first item, move it one place on in reading order, put it down; delete the first number; send the
+    // item in the first box back.
+    editKeys: listed ? ` ${forward} ` : layout === 'numbers' ? '{Backspace}' : '{Enter}',
+    ...(listed ? {} : { unitsPerSlot: true }),
   };
 }
 

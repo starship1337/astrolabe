@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <title>A chrysalis on a twig</title>
+  <rect width="72" height="72" rx="8" fill="#eef5ea"/>
+  <path d="M10 14h52" stroke="#7d5036" stroke-width="5" stroke-linecap="round"/>
+  <path d="M36 16q14 10 8 26q-3 12-8 16q-5-4-8-16q-6-16 8-26z" fill="#c9a24b" stroke="#7a5a1c" stroke-width="2"/>
+</svg>

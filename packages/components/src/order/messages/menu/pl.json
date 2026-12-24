@@ -1,4 +1,6 @@
 {
-  "editor.description": "Uczeń układa elementy we właściwej kolejności.",
-  "template.cycle.description": "Cztery etapy życia do ułożenia po kolei"
+  "editor.description": "Uczeń układa elementy we właściwej kolejności, numeruje je albo buduje łańcuszek.",
+  "template.cycle.description": "Cztery etapy życia do ułożenia po kolei",
+  "template.numbers.description": "Cztery zdania, każde z okienkiem na numer",
+  "template.chain.description": "Pięć pól połączonych strzałkami i wyrazy do nich"
 }

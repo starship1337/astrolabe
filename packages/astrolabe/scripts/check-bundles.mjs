@@ -170,8 +170,10 @@ const BUDGETS = {
   // item that reads its formulas by their line of text (text-of.ts, shared by the elements that say their items) came
   // to the timeline's 43.0 / 14.5, a few bytes over. 43.5 / 14.75 until 2026-12-16: the shadows of a box that scrolls,
   // each as wide as what is hidden at its side (scroll-shadow.ts, shared by the crossword, the word search and the
-  // timeline), came to the timeline's 43.8 / 15.1.
-  elementFirstUse: { raw: 44 * KIB, gzip: 15.25 * KIB },
+  // timeline), came to the timeline's 43.8 / 15.1. 44 / 15.25 until 2026-12-24: ordering's numbers typed beside the
+  // items and its chain of boxes (their keys, drags, taps and notes, the words for them in en and pl, and the chips, the
+  // keyed list and the watched width it now shares with other types) came to 49.1 / 18.1; it was 21.8 / 9.1.
+  elementFirstUse: { raw: 49.5 * KIB, gzip: 18.25 * KIB },
   // The drawing element: its own chunks (its manifest too, and the format of a drawing, which the engine shares) and
   // everything its first use downloads: the board it is drawn on (its tools, its window, its icons, its look and its
   // words in en and pl) and the reader of formulas, which a drawing with one needs. The formula field comes with the
@@ -347,8 +349,9 @@ const BUDGETS = {
   // says, the alt text it fills in, the focus given back) came to 880.1 / 273.9. 627.5 / 193.5 until 2026-12-24: a
   // match with several answers in a row (its definition's cells and rows, three issues, a field and a starter in en and
   // pl; the engine's items of several slots; the inspector's checkboxes for the choices of each child) came to
-  // 885.7 / 275.6.
-  editorFirstLoad: (types) => ({ raw: (633 + 11 * types) * KIB, gzip: (195.25 + 3.5 * types) * KIB }),
+  // 885.7 / 275.6. 633 / 195.25 until 2026-12-24: ordering with numbers and as a chain (two layouts, two starters with
+  // their sample texts, an issue and the student's words in en and pl) came to 891.4 / 277.2.
+  editorFirstLoad: (types) => ({ raw: (638.5 + 11 * types) * KIB, gzip: (196.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -570,8 +573,9 @@ const BUDGETS = {
   // `scratchpad`) came to a few bytes over 2306.5. 2306.75 / 676.75 until 2026-12-24: the focus rings that a board and a
   // text draw inside, where the outside is cut off, came to a few bytes over 2306.75. 2307 / 676.75 until 2026-12-24: a
   // match with several answers in a row (its grid of checkboxes with its keys; see `editorFirstLoad`) came to
-  // 2314.8 / 679.2.
-  standalone: { raw: 2315 * KIB, gzip: 679.5 * KIB },
+  // 2314.8 / 679.2. 2315 / 679.5 until 2026-12-24: ordering with numbers and as a chain (see `elementFirstUse` and
+  // `editorFirstLoad`) came to 2338.6 / 684.9.
+  standalone: { raw: 2339 * KIB, gzip: 685 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

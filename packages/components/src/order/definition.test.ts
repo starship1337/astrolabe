@@ -12,6 +12,15 @@ const item = (id: string, text: string) => `<astl-item id="${id}">${text}</astl-
 const order = (attrs: string, body: string, lang = 'en') =>
   `<astl-doc lang="${lang}"><astl-order id="o1"${attrs}>${body}</astl-order></astl-doc>`;
 const items = (texts: readonly string[]) => texts.map((t, i) => item(`i${i}`, t)).join('');
+const picture = (alt: string) => `<img src="https://example.org/picture.svg" alt="${alt}">`;
+/** Every layout, as the attribute an author writes; the first is the default, left out. */
+const LAYOUTS = [
+  '',
+  ' variant="vertical"',
+  ' variant="horizontal"',
+  ' variant="numbers"',
+  ' variant="chain"',
+];
 const found = (attrs: string, body: string, lang = 'en') =>
   engine
     .validate(order(attrs, body, lang))
@@ -69,9 +78,26 @@ describe('order validation', () => {
       'ORDER_ITEM_LINK',
       { item: 'b' },
     ],
+    [
+      'a picture with nothing to name it',
+      items([picture('A seed'), picture('A plant')]) + item('b', picture('')),
+      'ORDER_ITEM_ALT_EMPTY',
+      { item: 'b' },
+    ],
+    [
+      'two pictures described alike',
+      items([picture('A bean'), picture('A pot'), picture('a bean.')]),
+      'ORDER_ITEM_DUPLICATE',
+      { text: 'a bean.' },
+    ],
   ])('reports %s', (_name, body, code, params) => {
     const tag = 'astl-item';
     expect(found('', body)).toEqual([{ code, severity: 'error', tag, params: { id: 'o1', ...params } }]);
+  });
+
+  it('takes pictures alone and pictures beside a text, which may leave their alt text empty', () => {
+    expect(found('', items([picture('A seed'), picture('A sprout'), picture('A plant')]))).toEqual([]);
+    expect(found('', items([`${picture('')} seed`, `${picture('')} sprout`, 'plant']))).toEqual([]);
   });
 
   it('keeps diacritics apart and lets a link without an address through', () => {
@@ -93,7 +119,8 @@ describe('order validation', () => {
     expect(codes('', item('a', 'A') + item('a', 'B') + item('c', 'C'))).toEqual(['ID_DUPLICATE']);
     expect(codes(' scoring="per-item"', numbers(3))).toEqual(['SCORING_MODE_INVALID']);
     expect(codes(' variant="grid"', numbers(3))).toEqual(['ATTRIBUTE_INVALID']);
-    expect(codes(' variant="horizontal" scoring="per-position"', numbers(3))).toEqual([]);
+    for (const variant of LAYOUTS)
+      expect(codes(`${variant} scoring="per-position"`, numbers(20)), variant).toEqual([]);
   });
 });
 
@@ -197,16 +224,14 @@ describe('order slots and view', () => {
     );
   });
 
-  it('grades every variant the same', async () => {
+  it('grades every layout the same', async () => {
     const body = `<astl-prompt>Words</astl-prompt>${items(['My', 'little', 'brother', 'likes', 'pears.'])}`;
-    const [plain, vertical, horizontal] = await Promise.all(
-      ['', ' variant="vertical"', ' variant="horizontal"'].map((v) =>
-        compile(` scoring="per-position"${v}`, body),
-      ),
+    const [plain, ...others] = await Promise.all(
+      LAYOUTS.map((variant) => compile(` scoring="per-position"${variant}`, body)),
     );
-    if (plain === undefined || vertical === undefined || horizontal === undefined) throw new Error('compile');
-    expect(horizontal.view).toContain('variant="horizontal"');
-    for (const other of [vertical, horizontal]) {
+    if (plain === undefined) throw new Error('compile');
+    for (const [i, other] of others.entries()) {
+      expect(other.view).toContain((LAYOUTS[i + 1] ?? '').trim());
       expect(other.key.slots).toEqual(plain.key.slots);
       expect(other.key.groups).toEqual(plain.key.groups);
       expect(other.shown).toEqual(plain.shown);
@@ -222,12 +247,60 @@ describe('order slots and view', () => {
             Object.keys(plain.key.slots).map((slot, k) => [slot, values[k] ?? '']),
           );
           const graded = engine.grade(plain.key, answers);
-          expect(engine.grade(vertical.key, answers)).toEqual(graded);
-          expect(engine.grade(horizontal.key, answers)).toEqual(graded);
+          for (const other of others) expect(engine.grade(other.key, answers)).toEqual(graded);
         },
       ),
       { seed: SEED, numRuns: 50 },
     );
+  });
+
+  it('Gherkin: Given four paragraphs numbered 2, 1, 4 and 3, Then the verdicts are those of the same paragraphs dragged into that order', async () => {
+    const paragraphs = [
+      'Ola found a note.',
+      'She ran to the oak.',
+      'The map had a cross.',
+      'Three kittens slept.',
+    ];
+    const [numbered, dragged] = await Promise.all(
+      [' variant="numbers"', ''].map((variant) =>
+        compile(`${variant} scoring="per-position"`, items(paragraphs)),
+      ),
+    );
+    if (numbered === undefined || dragged === undefined) throw new Error('compile');
+    // Typed beside each paragraph, from the first one shown to the last.
+    const typed: Answers = Object.fromEntries(
+      numbered.shown.map(({ id }, k) => [id, ['2', '1', '4', '3'][k] ?? '']),
+    );
+    // The list as a student leaves it: the second one shown on top, then the first, the fourth and the third.
+    const list = [1, 0, 3, 2].map((k) => dragged.shown[k]?.id ?? '');
+    const moved: Answers = Object.fromEntries(list.map((id, k) => [id, String(k + 1)]));
+    const graded = engine.grade(numbered.key, typed);
+    expect(graded).toEqual(engine.grade(dragged.key, moved));
+    expect(Object.keys(graded.slots)).toHaveLength(4);
+    for (const [k, { id, text }] of numbered.shown.entries())
+      expect(graded.slots[id], text).toBe(
+        [2, 1, 4, 3][k] === paragraphs.indexOf(text) + 1 ? 'correct' : 'incorrect',
+      );
+  });
+
+  it('counts an item with no number as wrong: the rest keep their verdicts, and a share per position', async () => {
+    const result = await compile(' variant="numbers" scoring="per-position"', items(steps));
+    const ids = idsByText(result.shown);
+    const id = (text: string) => ids.get(text) ?? '';
+    // Two items typed as 1 are sent as unanswered; three stand where they belong.
+    const graded = engine.grade(result.key, {
+      [id('Mix')]: '',
+      [id('Knead')]: '',
+      [id('Rise')]: '3',
+      [id('Shape')]: '4',
+      [id('Bake')]: '5',
+    });
+    expect(graded.score).toBeCloseTo(3 / 5, 9);
+    expect(graded.slots).toEqual({
+      [id('Rise')]: 'correct',
+      [id('Shape')]: 'correct',
+      [id('Bake')]: 'correct',
+    });
   });
 });
 
@@ -253,6 +326,15 @@ describe('order messages and editor', () => {
     ]);
     expect(i18n.t('en', 'astl.order', 'ui.moved', { item: 'Bread', position: 2, count: 5 })).toBe(
       'Moved “Bread” to position 2 of 5.',
+    );
+    const repeated = (locale: string, numbers: string, count: number) =>
+      i18n.t(locale, 'astl.order', 'ui.numbers.repeated', { numbers, count });
+    expect([repeated('pl', '1', 1), repeated('pl', '1 i 3', 2), repeated('pl', '1, 2, 3, 4 i 5', 5)]).toEqual(
+      [
+        'Numer 1 jest wpisany więcej niż raz.',
+        'Numery 1 i 3 są wpisane więcej niż raz.',
+        'Numery 1, 2, 3, 4 i 5 są wpisane więcej niż raz.',
+      ],
     );
   });
 
