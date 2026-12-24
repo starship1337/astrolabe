@@ -75,7 +75,9 @@ async function compile(source: string, salt = 's', compiler = engine) {
 /** Letters along a span of the grid. */
 function readSpan(rows: readonly string[][], span: string): string {
   const ends = parseSpan(span) as readonly [Cell, Cell];
-  return (lineCells(ends[0], ends[1], rows.length) ?? []).map(([r, c]) => rows[r]?.[c]).join('');
+  return (lineCells(ends[0], ends[1], rows.length, rows[0]?.length) ?? [])
+    .map(([r, c]) => rows[r]?.[c])
+    .join('');
 }
 
 /**
@@ -100,6 +102,11 @@ function count(rows: readonly string[][], letters: string): number {
     }
     lines.push(down, up);
   }
+  return occurrences(lines, letters);
+}
+
+/** How often `letters` reads in `lines`, forwards and backwards. */
+function occurrences(lines: readonly string[][], letters: string): number {
   const target = [...letters];
   const palindrome = target.join('') === [...target].reverse().join('');
   let total = 0;
@@ -221,6 +228,32 @@ describe('word search validation', () => {
     ]);
   });
 
+  it('[author] fits words in a line by their letters: all of them in as many letters, one letter less is an error', () => {
+    const body = ['abcde', 'fghij', 'klm'].map((w, i) => word(`w${i}`, w)).join('');
+    expect(found(' layout="line" length="13"', body)).toEqual([]);
+    expect(found(' layout="line" length="12"', body)).toEqual([
+      {
+        code: 'WORD_SEARCH_LINE_NO_FIT',
+        severity: 'error',
+        tag: 'astl-word-search',
+        params: { id: 'ws', length: 12 },
+      },
+    ]);
+    // A word longer than the line is the one to shorten.
+    expect(found(' layout="line" length="10"', word('a', 'krowa') + word('b', 'lokomotywownia'))).toEqual([
+      {
+        code: 'WORD_SEARCH_WORD_LENGTH',
+        severity: 'error',
+        tag: 'astl-search-word',
+        params: { id: 'ws', word: 'lokomotywownia', max: 10 },
+      },
+    ]);
+    // As in a grid, no word has more than 20 letters.
+    expect(found(' layout="line" length="60"', word('a', 'dziesięciokilometrowego'))).toMatchObject([
+      { code: 'WORD_SEARCH_WORD_LENGTH', params: { max: 20 } },
+    ]);
+  });
+
   it('warns about an empty prompt and accepts a picture clue with alt text, letters of any case and a palindrome', () => {
     const body =
       '<astl-prompt> </astl-prompt>' +
@@ -245,6 +278,9 @@ describe('word search validation', () => {
     expect(codes(' scoring="half"', word('a', 'kot'))).toEqual(['SCORING_MODE_INVALID']);
     expect(codes('', '<astl-search-word>kot</astl-search-word>')).toEqual(['ID_MISSING']);
     expect(codes('', word('a', 'kot') + word('a', 'pies'))).toEqual(['ID_DUPLICATE']);
+    expect(codes(' layout="snake"', word('a', 'kot'))).toEqual(['ATTRIBUTE_INVALID']);
+    expect(codes(' layout="line" length="9"', word('a', 'kot'))).toEqual(['ATTRIBUTE_INVALID']);
+    expect(codes(' layout="line" length="201"', word('a', 'kot'))).toEqual(['ATTRIBUTE_INVALID']);
   });
 });
 
@@ -313,6 +349,40 @@ describe('word search slots and view', () => {
     for (const source of others) expect(await grid(source)).not.toBe(base);
   });
 
+  it('writes a line as one row of letters, and says that it is one; its length stays private', async () => {
+    const result = await compile(
+      task(' layout="line" length="30"', `<astl-prompt>Szukaj!</astl-prompt>${ANIMALS}`),
+    );
+    expect(Object.keys(result.el.attrs)).toEqual(['id', 'v', 'layout', 'grid']);
+    expect(result.el.attrs.layout).toBe('line');
+    expect(result.rows.map((row) => row.length)).toEqual([30]);
+    expect(result.view).not.toMatch(/word=|length=|r\dc\d|MYSZ,|mysz/);
+    // The same slots as in a grid: a word's first and last letter in the row, either way.
+    expect(result.key.groups[0]).toMatchObject({ rule: 'proportional', points: 1 });
+    for (const [i, [first, back]] of result.spans.entries()) {
+      expect(readSpan(result.rows, first as string)).toBe(['KOT', 'PIES', 'MYSZ'][i]);
+      expect(readSpan(result.rows, back as string)).toBe(['TOK', 'SEIP', 'ZSYM'][i]);
+      expect(first).toMatch(/^r1c\d+-r1c\d+$/);
+    }
+  });
+
+  it('changes a line with the id, the words, its length or its own directions; what only a grid has changes nothing', async () => {
+    const line = async (attrs: string, body = ANIMALS) =>
+      (await compile(task(` layout="line"${attrs}`, body))).el.attrs.grid;
+    const base = await line('');
+    // Twice the letters of the words: 11.
+    expect(base).toHaveLength(22);
+    for (const attrs of [' right', ' size="12"', ' down down-right up', ' length="22"'])
+      expect(await line(attrs), attrs).toBe(base);
+    for (const attrs of [' left', ' right left', ' length="23"'])
+      expect(await line(attrs), attrs).not.toBe(base);
+    expect(await line('', ANIMALS.replace('>Pies<', '>Psy<'))).not.toBe(base);
+    // And in a grid, the length of a line.
+    const grid = async (attrs: string) => (await compile(task(attrs, ANIMALS))).el.attrs.grid;
+    expect(await grid(' length="40"')).toBe(await grid(''));
+    expect(await grid(' layout="grid"')).toBe(await grid(''));
+  });
+
   it('grades the reversed span the same, per word by default and all or nothing with scoring="all"', async () => {
     for (const [attrs, rule, partial] of [
       ['', 'proportional', 0.666667],
@@ -367,6 +437,7 @@ describe('word search catalogs', () => {
           text: 'x',
           max: 5,
           size: 5,
+          length: 12,
         });
         expect(text, `${locale} ${code}`).not.toBe(code);
       }
@@ -498,5 +569,71 @@ describe('word search generator (properties)', () => {
       }),
       runs(100),
     );
+  });
+});
+
+// Lines: 1 to 8 of the words above, an automatic length or one that holds them all, from none to 40 letters to spare.
+const linePuzzles = fc.record({
+  words: fc.uniqueArray(
+    fc.array(fc.constantFrom(...LETTERS), { minLength: 2, maxLength: 7 }).map((l) => l.join('')),
+    { minLength: 1, maxLength: 8 },
+  ),
+  spare: fc.option(fc.integer({ min: 0, max: 40 }), { nil: null }),
+  directions: fc.subarray(DIRECTIONS),
+});
+const lettersIn = (words: readonly string[]) => words.reduce((n, w) => n + [...w].length, 0);
+
+describe('word search line generator (properties)', () => {
+  it('[author] a line holds its words whenever it has their letters: each reads once, where its key says, in an allowed direction, and no two share a letter', async () => {
+    let compiled = 0;
+    await fc.assert(
+      fc.asyncProperty(linePuzzles, async ({ words, spare, directions }) => {
+        const letters = lettersIn(words);
+        const length = spare === null ? null : Math.max(10, letters + spare);
+        const attrs = [
+          ' layout="line"',
+          ...(length === null ? [] : [`length="${length}"`]),
+          ...directions,
+        ].join(' ');
+        const source = task(attrs, words.map((w, i) => word(`w${i}`, w)).join(''));
+        const errors = engine.validate(source).issues.filter((i) => i.severity === 'error');
+        // Two random words may stand in one another; that they fit is never the question.
+        fc.pre(errors.every((i) => i.code !== 'WORD_SEARCH_WORD_INSIDE'));
+        expect(errors).toEqual([]);
+        const { rows, spans } = await compile(source);
+        compiled++;
+        expect(rows.map((row) => row.length)).toEqual([length ?? Math.min(200, Math.max(10, 2 * letters))]);
+        const alphabet = new Set([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...words.join('')]);
+        expect(rows.flat().filter((ch) => !alphabet.has(ch))).toEqual([]);
+        const own = directions.filter((d) => d === 'right' || d === 'left');
+        const allowed = own.length > 0 ? own : ['right'];
+        const taken = new Set<number>();
+        for (const [i, w] of words.entries()) {
+          expect(occurrences(rows, w), `${w} in ${rows[0]?.join('')}`).toBe(1);
+          const [first] = spans[i] as string[];
+          expect(readSpan(rows, first as string)).toBe(w);
+          const [[, from], [, to]] = parseSpan(first as string) as readonly [Cell, Cell];
+          expect(allowed).toContain(to > from ? 'right' : 'left');
+          for (let c = Math.min(from, to); c <= Math.max(from, to); c++) {
+            expect(taken.has(c), `letter ${c + 1} in two words`).toBe(false);
+            taken.add(c);
+          }
+        }
+      }),
+      runs(200),
+    );
+    expect(compiled).toBeGreaterThan(150);
+  });
+
+  it('[author] both directions written: some words read back, some forth', async () => {
+    const words = ['banan', 'gruszka', 'jabłko', 'malina', 'porzeczka', 'truskawka', 'wiśnia', 'śliwka'];
+    const { spans } = await compile(
+      task(' layout="line" right left', words.map((w, i) => word(`w${i}`, w)).join('')),
+    );
+    const ways = spans.map(([first]) => {
+      const [[, from], [, to]] = parseSpan(first as string) as readonly [Cell, Cell];
+      return to > from ? 'right' : 'left';
+    });
+    expect(new Set(ways)).toEqual(new Set(['right', 'left']));
   });
 });

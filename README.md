@@ -119,7 +119,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-match` | The student matches rows with columns or joins lines. | yes | `grid` (default), `lines` |
 | `astl-word-bank` | Words the student puts into the gaps of the text. | no | none |
 | `astl-drop` (inline) | The student puts a word from a word bank into the text. | yes | none |
-| `astl-word-search` | Hidden words in a grid of letters. | yes | none |
+| `astl-word-search` | Hidden words in a grid or a line of letters. | yes | none |
 | `astl-memory` | The student turns two cards at a time and finds the pairs. | yes | none |
 | `astl-crossword` | Words that cross in a grid of squares, or stand in rows whose marked letters spell a keyword, with numbered clues. | yes | none |
 | `astl-timeline` | An axis of years or numbers with fields above it, in which the student picks the letters of events or numbers. | yes | none |

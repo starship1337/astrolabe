@@ -1028,6 +1028,27 @@ describe('<astl-inspector>', () => {
     await expectNoSeriousViolations(kit.inspector);
   });
 
+  it('makes one line of letters of a word search: the panel then asks for its length, not for the size of the square', async () => {
+    const kit = await mountKit(WORD_SEARCH, { authoring: pl });
+    kit.adapter.select('ws1');
+    await settle(kit);
+    const names = () =>
+      [...root(kit.inspector).querySelectorAll('[data-name]')].map((c) => (c as HTMLElement).dataset.name);
+    expect(names()).toContain('size');
+    await userEvent.selectOptions(control(kit, 'layout') as HTMLSelectElement, 'Jedna linia liter');
+    await settle(kit);
+    expect(names()).toEqual(['layout', 'length', 'right', 'left', 'scoring', 'points']);
+    await userEvent.type(control(kit, 'length') as HTMLInputElement, '24');
+    await userEvent.tab();
+    await userEvent.click(control(kit, 'left') as HTMLInputElement);
+    expect(kit.adapter.getElement('ws1')).toMatch(
+      /^<astl-word-search id="ws1" right down layout="line" length="24" left>/,
+    );
+    await kit.preview.refresh();
+    expect(kit.preview.state).toBe('ready');
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
   it('takes away what a setting rules out, with the setting: nothing is left that no field shows', async () => {
     for (const [source, name, after, back] of [
       [

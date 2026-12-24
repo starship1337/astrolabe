@@ -919,20 +919,20 @@ function variantOf(el: ElementNode, manifest: ComponentManifest): string | null 
 /**
  * Whether a field applies to the element as written: to the variant it shows (a field with `variants` lists it), not
  * while it has the attribute or a child of the tag the field's `unless` names (an opinion's options have no
- * right one), for a choice of the children, while the attribute that `when` names has one of its values, and, where a
- * child may take `none` of other children, only with something to choose or a choice to take back.
+ * right one), while the attribute that `when` names has one of its values, and, where a child may take `none` of other
+ * children, only with something to choose or a choice to take back.
  */
 function applies(field: InspectorField, el: ElementNode, manifest: ComponentManifest): boolean {
   const has = (name: string) => own(el, name) !== null || childrenOf(el, name).length > 0;
   if ('unless' in field && field.unless !== undefined && has(field.unless)) return false;
   if ('variants' in field && field.variants !== undefined)
     if (!field.variants.includes(variantOf(el, manifest) ?? '')) return false;
-  if (field.kind !== 'child-choice') return true;
-  if (field.when !== undefined) {
+  if ('when' in field && field.when !== undefined) {
     const { attribute, values } = field.when;
     const spec = allAttributes(manifest).find((s) => s.name === attribute);
     if (!values.includes(own(el, attribute) ?? String(spec?.default ?? ''))) return false;
   }
+  if (field.kind !== 'child-choice') return true;
   return (
     field.none === undefined ||
     field.options === undefined ||

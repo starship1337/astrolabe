@@ -1,0 +1,106 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "owoce": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "owoce/banan": "r1c3-r1c7",
+      "owoce/sliwka": "r1c21-r1c26",
+      "owoce/malina": "r1c10-r1c15"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "owoce": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "owoce/banan": "r1c7-r1c3",
+      "owoce/sliwka": "r1c26-r1c21",
+      "owoce/malina": "r1c15-r1c10"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "owoce": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "owoce/banan": "r1c3-r1c7"
+    },
+    "expect": {
+      "score": 0.333333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "owoce": "partial"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "owoce/banan": "r1c1-r1c2",
+      "owoce/sliwka": "r1c1-r1c2",
+      "owoce/malina": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "owoce": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "owoce/banan": "r1c7-r1c3",
+      "owoce/sliwka": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0.333333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "owoce": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "owoce/banan": "r1c3-r1c7",
+      "owoce/sliwka": 42
+    },
+    "expect": {
+      "score": 0.333333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "owoce": "partial"
+      }
+    }
+  }
+]

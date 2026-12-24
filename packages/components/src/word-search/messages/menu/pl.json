@@ -1,4 +1,5 @@
 {
-  "editor.description": "Ukryte słowa w siatce liter.",
-  "editor.template.wordSearch.description": "Trzy zwierzęta do znalezienia w siatce liter"
+  "editor.description": "Ukryte słowa w siatce albo w linii liter.",
+  "editor.template.wordSearch.description": "Trzy zwierzęta do znalezienia w siatce liter",
+  "editor.template.wordSearchLine.description": "Trzy owoce do znalezienia w jednej linii liter"
 }

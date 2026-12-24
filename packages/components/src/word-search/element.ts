@@ -1,6 +1,6 @@
 import type { Answers, ComponentManifest, MessageCatalog, MessageParams, Units } from '@astl/core';
 import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astl/player';
-import { ownTouch, RovingFocus } from '@astl/player/interaction';
+import { arrowDelta, DRAG_THRESHOLD, ownTouch, RovingFocus } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -33,6 +33,18 @@ interface Press {
   readonly pointer: number;
   readonly from: Cell;
   readonly to: Cell;
+  /** Where a finger was set down on a line of letters, until its first move says whether it marks them. */
+  readonly down: readonly [x: number, y: number] | null;
+}
+
+/** What shows on the letters of a span: a saved line, the line being made, or a solution. */
+interface Mark {
+  readonly kind: 'found' | 'draft' | 'solution';
+  readonly span: string;
+  readonly from: Cell;
+  readonly to: Cell;
+  readonly entry?: string;
+  readonly palette?: number;
 }
 
 /** What an entry is called in messages: its text, else the alt text of its pictures. */
@@ -49,15 +61,20 @@ function sameLine(a: string, b: string): boolean {
   return a === b || (ends !== null && a === formatSpan(ends[1], ends[0]));
 }
 
+/** A solution is a ring behind each of its letters: a pattern apart from the loops students draw. One letter = 1. */
+const DOT = svg`<circle cx="0.5" cy="0.5" r="0.4"/>`;
 const MARKED = svg`<path d="M4 10h12" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>`;
 
 /**
  * `<astl-word-search>`: a grid of letters (the view's `grid`) and a list of entries, the light-DOM `<astl-search-word>`
  * children (slotted manually, never moved or changed). Slots: one per entry (its id), answered with the span of a
- * line, `r2c3-r2c5`.
+ * line, `r2c3-r2c5`. With `layout="line"` the grid is one row of letters, which wraps to the width it has: one row to
+ * assistive technology and to the answers all the same, so Left and Right, a drag and a line go on across the wrap.
  * - The grid is an ARIA grid with one tab stop (`RovingFocus`); a line goes from a first to a last letter: a drag
  *   (pointer capture: mouse, touch, pen; snapped to the nearest of the 8 directions), two taps, or Enter / Space twice
  *   on the keyboard. Escape cancels.
+ *   A finger on a line of letters marks when it sets out along them and scrolls the page when it sets out up or down:
+ *   the letters may be taller than a phone's screen.
  * - A line is matched against the listed words not yet found; with a clue pressed first, it is saved for that clue
  *   without a check. Found words and marked clues take a stroke in their palette slot; pressing them releases it.
  * - Messages show in a status line and go to the player's live region.
@@ -134,9 +151,11 @@ export class WordSearchElement extends AstlElement {
         cursor: default;
       }
       .cell[data-first] {
+        font-weight: 800;
+      }
+      :where(.field) .cell[data-first] {
         border-radius: var(--astl-radius-m);
         box-shadow: inset 0 0 0 var(--astl-focus-width) var(--astl-selected);
-        font-weight: 800;
       }
       .status {
         margin-block: var(--astl-space-2) 0;
@@ -149,7 +168,7 @@ export class WordSearchElement extends AstlElement {
     // Forced colours drop box shadows: the first letter gets an outline there (a focus ring wins over it).
     css`
       @media (forced-colors: active) {
-        .cell[data-first] {
+        :where(.field) .cell[data-first] {
           outline: var(--astl-focus-width) solid var(--astl-selected);
           outline-offset: calc(-1 * var(--astl-focus-width));
         }
@@ -189,10 +208,121 @@ export class WordSearchElement extends AstlElement {
       .lines .draft.fill {
         stroke: var(--astl-selected-soft);
       }
-      .lines circle {
+      [part='line'] circle {
         fill: var(--astl-success-soft);
         stroke: var(--astl-success);
         stroke-width: 0.08;
+      }
+    `,
+    // A line of letters is a ribbon: each letter as wide as a target, wrapped where the room ends, so no script measures
+    // it, and paper wraps it anew. The ribbon is the letters' own fill, so a row of it ends where its letters do, round
+    // only where the line starts and ends. What a stroke is to a grid, a loop is here, of a band behind each letter: an
+    // edge above and below, and a round end at the first and the last; it stays open at a wrap. Each letter stacks what
+    // is behind it (`z-index`), so that lies under the letter and under its focus ring, which is drawn inside: the
+    // letters touch, and the next one's fill would cover it.
+    css`
+      .run {
+        display: block;
+      }
+      .run .grid:not([aria-disabled]) {
+        touch-action: pan-y pinch-zoom;
+      }
+      .run .row {
+        flex-wrap: wrap;
+        row-gap: var(--astl-space-2);
+        padding-inline-end: 1.75rem;
+      }
+      .run .cell {
+        position: relative;
+        z-index: 0;
+        inline-size: var(--astl-target-min);
+        block-size: 3.25rem;
+        background: var(--astl-canvas);
+        font-size: 1.5rem;
+      }
+      .run .cell:first-child {
+        border-start-start-radius: 1.625rem;
+        border-end-start-radius: 1.625rem;
+      }
+      .run .cell:last-child {
+        border-start-end-radius: 1.625rem;
+        border-end-end-radius: 1.625rem;
+      }
+      .run .cell:focus-visible {
+        outline-offset: calc(-1 * var(--astl-focus-width));
+      }
+      .band {
+        position: absolute;
+        z-index: -1;
+        inset-block: 0.4375rem;
+        inset-inline: 0;
+        box-sizing: border-box;
+        border: 0 solid var(--astl-ws-ink);
+        border-block-width: 3px;
+        background: var(--astl-ws-soft);
+      }
+      .band[data-from] {
+        inset-inline-start: 0.25rem;
+        border-inline-start-width: 3px;
+        border-start-start-radius: 1.25rem;
+        border-end-start-radius: 1.25rem;
+      }
+      .band[data-to] {
+        inset-inline-end: 0.25rem;
+        border-inline-end-width: 3px;
+        border-start-end-radius: 1.25rem;
+        border-end-end-radius: 1.25rem;
+      }
+      .band.draft {
+        --astl-ws-ink: var(--astl-selected);
+        --astl-ws-soft: var(--astl-selected-soft);
+      }
+      .dot {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+      }
+    `,
+    // Where a row of the ribbon ends and the next goes on: a hooked arrow in the row's padding. It stands after every
+    // letter, in no room of its own, and the next letter in the row covers it with its fill, on paper too: only a row's
+    // last has none.
+    css`
+      .run .cell {
+        print-color-adjust: exact;
+      }
+      .turn {
+        position: relative;
+        inline-size: 0;
+      }
+      .turn::before,
+      .turn::after {
+        content: '';
+        position: absolute;
+        box-sizing: border-box;
+        border: 0 solid var(--astl-ink-muted);
+      }
+      .turn::before {
+        inset-block-start: 1rem;
+        inset-inline-start: 0.5rem;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        border-inline-end-width: 2px;
+        border-block-end-width: 2px;
+        border-end-end-radius: 0.25rem;
+      }
+      .turn::after {
+        inset-block-start: 1.4375rem;
+        inset-inline-start: 0.5625rem;
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-inline-start-width: 2px;
+        border-block-end-width: 2px;
+        rotate: 45deg;
+      }
+      .turn:dir(rtl)::after {
+        rotate: -45deg;
       }
     `,
     css`
@@ -218,6 +348,12 @@ export class WordSearchElement extends AstlElement {
       }
       .entry:has(> [data-clue], > .astl-solution) {
         grid-column: 1 / -1;
+        flex-basis: 100%;
+      }
+      .run .words {
+        display: flex;
+        flex-wrap: wrap;
+        margin-block-start: var(--astl-space-4);
       }
       .entry > button {
         flex: 1 1 auto;
@@ -314,11 +450,14 @@ export class WordSearchElement extends AstlElement {
     this.status = '';
     const element = this;
     this.#roving = new RovingFocus(this, {
-      count: () => this.#size ** 2,
+      count: () => this.#rows.length * this.#columns,
       item: (i) => this.renderRoot.querySelector<HTMLElement>(`[data-cell="${i}"]`),
-      axis: 'grid',
+      // A line is one row, however it wraps: Left and Right go on across the wrap, Home and End to its ends.
+      get axis() {
+        return element.#line ? 'inline' : 'grid';
+      },
       get columns() {
-        return element.#size;
+        return element.#columns;
       },
     });
   }
@@ -338,9 +477,8 @@ export class WordSearchElement extends AstlElement {
       const span = answers[entry.id];
       if (span === undefined) continue;
       next.delete(entry.id);
-      const ends = parseSpan(span);
-      const cells = ends === null ? null : lineCells(ends[0], ends[1], this.#size);
-      if (cells !== null && (entry.clue || this.#spells(cells, entry.letters))) next.set(entry.id, span);
+      const cells = this.#cells(span);
+      if (cells.length > 0 && (entry.clue || this.#spells(cells, entry.letters))) next.set(entry.id, span);
     }
     this.lines = next;
     this.anchor = null;
@@ -355,65 +493,82 @@ export class WordSearchElement extends AstlElement {
   protected override render(): TemplateResult {
     const ui = this.uiLanguage;
     const rows = this.#rows;
-    const size = rows.length;
+    const columns = this.#columns;
+    const line = this.#line;
     const entries = this.#entries;
-    const first = this.#press?.from ?? this.anchor;
+    const marks = this.#marks();
+    const first = this.#drag?.from ?? this.anchor;
     const marked = new Set(
-      [...this.lines.values()].flatMap((span) => this.#cells(span).map(([r, c]) => r * size + c)),
+      [...this.lines.values()].flatMap((span) => this.#cells(span).map(([r, c]) => r * columns + c)),
     );
     const group = this.groupVerdict;
     const say = (key: string, params?: MessageParams) => this.t(key, params);
+    const cell = (letter: string, r: number, c: number) => {
+      const i = r * columns + c;
+      const state = first !== null && same(first, [r, c]) ? 'first' : marked.has(i) ? 'marked' : 'other';
+      const name = line
+        ? this.t('ui.lineCell', { letter, n: c + 1, count: columns, state })
+        : this.t('ui.cell', { letter, row: r + 1, column: c + 1, state });
+      return html`<div
+        class="cell"
+        part="cell"
+        role="gridcell"
+        data-cell=${i}
+        tabindex=${this.disabled ? nothing : this.#roving.tabIndex(i)}
+        aria-label=${name}
+        ?data-first=${state === 'first'}
+      >${line ? this.#bands(marks, c) : nothing}${letter}</div>${
+        line && c < columns - 1 ? html`<span class="turn" aria-hidden="true"></span>` : nothing
+      }`;
+    };
+    const grid = html`<div
+      class="grid"
+      part="grid"
+      role="grid"
+      lang=${ui.lang}
+      aria-label=${line ? this.t('ui.line', { count: columns }) : this.t('ui.grid', { size: columns })}
+      aria-describedby="instructions"
+      aria-disabled=${this.disabled ? 'true' : nothing}
+      tabindex=${this.disabled ? '0' : nothing}
+      @pointerdown=${this.#down}
+      @pointermove=${this.#move}
+      @pointerup=${this.#up}
+      @pointercancel=${this.#lost}
+      @lostpointercapture=${this.#lost}
+      @touchmove=${this.disabled ? null : line ? this.#lineTouch : ownTouch}
+      @keydown=${this.#keydown}
+    >
+      ${rows.map(
+        (row, r) => html`<div class="row" role="row">${row.map((letter, c) => cell(letter, r, c))}</div>`,
+      )}
+    </div>`;
+    const status = html`<p
+      class="status"
+      part="status"
+      lang=${ui.lang}
+      dir=${ui.dir}
+      ?hidden=${this.status === ''}
+    >${this.status}</p>`;
     return html`<fieldset part="word-search">
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
         <span class="hint" lang=${ui.lang} dir=${ui.dir}>${this.#withClues('ui.hint')}</span>
       </legend>
-      <div class="board">
-        <div class="field astl-scroll">
-          <div class="astl-width-mark"></div>
-          <div class="paper">
-            <svg class="lines" part="line" viewBox="0 0 ${size} ${size}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              ${this.#strokes()}
-            </svg>
-            <div
-              class="grid"
-              part="grid"
-              role="grid"
-              lang=${ui.lang}
-              aria-label=${this.t('ui.grid', { size })}
-              aria-describedby="instructions"
-              aria-disabled=${this.disabled ? 'true' : nothing}
-              tabindex=${this.disabled ? '0' : nothing}
-              @pointerdown=${this.#down}
-              @pointermove=${this.#move}
-              @pointerup=${this.#up}
-              @pointercancel=${this.#lost}
-              @lostpointercapture=${this.#lost}
-              @touchmove=${this.disabled ? null : ownTouch}
-              @keydown=${this.#keydown}
-            >
-              ${rows.map(
-                (row, r) => html`<div class="row" role="row">
-                  ${row.map((letter, c) => {
-                    const i = r * size + c;
-                    const state =
-                      first !== null && same(first, [r, c]) ? 'first' : marked.has(i) ? 'marked' : 'other';
-                    return html`<div
-                      class="cell"
-                      part="cell"
-                      role="gridcell"
-                      data-cell=${i}
-                      tabindex=${this.disabled ? nothing : this.#roving.tabIndex(i)}
-                      aria-label=${this.t('ui.cell', { letter, row: r + 1, column: c + 1, state })}
-                      ?data-first=${state === 'first'}
-                    >${letter}</div>`;
-                  })}
-                </div>`,
-              )}
-            </div>
-          </div>
-          <p class="status" part="status" lang=${ui.lang} dir=${ui.dir} ?hidden=${this.status === ''}>${this.status}</p>
-        </div>
+      <div class=${line ? 'board run' : 'board'}>
+        ${
+          line
+            ? html`<div>${grid}${status}</div>`
+            : html`<div class="field astl-scroll">
+                <div class="astl-width-mark"></div>
+                <div class="paper">
+                  <svg class="lines" part="line" viewBox="0 0 ${columns} ${columns}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    ${this.#strokes(marks)}
+                  </svg>
+                  ${grid}
+                </div>
+                ${status}
+              </div>`
+        }
         <ul class="words" part="words" role="list" aria-label=${this.t('ui.words')}>
           ${entries.map((entry, i) => this.#renderEntry(entry, i))}
         </ul>
@@ -477,7 +632,10 @@ export class WordSearchElement extends AstlElement {
     </li>`;
   }
 
-  /** "Correct answer: KOT, row 2, column 3 to row 2, column 5": where the word is, and for a clue the word itself. */
+  /**
+   * "Correct answer: KOT, row 2, column 3 to row 2, column 5" (in a line "letters 12 to 14"): where the word is, and for
+   * a clue the word itself.
+   */
   #renderSolution(span: string, i: number, clue: boolean): TemplateResult {
     const ui = this.uiLanguage;
     const [[fromRow, fromColumn], [toRow, toColumn]] = parseSpan(span) as readonly [Cell, Cell];
@@ -489,42 +647,67 @@ export class WordSearchElement extends AstlElement {
       toRow: toRow + 1,
       toColumn: toColumn + 1,
     };
+    const label = this.t(this.#line ? 'ui.lineSolution' : 'ui.solution', params);
     return html`<p class="astl-solution" part="solution" id="solution-${i}" data-span=${span} lang=${ui.lang} dir=${ui.dir}
-      >${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution', params)}</span></p
+      >${verdictIcon('correct')}<span class="astl-solution-label">${label}</span></p
     >`;
   }
 
   /** Saved lines, the solutions not shown by them, then the line being made. */
-  #strokes(): TemplateResult {
-    const line = (span: string, kind: string, entry?: string, palette?: number) => {
+  #marks(): readonly Mark[] {
+    const mark = (kind: Mark['kind'], span: string, more?: Partial<Mark>): Mark[] => {
       const ends = parseSpan(span);
-      if (ends === null) return nothing;
-      const [[r1, c1], [r2, c2]] = ends;
-      const ends2 = { x1: c1 + 0.5, y1: r1 + 0.5, x2: c2 + 0.5, y2: r2 + 0.5 };
-      // The edge, then the fill over it: a loop round the letters.
-      return svg`<line class=${kind} data-span=${span} data-item=${ifDefined(entry)} data-palette=${ifDefined(palette)} x1=${ends2.x1} y1=${ends2.y1} x2=${ends2.x2} y2=${ends2.y2}></line><line class="${kind} fill" data-palette=${ifDefined(palette)} x1=${ends2.x1} y1=${ends2.y1} x2=${ends2.x2} y2=${ends2.y2}></line>`;
+      return ends === null ? [] : [{ kind, span, from: ends[0], to: ends[1], ...more }];
     };
-    // A solution is a dot behind each of its letters: a pattern apart from the strokes students draw.
-    const dots = (span: string) =>
-      svg`<g class="solution" data-span=${span}>${this.#cells(span).map(
-        ([r, c]) => svg`<circle cx=${c + 0.5} cy=${r + 0.5} r="0.4"></circle>`,
-      )}</g>`;
     const entries = this.#entries;
-    const press = this.#press;
-    const active = this.#cellOf(this.#roving.active);
-    const from = press?.from ?? this.anchor;
-    const to = press?.to ?? active;
-    const draft = from !== null && lineCells(from, to, this.#size) !== null ? formatSpan(from, to) : null;
-    return svg`${entries.map((entry, i) => {
-      const span = this.lines.get(entry.id);
-      return span === undefined ? nothing : line(span, 'found', entry.id, (i % 8) + 1);
-    })}${entries.map((entry) => {
-      const correct = this.solution?.[entry.id];
-      const span = this.lines.get(entry.id);
-      return correct === undefined || (span !== undefined && sameLine(span, correct))
-        ? nothing
-        : dots(correct);
-    })}${draft === null ? nothing : line(draft, 'draft')}`;
+    const from = this.#drag?.from ?? this.anchor;
+    const to = this.#drag?.to ?? this.#cellOf(this.#roving.active);
+    return [
+      ...entries.flatMap((entry, i) =>
+        mark('found', this.lines.get(entry.id) ?? '', { entry: entry.id, palette: (i % 8) + 1 }),
+      ),
+      ...entries.flatMap((entry) => {
+        const correct = this.solution?.[entry.id] ?? '';
+        const span = this.lines.get(entry.id);
+        return span !== undefined && sameLine(span, correct) ? [] : mark('solution', correct);
+      }),
+      // In a line, a first letter alone is a loop too; in a grid it has a frame.
+      ...(from !== null && (this.#line || this.#between(from, to) !== null)
+        ? mark('draft', formatSpan(from, to))
+        : []),
+    ];
+  }
+
+  /** The marks on a grid. */
+  #strokes(marks: readonly Mark[]): TemplateResult {
+    return svg`${marks.map(({ kind, span, from, to, entry, palette }) => {
+      if (kind === 'solution')
+        return svg`<g class="solution" data-span=${span}>${this.#cells(span).map(
+          ([r, c]) => svg`<g transform="translate(${c} ${r})">${DOT}</g>`,
+        )}</g>`;
+      const [x1, y1, x2, y2] = [from[1] + 0.5, from[0] + 0.5, to[1] + 0.5, to[0] + 0.5];
+      // The edge, then the fill over it: a loop round the letters.
+      return svg`<line class=${kind} data-span=${span} data-item=${ifDefined(entry)} data-palette=${ifDefined(palette)} x1=${x1} y1=${y1} x2=${x2} y2=${y2}></line><line class="${kind} fill" data-palette=${ifDefined(palette)} x1=${x1} y1=${y1} x2=${x2} y2=${y2}></line>`;
+    })}`;
+  }
+
+  /** The marks on letter `c` of a line, each its own part of them. */
+  #bands(marks: readonly Mark[], c: number): (TemplateResult | typeof nothing)[] {
+    return marks.map(({ kind, span, from: [, a], to: [, b], entry, palette }) => {
+      const [from, to] = [Math.min(a, b), Math.max(a, b)];
+      if (c < from || c > to) return nothing;
+      if (kind === 'solution')
+        return html`<svg class="dot" part="line" data-span=${span} viewBox="0 0 1 1" aria-hidden="true" focusable="false">${DOT}</svg>`;
+      return html`<span
+        class="band ${kind}"
+        part="line"
+        data-span=${span}
+        data-item=${ifDefined(entry)}
+        data-palette=${ifDefined(palette)}
+        ?data-from=${c === from}
+        ?data-to=${c === to}
+      ></span>`;
+    });
   }
 
   protected override updated(): void {
@@ -538,7 +721,7 @@ export class WordSearchElement extends AstlElement {
       slot.assign(...(item ? [item] : []));
     }
     // Through the CSSOM, which a strict Content Security Policy allows (an inline style attribute it blocks).
-    root.querySelector<HTMLElement>('.board')?.style.setProperty('--astl-ws-size', `${this.#size}`);
+    root.querySelector<HTMLElement>('.field')?.style.setProperty('--astl-ws-size', `${this.#columns}`);
   }
 
   // The grid and the list
@@ -557,8 +740,17 @@ export class WordSearchElement extends AstlElement {
     return this.#grid.rows;
   }
 
-  get #size(): number {
-    return this.#rows.length;
+  /** Letters in a row: as many as there are rows, or all of them in a line. */
+  get #columns(): number {
+    return this.#rows[0]?.length ?? 0;
+  }
+
+  get #line(): boolean {
+    return this.getAttribute('layout') === 'line';
+  }
+
+  get #letterCells(): HTMLElement[] {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('.cell')];
   }
 
   get #entries(): readonly Entry[] {
@@ -571,13 +763,18 @@ export class WordSearchElement extends AstlElement {
   }
 
   #cellOf(index: number): Cell {
-    const size = Math.max(1, this.#size);
-    return [Math.floor(index / size), index % size];
+    const columns = Math.max(1, this.#columns);
+    return [Math.floor(index / columns), index % columns];
+  }
+
+  /** The cells of the line from one cell to another; null when they make none. */
+  #between(from: Cell, to: Cell): readonly Cell[] | null {
+    return lineCells(from, to, this.#rows.length, this.#columns);
   }
 
   #cells(span: string): readonly Cell[] {
     const ends = parseSpan(span);
-    return (ends === null ? null : lineCells(ends[0], ends[1], this.#size)) ?? [];
+    return (ends === null ? null : this.#between(ends[0], ends[1])) ?? [];
   }
 
   #letters(cells: readonly Cell[]): string {
@@ -591,10 +788,20 @@ export class WordSearchElement extends AstlElement {
 
   // Marking lines
 
+  /** The press that marks letters: a finger's on a line of letters only once it goes along them. */
+  get #drag(): Press | null {
+    return this.#press?.down === null ? this.#press : null;
+  }
+
+  #focusCell([row, column]: Cell): void {
+    this.#roving.focus(row * this.#columns + column);
+  }
+
   /** The cell under a pointer, or (`clamp`) the nearest one; null outside the grid. */
   #hit(event: PointerEvent, clamp = false): Cell | null {
+    if (this.#line) return this.#hitLine(event, clamp);
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const size = this.#size;
+    const size = this.#columns;
     const row = Math.floor(((event.clientY - box.top) / box.height) * size);
     const column = Math.floor(((event.clientX - box.left) / box.width) * size);
     const inside = (n: number) => n >= 0 && n < size;
@@ -603,15 +810,28 @@ export class WordSearchElement extends AstlElement {
     return [fit(row), fit(column)];
   }
 
+  /** The same in a line: where it wraps is up to the browser, so its letters are measured, the nearest row first. */
+  #hitLine({ clientX: x, clientY: y }: PointerEvent, clamp: boolean): Cell | null {
+    const off = (at: number, from: number, to: number) => Math.max(from - at, at - to, 0);
+    let [down, across, column] = [Number.POSITIVE_INFINITY, 0, -1];
+    for (const [c, cell] of this.#letterCells.entries()) {
+      const box = cell.getBoundingClientRect();
+      const [dy, dx] = [off(y, box.top, box.bottom), off(x, box.left, box.right)];
+      if (dy < down || (dy === down && dx < across)) [down, across, column] = [dy, dx, c];
+    }
+    return column < 0 || (!clamp && down + across > 0) ? null : [0, column];
+  }
+
   /** A drag from `from` towards `to`, snapped to the nearest of the 8 directions and kept inside the grid. */
   #snap(from: Cell, to: Cell): Cell {
+    if (this.#line) return to;
     const dr = to[0] - from[0];
     const dc = to[1] - from[1];
     const [ar, ac] = [Math.abs(dr), Math.abs(dc)];
     const step: Cell =
       ar * 2 < ac ? [0, Math.sign(dc)] : ac * 2 < ar ? [Math.sign(dr), 0] : [Math.sign(dr), Math.sign(dc)];
     let n = step[0] !== 0 && step[1] !== 0 ? Math.round((ar + ac) / 2) : Math.max(ar, ac);
-    const last = this.#size - 1;
+    const last = this.#columns - 1;
     const inside = (k: number) =>
       [from[0] + step[0] * k, from[1] + step[1] * k].every((v) => v >= 0 && v <= last);
     while (n > 0 && !inside(n)) n--;
@@ -623,25 +843,54 @@ export class WordSearchElement extends AstlElement {
     const cell = this.#hit(event);
     if (cell === null) return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    this.#press = { pointer: event.pointerId, from: cell, to: cell };
-    this.#roving.focus(cell[0] * this.#size + cell[1]);
+    const finger = this.#line && event.pointerType === 'touch';
+    this.#press = {
+      pointer: event.pointerId,
+      from: cell,
+      to: cell,
+      down: finger ? [event.clientX, event.clientY] : null,
+    };
+    if (!finger) this.#focusCell(cell);
   }
 
   #move(event: PointerEvent): void {
-    const press = this.#press;
+    let press = this.#press;
     if (press === null || event.pointerId !== press.pointer) return;
+    if (press.down !== null) {
+      // A finger on a line of letters: along them it marks, up or down it scrolls the page.
+      const dx = Math.abs(event.clientX - press.down[0]);
+      const dy = Math.abs(event.clientY - press.down[1]);
+      if (Math.max(dx, dy) < DRAG_THRESHOLD) return;
+      if (dx < dy) {
+        this.#press = null;
+        return;
+      }
+      press = { ...press, down: null };
+      this.#press = press;
+      this.#focusCell(press.from);
+    }
     const to = this.#snap(press.from, this.#hit(event, true) as Cell);
     if (same(to, press.to)) return;
     this.#press = { ...press, to };
     this.requestUpdate();
   }
 
+  /** Takes a finger's moves from the browser once they mark letters of a line, as `ownTouch` does on a grid. */
+  readonly #lineTouch: AddEventListenerOptions & EventListenerObject = {
+    handleEvent: (event: Event): void => {
+      if (this.#drag !== null && event.cancelable) event.preventDefault();
+    },
+    passive: false,
+  };
+
   #up(event: PointerEvent): void {
     const press = this.#press;
     if (press === null || event.pointerId !== press.pointer) return;
     this.#press = null;
-    if (same(press.from, press.to)) this.#tap(press.from);
-    else {
+    if (same(press.from, press.to)) {
+      this.#focusCell(press.from);
+      this.#tap(press.from);
+    } else {
       this.anchor = null;
       this.#complete(press.from, press.to);
     }
@@ -665,7 +914,20 @@ export class WordSearchElement extends AstlElement {
       if (this.anchor !== null) this.anchor = null;
       else this.clue = null;
       this.#say('cancel');
-    } else this.#roving.keydown(event);
+    } else if (!this.#turnRow(event)) this.#roving.keydown(event);
+  }
+
+  /** Up and Down in a line go to the letter above or below, as it is wrapped now; true for those keys. */
+  #turnRow(event: KeyboardEvent): boolean {
+    const plain = !(event.altKey || event.ctrlKey || event.metaKey);
+    const rows = this.#line && plain ? arrowDelta(event, 'block', this) : 0;
+    if (rows === 0) return false;
+    event.preventDefault();
+    const cells = this.#letterCells;
+    const wrap = cells.findIndex((cell) => cell.offsetTop !== cells[0]?.offsetTop);
+    const to = this.#roving.active + rows * wrap;
+    if (wrap > 0 && to >= 0 && to < cells.length) this.#roving.focus(to);
+    return true;
   }
 
   /** A first letter, then a last one; the same letter again cancels. */
@@ -674,7 +936,8 @@ export class WordSearchElement extends AstlElement {
     if (anchor === null) {
       this.anchor = cell;
       const letter = this.#letters([cell]);
-      this.#say('first', { letter, row: cell[0] + 1, column: cell[1] + 1 });
+      if (this.#line) this.#say('firstInLine', { letter, n: cell[1] + 1, count: this.#columns });
+      else this.#say('first', { letter, row: cell[0] + 1, column: cell[1] + 1 });
     } else if (same(anchor, cell)) {
       this.anchor = null;
       this.#say('cancel');
@@ -686,7 +949,7 @@ export class WordSearchElement extends AstlElement {
 
   /** A line from `from` to `to`: saved for the pressed clue, else matched against the listed words not found yet. */
   #complete(from: Cell, to: Cell): void {
-    const cells = lineCells(from, to, this.#size);
+    const cells = this.#between(from, to);
     if (cells === null) {
       this.#say('notStraight');
       return;

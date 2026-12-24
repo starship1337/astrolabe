@@ -1,4 +1,5 @@
 {
-  "editor.description": "Hidden words in a grid of letters.",
-  "editor.template.wordSearch.description": "Three animals to find in a grid of letters"
+  "editor.description": "Hidden words in a grid or a line of letters.",
+  "editor.template.wordSearch.description": "Three animals to find in a grid of letters",
+  "editor.template.wordSearchLine.description": "Three fruits to find in one line of letters"
 }

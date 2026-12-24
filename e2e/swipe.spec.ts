@@ -30,6 +30,11 @@ for (const { does, fixture, path } of [
     path: (page: Page) => from(player(page).locator('astl-word-search .cell').first(), 1, 0),
   },
   {
+    does: 'marks letters of a line of them',
+    fixture: 'word-search/word-search-line',
+    path: (page: Page) => from(player(page).locator('astl-word-search .cell').first(), 1, 0),
+  },
+  {
     does: 'moves an item of a list by its grip',
     fixture: 'order/order-basic',
     path: (page: Page) => from(player(page).locator('astl-order .grip').first(), 0, 1),

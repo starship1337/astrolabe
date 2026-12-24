@@ -995,6 +995,40 @@ describe('child texts', () => {
     });
   });
 
+  it('shows the settings of the layout an element has, written or by default, and keeps those of the other', () => {
+    const fields = (html: string) =>
+      (ws.inspect(html)?.fields ?? []).flatMap((f) => (f.kind === 'attribute' ? [f] : []));
+    const names = (html: string) => fields(html).map((f) => f.name);
+    const set = (html: string, name: string, value: string) =>
+      ws.update(html, { kind: 'attribute', name, value });
+    const square = ['size', 'right', 'down', 'down-right', 'left', 'up', 'up-left', 'down-left', 'up-right'];
+    const around = (own: readonly string[]) => ['layout', ...own, 'scoring', 'points'];
+    // A square, the default: its size and the eight directions. A line: its letters and the two along it.
+    expect(names(WS)).toEqual(around(square));
+    const line = set(set(WS, 'size', '12'), 'layout', 'line');
+    expect(names(line)).toEqual(around(['length', 'right', 'left']));
+    expect(names(set(line, 'layout', 'grid'))).toEqual(around(square));
+    expect(names(set(line, 'layout', 'snake')), 'a value that is none').toEqual([
+      'layout',
+      'scoring',
+      'points',
+    ]);
+    // What is written for the square stays for when it is back.
+    expect(line).toMatch(/^<astl-word-search id="ws" size="12" layout="line">/);
+    // The same direction in both, told of its own default.
+    const help = (html: string) => fields(html).find((f) => f.name === 'right')?.help;
+    expect([help(WS), help(line)]).toEqual(['None ticked: the first three.', 'None ticked: left to right.']);
+    expect(fields(line)[0]).toMatchObject({
+      control: 'select',
+      label: 'Layout',
+      value: 'line',
+      options: [
+        { value: 'grid', label: 'A square of letters' },
+        { value: 'line', label: 'One line of letters' },
+      ],
+    });
+  });
+
   it('writes, changes and removes the attribute of one child by index, in place', () => {
     expect(write(WS, 0, 'cat')).toBe(
       WS.replace('<astl-search-word id="a">', '<astl-search-word id="a" word="cat">'),

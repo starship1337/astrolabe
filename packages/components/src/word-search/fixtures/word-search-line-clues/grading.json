@@ -1,0 +1,110 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "nature": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "nature/river": "r1c26-r1c30",
+      "nature/lake": "r1c10-r1c7",
+      "nature/desert": "r1c20-r1c15",
+      "nature/fall": "r1c43-r1c35"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "nature": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "nature/river": "r1c30-r1c26",
+      "nature/lake": "r1c7-r1c10",
+      "nature/desert": "r1c15-r1c20",
+      "nature/fall": "r1c35-r1c43"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "nature": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "nature/river": "r1c26-r1c30",
+      "nature/lake": "r1c10-r1c7"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "nature": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "nature/river": "r1c1-r1c2",
+      "nature/lake": "r1c1-r1c2",
+      "nature/desert": "r1c1-r1c2",
+      "nature/fall": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "nature": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "nature/river": "r1c30-r1c26",
+      "nature/lake": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "nature": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "nature/river": "r1c26-r1c30",
+      "nature/lake": 42
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "nature": "incorrect"
+      }
+    }
+  }
+]

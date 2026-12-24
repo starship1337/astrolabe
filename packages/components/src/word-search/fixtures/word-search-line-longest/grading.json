@@ -1,0 +1,166 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "europe": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "europe/austria": "r1c80-r1c86",
+      "europe/belgium": "r1c192-r1c198",
+      "europe/croatia": "r1c101-r1c107",
+      "europe/denmark": "r1c91-r1c97",
+      "europe/estonia": "r1c68-r1c74",
+      "europe/finland": "r1c14-r1c20",
+      "europe/france": "r1c181-r1c186",
+      "europe/germany": "r1c6-r1c12",
+      "europe/greece": "r1c173-r1c178",
+      "europe/hungary": "r1c34-r1c40",
+      "europe/iceland": "r1c57-r1c63",
+      "europe/ireland": "r1c116-r1c122",
+      "europe/italy": "r1c24-r1c28",
+      "europe/latvia": "r1c147-r1c152",
+      "europe/norway": "r1c167-r1c172",
+      "europe/poland": "r1c138-r1c143",
+      "europe/portugal": "r1c127-r1c134",
+      "europe/spain": "r1c158-r1c162",
+      "europe/sweden": "r1c110-r1c115",
+      "europe/switzerland": "r1c42-r1c52"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "europe": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "europe/austria": "r1c86-r1c80",
+      "europe/belgium": "r1c198-r1c192",
+      "europe/croatia": "r1c107-r1c101",
+      "europe/denmark": "r1c97-r1c91",
+      "europe/estonia": "r1c74-r1c68",
+      "europe/finland": "r1c20-r1c14",
+      "europe/france": "r1c186-r1c181",
+      "europe/germany": "r1c12-r1c6",
+      "europe/greece": "r1c178-r1c173",
+      "europe/hungary": "r1c40-r1c34",
+      "europe/iceland": "r1c63-r1c57",
+      "europe/ireland": "r1c122-r1c116",
+      "europe/italy": "r1c28-r1c24",
+      "europe/latvia": "r1c152-r1c147",
+      "europe/norway": "r1c172-r1c167",
+      "europe/poland": "r1c143-r1c138",
+      "europe/portugal": "r1c134-r1c127",
+      "europe/spain": "r1c162-r1c158",
+      "europe/sweden": "r1c115-r1c110",
+      "europe/switzerland": "r1c52-r1c42"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "europe": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "europe/austria": "r1c80-r1c86",
+      "europe/belgium": "r1c192-r1c198",
+      "europe/croatia": "r1c101-r1c107",
+      "europe/denmark": "r1c91-r1c97",
+      "europe/estonia": "r1c68-r1c74",
+      "europe/finland": "r1c14-r1c20",
+      "europe/france": "r1c181-r1c186",
+      "europe/germany": "r1c6-r1c12",
+      "europe/greece": "r1c173-r1c178",
+      "europe/hungary": "r1c34-r1c40"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "europe": "partial"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "europe/austria": "r1c1-r1c2",
+      "europe/belgium": "r1c1-r1c2",
+      "europe/croatia": "r1c1-r1c2",
+      "europe/denmark": "r1c1-r1c2",
+      "europe/estonia": "r1c1-r1c2",
+      "europe/finland": "r1c1-r1c2",
+      "europe/france": "r1c1-r1c2",
+      "europe/germany": "r1c1-r1c2",
+      "europe/greece": "r1c1-r1c2",
+      "europe/hungary": "r1c1-r1c2",
+      "europe/iceland": "r1c1-r1c2",
+      "europe/ireland": "r1c1-r1c2",
+      "europe/italy": "r1c1-r1c2",
+      "europe/latvia": "r1c1-r1c2",
+      "europe/norway": "r1c1-r1c2",
+      "europe/poland": "r1c1-r1c2",
+      "europe/portugal": "r1c1-r1c2",
+      "europe/spain": "r1c1-r1c2",
+      "europe/sweden": "r1c1-r1c2",
+      "europe/switzerland": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "europe": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "europe/austria": "r1c86-r1c80",
+      "europe/belgium": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0.05,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "europe": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "europe/austria": "r1c80-r1c86",
+      "europe/belgium": 42
+    },
+    "expect": {
+      "score": 0.05,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "europe": "partial"
+      }
+    }
+  }
+]

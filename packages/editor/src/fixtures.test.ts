@@ -197,18 +197,19 @@ describe.each(fixtures)('$id', (fixture) => {
       // A table for one of a type's ways of answering (`present`) shows only while the element has such children; a
       // field with `unless` hides while the element has that attribute (an opinion's correct options and points) or a
       // child of that tag (the right words of a passage in colours); a choice that may be `none`, without such children;
-      // one with `when`, unless the element's attribute has one of those values (the sides of pins with a list). One
-      // with `variants` shows in those alone.
+      // one with `when`, unless the element's attribute has one of those values (the sides of pins with a list, the
+      // size of a square of letters in a line). One with `variants` shows in those alone.
       const shown = (f: InspectorField): boolean => {
         const has = (name: string) => Object.hasOwn(el.attrs, name) || childrenWith(el, name).length > 0;
         if ('variants' in f && f.variants !== undefined && !f.variants.includes(variant ?? '')) return false;
         if ('unless' in f && f.unless !== undefined && has(f.unless)) return false;
-        if (f.kind === 'child-choice' && f.when !== undefined) {
+        if ('when' in f && f.when !== undefined) {
           const { attribute, values } = f.when;
           const spec = manifest.attributes.find((a) => a.name === attribute);
-          return values.includes(el.attrs[attribute] ?? String(spec?.default));
+          if (!values.includes(el.attrs[attribute] ?? String(spec?.default))) return false;
         }
-        if (f.kind === 'child-choice' && f.none !== undefined) return has(f.options ?? '');
+        if (f.kind === 'child-choice' && f.none !== undefined && f.options !== undefined)
+          return has(f.options);
         if (f.kind !== 'child-table' || f.present === undefined) return true;
         const present = f.present;
         return childrenWith(el, f.tag).some((c) => present === true || Object.hasOwn(c.attrs, present));

@@ -151,6 +151,12 @@ export type InspectorField =
        * takes away what is written in the field when an author sets that attribute.
        */
       readonly unless?: string;
+      /**
+       * Shown only while the element's attribute has one of these values, as written or else by the manifest's default:
+       * for a setting that only one layout reads (a word search's `size`, of its square). What is written stays for
+       * when the layout is back. Absent: always shown.
+       */
+      readonly when?: { readonly attribute: string; readonly values: readonly string[] };
       /** The text keeps its line breaks (a worked example of several lines): a text area, not a text box. */
       readonly multiline?: boolean;
       /**

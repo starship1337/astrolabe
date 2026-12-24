@@ -1,6 +1,7 @@
 /**
  * The fixture matrix driver of `<astl-word-search>` (see testing/driver.ts): one tab stop for the grid (its active
- * cell), then a button per entry of the list. Every entry is a slot answered with a span (`r2c3-r2c5`). Test-only.
+ * cell), then a button per entry of the list. Every entry is a slot answered with a span (`r2c3-r2c5`). A line of
+ * letters (`layout="line"`) is a grid of one row, wrapped to its width. Test-only.
  */
 import {
   type Check,
@@ -26,8 +27,9 @@ interface Entry {
 }
 
 export interface WordSearchModel {
-  /** The letters, row by row. */
+  /** The letters, row by row; a line is one row. */
   readonly rows: readonly (readonly string[])[];
+  readonly line: boolean;
   /** The list in view order; the slots are its entries. */
   readonly entries: readonly Entry[];
 }
@@ -51,15 +53,15 @@ interface WordSearchShown {
 }
 
 const rootOf = (element: Element) => element.shadowRoot as ShadowRoot;
-const cellsOf = (span: string, size: number): readonly Cell[] | null => {
+const cellsOf = (span: string, rows: WordSearchModel['rows']): readonly Cell[] | null => {
   const ends = parseSpan(span);
-  return ends === null ? null : lineCells(ends[0], ends[1], size);
+  return ends === null ? null : lineCells(ends[0], ends[1], rows.length, rows[0]?.length);
 };
 const lettersOf = (rows: WordSearchModel['rows'], cells: readonly Cell[]) =>
   cells.map(([r, c]) => rows[r]?.[c] ?? '').join('');
 /** Whether the element shows `span` for `entry`: a straight line in the grid that spells a listed word. */
 function shows(component: WordSearchComponent, entry: Entry, span: string): boolean {
-  const cells = cellsOf(span, component.rows.length);
+  const cells = cellsOf(span, component.rows);
   if (cells === null) return false;
   const letters = lettersOf(component.rows, cells);
   return entry.clue || letters === entry.letters || [...letters].reverse().join('') === entry.letters;
@@ -70,9 +72,21 @@ const sameLine = (a: string, b: string) => {
 };
 const entriesOf = (element: Element) => [...rootOf(element).querySelectorAll<HTMLLIElement>('li.entry')];
 
-/** Arrow keys from one cell to another (left to right text). */
-function walk(from: Cell, to: Cell): Step[] {
-  const [dr, dc] = [to[0] - from[0], to[1] - from[1]];
+/** Letters in each row a line is wrapped to now; null in a grid. */
+function wrapOf(element: Element, component: WordSearchComponent): number | null {
+  if (!component.line) return null;
+  const cells = [...rootOf(element).querySelectorAll<HTMLElement>('.cell')];
+  const second = cells.findIndex((cell) => cell.offsetTop !== cells[0]?.offsetTop);
+  return second < 0 ? cells.length : second;
+}
+
+/**
+ * Arrow keys from one cell to another (left to right text). In a line wrapped to rows of `wrap` letters: Up or Down
+ * while a whole row lies between them, then Left or Right, across the wrap where the way leads there.
+ */
+function walk(from: Cell, to: Cell, wrap: number | null): Step[] {
+  const far = to[1] - from[1];
+  const [dr, dc] = wrap === null ? [to[0] - from[0], far] : [Math.trunc(far / wrap), far % wrap];
   return [
     ...Array.from({ length: Math.abs(dr) }, (): Step => (dr > 0 ? 'ArrowDown' : 'ArrowUp')),
     ...Array.from({ length: Math.abs(dc) }, (): Step => (dc > 0 ? 'ArrowRight' : 'ArrowLeft')),
@@ -81,10 +95,10 @@ function walk(from: Cell, to: Cell): Step[] {
 
 /** Where `letters` reads in the grid, as a student finds it: the first span that spells it, or null. */
 export function locate(rows: WordSearchModel['rows'], letters: string): string | null {
-  const size = rows.length;
+  const columns = rows[0]?.length ?? 0;
   const n = [...letters].length - 1;
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
+  for (let r = 0; r < rows.length; r++) {
+    for (let c = 0; c < columns; c++) {
       for (const [dr, dc] of [
         [0, 1],
         [1, 0],
@@ -95,7 +109,7 @@ export function locate(rows: WordSearchModel['rows'], letters: string): string |
         [1, -1],
         [-1, 1],
       ] as const) {
-        const cells = lineCells([r, c], [r + dr * n, c + dc * n], size);
+        const cells = lineCells([r, c], [r + dr * n, c + dc * n], rows.length, columns);
         if (cells !== null && lettersOf(rows, cells) === letters)
           return formatSpan([r, c], [r + dr * n, c + dc * n]);
       }
@@ -104,11 +118,48 @@ export function locate(rows: WordSearchModel['rows'], letters: string): string |
   return null;
 }
 
+/** Where a letter of the grid is. */
+function cellAt(cell: HTMLElement | null, component: WordSearchComponent): Cell {
+  const columns = component.rows[0]?.length ?? 1;
+  const index = Number(cell?.dataset.cell ?? 0);
+  return [Math.floor(index / columns), index % columns];
+}
+
+/**
+ * What marks an entry's letters in a line: a band behind each of them, open but at the first and the last. Its span
+ * when the bands stand where it says, else what they show.
+ */
+function bandsOf(cells: readonly HTMLElement[], id: string): string | null {
+  const bands = cells.flatMap((cell, c) => {
+    const band = cell.querySelector<HTMLElement>(`:scope > .band.found[data-item="${id}"]`);
+    return band === null ? [] : [{ c, band }];
+  });
+  const first = bands[0];
+  if (first === undefined) return null;
+  const span = first.band.dataset.span ?? '';
+  const [[, a], [, b]] = parseSpan(span) ?? [
+    [0, -1],
+    [0, -1],
+  ];
+  const [from, to] = [Math.min(a, b), Math.max(a, b)];
+  const right =
+    bands.length === to - from + 1 &&
+    bands.every(
+      ({ c, band }, i) =>
+        c === from + i &&
+        band.dataset.span === span &&
+        band.hasAttribute('data-from') === (c === from) &&
+        band.hasAttribute('data-to') === (c === to),
+    );
+  return right ? span : `${span} drawn behind letters ${bands.map(({ c }) => c + 1).join(', ')}`;
+}
+
 /** Input: entry id to the span to mark. */
 export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, string>>> = {
   tag: wordSearchManifest.tag,
   model: (el) => ({
     rows: (el.attrs.grid ?? '').split(' ').map((row) => [...row]),
+    line: el.attrs.layout === 'line',
     entries: el.children.flatMap((n) =>
       n.type === 'element' && n.tag === 'astl-search-word'
         ? [
@@ -155,14 +206,11 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
    */
   answer(element, component, input) {
     const active = rootOf(element).querySelector<HTMLElement>('.cell[tabindex="0"]');
-    const size = component.rows.length;
-    let at: Cell = [
-      Math.floor(Number(active?.dataset.cell ?? 0) / size),
-      Number(active?.dataset.cell ?? 0) % size,
-    ];
+    let at = cellAt(active, component);
+    const wrap = wrapOf(element, component);
     const line = (span: string): Step[] => {
       const [from, to] = parseSpan(span) as readonly [Cell, Cell];
-      const steps = [...walk(at, from), 'Enter' as const, ...walk(from, to), 'Enter' as const];
+      const steps = [...walk(at, from, wrap), 'Enter' as const, ...walk(from, to, wrap), 'Enter' as const];
       at = to;
       return steps;
     };
@@ -186,10 +234,9 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
     const cell = root.querySelector<HTMLElement>('.cell[tabindex="0"]') as HTMLElement;
     const span = first.clue ? 'r1c1-r1c2' : (locate(component.rows, first.letters) ?? '');
     const [from, to] = parseSpan(span) as readonly [Cell, Cell];
-    const index = Number(cell.dataset.cell);
-    const size = component.rows.length;
-    const at: Cell = [Math.floor(index / size), index % size];
-    const mark = [...walk(at, from), 'Enter', ...walk(from, to), 'Enter'] as Step[];
+    const wrap = wrapOf(element, component);
+    const at = cellAt(cell, component);
+    const mark = [...walk(at, from, wrap), 'Enter', ...walk(from, to, wrap), 'Enter'] as Step[];
     if (!first.clue) return { focus: cell, steps: mark };
     const button = root.querySelector<HTMLButtonElement>('li.entry > button') as HTMLButtonElement;
     return { focus: button, steps: ['Enter', ...mark] };
@@ -205,14 +252,19 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
       const span = note?.dataset.span ?? '';
       return {
         id: li.dataset.item ?? '',
-        line:
-          strokes.find((s) => s.classList.contains('found') && s.dataset.item === id)?.dataset.span ?? null,
+        line: component.line
+          ? bandsOf(cells, id)
+          : (strokes.find((s) => s.classList.contains('found') && s.dataset.item === id)?.dataset.span ??
+            null),
         marked: li.hasAttribute('data-marked'),
         locked: !!button?.disabled && cells.every((cell) => !cell.hasAttribute('tabindex')),
         verdict: verdictShown(li.querySelector<HTMLElement>('.astl-verdict'), li),
         solution: isVisible(note)
           ? {
-              stroke: root.querySelector(`svg.lines .solution[data-span="${span}"]`) !== null,
+              stroke: component.line
+                ? cells.filter((cell) => cell.querySelector(`:scope > .dot[data-span="${span}"]`) !== null)
+                    .length === cellsOf(span, component.rows)?.length
+                : root.querySelector(`svg.lines .solution[data-span="${span}"]`) !== null,
               span,
               label: text(note?.querySelector(':scope > span')),
             }
@@ -251,9 +303,9 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
               : {
                   stroke: true,
                   span: shown,
-                  label: t('ui.solution', {
+                  label: t(component.line ? 'ui.lineSolution' : 'ui.solution', {
                     clue: entry.clue ? 'yes' : 'no',
-                    word: lettersOf(component.rows, cellsOf(shown, component.rows.length) ?? []),
+                    word: lettersOf(component.rows, cellsOf(shown, component.rows) ?? []),
                     fromRow: ends[0][0] + 1,
                     fromColumn: ends[0][1] + 1,
                     toRow: ends[1][0] + 1,
@@ -268,6 +320,8 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
     const root = rootOf(element);
     const prompt = element.querySelector(':scope > astl-prompt');
     const size = component.rows.length;
+    const count = component.rows[0]?.length ?? 0;
+    const letter = component.rows[0]?.[0] ?? '';
     const letters = [...root.querySelectorAll<HTMLElement>('.cell')];
     const checks: Check[] = [
       [
@@ -275,12 +329,18 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
         text(root.querySelector('legend .hint')),
         component.entries.some((e) => e.clue) ? `${t('ui.hint')} ${t('ui.hintClues')}` : t('ui.hint'),
       ],
-      ['grid name', root.querySelector('[role="grid"]')?.getAttribute('aria-label'), t('ui.grid', { size })],
+      [
+        'grid name',
+        root.querySelector('[role="grid"]')?.getAttribute('aria-label'),
+        component.line ? t('ui.line', { count }) : t('ui.grid', { size }),
+      ],
       ['letters', letters.map((cell) => isVisible(cell) && text(cell)), component.rows.flat()],
       [
         'first cell name',
         letters[0]?.getAttribute('aria-label'),
-        t('ui.cell', { letter: component.rows[0]?.[0] ?? '', row: 1, column: 1, state: 'other' }),
+        component.line
+          ? t('ui.lineCell', { letter, n: 1, count, state: 'other' })
+          : t('ui.cell', { letter, row: 1, column: 1, state: 'other' }),
       ],
       ['list name', root.querySelector('ul.words')?.getAttribute('aria-label'), t('ui.words')],
       // Every entry shows its word, its clue or a picture.
@@ -304,7 +364,7 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
       ['group verdict', shadow.querySelector('.group-verdict')],
     ],
     [
-      ['grid', shadow.querySelector('.paper')],
+      ['grid', shadow.querySelector('.paper') ?? shadow.querySelector('.grid')],
       ['status', shadow.querySelector('.status')],
       ['list', shadow.querySelector('.words')],
     ],
@@ -318,6 +378,7 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
   // Square letters filling the grid, and every stroke from the centre of its first letter to the centre of its last.
   layout(element) {
     const root = rootOf(element);
+    if (element.getAttribute('layout') === 'line') return lineLayout(root);
     const grid = root.querySelector('[role="grid"]')?.getBoundingClientRect();
     const svg = root.querySelector('svg.lines')?.getBoundingClientRect();
     if (grid === undefined || svg === undefined) return [['grid rendered', false, true]];
@@ -356,3 +417,38 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
     return checks;
   },
 };
+
+/**
+ * A line's letters in rows, each as wide as a target and right after the one before, a mark where a row goes on in the
+ * next and nowhere else, and each letter's bands from edge to edge, short of it only at their own ends.
+ */
+function lineLayout(root: ShadowRoot): Check[] {
+  const cells = [...root.querySelectorAll<HTMLElement>('.cell')];
+  const boxes = cells.map((cell) => cell.getBoundingClientRect());
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
+  const rtl = getComputedStyle(root.host).direction === 'rtl';
+  const problems: string[] = [];
+  for (const [i, box] of boxes.entries()) {
+    const name = `letter ${i + 1}`;
+    if (!near(box.width, 44)) problems.push(`${name} is ${box.width}px wide`);
+    const next = boxes[i + 1];
+    const goesOn = next !== undefined && near(next.top, box.top);
+    if (goesOn && !near(rtl ? next.right : next.left, rtl ? box.left : box.right))
+      problems.push(`${name} does not touch the next`);
+    // What is drawn right after the letter, where the mark of a wrap stands: hit tests go in paint order.
+    const x = rtl ? box.left - 14 : box.right + 14;
+    const after = root.elementFromPoint(x, box.top + box.height / 2);
+    if (next !== undefined && after !== null && after.matches('.turn') === goesOn)
+      problems.push(`${name}: ${goesOn ? 'a mark of a wrap within a row' : 'no mark where its row goes on'}`);
+    const cell = cells[i] as HTMLElement;
+    const inner = box.left + cell.clientLeft;
+    for (const band of cell.querySelectorAll<HTMLElement>(':scope > .band')) {
+      const at = band.getBoundingClientRect();
+      const [open, end] = [band.hasAttribute('data-from') ? 4 : 0, band.hasAttribute('data-to') ? 4 : 0];
+      const [left, right] = rtl ? [end, open] : [open, end];
+      if (!near(at.left, inner + left) || !near(at.right, inner + cell.clientWidth - right))
+        problems.push(`${name}: its band leaves a gap`);
+    }
+  }
+  return [['letters, marks and bands of the line', problems, []]];
+}

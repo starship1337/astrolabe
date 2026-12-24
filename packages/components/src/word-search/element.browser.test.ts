@@ -3,8 +3,9 @@
  * pen drags (snapped to a direction), by taps and by the keyboard; the messages for lines that are not straight,
  * spell no word or a word found already; clues; releasing from the list; what an attempt can restore; the grid's
  * names, the strokes' palette colours and paint order (under the letters), the layout at 320 px, the letter with the
- * focus in view with its whole ring where the grid scrolls, and announcements. The brief's Gherkin scenarios are
- * marked with their role.
+ * focus in view with its whole ring where the grid scrolls, and announcements. A line of letters: words across its
+ * wrap by finger, mouse, taps and keys, a finger that scrolls the page over it, its loops open at a wrap. The brief's
+ * Gherkin scenarios are marked with their role.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -34,8 +35,9 @@ beforeAll(async () => {
   await page.viewport(1100, 1400);
 });
 
-afterEach(() => {
+afterEach(async () => {
   document.body.replaceChildren();
+  await cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: '' }] });
 });
 
 interface Mounted {
@@ -101,10 +103,13 @@ const keySpan = (m: Mounted, slot: string) => {
 };
 /** The span the key gives a word, by its local id in the source. */
 const spanOf = (m: Mounted, local: string) => keySpan(m, entryOf(m, local));
-const cell = (m: Mounted, [r, c]: Cell) => {
-  const size = m.root.querySelectorAll('[role="row"]').length;
-  return m.root.querySelector(`[data-cell="${r * size + c}"]`) as HTMLElement;
+/** Rows and letters in a row. */
+const sizeOf = (m: Mounted) => {
+  const rows = m.root.querySelectorAll('[role="row"]');
+  return [rows.length, rows[0]?.querySelectorAll('.cell').length ?? 0] as const;
 };
+const cell = (m: Mounted, [r, c]: Cell) =>
+  m.root.querySelector(`[data-cell="${r * sizeOf(m)[1] + c}"]`) as HTMLElement;
 const button = (m: Mounted, local: string) =>
   m.root.querySelector(`button[data-item="${entryOf(m, local)}"]`) as HTMLButtonElement;
 /** What an entry's button says: its slotted content, then its state. */
@@ -121,20 +126,19 @@ const centre = (el: Element) => {
 const ends = (span: string) => parseSpan(span) as readonly [Cell, Cell];
 /**
  * The letters of `span` that something paints over, each with what is on top at its centre: hit tests go in paint
- * order. The strokes take no pointer events, so hit tests (and axe) look through them; for the probe only, they take
- * them.
+ * order. The strokes of a grid take no pointer events, so hit tests (and axe) look through them; for the probe only,
+ * they take them.
  */
 const covered = (m: Mounted, span: string) => {
-  const lines = m.root.querySelector('svg.lines') as SVGSVGElement;
-  lines.style.pointerEvents = 'auto';
+  const lines = m.root.querySelector<SVGSVGElement>('svg.lines');
+  lines?.style.setProperty('pointer-events', 'auto');
   const [from, to] = ends(span);
-  const size = m.root.querySelectorAll('[role="row"]').length;
-  const hidden = (lineCells(from, to, size) ?? []).flatMap(([r, c]) => {
+  const hidden = (lineCells(from, to, ...sizeOf(m)) ?? []).flatMap(([r, c]) => {
     const letter = cell(m, [r, c]);
     const top = m.root.elementFromPoint(...centre(letter));
-    return letter.contains(top) ? [] : [`r${r + 1}c${c + 1}: ${top?.localName ?? 'nothing'}`];
+    return letter === top ? [] : [`r${r + 1}c${c + 1}: ${top?.localName ?? 'nothing'}`];
   });
-  lines.style.removeProperty('pointer-events');
+  lines?.style.removeProperty('pointer-events');
   return hidden;
 };
 /** How far the focus ring of the focused letter (an outline outside the cell) reaches past the cell. */
@@ -551,5 +555,252 @@ describe('attempts and display', () => {
     expect(beside.left).toBeGreaterThanOrEqual(
       (m.root.querySelector('.paper') as HTMLElement).getBoundingClientRect().right,
     );
+  });
+});
+
+describe('a line of letters', () => {
+  /** The letters in each row the line is wrapped to. */
+  const rowsOf = (m: Mounted) => {
+    const rows: string[] = [];
+    let top = Number.NaN;
+    for (const letter of m.root.querySelectorAll<HTMLElement>('.cell')) {
+      if (letter.offsetTop !== top) rows.push('');
+      top = letter.offsetTop;
+      rows[rows.length - 1] += letter.textContent;
+    }
+    return rows;
+  };
+  /** The letters with a loop of this kind behind them, a `[` or `]` where it is closed: "ŚLIW" of "[ŚLIWKA]". */
+  const looped = (m: Mounted, kind: string) =>
+    [...m.root.querySelectorAll<HTMLElement>(`.band.${kind}`)]
+      .map((band) => {
+        const edge = getComputedStyle(band);
+        const [open, close] = [edge.borderInlineStartWidth, edge.borderInlineEndWidth].map(
+          (width) => width !== '0px',
+        );
+        return `${open ? '[' : ''}${band.parentElement?.textContent}${close ? ']' : ''}`;
+      })
+      .join('');
+  const letter = (m: Mounted, n: number) => cell(m, [0, n - 1]);
+  const colour = (m: Mounted, token: string) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(--astl-${token})`;
+    m.container.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  };
+
+  it('[student, phone] drags over a word that goes on in the next row at 320 px: one loop, open at the wrap', async () => {
+    const m = await mount(byName('word-search-line'), { width: 320 });
+    expect(rowsOf(m)).toEqual(['INBANA', 'NZNMAL', 'INAUXA', 'DŚŚLIW', 'KANOZJ']);
+    expectNoOverflow(m.container);
+    const span = spanOf(m, 'malina');
+    expect(span).toBe('r1c10-r1c15');
+    // Off the end of one row, then to the word's last letter in the next.
+    const taken = await touchDrag([
+      centre(letter(m, 10)),
+      centre(letter(m, 12)),
+      centre(letter(m, 13)),
+      centre(letter(m, 15)),
+    ]);
+    expect(taken).toEqual([true, true, true]);
+    await settled(m);
+    expect(m.element.getAnswers()).toEqual({ [entryOf(m, 'malina')]: span });
+    expect(looped(m, 'found')).toBe('[MALINA]');
+    const band = letter(m, 10).querySelector('.band') as HTMLElement;
+    expect(getComputedStyle(band).borderTopColor).toBe(colour(m, 'palette-3'));
+    expect(covered(m, span)).toEqual([]);
+    expect(button(m, 'malina').closest('li')?.hasAttribute('data-marked')).toBe(true);
+    expect(m.announced.at(-1)).toBe('Znaleziono „MALINA”, 1 z 3.');
+  });
+
+  it('[student, phone] scrolls the page with a finger that sets out down over the letters; a tap marks', async () => {
+    const m = await mount(byName('word-search-line'), { width: 320 });
+    expect(getComputedStyle(m.root.querySelector('.grid') as Element).touchAction).toBe('pan-y pinch-zoom');
+    const [x, y] = centre(letter(m, 3));
+    expect(
+      await touchDrag([
+        [x, y],
+        [x + 1, y + 4],
+        [x + 6, y + 30],
+        [x + 90, y + 90],
+      ]),
+    ).not.toContain(true);
+    await settled(m);
+    expect([m.announced, m.changes, looped(m, 'draft')]).toEqual([[], [], '']);
+    expect(letter(m, 1).tabIndex, 'the tab stop stays').toBe(0);
+    // Set down, a finger shows nothing yet, and a move too small to tell stays the browser's (Chromium keeps those to
+    // itself, Safari sends them); lifted there, it was a tap.
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(x, y)] });
+    m.element.requestUpdate();
+    await settled(m);
+    expect(looped(m, 'draft')).toBe('');
+    const move = new Event('touchmove', { bubbles: true, cancelable: true });
+    expect(letter(m, 3).dispatchEvent(move), 'left to the browser').toBe(true);
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await settled(m);
+    expect(m.announced).toEqual(['Pierwsza litera „B”, 3 z 30. Teraz ostatnia.']);
+    expect(looped(m, 'draft')).toBe('[B]');
+    // Scrolling on to the rest of the word keeps the first letter.
+    await touchDrag([
+      [x, y],
+      [x, y + 60],
+    ]);
+    await settled(m);
+    expect(looped(m, 'draft')).toBe('[B]');
+    await touchDrag([centre(letter(m, 7))]);
+    await settled(m);
+    expect(m.element.getAnswers()).toEqual({ [entryOf(m, 'banan')]: 'r1c3-r1c7' });
+  });
+
+  it('[keyboard student] walks across the wrap and marks a word from its end, the loop following', async () => {
+    const m = await mount(byName('word-search-line'), { width: 320 });
+    const active = () => Number((m.root.activeElement as HTMLElement).dataset.cell) + 1;
+    letter(m, 1).focus();
+    const went: number[] = [];
+    // To the end and back; along, over the end of the row; down, where a row has a letter there; up again.
+    for (const key of [
+      'End',
+      'ArrowRight',
+      'Home',
+      'ArrowLeft',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+    ] as Key[]) {
+      await press([key]);
+      went.push(active());
+    }
+    expect(went).toEqual([30, 30, 1, 1, 1, 7, 6]);
+    await press([...Array.from({ length: 4 }, (): Key => 'ArrowDown'), 'ArrowDown']);
+    expect(active(), 'nothing below the last row').toBe(30);
+    await press(['ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'Enter']);
+    await settled(m);
+    expect(m.announced.at(-1)).toBe('Pierwsza litera „A”, 26 z 30. Teraz ostatnia.');
+    expect(letter(m, 26).getAttribute('aria-label')).toBe('A, 26 z 30, pierwsza litera');
+    await press(Array.from({ length: 5 }, (): Key => 'ArrowLeft'));
+    await settled(m);
+    expect(looped(m, 'draft')).toBe('[ŚLIWKA]');
+    expect(getComputedStyle(letter(m, 21)).outlineStyle, 'a focus ring').not.toBe('none');
+    // The ring is inside: the letters touch, and the next one's fill would cover it.
+    expect(Number.parseFloat(getComputedStyle(letter(m, 21)).outlineOffset)).toBe(-3);
+    await press(['Enter']);
+    await settled(m);
+    expect(m.element.getAnswers()).toEqual({ [entryOf(m, 'sliwka')]: 'r1c26-r1c21' });
+    expect(looped(m, 'found')).toBe('[ŚLIWKA]');
+    expect(letter(m, 25).getAttribute('aria-label')).toBe('K, 25 z 30, zaznaczona');
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('takes the nearest letter of the nearest row for a mouse that leaves the letters', async () => {
+    const m = await mount(byName('word-search-line'), { locale: 'en', width: 320 });
+    const status = () => m.root.querySelector('.status')?.textContent;
+    const [x1, y1] = centre(letter(m, 1));
+    // Past the end of the row, where the mark of the wrap stands; then below the last row; then between two rows.
+    await drag([
+      [x1, y1],
+      [x1 + 260, y1 + 10],
+    ]);
+    expect(status()).toBe('“INBANA” is not on the list.');
+    await drag([
+      [x1, y1],
+      [x1 + 3 * 44, y1 + 600],
+    ]);
+    expect(status()).toBe('“INBANANZNMALINAUXADŚŚLIWKANO” is not on the list.');
+    await drag([
+      [x1, y1],
+      [x1 + 44, y1 + 33],
+    ]);
+    expect(status()).toBe('“INBANANZ” is not on the list.');
+    // The last row is shorter: past its end is its last letter, though one of the row above is nearer.
+    document.body.replaceChildren();
+    const short = await mount(byName('word-search-line-shortest'), { width: 320 });
+    const [x7, y7] = centre(letter(short, 7));
+    await drag([
+      [x7, y7],
+      [x7 + 5 * 44, y7 - 20],
+    ]);
+    expect(short.announced.at(-1)).toBe('„MJWU” nie ma na liście.');
+  });
+
+  it('starts no line from a press between two rows or on the mark of a wrap', async () => {
+    const m = await mount(byName('word-search-line'), { width: 320 });
+    const [x1, y1] = centre(letter(m, 1));
+    await drag([
+      [x1, y1 + 30],
+      [x1 + 44, y1 + 60],
+    ]);
+    await drag([[x1 + 5 * 44 + 36, y1]]);
+    await settled(m);
+    expect([m.announced, looped(m, 'draft')]).toEqual([[], '']);
+  });
+
+  it('shows where the words are, letters counted along the line; locked, a finger scrolls the page', async () => {
+    const m = await mount(byName('word-search-line-clues'), { locale: 'en', width: 320 });
+    const slots = m.model.components[0]?.slots ?? [];
+    m.element.setAnswers({ [entryOf(m, 'river')]: spanOf(m, 'river') });
+    m.element.solution = Object.fromEntries(slots.map((slot) => [slot, keySpan(m, slot)]));
+    m.element.disabled = true;
+    await settled(m);
+    expect([...m.root.querySelectorAll('[part~="solution"]')].map((p) => p.textContent?.trim())).toEqual([
+      'Correct answer: letters 10 to 7',
+      'Correct answer: DESERT, letters 20 to 15',
+      'Correct answer: WATERFALL, letters 43 to 35',
+    ]);
+    const ringed = [...m.root.querySelectorAll('.cell:has(> .dot)')].map((el) => el.textContent).join('');
+    expect(ringed).toBe('EKALTRESEDLLAFRETAW');
+    // The rings' colours are theirs alone: the icons of three words not found, and of the whole, stay outlines.
+    m.element.feedback = { slots: { [entryOf(m, 'river')]: 'correct' }, group: 'partial' };
+    await settled(m);
+    expect(
+      [...m.root.querySelectorAll('.astl-verdict-icon circle')].map((c) => getComputedStyle(c).fill),
+    ).toEqual(['none', 'none', 'none', 'none']);
+    expect(looped(m, 'found')).toBe('[RIVER]');
+    expect(getComputedStyle(m.root.querySelector('.grid') as Element).touchAction).toBe('auto');
+    expect(await touchDrag([centre(letter(m, 1)), centre(letter(m, 4))])).not.toContain(true);
+    await tap(letter(m, 1));
+    await settled(m);
+    expect([m.changes, looped(m, 'draft')]).toEqual([[], '']);
+    expect(m.root.querySelectorAll('.cell[tabindex]')).toHaveLength(0);
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('marks where a row goes on in the next, and only there, for eyes only', async () => {
+    const m = await mount(byName('word-search-line-shortest'), { width: 320 });
+    const marked = () =>
+      [...m.root.querySelectorAll<HTMLElement>('.turn')].flatMap((turn, i) => {
+        const [x, y] = centre(letter(m, i + 1));
+        // Right of the letter's edge, on the arrow: hit tests go in paint order.
+        return turn === m.root.elementFromPoint(x + 22 + 14, y) ? [i + 1] : [];
+      });
+    expect([rowsOf(m), marked()]).toEqual([['MLANOO', 'MJWU'], [6]]);
+    // Within a row the next letter lies on the mark, with a fill that hides it.
+    expect(getComputedStyle(letter(m, 2)).backgroundColor).toBe(colour(m, 'canvas'));
+    m.container.style.inlineSize = '768px';
+    await settled(m);
+    expect([rowsOf(m), marked()]).toEqual([['MLANOOMJWU'], []]);
+    expect([...m.root.querySelectorAll('.turn')].every((t) => t.getAttribute('aria-hidden') === 'true')).toBe(
+      true,
+    );
+    const grid = m.root.querySelector('[role="grid"]') as HTMLElement;
+    expect(grid.getAttribute('aria-label')).toBe('Linia, 10 liter');
+    expect(grid.querySelectorAll('[role="row"]')).toHaveLength(1);
+  });
+
+  it('keeps its loops, the letters and the ribbon apart in forced colours', async () => {
+    const m = await mount(byName('word-search-line'), { width: 320 });
+    m.element.setAnswers({ [entryOf(m, 'banan')]: spanOf(m, 'banan') });
+    await settled(m);
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    const style = (el: Element | null) => getComputedStyle(el as Element);
+    const band = style(letter(m, 4).querySelector('.band'));
+    const plain = style(letter(m, 9));
+    expect(band.borderTopWidth).toBe('3px');
+    expect(band.borderTopColor).not.toBe(band.backgroundColor);
+    expect(band.borderTopColor).not.toBe(plain.backgroundColor);
+    expect(plain.color).not.toBe(band.backgroundColor);
   });
 });
