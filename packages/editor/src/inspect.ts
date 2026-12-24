@@ -10,6 +10,7 @@ import {
   type ComponentManifest,
   type EditorDescriptor,
   type ElementNode,
+  INLINE_TAGS,
   type InspectorField,
   isUngradedElement,
   type MessageParams,
@@ -164,8 +165,8 @@ export interface ChildChoiceModel {
   /**
    * The choices of this child. Enum source: the attribute's values, the same for every child (an absent or unknown
    * value matches none). Child source: each option child's id with its text, plus the "not set" option when the
-   * value is absent (never for checkboxes) and the written value itself, or each written id, that names no option (so
-   * the control shows what the source says).
+   * value is absent (never for checkboxes; always, in the field's own words, where a child may take `none`) and the
+   * written value itself, or each written id, that names no option (so the control shows what the source says).
    */
   readonly options: readonly InspectorOption[];
 }
@@ -212,6 +213,11 @@ export interface ChildTableRowModel {
   readonly label: string;
   /** The written value of each column, '' when absent. */
   readonly values: readonly string[];
+  /**
+   * With a `palette` column (1 to 8): the slot of the group palette the child shows, its own, else the next that no
+   * other child names.
+   */
+  readonly palette?: number;
 }
 
 export interface ChildTableFieldModel extends FieldTexts {
@@ -536,7 +542,11 @@ function fieldModel(
   const help = field.help === undefined ? null : texts.message(field.help, '') || null;
   // Zones and pins have no text: other fields list them as their picture field numbers them.
   const picture = 'tag' in field ? pictureTags(fields).get(field.tag) : undefined;
-  const childLabel = (child: ElementNode, index: number): string => labelOf(child, index, texts, picture);
+  const words = 'tag' in field && manifest.content === 'flow' ? wordsAround(el, field.tag) : null;
+  const childLabel = (child: ElementNode, index: number): string => {
+    const word = words?.get(child);
+    return labelOf(child, index, texts, picture) + (word === undefined ? '' : ` (${word})`);
+  };
   switch (field.kind) {
     case 'attribute':
       return attributeModel(el, manifest, field, texts, field.name, find);
@@ -706,6 +716,7 @@ function childTable(
     if (attr.required !== true || attr.name === 'id') continue;
     added[attr.name] = attr.values?.[0] ?? (attr.min === undefined ? '' : String(attr.min));
   }
+  const slots = columns.some((c) => c.attribute === PALETTE) ? paletteSlots(children) : null;
   return {
     kind: 'child-table',
     tag: field.tag,
@@ -720,11 +731,25 @@ function childTable(
           ? labelOf(child, index, texts)
           : texts.message(field.item, texts.untitled(index + 1), { ...child.attrs, n: index + 1 }),
       values: columns.map((c) => own(child, c.attribute) ?? ''),
+      ...(slots === null ? {} : { palette: slots[index] ?? 1 }),
     })),
     added,
     min: spec.min,
     max: spec.max,
   };
+}
+
+const PALETTE = 'palette';
+
+/**
+ * The slot (1 to 8) of the group palette each child shows, as the components give them: its own `palette`, else the next
+ * that none names, around again past the last.
+ */
+function paletteSlots(children: readonly ElementNode[]): number[] {
+  const named = children.map((child) => Number(own(child, PALETTE)) || null);
+  const free = [1, 2, 3, 4, 5, 6, 7, 8].filter((slot) => !named.includes(slot));
+  let next = 0;
+  return named.map((slot) => slot ?? free[next++ % free.length] ?? 1);
 }
 
 /** A coordinate in percent: a number from 0 to 100 (anything else reads as 0; out-of-range values are clamped). */
@@ -770,21 +795,51 @@ function labelOf(
 }
 
 /**
+ * The words that the `tag` children of a rich block are a letter or a part of, by the child: in a list, "o (dog)" says
+ * which letter it is.
+ */
+function wordsAround(el: ElementNode, tag: string): ReadonlyMap<Node, string> {
+  const places: { readonly child: Node; readonly from: number; readonly to: number }[] = [];
+  let plain = '';
+  const read = (node: Node): void => {
+    if (node.type === 'text') {
+      plain += node.value;
+      return;
+    }
+    const edge = node.tag === tag || (INLINE_TAGS.has(node.tag) && node.children.length > 0) ? '' : '\n';
+    plain += edge;
+    const from = plain.length;
+    node.children.forEach(read);
+    if (node.tag === tag) places.push({ child: node, from, to: plain.length });
+    plain += edge;
+  };
+  read(el);
+  return new Map(
+    places.flatMap(({ child, from, to }) => {
+      const before = /[\p{L}\p{M}\p{N}]*$/u.exec(plain.slice(0, from))?.[0] ?? '';
+      const after = /^[\p{L}\p{M}\p{N}]*/u.exec(plain.slice(to))?.[0] ?? '';
+      return before + after === '' ? [] : [[child, before + plain.slice(from, to) + after] as const];
+    }),
+  );
+}
+
+/**
  * The ids of the `tag` children of `parent` by their text, as the options of a select showing `value`: "not set"
- * first while the value is absent, and a written value that names none kept at the end.
+ * first while the value is absent (always, as `none`, where that is an answer too), and a written value that names none
+ * kept at the end.
  */
 function childOptions(
   parent: ElementNode,
   tag: string,
   texts: InspectTexts,
+  none?: string,
 ): (value: string) => InspectorOption[] {
   const choices = choicesOf(parent, tag, texts);
-  return (value) =>
-    value === ''
-      ? [{ value: '', label: texts.unset }, ...choices]
-      : choices.some((o) => o.value === value)
-        ? choices
-        : [...choices, { value, label: value }];
+  return (value) => [
+    ...(value === '' || none !== undefined ? [{ value: '', label: none ?? texts.unset }] : []),
+    ...choices,
+    ...(value === '' || choices.some((o) => o.value === value) ? [] : [{ value, label: value }]),
+  ];
 }
 
 /** The ids of the `tag` children of `parent` (those with one), by their text. */
@@ -820,8 +875,10 @@ function choiceSource(
     }));
     return { control: 'radios', options: () => values };
   }
-  if (field.multiple === undefined || own(el, field.multiple) === null)
-    return { control: 'select', options: childOptions(el, field.options, texts) };
+  if (field.multiple === undefined || own(el, field.multiple) === null) {
+    const none = field.none === undefined ? undefined : texts.message(field.none, texts.unset);
+    return { control: 'select', options: childOptions(el, field.options, texts, none) };
+  }
   const choices = choicesOf(el, field.options, texts);
   const unknown = (value: string) => tokensOf(value).filter((id) => !choices.some((o) => o.value === id));
   return {
@@ -863,10 +920,16 @@ function variantOf(el: ElementNode, manifest: ComponentManifest): string | null 
 
 /**
  * Whether a field applies to the element as written: to the variant it shows (an attribute field with `variants` lists
- * it), and not while it has the attribute the field's `unless` names (an opinion's options have no right one).
+ * it), not while it has the attribute or a child of the tag the field's `unless` names (an opinion's options have no
+ * right one), and, where a child may choose `none`, only with something to choose or a choice to take back.
  */
 function applies(field: InspectorField, el: ElementNode, variant: string | null): boolean {
-  if ('unless' in field && field.unless !== undefined && own(el, field.unless) !== null) return false;
+  const has = (name: string) => own(el, name) !== null || childrenOf(el, name).length > 0;
+  if ('unless' in field && field.unless !== undefined && has(field.unless)) return false;
+  if (field.kind === 'child-choice' && field.none !== undefined)
+    return (
+      has(field.options ?? '') || childrenOf(el, field.tag).some((c) => own(c, field.attribute) !== null)
+    );
   return field.kind !== 'attribute' || field.variants === undefined || field.variants.includes(variant ?? '');
 }
 

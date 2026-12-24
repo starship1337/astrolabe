@@ -57,7 +57,10 @@ const cell = (text, mdx) =>
   escapeText(text, mdx)
     .replace(/\|/g, '\\|')
     .replace(/\s*\n\s*/g, ' ');
-const code = (text) => `\`${String(text).replace(/\|/g, '\\|')}\``;
+const code = (text) => {
+  if (text === undefined) throw new Error(`${SCRIPT}: a name is missing (it would read \`undefined\`)`);
+  return `\`${String(text).replace(/\|/g, '\\|')}\``;
+};
 const codes = (list) => (list.length === 0 ? 'none' : list.map(code).join(', '));
 const table = (head, rows) =>
   [
@@ -376,7 +379,7 @@ function childRows(item) {
       [
         tagOf(child.tag),
         `${child.visibility}, ${child.content} content`,
-        `${countOf(child)} per element${manifest.content === 'flow' ? ', inline in the text' : ''}`,
+        `${countOf(child)} per element${placeOf(manifest, child)}`,
       ].join('<br />'),
       [
         cell(comments.children.get(child.tag) ?? '', true),
@@ -401,6 +404,10 @@ function engineIssue(name) {
   if (issue === undefined) throw new Error(`${SCRIPT}: the engine has no issue ${name}`);
   return code(issue);
 }
+
+/** Where the children of a type with rich content sit. */
+const placeOf = (manifest, child) =>
+  manifest.content !== 'flow' ? '' : child.place === 'lead' ? ', before the text' : ', inline in the text';
 
 const countOf = (child) =>
   child.max === null
@@ -456,9 +463,13 @@ function richContent(item, messages, out) {
     `${tagOf(manifest.tag)} wraps rich content as a page holds it: the blocks ${codes([...core.BLOCK_TAGS])}, pictures with a caption (${code(core.FIGURE_TAG)}), inline formatting and pictures (${code('img')}); see [Rich text](/reference/content-format/#rich-text). No pages (${engineIssue('PAGE_NESTED')}) and no components (${engineIssue('COMPONENT_NESTED')}) inside it.`,
     '',
   );
+  const leading = manifest.children.filter((child) => child.place === 'lead');
   for (const child of manifest.children) {
+    const before = leading.slice(0, Math.max(0, leading.indexOf(child))).map((c) => tagOf(c.tag));
     out.push(
-      `${tagOf(child.tag)} is an inline child of that text: it sits where an inline component may sit (${engineIssue('PLACEMENT_INVALID')} elsewhere, also directly in ${tagOf(manifest.tag)}), never inside another one, and ${countOf(child)} of them count wherever they are in the text. Outside ${tagOf(manifest.tag)} it is an error (${engineIssue('CHILD_OUTSIDE')}).`,
+      child.place === 'lead'
+        ? `${tagOf(child.tag)} stands before that content, ${before.length === 0 ? 'first' : `after ${before.join(' and ')}`} (${engineIssue('PLACEMENT_INVALID')} elsewhere): ${countOf(child)} of them. Outside ${tagOf(manifest.tag)} it is an error (${engineIssue('CHILD_OUTSIDE')}).`
+        : `${tagOf(child.tag)} is an inline child of that text: it sits where an inline component may sit (${engineIssue('PLACEMENT_INVALID')} elsewhere, also directly in ${tagOf(manifest.tag)}), never inside another one, and ${countOf(child)} of them count wherever they are in the text. Outside ${tagOf(manifest.tag)} it is an error (${engineIssue('CHILD_OUTSIDE')}).`,
       '',
     );
   }
@@ -467,8 +478,14 @@ function richContent(item, messages, out) {
     const attributes = Object.entries(wrap.attributes ?? {}).map(([name, value]) =>
       value === '' ? name : `${name}="${value}"`,
     );
+    // The flag that other children rule out (`unless`): the right words, beside colours to mark in.
+    const ruled = (editor.fields ?? [])
+      .filter(
+        (f) => f.kind === 'child-flag' && f.tag === wrap.child && leading.some((c) => c.tag === f.unless),
+      )
+      .map((f) => ` (without ${code(f.attribute)} beside ${tagOf(f.unless)})`);
     out.push(
-      `In the editor, "${cell(en[wrap.label] ?? wrap.label, true)}" (${code(wrap.label)}) wraps each selected word in a new ${code(`<${[wrap.child, ...attributes].join(' ')}>`)} with a fresh id, and the blocks around them in ${tagOf(manifest.tag)} when they are in none; on words already in ${tagOf(wrap.child)} it takes the element away and keeps the text.`,
+      `In the editor, "${cell(en[wrap.label] ?? wrap.label, true)}" (${code(wrap.label)}) wraps each selected word, or the part of a word that is selected (a letter), in a new ${code(`<${[wrap.child, ...attributes].join(' ')}>`)}${ruled.join('')} with a fresh id, and the blocks around them in ${tagOf(manifest.tag)} when they are in none; on words already in ${tagOf(wrap.child)} it takes the element away and keeps the text.`,
       '',
     );
   }
@@ -714,7 +731,9 @@ function componentPage(item, slugOf) {
                 ? `${tagOf(f.tag)} children`
                 : f.kind === 'picture-regions' || f.kind === 'picture-points'
                   ? `${f.kind === 'picture-regions' ? 'zones' : 'pins'}: ${tagOf(f.tag)} children on the picture of ${code(f.src)}${f.alt === undefined ? '' : `, its alt text in ${code(f.alt)}`}`
-                  : `${code(f.attribute)} on each ${tagOf(f.tag)}`,
+                  : f.kind === 'child-table'
+                    ? `${codes(f.columns.map((c) => c.attribute))} in a row for each ${tagOf(f.tag)}`
+                    : `${code(f.attribute)} on each ${tagOf(f.tag)}`,
             cell(en[f.label] ?? f.label, true),
             f.help ? cell(en[f.help] ?? f.help, true) : '',
           ]),

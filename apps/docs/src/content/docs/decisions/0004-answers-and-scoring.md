@@ -29,3 +29,8 @@ The grading contract is small enough to port (about 200 lines) and is pinned by 
   wrong. One group per row would have multiplied the points by the rows and called a row that is rightly left blank
   unanswered; one slot per row would have needed a kind of answer that holds a set. A grader older than 0.33 does not
   know `items` and counts every slot.
+- Amended 2026-12-24: the built-in `mark` kind (one of several marks on an item, or none: a word coloured as a noun or
+  a verb) joins the slot kinds. It is a selection slot, as a flag is: left alone it gets no verdict, and it is right
+  where no mark belongs. A `choice` slot would have called every word left alone rightly unanswered, and a flag per
+  word and colour would have counted a word in the wrong colour twice. Which answers select a slot is now the kind's to
+  say (`selects`); a kind that does not say so keeps `"true"`. A grader older than 0.33 refuses a key with this kind.

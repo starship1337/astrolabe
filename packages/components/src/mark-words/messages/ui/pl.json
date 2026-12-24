@@ -1,6 +1,9 @@
 {
-  "ui.hint.highlight": "Zaznacz w tekście właściwe wyrazy.",
-  "ui.hint.strike": "Skreśl w tekście właściwe wyrazy.",
-  "ui.solution.highlight": "Wyrazy do zaznaczenia:",
-  "ui.solution.strike": "Wyrazy do skreślenia:"
+  "ui.hint.highlight": "{marks, select, letters {Zaznacz w wyrazach właściwe litery.} parts {Zaznacz właściwe części wyrazów.} other {Zaznacz w tekście właściwe wyrazy.}}",
+  "ui.hint.strike": "{marks, select, letters {Skreśl w wyrazach właściwe litery.} parts {Skreśl właściwe części wyrazów.} other {Skreśl w tekście właściwe wyrazy.}}",
+  "ui.hint.categories": "Wybierz kolor, a potem {variant, select, strike {skreśl} other {zaznacz}} {marks, select, letters {litery} parts {części wyrazów} other {wyrazy}}.",
+  "ui.categories": "Kolor",
+  "ui.marked": "{word}: {category}",
+  "ui.solution.highlight": "{marks, select, letters {Litery} parts {Części} other {Wyrazy}} do zaznaczenia:",
+  "ui.solution.strike": "{marks, select, letters {Litery} parts {Części} other {Wyrazy}} do skreślenia:"
 }

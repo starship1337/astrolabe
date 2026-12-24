@@ -31,6 +31,16 @@ const passageManifest: ComponentManifest = {
       attributes: [],
       place: 'lead',
     },
+    /** Kinds of words, after the prompt. */
+    {
+      tag: 'x-kind',
+      visibility: 'public',
+      content: 'inline',
+      min: 0,
+      max: 3,
+      attributes: [{ name: 'id', type: 'id', visibility: 'public', required: true }],
+      place: 'lead',
+    },
     {
       tag: 'x-word',
       visibility: 'public',
@@ -245,6 +255,33 @@ describe('rich blocks', () => {
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     expect(result.view).toContain('<x-passage id="');
     expect(result.view).toMatch(/v="1"><x-prompt>Które\?<\/x-prompt><p>/);
+  });
+
+  it('take several leading children in the order the manifest declares them', async () => {
+    const at = (lead: string) =>
+      issues(doc(`<x-passage id="t1">${lead}<p>Kot <x-word id="w1" right>śpi</x-word>.</p></x-passage>`));
+    const [prompt, noun, verb] = [
+      '<x-prompt>Które?</x-prompt>',
+      '<x-kind id="noun">rzeczowniki</x-kind>',
+      '<x-kind id="verb">czasowniki</x-kind>',
+    ];
+    expect(at(`${prompt} ${noun} ${verb}`)).toEqual([]);
+    expect(at(noun + verb)).toEqual([]);
+    expect(at(noun + prompt + verb)).toEqual([
+      'PLACEMENT_INVALID error astl-doc > x-passage#t1 > x-prompt[1]',
+    ]);
+    // Their ids and those of the words in the text are one set.
+    expect(at('<x-kind id="w1">wyrazy</x-kind>')).toEqual([
+      'ID_DUPLICATE error astl-doc > x-passage#t1 > p[1] > x-word#w1',
+    ]);
+    const result = await engine.compile(
+      doc(`<x-passage id="t1">${prompt}${noun}${verb}<p><x-word id="w1" right>Kot</x-word></p></x-passage>`),
+      { salt: 's' },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    expect(result.view).toMatch(
+      /<x-prompt>Które\?<\/x-prompt><x-kind id="[^"]+">rzeczowniki<\/x-kind><x-kind id="[^"]+">czasowniki<\/x-kind><p>/,
+    );
   });
 
   it('allow a leading child only in a rich block', () => {

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "sounds": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "sounds/s1": "@sounds/consonants",
+      "sounds/s2": "@sounds/consonants",
+      "sounds/s3": "@sounds/vowels",
+      "sounds/s4": "@sounds/consonants",
+      "sounds/t1": "@sounds/consonants",
+      "sounds/t2": "@sounds/consonants",
+      "sounds/t3": "@sounds/vowels",
+      "sounds/t4": "@sounds/vowels"
+    },
+    "expect": {
+      "score": 8,
+      "max": 8,
+      "correct": true,
+      "verdicts": {
+        "sounds": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the colours swapped",
+    "answers": {
+      "sounds/s1": "@sounds/vowels",
+      "sounds/s2": "@sounds/vowels",
+      "sounds/s3": "@sounds/consonants",
+      "sounds/s4": "@sounds/vowels",
+      "sounds/t1": "@sounds/vowels",
+      "sounds/t2": "@sounds/vowels",
+      "sounds/t3": "@sounds/consonants",
+      "sounds/t4": "@sounds/consonants"
+    },
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "sounds": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every letter a consonant",
+    "answers": {
+      "sounds/s1": "@sounds/consonants",
+      "sounds/s2": "@sounds/consonants",
+      "sounds/s3": "@sounds/consonants",
+      "sounds/s4": "@sounds/consonants",
+      "sounds/t1": "@sounds/consonants",
+      "sounds/t2": "@sounds/consonants",
+      "sounds/t3": "@sounds/consonants",
+      "sounds/t4": "@sounds/consonants"
+    },
+    "expect": {
+      "score": 5,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "sounds": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "sounds/s1": false,
+      "sounds/t4": {}
+    },
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "sounds": "empty"
+      }
+    }
+  }
+]

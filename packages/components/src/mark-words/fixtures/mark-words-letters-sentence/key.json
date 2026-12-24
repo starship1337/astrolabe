@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "9dcbae2c5b63277d8465be5498062dca33afe14a625d827e26a08dd903477d12",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "ka53bajaflmtffjbf": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": true
+      }
+    },
+    "kpu4jjajo3dtraq77": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": true
+      }
+    },
+    "krrw6y32rbpca4kpw": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": false
+      }
+    },
+    "k2ymejntjpftb5tox": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": false
+      }
+    },
+    "ks6fvoqc3b532vmrd": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": true
+      }
+    },
+    "ksgpmg3weoatok425": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": false
+      }
+    },
+    "k4d57alzfdamalesg": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": false
+      }
+    },
+    "kq5jtuyhzgf2i67m6": {
+      "kind": "flag",
+      "group": "km4ns4ve3ot4ipgts",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": true
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "km4ns4ve3ot4ipgts",
+      "rule": "proportional",
+      "points": 8,
+      "slots": [
+        "ka53bajaflmtffjbf",
+        "kpu4jjajo3dtraq77",
+        "krrw6y32rbpca4kpw",
+        "k2ymejntjpftb5tox",
+        "ks6fvoqc3b532vmrd",
+        "ksgpmg3weoatok425",
+        "k4d57alzfdamalesg",
+        "kq5jtuyhzgf2i67m6"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

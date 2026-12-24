@@ -144,7 +144,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   `KeyHelp.elements`, its questions; shown in that Check's row). Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
-- Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
+- Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark` (a word in one of several colours), `letter` are graded;
+  `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and so are `writing` (at most 20,000:
   text with marks, lists and formulas, core's `writing` subpath, never read as Markdown) and `drawing` (at most 100,000: a
   scene of core's `drawing` subpath; anything else counts as unanswered, engine's `isStorable`). Only ungraded types

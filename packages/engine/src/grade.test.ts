@@ -19,6 +19,13 @@ const flag = (group: string, correct: boolean): KeySlot => ({
   key: { correct },
 });
 
+const mark = (group: string, correct: string): KeySlot => ({
+  kind: 'mark',
+  group,
+  page: P1,
+  key: { correct },
+});
+
 function keyOf(slots: Record<string, KeySlot>, groups: ScoringGroup[]): AnswerKey {
   return { format: 1, lang: 'en', viewHash: 'h', pages: [P1, P2], slots, groups };
 }
@@ -158,6 +165,44 @@ describe('selection slots', () => {
     expect(group(right, 'F')).toEqual({ id: 'F', verdict: 'correct', score: 2, max: 2 });
     // Right as a whole: the selected flags are marked right, the unselected one gets no verdict.
     expect(right.slots).toEqual({ fa: 'correct', fc: 'correct' });
+  });
+});
+
+describe('marks', () => {
+  const NOUN = 'knounaaaaaaaaaaaa';
+  const VERB = 'kverbaaaaaaaaaaaa';
+  /** cat and fence are nouns, jumped a verb, over takes no mark. */
+  const words = (rule: ScoringGroup['rule']) =>
+    keyOf({ cat: mark('W', NOUN), jumped: mark('W', VERB), over: mark('W', ''), fence: mark('W', NOUN) }, [
+      { id: 'W', rule, points: 4, slots: ['cat', 'jumped', 'over', 'fence'], page: P1 },
+    ]);
+
+  it('gives each marked word the verdict of its mark; one left alone is right when it takes none', () => {
+    const result = engine.grade(words('proportional'), { cat: NOUN, jumped: VERB, fence: VERB });
+    expect(group(result, 'W')).toEqual({ id: 'W', verdict: 'partial', score: 3, max: 4 });
+    expect(result.slots).toEqual({ cat: 'correct', jumped: 'correct', fence: 'incorrect' });
+    const extra = engine.grade(words('proportional'), { cat: NOUN, over: NOUN });
+    expect(group(extra, 'W')).toMatchObject({ verdict: 'partial', score: 1 });
+    expect(extra.slots).toEqual({ cat: 'correct', over: 'incorrect' });
+  });
+
+  it('is right only with every word in its own mark, and empty without a mark', () => {
+    const right = { cat: NOUN, jumped: VERB, fence: NOUN };
+    expect(group(engine.grade(words('all-correct'), right), 'W')?.verdict).toBe('correct');
+    expect(engine.solution(words('all-correct'))).toEqual(right);
+    const swapped = engine.grade(words('all-correct'), { ...right, fence: VERB });
+    expect(group(swapped, 'W')?.verdict).toBe('incorrect');
+    expect(swapped.slots).toEqual({});
+    const none = engine.grade(words('proportional'), { cat: '', jumped: 7 } as unknown as Record<
+      string,
+      string
+    >);
+    expect(group(none, 'W')).toEqual({ id: 'W', verdict: 'empty', score: 0, max: 4 });
+  });
+
+  it('counts a mark nobody offers as a wrong one', () => {
+    const result = engine.grade(words('proportional'), { cat: 'true', over: 'xx' });
+    expect(result.slots).toEqual({ cat: 'incorrect', over: 'incorrect' });
   });
 });
 

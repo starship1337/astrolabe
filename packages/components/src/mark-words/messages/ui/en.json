@@ -1,6 +1,9 @@
 {
-  "ui.hint.highlight": "Select the right words in the text.",
-  "ui.hint.strike": "Cross out the right words in the text.",
-  "ui.solution.highlight": "Words to select:",
-  "ui.solution.strike": "Words to cross out:"
+  "ui.hint.highlight": "{marks, select, letters {Select the right letters in the words.} parts {Select the right parts of the words.} other {Select the right words in the text.}}",
+  "ui.hint.strike": "{marks, select, letters {Cross out the right letters in the words.} parts {Cross out the right parts of the words.} other {Cross out the right words in the text.}}",
+  "ui.hint.categories": "Choose a colour, then {variant, select, strike {cross out} other {select}} the {marks, select, letters {letters} parts {parts of words} other {words}}.",
+  "ui.categories": "Colour",
+  "ui.marked": "{word}: {category}",
+  "ui.solution.highlight": "{marks, select, letters {Letters} parts {Parts} other {Words}} to select:",
+  "ui.solution.strike": "{marks, select, letters {Letters} parts {Parts} other {Words}} to cross out:"
 }

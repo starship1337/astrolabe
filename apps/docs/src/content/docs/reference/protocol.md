@@ -88,6 +88,7 @@ Answers are strings only:
 | `text`, `number` | what the student typed |
 | `choice` | opaque id of the picked option |
 | `flag` | `"true"` when selected; absent otherwise |
+| `mark` | opaque id of the colour a word is marked in; absent for a word left unmarked |
 | `letter` | one letter (a crossword square); compared in capitals of the content language |
 | `fraction` | a fraction `n/d` or a mixed number `w n/d`; equal in value, or with `exact` the same numbers |
 | `math` | a formula as LaTeX (`\frac{3}{4}`, `\ce{H2O}`); compared in one normal form (`@astl/core/formula`) |

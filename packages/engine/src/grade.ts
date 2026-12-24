@@ -173,16 +173,12 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
     const { slot, kind } = slotOf(key, id, kinds);
     const lang = typeof slot.key.lang === 'string' ? slot.key.lang : key.lang;
     const answer = answerOf(answers, id, slot.kind);
-    let isAnswered: boolean;
-    let isCorrect: boolean;
-    if (kind.selection) {
-      // Selection slots: an unselected flag is right when it should stay unselected.
-      isAnswered = answer === FLAG_SELECTED;
-      isCorrect = isAnswered === kind.isCorrect(slot.key, FLAG_SELECTED, { lang });
-    } else {
-      isAnswered = answer !== null;
-      isCorrect = answer !== null && kind.isCorrect(slot.key, answer, { lang });
-    }
+    const isAnswered =
+      answer !== null && (!kind.selection || (kind.selects?.(answer) ?? answer === FLAG_SELECTED));
+    const isCorrect = isAnswered
+      ? kind.isCorrect(slot.key, answer, { lang })
+      : // A selection slot left unselected is right when it should stay so.
+        kind.selection && kind.solution(slot.key) === '';
     outcomes.push({ id, answered: isAnswered, correct: isCorrect });
   }
 

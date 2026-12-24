@@ -41,6 +41,7 @@ export default defineConfig({
       '@tiptap/pm/keymap',
       '@tiptap/pm/model',
       '@tiptap/pm/state',
+      '@tiptap/pm/transform',
       '@tiptap/pm/view',
       '@tiptap/starter-kit',
     ],

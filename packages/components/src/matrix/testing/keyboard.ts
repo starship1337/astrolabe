@@ -15,10 +15,13 @@ interface KeyDefinition {
   readonly code: string;
   readonly windowsVirtualKeyCode: number;
   readonly text?: string;
+  /** Held with it: 8 is Shift. */
+  readonly modifiers?: number;
 }
 
 const KEYS: Readonly<Record<Key, KeyDefinition>> = {
   Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+  'Shift+Tab': { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 },
   Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
   Space: { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
   Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 },

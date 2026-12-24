@@ -57,7 +57,8 @@ export interface ChildSpec {
   readonly attributes: readonly AttributeSpec[];
   /**
    * Only in a type with rich content (`content: 'flow'`). Absent: the child sits in that content's text (a word to
-   * select). `'lead'`: it stands before the content, as the element's first child, never in its text (a prompt).
+   * select). `'lead'`: it stands before the content, never in its text (a prompt, the colours words are marked in);
+   * several leading children keep the order they are declared in.
    */
   readonly place?: 'lead';
 }
@@ -104,8 +105,8 @@ export interface ComponentManifest {
    * Absent: the element holds its declared children only. `'flow'` (blocks only): it wraps rich content as a page
    * holds it (paragraphs, headings, lists, quotes, figures, formatting, pictures; no components), and its declared
    * children are inline children that sit in that content's text where an inline component may sit (a word to
-   * select in a passage), except those with `place: 'lead'`, which come first, before the content (a prompt);
-   * `min` and `max` count them wherever they are.
+   * select in a passage), except those with `place: 'lead'`, which come first, before the content and in the order
+   * they are declared (a prompt); `min` and `max` count them wherever they are.
    */
   readonly content?: 'flow';
   readonly children: readonly ChildSpec[];

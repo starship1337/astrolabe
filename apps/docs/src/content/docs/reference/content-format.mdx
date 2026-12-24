@@ -827,8 +827,8 @@ Placement:
   and no components. Its declared children are inline children of that text (the words to select): they sit where
   an inline component may (`PLACEMENT_INVALID` elsewhere, also directly in the block), never inside one another,
   and their `min` and `max` count them wherever they are. A child declared with `place: 'lead'` (the prompt of
-  `astl-mark-words`) is the exception: it comes first, before the content (white space aside), and nowhere else
-  (`PLACEMENT_INVALID`).
+  `astl-mark-words`, the colours its words are marked in) is the exception: it comes first, before the content (white
+  space aside) and in the order the manifest lists such children, and nowhere else (`PLACEMENT_INVALID`).
 - A child element outside every component that declares it is an error (`CHILD_OUTSIDE`); in another component's
   children it is not accepted (`CHILD_UNEXPECTED`).
 
@@ -867,6 +867,7 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | `math` | a formula as LaTeX of the students' notation (`@astl/core/formula`), maths or mhchem's chemistry, compared in one normal form: a formula gap | yes |
 | `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |
 | `flag` | `"true"` when an option is selected (one slot per option) | yes |
+| `mark` | the opaque id of the category a word is marked in, of several (one slot per word) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |
 | `writing` | text with bold, lists and formulas for the teacher, at most 20,000 characters: [its format](/reference/formatted-answers/) | no |
 | `drawing` | a drawing for the teacher, at most 100,000 characters: [`drawing/1`](/reference/drawings/) | no |
@@ -899,8 +900,9 @@ scored `per-row`): n is then the number of items, c those with every slot right,
 slot. An item that is right with nothing answered in it, a row that fits no column, is `correct`; one that is wrong with
 nothing answered is `empty`.
 
-Selection slots (flags): an unselected option gets no verdict, and a group with nothing selected scores 0 with
-verdict `empty`. A slot is unanswered when its answer is missing, empty or longer than its kind allows: 500
+Selection slots (flags and marks): an unselected option gets no verdict (it counts as correct where nothing belongs in
+it: an option that is wrong, a word of no category), and a group with nothing selected scores 0 with verdict `empty`. A
+slot is unanswered when its answer is missing, empty or longer than its kind allows: 500
 characters, 2000 for an open slot, 20,000 for a writing slot, 100,000 for a drawing, counted in Unicode code points (so
 a Polish or an English letter counts one). A drawing slot is unanswered too when its answer is no drawing.
 
@@ -1129,6 +1131,10 @@ same way forever.
 A group whose slots count together also has `items`, `[{ "id", "slots" }]`: every slot of the group in one of them, each
 item by the id the view gives it (the row's). A grader older than 0.33 does not read them and counts the slots, so it
 would give a grid scored by the row other points: upgrade the grader before the views.
+
+A `mark` slot's key is `{ "correct" }`: the id the view gives the right category, or `""` for a word that belongs to
+none. A grader refuses a key with a slot kind it does not know, and one older than 0.33 does not know `mark`: upgrade
+the grader first here too.
 
 A key whose source has help also holds `help`, by element or page id: `{ "hints": [{ "html", "cost" }], "explanation":
 html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the view's; a task's, by the id of its Check

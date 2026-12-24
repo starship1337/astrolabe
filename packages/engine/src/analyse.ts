@@ -2596,7 +2596,8 @@ class Analyser {
 
   /**
    * A rich block's own children that lead it (`place: 'lead'`, a prompt): visited as declared children when they come
-   * before any content (white space aside); one after content is misplaced. Other children fall back (null).
+   * before any content (white space aside), in the manifest's order; one after content, or after one the manifest
+   * lists later, is misplaced. Other children fall back (null).
    */
   private visitLeadChild(
     block: ElementNode,
@@ -2609,14 +2610,13 @@ class Analyser {
     const host = scope.host;
     if (spec?.place !== 'lead' || host === null) return null;
     const where = this.where(scope, place, child.tag);
-    const at = block.children.indexOf(child);
-    const leads = block.children
-      .slice(0, at)
-      .every((n) =>
-        n.type === 'text'
-          ? isHtmlWhitespace(n.value)
-          : manifest.children.some((c) => c.tag === n.tag && c.place === 'lead'),
-      );
+    const leading = manifest.children.filter((c) => c.place === 'lead').map((c) => c.tag);
+    const rank = leading.indexOf(child.tag);
+    const leads = block.children.slice(0, block.children.indexOf(child)).every((n) => {
+      if (n.type === 'text') return isHtmlWhitespace(n.value);
+      const before = leading.indexOf(n.tag);
+      return before >= 0 && before <= rank;
+    });
     if (!leads) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       return [];

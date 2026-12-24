@@ -1,4 +1,10 @@
-import { CHECK_TAG, type EditorBlockPlace, type EditorStyleTargetKind, tokensOf } from '@astl/core';
+import {
+  CHECK_TAG,
+  type EditorBlockPlace,
+  type EditorStyleTargetKind,
+  type InspectorField,
+  tokensOf,
+} from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -7,6 +13,7 @@ import {
   type SVGTemplateResult,
   svg,
   type TemplateResult,
+  unsafeCSS,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -96,14 +103,62 @@ const fitsBeside = (field: InspectorFieldModel): boolean =>
   !(field.control === 'text' && (field.accept !== null || field.multiline === true));
 
 /**
- * What a change rules out in `html`, the element as it was: what is written in the fields that hide while it has the
- * attribute that the change sets (`unless`). It goes with the change, or an issue would ask the author to remove what no
- * field shows.
+ * What goes with a change of the children that others choose from (`none`: colours, chosen by words), or of a choice.
+ * The children flagged so far (the right words) choose the first one, as their flag gives way to the choice (`unless`);
+ * one that goes is chosen no more, and with the last of them the children that chose it have their flag again. A child
+ * that chooses keeps no flag from before.
  */
-function ruledOut(authoring: Authoring, html: string, change: InspectorChange): InspectorChange[] {
-  if (change.kind !== 'attribute' || change.value === null || change.value === false) return [];
+function rechosen(
+  fields: readonly InspectorField[],
+  shown: readonly InspectorFieldModel[],
+  change: InspectorChange,
+): InspectorChange[] {
+  const choice = fields.find(
+    (f) =>
+      f.kind === 'child-choice' &&
+      f.none !== undefined &&
+      'tag' in change &&
+      change.tag === (change.kind === 'child-choice' ? f.tag : f.options),
+  );
+  if (choice?.kind !== 'child-choice') return [];
+  const { tag, attribute, options } = choice;
+  const flag = fields.find((f) => f.kind === 'child-flag' && f.tag === tag && f.unless === options);
+  const flagged = (index: number, value: boolean): InspectorChange[] =>
+    flag?.kind === 'child-flag' ? [{ kind: 'child-flag', tag, attribute: flag.attribute, index, value }] : [];
+  if (change.kind === 'child-choice') return flagged(change.index, false);
+  if (change.kind === 'child-add') {
+    const flags = shown.find((f) => f.kind === 'child-flag' && f.tag === tag);
+    const children = flags?.kind === 'child-flag' ? flags.children.filter((child) => child.checked) : [];
+    const value = change.attributes.id ?? null;
+    return children.flatMap(({ index }) => [
+      { kind: 'child-choice', tag, attribute, index, value },
+      ...flagged(index, false),
+    ]);
+  }
+  if (change.kind !== 'child-remove') return [];
+  const table = shown.find((f) => f.kind === 'child-table' && f.tag === options);
+  const rows = table?.kind === 'child-table' ? table.rows : [];
+  const gone = rows[change.index]?.id ?? '';
+  const choices = shown.find((f) => f.kind === 'child-choice' && f.tag === tag);
+  const children = choices?.kind === 'child-choice' ? choices.children : [];
+  return children
+    .filter((child) => gone !== '' && child.value === gone)
+    .flatMap(({ index }) => [
+      { kind: 'child-choice', tag, attribute, index, value: null },
+      ...(rows.length === 1 ? flagged(index, true) : []),
+    ]);
+}
+
+/**
+ * What goes with a change in `html`, the element as it was: what is written in the fields that hide while it has the
+ * attribute that the change sets (`unless`), or an issue would ask the author to remove what no field shows; and the
+ * choices that a child added or removed changes (`rechosen`).
+ */
+function along(authoring: Authoring, html: string, change: InspectorChange): InspectorChange[] {
   const model = authoring.inspect(html);
   const fields = model === null ? [] : (authoring.descriptor(model.tag)?.fields ?? []);
+  if (change.kind !== 'attribute') return rechosen(fields, model?.fields ?? [], change);
+  if (change.value === null || change.value === false) return [];
   return fields.flatMap((field): InspectorChange[] => {
     if (!('unless' in field) || field.unless !== change.name) return [];
     if (field.kind === 'attribute') return [{ kind: 'attribute', name: field.name, value: null }];
@@ -292,6 +347,20 @@ export class AstlInspector extends AuthoringElement {
         inline-size: 100%;
       }
     `,
+    // The colour a child shows (a group's, a kind of word's), before its text.
+    css`
+      .slot {
+        display: inline-block;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        margin-inline-end: var(--astl-space-1);
+        border-radius: var(--astl-radius-pill);
+        forced-color-adjust: none;
+      }
+    `,
+    ...Array.from({ length: 8 }, (_, i) =>
+      unsafeCSS(`.slot[data-slot='${i + 1}']{background:var(--astl-palette-${i + 1})}`),
+    ),
     // The head: the type's icon and name, the id in a chip, then the block's actions (icons), which wrap under it when
     // narrow. Under it the element's issues, each a banner in its severity's colour with an icon and words.
     css`
@@ -428,7 +497,7 @@ export class AstlInspector extends AuthoringElement {
     if (id === null) return;
     const current = adapter.getElement(id);
     if (current === null) return;
-    const changes = [change, ...ruledOut(authoring, current, change)];
+    const changes = [change, ...along(authoring, current, change)];
     const next = changes.reduce((html, one) => authoring.update(html, one), current);
     if (next !== current) adapter.replaceElement(id, next);
   }
@@ -979,7 +1048,11 @@ export class AstlInspector extends AuthoringElement {
       ${this.#help(field, i)}
       ${rows.map(
         (row) => html`<fieldset class="row" data-index=${row.index}>
-          <legend dir="auto">${row.label}</legend>
+          <legend dir="auto">${
+            row.palette === undefined
+              ? nothing
+              : html`<span class="slot" data-slot=${row.palette} aria-hidden="true"></span>`
+          }${row.label}</legend>
           <div class="cells">
             ${columns.map(
               (column, k) =>

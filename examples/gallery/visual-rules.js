@@ -19,7 +19,7 @@
     target: 'a target under 44 by 44 px (24 px in running text or a grid of cells)',
     'pick-verdict': 'a picked box whose edge or fill is close to the success or danger colour (CIEDE2000)',
     'pick-hue': 'a checked control in a picked box in another colour than the box',
-    'hc-pick': 'in hc, a picked box without the selected bar, or without bold text',
+    'hc-pick': 'in hc, a picked box without the selected bar (or a line of its own), or without bold text',
     'verdict-early': 'a verdict before any check',
     lookalike: 'a box that is no verdict drawn in the success or danger colour',
     solution: 'a "correct answer" line unlike the others of its kind (icon, colours, size, case)',
@@ -269,6 +269,29 @@
     const text = (container.textContent ?? '').replace(/\s+/g, '');
     const own = (el.textContent ?? '').replace(/\s+/g, '');
     return text.length > own.length;
+  }
+
+  /**
+   * A letter to mark inside a word (the mark-words element): it has no box, so its word stays one word. Letters of a
+   * word stand side by side; each takes a tap in the room its place keeps around it, and is picked by the line under it.
+   */
+  const letterOf = (el) => (el.matches('.inner[part~="word"]') ? el : null);
+  const wordOf = (el) => (letterOf(el) ? closestFlat(el, (e) => e.classList?.contains('whole')) : null);
+  /** The size a tap finds a target in. */
+  function room(el) {
+    const { width, height } = el.getBoundingClientRect();
+    if (!letterOf(el)) return { width, height };
+    const place = getComputedStyle(parentOf(el), '::before');
+    return {
+      width: Math.max(width, Number.parseFloat(place.width) || 0),
+      height: Math.max(height, Number.parseFloat(place.height) || 0),
+    };
+  }
+  /** Whether a pick shows as a line of its own: under or across a word, or under a letter in a word. */
+  function lined(el) {
+    if (!letterOf(el)) return cs(el).textDecorationLine !== 'none';
+    const line = getComputedStyle(el, '::after');
+    return line.textDecorationStyle !== 'solid' || Number.parseFloat(line.textDecorationThickness) >= 5;
   }
 
   /** A short name for an element: tag, classes, part and the start of its text. */
@@ -529,9 +552,7 @@
         const min = inGrid(target) || inline(target) ? 24 : 44;
         // Boxes drawn for a field are each pressed on their own (the caret goes there): each is a target.
         const drawn = box.matches('[part~="boxes"]') ? [...box.querySelectorAll('[part~="box"]')] : [box];
-        const small = drawn
-          .map((el) => el.getBoundingClientRect())
-          .find((rect) => rect.width < min - 0.5 || rect.height < min - 0.5);
+        const small = drawn.map(room).find((rect) => rect.width < min - 0.5 || rect.height < min - 0.5);
         if (small !== undefined) {
           fail('target', box, `${Math.round(small.width)} x ${Math.round(small.height)} px, needs ${min}`);
         }
@@ -578,6 +599,7 @@
           const [a, b] = [boxes[i], boxes[j]];
           if (within(a, b) || within(b, a)) continue;
           if (folded(a) !== folded(b)) continue;
+          if (wordOf(a) !== null && wordOf(a) === wordOf(b)) continue;
           const zoneOf = (el) => closestFlat(el, (e) => e.dataset?.zone !== undefined)?.dataset.zone;
           if (zoneOf(a) !== undefined && zoneOf(a) === zoneOf(b)) continue;
           const touch = rects[i].some((r) =>
@@ -633,6 +655,8 @@
         // A pick shown by its control alone (a radio in a table cell) has no box to judge.
         if (edges.length === 0 && rgba(s.backgroundColor)[3] === 0) continue;
         if (!hc) {
+          // A mark in the colour of a group: the palette's tests keep those colours from the verdict colours.
+          if (box.hasAttribute('data-palette')) continue;
           for (const edge of edges.slice(0, 1)) {
             const d = Math.min(deltaE(edge.color, success), deltaE(edge.color, danger));
             if (d < 25)
@@ -653,6 +677,7 @@
         } else {
           const bar = getComputedStyle(box, '::before');
           const barred =
+            lined(box) ||
             (bar.content !== 'none' && bar.content !== 'normal' && Number.parseFloat(bar.inlineSize) >= 5) ||
             borderSides.some((side) => Number.parseFloat(s.getPropertyValue(`border-${side}-width`)) >= 5) ||
             (s.outlineStyle !== 'none' && Number.parseFloat(s.outlineWidth) >= 2) ||
@@ -669,7 +694,13 @@
           const weights = [box, ...box.querySelectorAll('*')].filter(
             (e) => e.nodeType === 1 && (e.textContent ?? '').trim() !== '',
           );
-          if (text && !box.matches('.cell') && !weights.some((e) => Number(cs(e).fontWeight) >= 600)) {
+          // A letter in a word keeps its weight: bold, it would move the rest of the word.
+          if (
+            text &&
+            !box.matches('.cell') &&
+            !letterOf(box) &&
+            !weights.some((e) => Number(cs(e).fontWeight) >= 600)
+          ) {
             fail('hc-pick', box, 'text not bold');
           }
         }
@@ -726,7 +757,13 @@
           kind === 'block'
             ? cs(el).fontSize
             : `${(Number.parseFloat(cs(el).fontSize) / Number.parseFloat(cs(host).fontSize)).toFixed(2)}em`,
-          kind === 'block' && named && /^\p{Ll}/u.test(named.textContent.trim()) ? 'lowercase' : 'case ok',
+          // The author's own word for a label (the name of a colour) keeps its case.
+          kind === 'block' &&
+          named &&
+          !named.querySelector('bdi') &&
+          /^\p{Ll}/u.test(named.textContent.trim())
+            ? 'lowercase'
+            : 'case ok',
         ].join(', ');
         // A drawn formula (a formula gap's solution) is in the math face's own weight: alike with other formulas only.
         const formula = label.closest?.('math') ? ' formula' : '';

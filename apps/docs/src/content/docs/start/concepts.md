@@ -37,6 +37,7 @@ question with several answers has one `flag` slot per option. Answers are string
 | `text`, `number` | what the student typed |
 | `choice` | the opaque id of the picked option |
 | `flag` | `"true"` when selected, absent otherwise |
+| `mark` | the opaque id of the colour a word is marked in, absent for a word left unmarked |
 | `letter` | one letter of a crossword square, compared in capitals of the content language |
 | `fraction` | a fraction or a mixed number, equal in value to an accepted one, or with the same numbers |
 | `math` | a formula (LaTeX of the students' notation, maths or chemistry), compared in one normal form |

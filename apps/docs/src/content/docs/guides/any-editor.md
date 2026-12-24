@@ -170,13 +170,13 @@ words of a drop's bank, `checkboxes` for a list of values, labelled the same way
 `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its text), `child-text`s
 (a free-text attribute per child, e.g. the word each clue hides), `child-choice`s (one value of an enum attribute per
 child, e.g. whether each statement is true or false; with `options`, the id of another child, e.g. the group of each
-card, or, when its `control` is `checkboxes`, the ids of any number of them with spaces between, e.g. the columns each
-row of a grid matches) or a `child-table` (a row of attribute controls per child, with add and remove, e.g. a
+card, or none of them, e.g. the colour of each word in a passage, or, when its `control` is `checkboxes`, the ids of any
+number of them with spaces between, e.g. the columns each row of a grid matches) or a `child-table` (a row of attribute controls per child, with add and remove, e.g. a
 crossword's words, or a timeline's fields with a select of the events for each).
 
 Some settings rule others out, e.g. an opinion has no points: a field with `unless` in its descriptor is gone from the
-model while the element has that attribute. With an inspector of your own, take its value away when an author sets the
-attribute, as the built-in one does.
+model while the element has that attribute, or a child of that tag (a passage with colours to mark in has no "correct
+words"). With an inspector of your own, take its value away when an author sets the attribute, as the built-in one does.
 
 `update(html, change)` applies one change and leaves everything else byte-identical:
 

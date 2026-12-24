@@ -148,7 +148,7 @@ type InspectorChange =
   | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean } // e.g. `correct` on option 2
   | { kind: 'child-choice'; tag: string; attribute: string; index: number; value: string | null } // e.g. `answer` on statement 1
   | { kind: 'child-attributes'; tag: string; index: number; attributes: Record<string, string | null> } // a zone's shape and coordinates
-  | { kind: 'child-add'; tag: string; attributes: Record<string, string> } // a new empty child after the last of its tag
+  | { kind: 'child-add'; tag: string; attributes: Record<string, string> } // a new empty child after the last of its tag; the first at the end, or, one that leads a rich block, before its text
   | { kind: 'child-remove'; tag: string; index: number } // one child, its content included
   | { kind: 'text'; value: string }; // the element's whole content as plain text (a badge's)
 ```
@@ -161,7 +161,9 @@ as a select's; a change writes the ticked ones with spaces between them, and wit
 `child-text` (a text input per child for a free-text attribute, e.g. the word each clue of a word search hides; an
 empty input removes it, through a `child-attributes` change), `child-choice` (radios of the enum values, or with
 `options: '<tag>'` a select of the ids of those children, or, while the element has the attribute that `multiple` names,
-a checkbox for each: the value is then the ticked ids with spaces between them, `""` for none), `check-targets` (a Check
+a checkbox for each: the value is then the ticked ids with spaces between them, `""` for none; with `none`, a message
+key, a child may take none of them, the first choice, which takes the attribute away, and the field shows only while there
+is something to choose: the colour of each word), `check-targets` (a Check
 element's only:
 `{ kind: 'check-targets', name: 'for', targets: [{ id, label, checked, other }] }`, a checkbox per graded question of
 its page, written as `for` through an `attribute` change),
@@ -177,9 +179,14 @@ child, or one with that attribute: a timeline's markers), Remove per row and Add
 keeps its own control. An `attribute` field with `variants` shows only while the element shows one of them (its
 `variant` when the manifest has that value, else the default): a select's `native` switch is for its dropdown alone.
 An `attribute` field with `multiline` is a text area that keeps line breaks (a long answer's worked example).
-Any field with `unless` hides while the element has that attribute (a choice's points beside its `opinion`). As an author
-sets the attribute, the inspector takes away what is written in the fields it hides: with an inspector of your own do the
-same, or an issue asks the author to remove what no field shows.
+Any field with `unless` hides while the element has that attribute (a choice's points beside its `opinion`), or a child
+of that tag (the right words of a passage with colours to mark in). As an author sets the attribute, the inspector takes
+away what is written in the fields it hides: with an inspector of your own do the same, or an issue asks the author to
+remove what no field shows. With the first such child an author adds, the flagged children choose it in the `child-choice`
+of that tag, and with the last one gone they have their flag again.
+In a rich block (`content: 'flow'`), a child that is a letter or a part of a word is listed with that word: "o (dog)".
+A `child-table` with a `palette` column says which colour each row shows (`rows[].palette`: its own, else the next free
+one), which the inspector draws beside its text.
 An `attribute` field with `formula: { by, values }` holds a formula while the element's attribute `by` has one of the
 `values` keys (a gap's `answer` by its `type`): for `maths` and `chemistry` the inspector takes it in the formula field
 students type in (`<astl-formula-input>`, loaded on first use: its palette and preview), for `fraction` a text box,
@@ -265,7 +272,7 @@ themselves on first use. Each asks for a form or the rules with the event `astl-
 | `select(id)` | move the cursor to a component, a page or a reference sheet, focus the editor and scroll to it, so that it shows; a page or a sheet, as near the top as the editor can bring it |
 | `onChange(listener)` / `onSelectionChange(listener)` | subscriptions; each returns an unsubscribe function |
 | `editsSource` (optional) | `true` when the editor shows and edits the source HTML as text (the textarea adapter, a code editor): `<astl-editor>` then names its view "HTML" and offers no HTML view of its own |
-| `wrap(tag)` (optional) | runs the `wrap` command of a type on the selection (`EditorDescriptor.wrap`); returns whether the document changed |
+| `wrap(tag)` (optional) | runs the `wrap` command of a type on the selection (`EditorDescriptor.wrap`): on the words it touches, or on the part of a word it is inside; returns whether the document changed |
 | `splitPage()` (optional) | a page break at the cursor (a paragraph or a heading splits there; any other block stays whole, the break after it): the new page's id (`page-<n>`, with the `lang` and `dir` of its page), or `null` when the cursor is on no page |
 | `addPage(after?)` (optional) | an empty page after the page `after`, else after the last page: its id |
 | `mergePage(id)` (optional) | joins the page to the page before it, which keeps its id, title, `lang` and `dir`; `false` for the first page or an unknown id |

@@ -9,9 +9,9 @@
  *   children are kept as data in small atoms, like the children of an inline atom.
  * - `display: 'block'` without rich children: a block atom, kept as data like an inline atom.
  * - `content: 'flow'` (a callout, a passage to select words in): a block whose rich content (paragraphs, lists,
- *   figures) is editable, and whose inline children (the words) are marks over its text; a child that leads it
- *   (`place: 'lead'`, a prompt) is an editable rich child before that content. Removing the block keeps its
- *   text; the `astlWrap` command marks words (`EditorDescriptor.wrap`).
+ *   figures) is editable, and whose inline children (the words) are marks over its text; children that lead it
+ *   (`place: 'lead'`, a prompt, the colours of words) are editable rich children before that content. Removing the
+ *   block keeps its text; the `astlWrap` command marks words (`EditorDescriptor.wrap`).
  * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang style-template>` are document attributes.
  *   Mod-Enter breaks the page at the cursor; Backspace at the very start of a page, Delete at the very end of the page
  *   before, or the page's join button join it to the page before (`splitPageIn`, `addPageIn`, `mergePageIn`).
@@ -124,6 +124,7 @@ import {
   TextSelection,
   type Transaction,
 } from '@tiptap/pm/state';
+import { canJoin } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import {
@@ -260,6 +261,11 @@ const textOf = (kept: Kept): string => (typeof kept === 'string' ? kept : kept.c
 
 /** Every source attribute in one record, so attributes the editor does not know (lang, dir) survive too. */
 const sourceAttributes = { attributes: { default: {}, rendered: false, parseHTML: attributesOf } };
+/**
+ * The same, of a node only an author adds: ProseMirror makes no node with an attribute that has no default by itself
+ * (after a prompt, where Enter makes a paragraph, or around loose text).
+ */
+const authoredAttributes = { attributes: { isRequired: true, rendered: false, parseHTML: attributesOf } };
 
 /** An atom's attributes and all its children, as data. */
 const keptAttributes = {
@@ -1387,6 +1393,9 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
   });
 }
 
+/** Whether a block may have more than one child of this kind. */
+const repeats = (child: ChildSpec): boolean => child.max === null || child.max > 1;
+
 /**
  * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
  * picture when it has picture fields.
@@ -1407,7 +1416,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
     ?.descriptor(manifest.tag)
     ?.fields?.flatMap((f) => (f.kind === 'child-flag' ? [f.tag] : []));
   const repeated = manifest.children.find(
-    (c) => c.content === 'inline' && (c.max === null || c.max > 1) && flags?.includes(c.tag) === true,
+    (c) => c.content === 'inline' && repeats(c) && flags?.includes(c.tag) === true,
   );
   // The rich child a block has once (a prompt): a block without one gets it from a button too.
   const single = manifest.children.find((c) => c.content === 'inline' && c.max === 1);
@@ -1419,7 +1428,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
       manifest.content === 'flow'
         ? `${manifest.children
             .filter((c) => c.place === 'lead')
-            .map((c) => `${nodeName(c.tag)}?`)
+            .map((c) => `${nodeName(c.tag)}${repeats(c) ? '*' : '?'}`)
             .join(' ')} (${[...FLOW_NODES, HELP].join(' | ')})+`.trimStart()
         : `(${[...manifest.children.map((c) => nodeName(c.tag)), HELP].join(' | ')})+`,
     defining: true,
@@ -1660,7 +1669,7 @@ const growingWordExtension = Extension.create({
 
 /**
  * A rich child of a block (prompt, option): one line of rich text, in a plain element so no custom element claims
- * it. A child the manifest allows once (a prompt) is marked `single`.
+ * it, and never selected without its block. A child the manifest allows once (a prompt) is marked `single`.
  */
 function childNode(
   child: ChildSpec,
@@ -1671,7 +1680,8 @@ function childNode(
   return Node.create({
     name,
     content: 'inline*',
-    addAttributes: () => sourceAttributes,
+    selectable: false,
+    addAttributes: () => (child.place === 'lead' && repeats(child) ? authoredAttributes : sourceAttributes),
     parseHTML: () => [{ tag: child.tag }],
     renderHTML: ({ node }) => [child.tag, { ...node.attrs.attributes }, 0],
     addNodeView:
@@ -1746,10 +1756,11 @@ function childNode(
 /**
  * An inline child of a rich block (a word to select): a mark over its text, written as its tag in the source and kept
  * outside formatting (one element for a word in bold). The surface shows it as a plain span (no custom element, no
- * source attributes), `data-flagged` while one of its boolean attributes is set (a correct word).
+ * source attributes), `data-flagged` while one of its boolean attributes or of `choices` is set (a correct word, a word
+ * in a colour).
  */
-function childMark(child: ChildSpec): Mark {
-  const flags = child.attributes.filter((a) => a.type === 'boolean').map((a) => a.name);
+function childMark(child: ChildSpec, choices: readonly string[]): Mark {
+  const flags = [...child.attributes.filter((a) => a.type === 'boolean').map((a) => a.name), ...choices];
   return Mark.create({
     name: nodeName(child.tag),
     priority: 200,
@@ -1814,11 +1825,16 @@ export function componentNodes(
       if (field?.kind !== 'child-flag' || descriptor === null || authoring === undefined) return undefined;
       return { attribute: field.attribute, label: authoring.t(descriptor.manifest.messages, field.label) };
     };
+    /** The attributes of a child tag that name another child (a word's colour). */
+    const choicesOf = (tag: string) =>
+      (descriptor?.fields ?? []).flatMap((f) =>
+        f.kind === 'child-choice' && f.tag === tag && f.options !== undefined ? [f.attribute] : [],
+      );
     return [
       blockNode(m, pictures, authoring),
       ...fresh.map((c) =>
         asMark(c)
-          ? childMark(c)
+          ? childMark(c, choicesOf(c.tag))
           : c.content === 'inline'
             ? childNode(c, flagOf(c.tag), authoring)
             : atomNode(c.tag, null, '', zones.has(c.tag) ? 'zone' : 'child'),
@@ -3917,17 +3933,38 @@ function uniqueLocalIds(
   return tr.docChanged ? tr : null;
 }
 
+/** Whether the selection is in one of `fields` (the rich children of components: a prompt, an option) or covers any. */
+export function hasField(selection: Selection, fields: { has(name: string): boolean }): boolean {
+  let found = false;
+  selection.$from.doc.nodesBetween(selection.from, selection.to, (node) => {
+    found ||= fields.has(node.type.name);
+    return !found;
+  });
+  return found;
+}
+
+/** StarterKit's keys that make a paragraph a heading, a list or a quote, and back. */
+const PARAGRAPH_KEYS = [
+  ...[0, 2, 3, 4].map((level) => `Mod-Alt-${level}`),
+  ...['7', '8', 'b'].map((key) => `Mod-Shift-${key}`),
+];
+
 /**
  * Enter in a rich child of a block adds a sibling after the cursor: the same type, or after a child the type allows
  * once (a prompt) its first repeated rich child (an option), with no attribute copied (the plugin gives it its local
- * id). TipTap's default would add the first child type of the block (a second prompt) with the attributes copied.
+ * id). TipTap's default would add the first child type of the block (a second prompt) with the attributes copied. At the
+ * start of a child's text the new one goes before it: the text keeps its id, which others may name, and its key. In a
+ * rich block only the children that lead it and repeat (the colours of words) do so; from the last it may have, and
+ * from a prompt before them, Enter goes to the next line.
  */
 function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
+  const leading = (c: ChildSpec) => c.place === 'lead' && repeats(c);
   const blocks = new Map(
     manifests
       .filter(
         (m) =>
-          m.display === 'block' && m.content !== 'flow' && m.children.some((c) => c.content === 'inline'),
+          m.display === 'block' &&
+          m.children.some((c) => c.content === 'inline' && (m.content !== 'flow' || leading(c))),
       )
       .map((m) => [nodeName(m.tag), m]),
   );
@@ -3936,14 +3973,22 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
     .filter((m) => m.display === 'block')
     .flatMap((m) => m.children.filter((c) => c.content === 'inline'));
   const children = new Set(fields.map((c) => nodeName(c.tag)));
-  const singles = new Set(fields.filter((c) => c.max === 1).map((c) => nodeName(c.tag)));
+  const singles = new Set(fields.filter((c) => c.max === 1 || leading(c)).map((c) => nodeName(c.tag)));
+  const components = new Set(manifests.map((m) => nodeName(m.tag)));
+  /** Whether the selection has a field in it, or is a whole component: no paragraphs to make headings or lists of. */
+  const noParagraph = ({ selection }: EditorState): boolean =>
+    hasField(selection, children) ||
+    (selection instanceof NodeSelection && components.has(selection.node.type.name));
   return Extension.create({
     name: 'astlChildren',
     priority: 1000,
     addKeyboardShortcuts() {
       /** What the last Ctrl/Cmd+A selected in a field: the next press, with nothing moved, selects everything. */
       let field: Selection | null = null;
+      const none = ({ editor }: { editor: Editor }) => noParagraph(editor.state);
       return {
+        // The keys do nothing there, as the buttons (`allowed` of the adapter).
+        ...Object.fromEntries(PARAGRAPH_KEYS.map((key) => [key, none])),
         // Ctrl/Cmd+A in a prompt or an option selects its text, as in a form's field; a second press, the whole
         // exercise. Selecting it all at once, a Backspace emptied the exercise instead of the field.
         'Mod-a': ({ editor }) => {
@@ -3958,8 +4003,8 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
           field = editor.state.selection;
           return true;
         },
-        // An empty prompt goes on Backspace as on Delete (the block is isolating, so Backspace kept it), when the block
-        // has other children: the cursor goes to the start of the next one.
+        // An empty prompt goes on Backspace as on Delete (the block is isolating, so Backspace kept it), and so does an
+        // empty colour, when the block has other children: the cursor goes to the start of the next one.
         Backspace: ({ editor }) => {
           const { selection } = editor.state;
           const { $from } = selection;
@@ -3978,13 +4023,30 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
           const manifest = blocks.get($from.node(-1).type.name);
           const spec = manifest === undefined ? undefined : specOf(manifest, $from.parent);
           if (manifest === undefined || spec === undefined) return false;
+          if (manifest.content === 'flow') {
+            const block = $from.node(-1);
+            const after = block.maybeChild($from.index(-1) + 1);
+            const count = block.children.filter((child) => child.type === $from.parent.type).length;
+            const full = spec.max !== null && count >= spec.max;
+            // The rich content follows a prompt: a new paragraph, as anywhere.
+            if (spec.max === 1 && (after === null || specOf(manifest, after) === undefined)) return false;
+            if (full) {
+              const tr = state.tr.setSelection(Selection.near(state.doc.resolve($from.after())));
+              editor.view.dispatch(tr.scrollIntoView());
+              return true;
+            }
+          }
           const next =
             spec.max === 1 ? manifest.children.find((c) => c.max !== 1 && c.content === 'inline') : spec;
           const type = next === undefined ? undefined : state.schema.nodes[nodeName(next.tag)];
           // Nothing repeats in this block: no new line.
           if (type === undefined) return true;
           const tr = state.tr.deleteSelection();
-          tr.split(tr.selection.from, 1, [{ type, attrs: { attributes: {} } }]);
+          const { $from: $at } = tr.selection;
+          const attrs = { attributes: {} };
+          if (type === $at.parent.type && $at.parentOffset === 0 && $at.parent.content.size > 0)
+            tr.insert($at.before(), type.create(attrs));
+          else tr.split($at.pos, 1, [{ type, attrs }]);
           editor.view.dispatch(tr.scrollIntoView());
           return true;
         },
@@ -3994,6 +4056,14 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
       new Plugin({
         appendTransaction: (transactions, _, state) =>
           transactions.some((tr) => tr.docChanged) ? uniqueLocalIds(blocks, state) : null,
+        props: {
+          // ">" and a space in an option are text: StarterKit would put the option in a quote, in a question in it.
+          handleTextInput: (view, _from, _to, text, typed) => {
+            if (!/\s$/.test(text) || !noParagraph(view.state)) return false;
+            view.dispatch(typed());
+            return true;
+          },
+        },
       }),
     ],
   });
@@ -4113,30 +4183,30 @@ function tidyInlineChildren(
 const WORD = /[\p{L}\p{N}\p{M}]+(?:['’-][\p{L}\p{N}\p{M}]+)*/gu;
 
 /**
- * The `wrap` command (`EditorDescriptor.wrap`) of a rich block `manifest` on the selection: the whole words it touches
- * (the word at the cursor when it is collapsed; an inline child counts as one word). When every one is already a
- * child, it removes them, keeping the text; otherwise it makes each other word a child (a fresh id and the command's
- * attributes), first putting the blocks around them in a block of the type (a fresh id, joined to one right before or
- * after) unless they are in one. Nothing happens in another component, or across a component or a page. Returns
- * whether `tr` changed.
+ * The `wrap` command (`EditorDescriptor.wrap`) of a rich block on the selection: the whole words it touches (the word at
+ * the cursor when it is collapsed; an inline child counts as one word), or the part of a word it is inside (a letter).
+ * When every one is already a child, it removes them, keeping the text; otherwise it makes each other word a child (a
+ * fresh id and the command's attributes, those whose field the block rules out aside), first putting the blocks around
+ * them in a block of the type (a fresh id, joined to one right before or after) unless they are in one. Nothing happens
+ * in another component, or across a component or a page. Returns whether `tr` changed.
  */
 function wrapWords(
   state: EditorState,
   tr: Transaction,
-  manifest: ComponentManifest,
+  descriptor: EditorDescriptor,
   wrap: EditorWrap,
-  idPrefix: string,
   components: ReadonlySet<string>,
 ): boolean {
+  const { manifest, idPrefix } = descriptor;
   const type = state.schema.nodes[nodeName(manifest.tag)];
   const markType = state.schema.marks[nodeName(wrap.child)];
   if (type === undefined || markType === undefined) return false;
   const { from, to, $from, $to } = state.selection;
-  let inside = false;
+  let inside: PMNode | null = null;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
     if (node.type === type) {
-      inside = to <= $from.end(depth);
+      if (to <= $from.end(depth)) inside = node;
       break;
     }
     if (components.has(node.type.name)) return false;
@@ -4145,16 +4215,20 @@ function wrapWords(
   const words: { readonly from: number; readonly to: number; readonly marked: boolean }[] = [];
   state.doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isTextblock || node.type.name === 'astlFigure') return !node.isTextblock;
+    // Not in what leads the block: a prompt, the name of a colour.
+    if (specOf(manifest, node) !== undefined) return false;
     const runs = runsIn(node, pos, names);
     const text = node.textBetween(0, node.content.size, undefined, '￼');
     for (const match of text.matchAll(WORD)) {
       const start = pos + 1 + match.index;
       const end = start + match[0].length;
       if (from === to ? start > from || end < from : start >= to || end <= from) continue;
-      const run = runs.find((r) => r.from < end && r.to > start);
-      if (run === undefined) words.push({ from: start, to: end, marked: false });
-      else if (!words.some((w) => w.from === run.from))
-        words.push({ from: run.from, to: run.to, marked: true });
+      const part = from !== to && from >= start && to <= end;
+      const word = part ? { from, to } : { from: start, to: end };
+      const children = runs.filter((r) => r.from < word.to && r.to > word.from);
+      if (children.length === 0) words.push({ ...word, marked: false });
+      for (const run of children)
+        if (!words.some((w) => w.from === run.from)) words.push({ from: run.from, to: run.to, marked: true });
     }
     return false;
   });
@@ -4163,8 +4237,7 @@ function wrapWords(
     for (const word of words) tr.removeMark(word.from, word.to, markType);
     return true;
   }
-  let block: number | null = null;
-  if (!inside) {
+  if (inside === null) {
     const range = $from.blockRange($to, (node) =>
       ['doc', PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes(node.type.name),
     );
@@ -4173,7 +4246,14 @@ function wrapWords(
       if (!FLOW_NODES.includes(range.parent.child(i).type.name)) return false;
     }
     tr.wrap(range, [{ type, attrs: { attributes: { id: freshId(idPrefix, idsIn(state.doc)) } } }]);
-    block = range.start;
+    // Beside a block of the type, the words go into it, unless it starts with children of its own (a prompt).
+    for (const at of [range.start + (tr.doc.nodeAt(range.start)?.nodeSize ?? 0), range.start]) {
+      const { nodeBefore, nodeAfter } = tr.doc.resolve(at);
+      if (nodeBefore?.type === type && nodeAfter?.type === type && canJoin(tr.doc, at)) tr.join(at);
+    }
+    const $word = tr.doc.resolve(tr.mapping.map(from));
+    for (let depth = $word.depth; depth > 0 && inside === null; depth--)
+      if ($word.node(depth).type === type) inside = $word.node(depth);
   }
   const taken = new Set<string>();
   state.doc.descendants((node) => {
@@ -4181,22 +4261,78 @@ function wrapWords(
     return true;
   });
   const prefix = wrap.child.replace(/^astl-/, '');
+  /** Whether the block has the attribute or the child that hides the field of `attribute` (`unless`). */
+  const ruledOut = (attribute: string) =>
+    (descriptor.fields ?? []).some((field) => {
+      if (field.kind !== 'child-flag' || field.tag !== wrap.child || field.attribute !== attribute)
+        return false;
+      const { unless } = field;
+      if (inside === null || unless === undefined) return false;
+      return (
+        Object.hasOwn(inside.attrs.attributes, unless) ||
+        inside.children.some((child) => child.type.name === nodeName(unless))
+      );
+    });
+  const own = Object.entries(wrap.attributes ?? {}).filter(([name]) => !ruledOut(name));
   for (const word of words) {
     if (word.marked) continue;
-    const attributes = { id: freshId(prefix, taken), ...wrap.attributes };
+    const attributes = { id: freshId(prefix, taken), ...Object.fromEntries(own) };
     tr.addMark(tr.mapping.map(word.from), tr.mapping.map(word.to), markType.create({ attributes }));
-  }
-  if (block !== null) {
-    const end = block + (tr.doc.nodeAt(block)?.nodeSize ?? 0);
-    if (tr.doc.resolve(end).nodeAfter?.type === type) tr.join(end);
-    if (tr.doc.resolve(block).nodeBefore?.type === type) tr.join(block);
   }
   return true;
 }
 
 /**
+ * The colours of rich blocks' children: each child that leads a block and has a `palette` (a kind of word) shows its slot
+ * of the group palette (its own, else the next that none names, as the component gives them), and each inline child that
+ * names one (`child-choice`) the same one: `data-astl-palette`, which the surface's styles draw.
+ */
+function paletteDecorations(
+  doc: PMNode,
+  blocks: ReadonlyMap<string, ComponentManifest>,
+  authoring: Authoring,
+): DecorationSet {
+  const decorations: Decoration[] = [];
+  doc.descendants((node, pos) => {
+    const manifest = blocks.get(node.type.name);
+    if (manifest === undefined) return !node.isTextblock;
+    const coloured = manifest.children.find(
+      (c) => c.place === 'lead' && c.attributes.some((a) => a.name === 'palette'),
+    );
+    if (coloured === undefined) return false;
+    const children: { readonly at: number; readonly node: PMNode }[] = [];
+    node.forEach((child, offset) => {
+      if (child.type.name === nodeName(coloured.tag)) children.push({ at: pos + 1 + offset, node: child });
+    });
+    const named = children.map((c) => Number((c.node.attrs.attributes as Attributes).palette) || null);
+    const free = [1, 2, 3, 4, 5, 6, 7, 8].filter((slot) => !named.includes(slot));
+    const slots = new Map<string, string>();
+    children.forEach((child, i) => {
+      const slot = String(named[i] ?? free.shift() ?? 1);
+      slots.set((child.node.attrs.attributes as Attributes).id ?? '', slot);
+      decorations.push(
+        Decoration.node(child.at, child.at + child.node.nodeSize, { 'data-astl-palette': slot }),
+      );
+    });
+    for (const field of authoring.descriptor(manifest.tag)?.fields ?? []) {
+      if (field.kind !== 'child-choice' || field.options !== coloured.tag) continue;
+      for (const run of runsIn(node, pos, new Set([nodeName(field.tag)]))) {
+        const slot = slots.get((run.mark.attrs.attributes as Attributes)[field.attribute] ?? '');
+        if (slot !== undefined)
+          decorations.push(Decoration.inline(run.from, run.to, { 'data-astl-palette': slot }));
+      }
+    }
+    return false;
+  });
+  return DecorationSet.create(doc, decorations);
+}
+
+const PALETTE = new PluginKey<DecorationSet>('astlPalette');
+
+/**
  * Rich blocks (`content: 'flow'`): their inline children stay where they may (`tidyInlineChildren`); Delete or
- * Backspace on a selected block removes the block and keeps its content; `astlWrap` runs a descriptor's `wrap`.
+ * Backspace on a selected block removes the block and keeps its content, what leads it (a prompt) as paragraphs;
+ * `astlWrap` runs a descriptor's `wrap`; children in colours show them (`paletteDecorations`).
  */
 function richBlocksExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
   const blocks = new Map(manifests.filter((m) => m.content === 'flow').map((m) => [nodeName(m.tag), m]));
@@ -4207,10 +4343,16 @@ function richBlocksExtension(authoring: Authoring, manifests: readonly Component
   );
   const components = new Set(manifests.map((m) => nodeName(m.tag)));
   const unwrap = ({ editor }: { editor: Editor }): boolean => {
-    const { selection } = editor.state;
-    if (!(selection instanceof NodeSelection) || !blocks.has(selection.node.type.name)) return false;
-    const tr = editor.state.tr.replaceWith(selection.from, selection.to, selection.node.content);
-    editor.view.dispatch(tr.scrollIntoView());
+    const { selection, schema } = editor.state;
+    const { paragraph } = schema.nodes;
+    if (!(selection instanceof NodeSelection) || paragraph === undefined) return false;
+    const manifest = blocks.get(selection.node.type.name);
+    if (manifest === undefined) return false;
+    const content = selection.node.children.flatMap((child) => {
+      if (specOf(manifest, child) === undefined) return [child];
+      return child.content.size > 0 ? [paragraph.create(null, child.content)] : [];
+    });
+    editor.view.dispatch(editor.state.tr.replaceWith(selection.from, selection.to, content).scrollIntoView());
     return true;
   };
   return Extension.create({
@@ -4224,7 +4366,7 @@ function richBlocksExtension(authoring: Authoring, manifests: readonly Component
           const descriptor = authoring.descriptor(tag);
           const manifest = blocks.get(nodeName(tag));
           if (descriptor?.wrap === undefined || manifest === undefined) return false;
-          return wrapWords(state, tr, manifest, descriptor.wrap, descriptor.idPrefix, components);
+          return wrapWords(state, tr, descriptor, descriptor.wrap, components);
         },
     }),
     addProseMirrorPlugins: () => [
@@ -4233,6 +4375,15 @@ function richBlocksExtension(authoring: Authoring, manifests: readonly Component
           marks.size > 0 && transactions.some((tr) => tr.docChanged)
             ? tidyInlineChildren(state, blocks, marks)
             : null,
+      }),
+      new Plugin<DecorationSet>({
+        key: PALETTE,
+        state: {
+          init: (_, state) => paletteDecorations(state.doc, blocks, authoring),
+          apply: (tr, set, _, state) =>
+            tr.docChanged ? paletteDecorations(state.doc, blocks, authoring) : set,
+        },
+        props: { decorations: (state) => PALETTE.getState(state) },
       }),
     ],
   });

@@ -1,5 +1,7 @@
 {
-  "editor.description": "The student highlights or crosses out words in a text.",
+  "editor.description": "The student highlights or crosses out words or letters in a text, in several colours too.",
   "template.select.description": "A sentence with three marked words, two of them correct",
-  "template.odd.description": "Three lines of four words, one odd word in each"
+  "template.odd.description": "Three lines of four words, one odd word in each",
+  "template.colours.description": "A sentence with its nouns in one colour and its verbs in another",
+  "template.letters.description": "Three words split into letters, the vowels correct"
 }

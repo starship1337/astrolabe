@@ -52,14 +52,18 @@ export interface EditorDescriptor {
  * Wraps the selected words in an inline child (`Mark word`): the editor puts each selected word in a new `child`
  * element (a fresh local id, `attributes` as given) and the blocks around them in an element of this type when they
  * are in none (with a fresh id, joined to one right before or after); on words already in the child it removes the
- * child, keeping the text. Editors offer it as a button labelled `label` (`EditorAdapter.wrap`).
+ * child, keeping the text. A selection inside one word wraps that part of it (a letter, a syllable). Editors offer it
+ * as a button labelled `label` (`EditorAdapter.wrap`).
  */
 export interface EditorWrap {
   /** Message key of the button label. */
   readonly label: string;
   /** The inline child tag, one of the manifest's children. */
   readonly child: string;
-  /** Attributes of a new child besides its id, e.g. `{ correct: '' }` for a boolean. */
+  /**
+   * Attributes of a new child besides its id, e.g. `{ correct: '' }` for a boolean; one whose field the element rules
+   * out (`unless`) is left out.
+   */
   readonly attributes?: Readonly<Record<string, string>>;
 }
 
@@ -179,7 +183,11 @@ export type InspectorField =
       readonly attribute: string;
       readonly label: string;
       readonly help?: string;
-      /** Hidden while the element has this attribute (a choice's `opinion` has no correct options). */
+      /**
+       * Hidden while the element has this attribute (a choice's `opinion` has no correct options), or a child with this
+       * tag (with colours to mark in, a word says its colour). The inspector takes away what the field holds when an
+       * author sets that attribute; with the first such child, a `child-choice` of its tag takes the flagged children.
+       */
       readonly unless?: string;
     }
   | {
@@ -199,6 +207,13 @@ export type InspectorField =
        * (`astl-match`'s `multiple`). The value is then their ids with spaces between them, `""` for none.
        */
       readonly multiple?: string;
+      /**
+       * With `options`, where a child may take none of them (a word in no colour): the message key of the choice that
+       * says so, first in the select, which takes the attribute away. The field then shows only while the element has a
+       * child to choose (or a child still names one), and removing one takes it away from the children that chose it.
+       * Absent: "not set", until one is chosen.
+       */
+      readonly none?: string;
       readonly label: string;
       readonly help?: string;
     }

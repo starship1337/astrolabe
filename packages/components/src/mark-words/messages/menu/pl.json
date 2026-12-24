@@ -1,5 +1,7 @@
 {
-  "editor.description": "Uczeń podkreśla albo skreśla wyrazy w tekście.",
+  "editor.description": "Uczeń podkreśla albo skreśla wyrazy lub litery w tekście, także w kilku kolorach.",
   "template.select.description": "Zdanie z trzema oznaczonymi wyrazami, dwa z nich poprawne",
-  "template.odd.description": "Trzy wiersze po cztery wyrazy, w każdym jeden niepasujący"
+  "template.odd.description": "Trzy wiersze po cztery wyrazy, w każdym jeden niepasujący",
+  "template.colours.description": "Zdanie z rzeczownikami w jednym kolorze i czasownikami w drugim",
+  "template.letters.description": "Trzy wyrazy rozłożone na litery, samogłoski poprawne"
 }

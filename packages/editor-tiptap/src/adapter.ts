@@ -46,6 +46,7 @@ import {
   addPageIn,
   addReferenceIn,
   attributesOf,
+  hasField,
   mergePageIn,
   nodeName,
   removePageIn,
@@ -283,10 +284,11 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     return true;
   };
 
-  /** Where formats apply: nowhere on a selected component, marks only in a component's children. */
+  /** Where formats apply: nowhere on a selected component, marks only in a component's children or with any selected. */
   const allowed = (): readonly EditorFormat[] => {
     const current = editor.state.selection;
     if (current instanceof NodeSelection && isElement(current.node)) return [];
+    if (hasField(current, childTags)) return MARKS;
     for (let depth = current.$from.depth; depth > 0; depth--) {
       const node = current.$from.node(depth);
       if (isComponent(node)) return types.get(node.type.name)?.content === 'flow' ? FORMATS : MARKS;

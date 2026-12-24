@@ -1,0 +1,80 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "silent": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "silent/k1": "true",
+      "silent/gh": "true",
+      "silent/b1": "true",
+      "silent/k2": "true"
+    },
+    "expect": {
+      "score": 8,
+      "max": 8,
+      "correct": true,
+      "verdicts": {
+        "silent": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "silent/t1": "true",
+      "silent/u": "true",
+      "silent/t2": "true",
+      "silent/ea": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "silent": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "three silent letters and a sounded one",
+    "answers": {
+      "silent/k1": "true",
+      "silent/b1": "true",
+      "silent/k2": "true",
+      "silent/ea": "true"
+    },
+    "expect": {
+      "score": 6,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "silent": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "silent/k1": 1,
+      "silent/b1": ["true"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "silent": "empty"
+      }
+    }
+  }
+]

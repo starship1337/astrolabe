@@ -1212,12 +1212,34 @@ const zoneStyles = css`
   }
 `;
 
-/** The palette slot of a zone's number: `c1` to `c8`. */
+// A word in a colour (`paletteDecorations`) takes that colour, and the line that names the colour a dot of it for its
+// bullet.
+const wordStyles = css`
+  .astl-surface .astl-mark:has([data-astl-palette]) {
+    border-block-end: 0;
+    background: none;
+  }
+  .astl-surface .astl-mark [data-astl-palette] {
+    border-block-end: calc(2 * var(--astl-outline-width)) solid var(--line);
+    background: var(--soft);
+  }
+  .astl-surface .astl-child[data-astl-palette]::before {
+    content: '';
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    margin-inline: calc(-1 * var(--astl-space-5)) calc(var(--astl-space-5) - 0.75em);
+    border-radius: var(--astl-radius-pill);
+    background: var(--line);
+    forced-color-adjust: none;
+  }
+`;
+
+/** The palette slot of a zone's number: `c1` to `c8`; of a word and the line that names its colour. */
 const zonePalette = unsafeCSS(
   Array.from(
     { length: 8 },
     (_, i) =>
-      `.astl-surface .astl-zones .c${i + 1}{--line:var(--astl-palette-${i + 1});--soft:var(--astl-palette-${i + 1}-soft)}`,
+      `.astl-surface :is(.astl-zones .c${i + 1},[data-astl-palette='${i + 1}']){--line:var(--astl-palette-${i + 1});--soft:var(--astl-palette-${i + 1}-soft)}`,
   ).join(''),
 );
 
@@ -1472,7 +1494,7 @@ const chartStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}${chartStyles}`;
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${tableStyles}${diagramStyles}${chartStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

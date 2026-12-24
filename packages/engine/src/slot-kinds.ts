@@ -73,6 +73,11 @@ export type FlagKey = {
   readonly correct: boolean;
 };
 
+export type MarkKey = {
+  /** The right mark: its opaque id, or `''` for an item that takes none. */
+  readonly correct: string;
+};
+
 export type LetterKey = {
   /** One letter (one code point) in NFC capitals, as the cell shows it. */
   readonly letter: string;
@@ -253,6 +258,25 @@ export const flagSlot: SlotKind<FlagKey> = {
   },
 };
 
+/**
+ * One of several marks put on an item, or none (words coloured as nouns and verbs): the answer is the mark's opaque id.
+ * An item that takes no mark is right when it is left alone, as an unselected flag is.
+ */
+export const markSlot: SlotKind<MarkKey> = {
+  kind: 'mark',
+  selection: true,
+  selects: () => true,
+  isKey(key: JsonObject): key is MarkKey {
+    return hasExactly(key, ['correct']) && typeof key.correct === 'string';
+  },
+  isCorrect(key: MarkKey, answer: string): boolean {
+    return answer === key.correct;
+  },
+  solution(key: MarkKey): string {
+    return key.correct;
+  },
+};
+
 function upperCase(value: string, lang: string): string {
   try {
     return value.toLocaleUpperCase(lang);
@@ -315,6 +339,7 @@ export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   mathSlot,
   choiceSlot,
   flagSlot,
+  markSlot,
   letterSlot,
   openSlot,
   writingSlot,

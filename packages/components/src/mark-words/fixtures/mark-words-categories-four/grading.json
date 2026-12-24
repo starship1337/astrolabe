@@ -1,0 +1,123 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "speech": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "speech/old": "@speech/adjectives",
+      "speech/boat": "@speech/nouns",
+      "speech/slowly": "@speech/adverbs",
+      "speech/left": "@speech/verbs",
+      "speech/quiet": "@speech/adjectives",
+      "speech/bay": "@speech/nouns",
+      "speech/sails": "@speech/nouns",
+      "speech/shone": "@speech/verbs",
+      "speech/brightly": "@speech/adverbs",
+      "speech/cloudless": "@speech/adjectives"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "speech": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "speech/old": "@speech/verbs",
+      "speech/boat": "@speech/verbs",
+      "speech/slowly": "@speech/verbs",
+      "speech/left": "@speech/nouns",
+      "speech/quiet": "@speech/verbs",
+      "speech/bay": "@speech/verbs",
+      "speech/sails": "@speech/verbs",
+      "speech/shone": "@speech/nouns",
+      "speech/brightly": "@speech/verbs",
+      "speech/cloudless": "@speech/verbs",
+      "speech/under": "@speech/nouns"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "speech": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word in the wrong colour: all or nothing",
+    "answers": {
+      "speech/old": "@speech/adjectives",
+      "speech/boat": "@speech/nouns",
+      "speech/slowly": "@speech/adverbs",
+      "speech/left": "@speech/verbs",
+      "speech/quiet": "@speech/adjectives",
+      "speech/bay": "@speech/verbs",
+      "speech/sails": "@speech/nouns",
+      "speech/shone": "@speech/verbs",
+      "speech/brightly": "@speech/adverbs",
+      "speech/cloudless": "@speech/adjectives"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "speech": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word too many",
+    "answers": {
+      "speech/old": "@speech/adjectives",
+      "speech/boat": "@speech/nouns",
+      "speech/slowly": "@speech/adverbs",
+      "speech/left": "@speech/verbs",
+      "speech/quiet": "@speech/adjectives",
+      "speech/bay": "@speech/nouns",
+      "speech/sails": "@speech/nouns",
+      "speech/shone": "@speech/verbs",
+      "speech/brightly": "@speech/adverbs",
+      "speech/cloudless": "@speech/adjectives",
+      "speech/under": "@speech/adverbs"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "speech": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "speech/old": 1,
+      "speech/left": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "speech": "empty"
+      }
+    }
+  }
+]

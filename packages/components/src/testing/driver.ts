@@ -44,9 +44,10 @@ export interface ComponentBase {
 export type ComponentModel<M extends object = object> = ComponentBase &
   Readonly<M> & { readonly driver: ComponentDriver<M> };
 
-/** Key names the matrix presses (their Chrome DevTools Protocol definitions are in matrix/testing/keyboard.ts). */
+/** Key names the matrix presses (their Chrome DevTools Protocol definitions are in matrix/testing/keyboard.ts), as Playwright names them. */
 export type Key =
   | 'Tab'
+  | 'Shift+Tab'
   | 'Enter'
   | 'Space'
   | 'Escape'

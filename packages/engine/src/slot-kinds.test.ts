@@ -6,6 +6,7 @@ import {
   flagSlot,
   fractionSlot,
   letterSlot,
+  markSlot,
   mathSlot,
   numberSlot,
   openSlot,
@@ -109,6 +110,24 @@ describe('flag slot', () => {
   });
 });
 
+describe('mark slot', () => {
+  const noun = { correct: 'knounaaaaaaaaaaaa' };
+
+  it('takes the id of a mark, or an empty one for an item without a mark', () => {
+    expect([markSlot.isKey(noun), markSlot.isKey({ correct: '' })]).toEqual([true, true]);
+    for (const key of [{ correct: true }, {}, { correct: 'kx', more: 1 }] as JsonObject[])
+      expect(markSlot.isKey(key), JSON.stringify(key)).toBe(false);
+  });
+
+  it('is a selection kind any mark selects; its answer is the mark, none where none belongs', () => {
+    expect([markSlot.selection, markSlot.selects?.('kverbaaaaaaaaaaaa')]).toEqual([true, true]);
+    expect(markSlot.isCorrect(noun, 'knounaaaaaaaaaaaa', ctx)).toBe(true);
+    expect(markSlot.isCorrect(noun, 'kverbaaaaaaaaaaaa', ctx)).toBe(false);
+    expect(markSlot.isCorrect({ correct: '' }, 'knounaaaaaaaaaaaa', ctx)).toBe(false);
+    expect([markSlot.solution(noun), markSlot.solution({ correct: '' })]).toEqual(['knounaaaaaaaaaaaa', '']);
+  });
+});
+
 describe('letter slot', () => {
   const key = { letter: 'Ż', lang: 'pl' };
 
@@ -150,13 +169,8 @@ describe('open, writing and drawing slots', () => {
       expect(slot.isCorrect({}, 'anything', ctx)).toBe(false);
       expect(slot.solution({})).toBe('');
     }
-    expect([textSlot, numberSlot, choiceSlot, flagSlot, letterSlot].map((k) => k.graded ?? true)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-    ]);
+    const graded = [textSlot, numberSlot, choiceSlot, flagSlot, markSlot, letterSlot];
+    expect(graded.every((k) => k.graded ?? true)).toBe(true);
   });
 });
 

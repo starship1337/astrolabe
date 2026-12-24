@@ -195,9 +195,12 @@ describe.each(fixtures)('$id', (fixture) => {
       const written = el.attrs.variant ?? '';
       const variant = manifest.variants?.values.includes(written) ? written : manifest.variants?.default;
       // A table for one of a type's ways of answering (`present`) shows only while the element has such children; a
-      // field with `unless` hides while the element has that attribute (an opinion's correct options and points).
+      // field with `unless` hides while the element has that attribute (an opinion's correct options and points) or a
+      // child of that tag (the right words of a passage in colours); a choice that may be `none`, without such children.
       const shown = (f: InspectorField): boolean => {
-        if ('unless' in f && f.unless !== undefined && Object.hasOwn(el.attrs, f.unless)) return false;
+        const has = (name: string) => Object.hasOwn(el.attrs, name) || childrenWith(el, name).length > 0;
+        if ('unless' in f && f.unless !== undefined && has(f.unless)) return false;
+        if (f.kind === 'child-choice' && f.none !== undefined) return has(f.options ?? '');
         if (f.kind !== 'child-table' || f.present === undefined) return true;
         const present = f.present;
         return childrenWith(el, f.tag).some((c) => present === true || Object.hasOwn(c.attrs, present));
@@ -371,7 +374,8 @@ describe.each(fixtures)('$id', (fixture) => {
           }
         } else if (field.kind === 'child-choice') {
           const root = parseHtml(html).find((n): n is ElementNode => isElement(n));
-          const kids = root?.children.filter((c): c is ElementNode => isElement(c, field.tag)) ?? [];
+          // Deep in a rich block's content: the words of a passage.
+          const kids = root === undefined ? [] : childrenWith(root, field.tag);
           for (const child of field.children) {
             // Another value it offers ("not set" aside), else one it does not.
             const other = child.options.find((o) => o.value !== '' && o.value !== child.value)?.value ?? 'x';

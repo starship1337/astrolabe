@@ -26,7 +26,7 @@ export type UrlPolicy = (
 
 export interface EngineOptions {
   readonly components: readonly ComponentDefinition[];
-  /** Added to the built-in slot kinds (`text`, `number`, `choice`, `flag`). Same kind twice = error. */
+  /** Added to the built-in slot kinds (listed in slots.ts). Same kind twice = error. */
   readonly slotKinds?: readonly SlotKind[];
   /**
    * HMAC secret for opaque ids and permutations, at least 16 bytes. Keep it stable: it decides every view. Only

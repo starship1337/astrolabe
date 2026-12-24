@@ -1060,6 +1060,55 @@ describe('<astl-inspector>', () => {
     }
   });
 
+  it('gives the right words to the first colour an author adds, and back with the last one', async () => {
+    const PROMPT = '<astl-prompt>Które wyrazy?</astl-prompt>';
+    const passage = (colours: string, cat: string, sleeps: string) =>
+      `<astl-mark-words id="q">${PROMPT}${colours}<p>Mały <astl-mark-word id="a"${cat}>kot</astl-mark-word> <astl-mark-word id="b"${sleeps}>śpi</astl-mark-word>.</p></astl-mark-words>`;
+    const kit = await mountKit(`<astl-doc lang="pl">${passage('', ' correct', '')}</astl-doc>`, {
+      authoring: pl,
+    });
+    kit.adapter.select('q');
+    await settle(kit);
+    const form = root(kit.inspector);
+    const fields = () => [...form.querySelectorAll('.fields > fieldset > legend')].map(text);
+    const press = async (selector: string) => {
+      (form.querySelector(selector) as HTMLElement).click();
+      await settle(kit);
+    };
+    const choose = async (word: number, value: string) => {
+      const select = form.querySelectorAll<HTMLSelectElement>('fieldset[data-tag="astl-mark-word"] select')[
+        word
+      ];
+      if (select === undefined) throw new Error(`no select ${word}`);
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await settle(kit);
+    };
+    const colour = (n: number) => `<astl-mark-category id="mark-category-${n}"></astl-mark-category>`;
+    const [first, second] = [' category="mark-category-1"', ' category="mark-category-2"'];
+    expect(fields()).toEqual(['Poprawne wyrazy: 1 z 2', 'Kolory']);
+    const add = 'fieldset[data-tag="astl-mark-category"] [data-add]';
+    await press(add);
+    expect(kit.adapter.getElement('q')).toBe(passage(colour(1), first, ''));
+    expect(fields()).toEqual(['Kolory', 'Kolor każdego wyrazu']);
+    await press(add);
+    await choose(1, 'mark-category-2');
+    expect(kit.adapter.getElement('q')).toBe(passage(colour(1) + colour(2), first, second));
+    // A dot shows the colour each name stands for: the next free slot of the palette.
+    const dots = [...form.querySelectorAll<HTMLElement>('.slot')];
+    expect(dots.map((dot) => dot.dataset.slot)).toEqual(['1', '2']);
+    expect(new Set(dots.map((dot) => getComputedStyle(dot).backgroundColor)).size).toBe(2);
+    await choose(0, '');
+    expect(kit.adapter.getElement('q')).toBe(passage(colour(1) + colour(2), '', second));
+    // The colour of no word goes alone; the last one gives its words back to the simple task.
+    await press('fieldset.row[data-index="0"] button');
+    expect(kit.adapter.getElement('q')).toBe(passage(colour(2), '', second));
+    await press('fieldset.row[data-index="0"] button');
+    expect(kit.adapter.getElement('q')).toBe(passage('', '', ' correct'));
+    expect(fields()).toEqual(['Poprawne wyrazy: 1 z 2', 'Kolory']);
+    expectNoOverflow(kit);
+  });
+
   it('says when an element cannot be edited', async () => {
     const kit = await mountKit('<astl-doc lang="pl"><p><astl-gapp id="x"></astl-gapp></p></astl-doc>', {
       authoring: pl,

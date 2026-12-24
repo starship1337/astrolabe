@@ -126,7 +126,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-flash-cards` | Cards to learn from, turned over one by one. | no | none |
 | `astl-long-answer` | An answer in the student's own words, marked by the teacher. | no: answers for the teacher | none |
 | `astl-drawing` | A sheet to draw, write and work out on, marked by the teacher. | no: answers for the teacher | none |
-| `astl-mark-words` | The student highlights or crosses out words in a text. | yes | `highlight` (default), `strike` |
+| `astl-mark-words` | The student highlights or crosses out words or letters in a text, in several colours too. | yes | `highlight` (default), `strike` |
 | `astl-callout` | A tip, information or a warning in a box. | no | none |
 | `astl-hotspot` | The student picks the right places on a picture. | yes | none |
 | `astl-image-drop` | The student puts labels on the zones of a picture. | yes | none |

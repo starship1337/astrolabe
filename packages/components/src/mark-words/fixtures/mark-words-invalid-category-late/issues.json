@@ -1,0 +1,12 @@
+[
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#p1 > astl-prompt[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#p1 > astl-mark-category#others"
+  }
+]

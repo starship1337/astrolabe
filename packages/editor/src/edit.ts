@@ -48,7 +48,10 @@ export type InspectorChange =
       readonly index: number;
       readonly attributes: Readonly<Record<string, string | null>>;
     }
-  /** A new empty child with these attributes, after the last child of its tag (or at the end). */
+  /**
+   * A new empty child with these attributes, after the last child of its tag; else at the end, or where the manifest
+   * has it lead a rich block's content, after the children that lead it before (a colour, after the prompt).
+   */
   | {
       readonly kind: 'child-add';
       readonly tag: string;
@@ -158,8 +161,15 @@ function leadOf(root: ElementRange, tag: string): ElementRange | null | undefine
   return root.children.find((child) => child.name === INSTRUCTION_TAG) ?? null;
 }
 
-/** Applies one inspector change to the source HTML of one element (the first element in `html`). */
-export function updateElement(html: string, change: InspectorChange): string {
+/**
+ * Applies one inspector change to the source HTML of one element (the first element in `html`). `lead` names the
+ * children that come before the rich content of an element with that tag, in order (`place: 'lead'`).
+ */
+export function updateElement(
+  html: string,
+  change: InspectorChange,
+  lead: (tag: string) => readonly string[] = () => [],
+): string {
   const root = elementTree(html)[0];
   if (root === undefined) return html;
   switch (change.kind) {
@@ -196,11 +206,17 @@ export function updateElement(html: string, change: InspectorChange): string {
       });
       const added = `<${change.tag}${attributes.join('')}></${change.tag}>`;
       const children = childrenOf(root, change.tag);
-      // After the last child of the tag, else after the last child: on its own line when the children are.
-      const last = children.at(-1) ?? root.children.at(-1);
-      if (last === undefined) return applyEdits(html, [appendEdit(html, root, added)]);
+      const leads = lead(root.name);
+      const place = leads.indexOf(change.tag);
+      const before =
+        place < 0 ? root.children : root.children.filter((c) => leads.slice(0, place).includes(c.name));
+      // After the last child of the tag, else after those it follows: on its own line when the children are.
+      const last = children.at(-1) ?? before.at(-1);
       const sep = separator(html, root, children.length > 0 ? children : root.children);
-      return applyEdits(html, [{ start: last.end, end: last.end, text: sep + added }]);
+      if (last !== undefined)
+        return applyEdits(html, [{ start: last.end, end: last.end, text: sep + added }]);
+      if (root.children.length === 0) return applyEdits(html, [appendEdit(html, root, added)]);
+      return applyEdits(html, [{ start: root.startTag.end, end: root.startTag.end, text: sep + added }]);
     }
     case 'child-remove': {
       const child = childrenOf(root, change.tag)[change.index];

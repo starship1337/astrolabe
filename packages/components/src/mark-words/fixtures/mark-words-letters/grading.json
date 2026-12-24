@@ -1,0 +1,95 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 22,
+      "correct": false,
+      "verdicts": {
+        "litery": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "litery/a2": "true",
+      "litery/a4": "true",
+      "litery/b2": "true",
+      "litery/b6": "true",
+      "litery/c4": "true",
+      "litery/c6": "true",
+      "litery/d2": "true",
+      "litery/d5": "true"
+    },
+    "expect": {
+      "score": 22,
+      "max": 22,
+      "correct": true,
+      "verdicts": {
+        "litery": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "litery/a1": "true",
+      "litery/a3": "true",
+      "litery/a5": "true",
+      "litery/b1": "true",
+      "litery/b3": "true",
+      "litery/b4": "true",
+      "litery/b5": "true",
+      "litery/c1": "true",
+      "litery/c2": "true",
+      "litery/c3": "true",
+      "litery/c5": "true",
+      "litery/d1": "true",
+      "litery/d3": "true",
+      "litery/d4": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 22,
+      "correct": false,
+      "verdicts": {
+        "litery": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the vowels of the first two words, and one consonant",
+    "answers": {
+      "litery/a2": "true",
+      "litery/a4": "true",
+      "litery/b2": "true",
+      "litery/b6": "true",
+      "litery/d3": "true"
+    },
+    "expect": {
+      "score": 17,
+      "max": 22,
+      "correct": false,
+      "verdicts": {
+        "litery": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "litery/a2": true,
+      "litery/a4": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 22,
+      "correct": false,
+      "verdicts": {
+        "litery": "empty"
+      }
+    }
+  }
+]

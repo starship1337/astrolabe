@@ -1573,7 +1573,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       }
       return { tag: DOC_TAG, id: null, label: t(EDITOR_NAMESPACE, 'inspector.document'), icon: null, fields };
     },
-    update: updateElement,
+    update: (html, change) =>
+      updateElement(html, change, (tag) =>
+        (manifestOf(tag)?.children ?? []).flatMap((child) => (child.place === 'lead' ? [child.tag] : [])),
+      ),
     validate: (source) => engine.validate(source),
     describe(issue, source, options) {
       const { id } = issue.params;

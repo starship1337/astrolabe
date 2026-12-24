@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MARK_WORDS_CATEGORY_LINK",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#p1 > astl-mark-category#nouns"
+  }
+]

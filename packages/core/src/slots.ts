@@ -1,7 +1,7 @@
 /**
  * Slot kinds: the open registry of grading semantics. The engine never switches on a kind; it asks the registered
- * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `letter`, and the ones stored for
- * a teacher and never graded, `open` (text), `writing` (formatted text) and `drawing`.
+ * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark`, `letter`, and the ones
+ * stored for a teacher and never graded, `open` (text), `writing` (formatted text) and `drawing`.
  * Hosts and third parties may register more.
  */
 import type { JsonObject } from './json.js';
@@ -13,8 +13,10 @@ export interface GradeContext {
 
 export interface SlotKind<TKey extends JsonObject = JsonObject> {
   readonly kind: string;
-  /** Selection slots use flag semantics (see scoring.ts). */
+  /** Selection slots, flags and marks: one left unselected is right when nothing belongs in it (see scoring.ts). */
   readonly selection: boolean;
+  /** Whether an answer selects a selection slot; one that does not leaves it unselected. Default: only `'true'` does. */
+  selects?(answer: string): boolean;
   /**
    * False for a kind that is stored but never graded (the built-in `open`, `writing` and `drawing`): its slots belong to no scoring
    * group, get no verdict and add nothing to the maximum, and only ungraded types (`graded: false`) produce them.
@@ -25,7 +27,7 @@ export interface SlotKind<TKey extends JsonObject = JsonObject> {
   isKey(key: JsonObject): key is TKey;
   /** `answer` is never empty here: the engine handles unanswered slots before calling. */
   isCorrect(key: TKey, answer: string, context: GradeContext): boolean;
-  /** The answer that shows the solution. `''` = leave the slot empty (an unselected flag). */
+  /** The answer that shows the solution. `''` = leave the slot empty (an unselected flag, a word without a mark). */
   solution(key: TKey): string;
 }
 

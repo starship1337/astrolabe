@@ -11,8 +11,9 @@
  * - `proportional`: max P; score P x c / n (exact, not rounded).
  * An item of several slots gets the verdict, never its slots: which of them is wrong stays hidden.
  *
- * Selection slots (flags, e.g. options of a multiple-answer choice): an unselected flag gets no verdict, and a group
- * whose flags are all unselected scores 0 with verdict `empty`.
+ * Selection slots (flags, e.g. options of a multiple-answer choice, and marks, a word coloured as one of several
+ * kinds): an unselected one gets no verdict, is right when it should stay so, and a group whose slots are all
+ * unselected scores 0 with verdict `empty`.
  */
 export type ScoringRule = 'all-correct' | 'per-slot' | 'proportional';
 

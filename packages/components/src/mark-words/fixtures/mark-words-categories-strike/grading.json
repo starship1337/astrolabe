@@ -1,0 +1,86 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 12,
+      "correct": false,
+      "verdicts": {
+        "odd": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "odd/a3": "@odd/plants",
+      "odd/b1": "@odd/animals",
+      "odd/c2": "@odd/plants"
+    },
+    "expect": {
+      "score": 12,
+      "max": 12,
+      "correct": true,
+      "verdicts": {
+        "odd": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the odd words in the wrong colour, and every other word",
+    "answers": {
+      "odd/a1": "@odd/plants",
+      "odd/a2": "@odd/plants",
+      "odd/a3": "@odd/animals",
+      "odd/a4": "@odd/plants",
+      "odd/b1": "@odd/plants",
+      "odd/b2": "@odd/animals",
+      "odd/b3": "@odd/animals",
+      "odd/b4": "@odd/animals",
+      "odd/c1": "@odd/animals",
+      "odd/c2": "@odd/animals",
+      "odd/c3": "@odd/plants",
+      "odd/c4": "@odd/plants"
+    },
+    "expect": {
+      "score": 0,
+      "max": 12,
+      "correct": false,
+      "verdicts": {
+        "odd": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one of three in the wrong colour",
+    "answers": {
+      "odd/a3": "@odd/plants",
+      "odd/b1": "@odd/plants",
+      "odd/c2": "@odd/plants"
+    },
+    "expect": {
+      "score": 11,
+      "max": 12,
+      "correct": false,
+      "verdicts": {
+        "odd": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "odd/a3": true,
+      "odd/b1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 12,
+      "correct": false,
+      "verdicts": {
+        "odd": "empty"
+      }
+    }
+  }
+]

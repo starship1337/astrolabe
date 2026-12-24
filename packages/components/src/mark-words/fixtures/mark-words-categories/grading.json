@@ -1,0 +1,114 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "zdanie/kot": "@zdanie/rzeczowniki",
+      "zdanie/wskoczyl": "@zdanie/czasowniki",
+      "zdanie/plot": "@zdanie/rzeczowniki",
+      "zdanie/miauczal": "@zdanie/czasowniki"
+    },
+    "expect": {
+      "score": 7,
+      "max": 7,
+      "correct": true,
+      "verdicts": {
+        "zdanie": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every colour swapped, and the words that take none marked",
+    "answers": {
+      "zdanie/maly": "@zdanie/rzeczowniki",
+      "zdanie/kot": "@zdanie/czasowniki",
+      "zdanie/wskoczyl": "@zdanie/rzeczowniki",
+      "zdanie/wysoki": "@zdanie/czasowniki",
+      "zdanie/plot": "@zdanie/czasowniki",
+      "zdanie/glosno": "@zdanie/rzeczowniki",
+      "zdanie/miauczal": "@zdanie/rzeczowniki"
+    },
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "two nouns and one verb of two",
+    "answers": {
+      "zdanie/kot": "@zdanie/rzeczowniki",
+      "zdanie/plot": "@zdanie/rzeczowniki",
+      "zdanie/wskoczyl": "@zdanie/czasowniki"
+    },
+    "expect": {
+      "score": 6,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "partial"
+      }
+    }
+  },
+  {
+    "name": "a noun in the colour of the verbs, a verb left out",
+    "answers": {
+      "zdanie/kot": "@zdanie/rzeczowniki",
+      "zdanie/wskoczyl": "@zdanie/czasowniki",
+      "zdanie/plot": "@zdanie/czasowniki"
+    },
+    "expect": {
+      "score": 5,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "partial"
+      }
+    }
+  },
+  {
+    "name": "a mark that is no colour of the passage is a wrong one",
+    "answers": {
+      "zdanie/kot": "true",
+      "zdanie/wskoczyl": "@zdanie/czasowniki"
+    },
+    "expect": {
+      "score": 4,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "zdanie/kot": true,
+      "zdanie/plot": ["x"],
+      "zdanie/miauczal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "empty"
+      }
+    }
+  }
+]

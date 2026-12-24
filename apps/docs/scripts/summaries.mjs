@@ -159,7 +159,8 @@ function componentText(manifest, editors) {
   if (attributes.length > 0) sentences.push(`Attributes: ${attributes.join(', ')}.`);
   const children = m.children.map((c) => {
     const own = c.attributes.filter((a) => a.visibility !== 'derived').map(attributeText);
-    const where = m.content === 'flow' ? ', inline in the text' : '';
+    const where =
+      m.content !== 'flow' ? '' : c.place === 'lead' ? ', before the text' : ', inline in the text';
     return `${code(`<${c.tag}>`)} (${c.visibility === 'private' ? 'private, ' : ''}${c.content === 'text' ? 'plain text' : 'inline content'}, ${count(c)}${where}${own.length === 0 ? '' : `; ${own.join(', ')}`})`;
   });
   if (children.length > 0) sentences.push(`Children: ${children.join(', ')}.`);

@@ -16,6 +16,11 @@ const found = (body: string) =>
     .validate(doc(body))
     .issues.map((i: Issue) => ({ code: i.code, severity: i.severity, path: i.at.path, params: i.params }));
 
+const category = (id: string, text: string) => `<astl-mark-category id="${id}">${text}</astl-mark-category>`;
+const COLOURS = category('nouns', 'nouns') + category('verbs', 'verbs');
+const coloured = (id: string, text: string, of: string, attributes = '') =>
+  `<astl-mark-word id="${id}" category="${of}"${attributes}>${text}</astl-mark-word>`;
+
 const CAT_DOG_TEXT = `<p>A ${word('cat', 'cat', true)} chases a ${word('dog', 'dog')} round the ${word('tree', 'tree')}.</p>`;
 const CAT_DOG = passage(CAT_DOG_TEXT);
 
@@ -78,6 +83,50 @@ describe('mark words validation', () => {
   });
 });
 
+describe('mark words in colours validation', () => {
+  it('takes two to four colours after the prompt, for words and for letters inside them', () => {
+    const cat = `<p>A ${coloured('cat', 'cat', 'nouns')} ${coloured('ran', 'ran', 'verbs')} ${word('off', 'off')}.</p>`;
+    expect(found(passage(`<astl-prompt>Mark them.</astl-prompt>${COLOURS}${cat}`))).toEqual([]);
+    const ship = `<p>s${coloured('h', 'h', 'nouns')}${coloured('i', 'i', 'verbs')}p</p>`;
+    expect(found(passage(COLOURS + ship))).toEqual([]);
+    const five = [1, 2, 3, 4, 5].map((n) => category(`c${n}`, `kind ${n}`)).join('');
+    expect(found(passage(`${five}<p>${coloured('a', 'one', 'c1')}</p>`)).map((i) => i.code)).toContain(
+      'CHILD_COUNT',
+    );
+  });
+
+  it('warns about a colour no word belongs to, and reports once that no word has one', () => {
+    expect(
+      found(passage(`${COLOURS}<p>${coloured('cat', 'cat', 'nouns')} ${word('off', 'off')}</p>`)),
+    ).toEqual([
+      {
+        code: 'MARK_WORDS_CATEGORY_UNUSED',
+        severity: 'warning',
+        path: 'astl-doc > astl-mark-words#t1 > astl-mark-category#verbs',
+        params: { id: 't1', category: 'verbs' },
+      },
+    ]);
+    expect(found(passage(`${COLOURS}<p>${word('cat', 'cat')} ${word('off', 'off')}</p>`))).toEqual([
+      {
+        code: 'MARK_WORDS_CATEGORY_NONE',
+        severity: 'error',
+        path: 'astl-doc > astl-mark-words#t1',
+        params: { id: 't1' },
+      },
+    ]);
+  });
+
+  it('names the colour and the word in the message, in the UI locale', () => {
+    const source = doc(
+      passage(`${COLOURS}<p>${coloured('cat', 'kot', 'noun')} ${coloured('ran', 'biegł', 'verbs')}</p>`),
+    );
+    const issue = engine.validate(source).issues.find((i) => i.code === 'MARK_WORDS_CATEGORY_UNKNOWN');
+    expect(issue === undefined ? '' : engine.describe(issue, 'pl')).toBe(
+      'Tekst t1: wyraz cat należy do „noun”, ale żaden kolor nie ma takiego identyfikatora.',
+    );
+  });
+});
+
 describe('mark words compile', () => {
   it('gives one flag slot per word in reading order, keyed by correct, and leaks nothing', async () => {
     const source = doc(CAT_DOG);
@@ -109,6 +158,50 @@ describe('mark words compile', () => {
     }
     expect((await graded('', catAndDog)).score).toBe(0);
     expect((await graded(' scoring="per-word" points="3"', catAndDog)).score).toBe(2);
+  });
+});
+
+describe('mark words in colours compile', () => {
+  const TEXT = `${COLOURS}<p>A ${coloured('cat', 'cat', 'nouns')} ${coloured('ran', 'ran', 'verbs')} ${word('off', 'off')}.</p>`;
+  const compiled = async (body: string) => {
+    const result = await engine.compile(doc(body), { salt: CONFORMANCE_SALT });
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    return result;
+  };
+
+  it('gives one mark slot per word, keyed by the id its colour has in the view, and leaks nothing', async () => {
+    const { key, view } = await compiled(passage(TEXT));
+    const [nouns, verbs] = [...view.matchAll(/<astl-mark-category id="([^"]+)"/g)].map((match) => match[1]);
+    expect(nouns).not.toBe('nouns');
+    expect(Object.values(key.slots).map((s) => [s.kind, s.key])).toEqual([
+      ['mark', { correct: nouns }],
+      ['mark', { correct: verbs }],
+      ['mark', { correct: '' }],
+    ]);
+    expect(view).not.toContain('category="');
+    expect(leakProbe(doc(passage(TEXT)), view, engine.manifests)).toEqual([]);
+  });
+
+  it('reads `correct` beside a category as the category alone', async () => {
+    const both = TEXT.replace('id="cat"', 'id="cat" correct');
+    expect(found(passage(both))).toEqual([]);
+    const [one, other] = await Promise.all([compiled(passage(TEXT)), compiled(passage(both))]);
+    expect(other.view).toBe(one.view);
+    expect(other.key).toEqual(one.key);
+  });
+
+  it('counts a word in its own colour only, and one left alone that has none', async () => {
+    const { key } = await compiled(passage(TEXT, ' scoring="per-word" points="3"'));
+    const [cat, ran, off] = Object.keys(key.slots) as [string, string, string];
+    const [nouns, verbs] = Object.values(key.slots).map((s) => (s.key as { correct: string }).correct) as [
+      string,
+      string,
+    ];
+    const score = (answers: Record<string, string>) => engine.grade(key, answers).score;
+    expect(score({ [cat]: nouns, [ran]: verbs })).toBe(3);
+    expect(score({ [cat]: verbs, [ran]: verbs })).toBe(2);
+    expect(score({ [cat]: nouns, [ran]: verbs, [off]: nouns })).toBe(2);
+    expect(score({ [cat]: 'true', [ran]: verbs })).toBe(2);
   });
 });
 

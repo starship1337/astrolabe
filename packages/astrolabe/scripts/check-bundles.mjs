@@ -350,8 +350,11 @@ const BUDGETS = {
   // match with several answers in a row (its definition's cells and rows, three issues, a field and a starter in en and
   // pl; the engine's items of several slots; the inspector's checkboxes for the choices of each child) came to
   // 885.7 / 275.6. 633 / 195.25 until 2026-12-24: ordering with numbers and as a chain (two layouts, two starters with
-  // their sample texts, an issue and the student's words in en and pl) came to 891.4 / 277.2.
-  editorFirstLoad: (types) => ({ raw: (638.5 + 11 * types) * KIB, gzip: (196.75 + 3.5 * types) * KIB }),
+  // their sample texts, an issue and the student's words in en and pl) came to 891.4 / 277.2. 638.5 / 196.75 until
+  // 2026-12-24: words marked in colours and letters inside words (the engine's kind of slot for them; the definition's
+  // eight issues, two fields and two starters with their sample texts in en and pl; the inspector's list of colours,
+  // each with its dot, the words handed over to the first one, and a letter named with its word) came to 903.9 / 280.6.
+  editorFirstLoad: (types) => ({ raw: (651 + 11 * types) * KIB, gzip: (200.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -574,8 +577,10 @@ const BUDGETS = {
   // text draw inside, where the outside is cut off, came to a few bytes over 2306.75. 2307 / 676.75 until 2026-12-24: a
   // match with several answers in a row (its grid of checkboxes with its keys; see `editorFirstLoad`) came to
   // 2314.8 / 679.2. 2315 / 679.5 until 2026-12-24: ordering with numbers and as a chain (see `elementFirstUse` and
-  // `editorFirstLoad`) came to 2338.6 / 684.9.
-  standalone: { raw: 2339 * KIB, gzip: 685 * KIB },
+  // `editorFirstLoad`) came to 2338.6 / 684.9. 2339 / 685 until 2026-12-24: words marked in colours and letters inside
+  // words (the passage's colours, its look without boxes and the room for a finger; see `editorFirstLoad`) came to
+  // 2364.8 / 691.6.
+  standalone: { raw: 2365.25 * KIB, gzip: 692 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
