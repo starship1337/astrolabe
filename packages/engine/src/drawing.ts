@@ -41,7 +41,7 @@ const INKS: Readonly<Record<DrawingColor, string>> = {
   green: '#1a7a3c',
 };
 
-/** A formula as markup, with its text beside it for renderers that draw no MathML. */
+/** A formula as markup, its fractions as large as on a page, with its text beside it for renderers without MathML. */
 function formulaMarkup(item: DrawingFormula, font?: number): string {
   const drawn = drawFormula(item, INKS[item.color ?? 'ink'], font) as Exclude<MathNode, string>;
   const { 'font-size': size, color, ...box } = drawn.attrs;
@@ -56,7 +56,7 @@ function formulaMarkup(item: DrawingFormula, font?: number): string {
       {
         tag: 'foreignObject',
         attrs: { ...box, requiredExtensions: mathml, color: color as string },
-        children: [{ ...math, attrs: { xmlns: mathml, ...math.attrs } }],
+        children: [{ ...math, attrs: { xmlns: mathml, displaystyle: 'true', ...math.attrs } }],
       },
       {
         tag: 'text',

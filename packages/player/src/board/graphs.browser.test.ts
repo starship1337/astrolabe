@@ -477,6 +477,23 @@ describe('graphs', () => {
     expect(axesOf(host)?.graphs?.at(-1)).toEqual({ latex: '5', color: 'red' });
   });
 
+  it('have their names on the colour of the paper: a line that goes on behind one fades there', async () => {
+    const graphs = ['y=x^{2}-4', 'y=||x|-2|', 'y=-\\frac{1}{2}x+1'].map((latex) => ({ latex }));
+    const host = await board({ items: [{ ...AXES, graphs }] });
+    const boxes = (selector: string) => all(host, selector).map((one) => one.getBoundingClientRect());
+    const names = boxes('svg.drawing math');
+    const plates = boxes('svg.drawing rect[fill-opacity]');
+    expect([names.length, plates.length]).toEqual([3, 3]);
+    names.forEach((name, k) => {
+      const plate = plates[k] as DOMRect;
+      expect(plate.left).toBeLessThan(name.left);
+      expect(plate.top).toBeLessThan(name.top + 3);
+      expect(plate.bottom).toBeGreaterThan(name.bottom - 3);
+      // Nobody measures a name: how wide it is, is a guess.
+      expect(Math.abs(plate.right - name.right)).toBeLessThan(name.width / 6);
+    });
+  });
+
   it('outside axes the student has set stay outside, say so, and offer to fit them', async () => {
     const host = await begun({ items: [] });
     await keys(host, 'x');

@@ -13,8 +13,8 @@ Axes and graphs on a board, in `<astl-drawing>` and on the scratchpad:
   2 or 5 times a power of ten, or a part of π. Students set from where to where it runs by pulling its ends or in a
   panel, and one that starts far from 0 begins with a zigzag, as on paper.
 - With the new attribute `graphs` a formula typed for the axes draws its graph, up to four on the same axes, which fit
-  themselves to where the graphs cross and turn. It is off unless the question has it: often drawing the graph is the
-  task. A model answer drawn in the editor has it either way; the scratchpad never does.
+  themselves to where the graphs cross and turn, with a square to spare. It is off unless the question has it: often
+  drawing the graph is the task. A model answer drawn in the editor has it either way; the scratchpad never does.
 - `tools` takes `axes`, and has it by default: **a board whose question names no `tools` gets the new tool**. Name the
   others (`tools="draw text formula"`) where it should not be there.
 - An answer with axes is `drawing/2`, one without them stays `drawing/1`. **A grader older than this release** takes a
@@ -32,6 +32,7 @@ Fixed on the board:
   line being typed stays above them.
 - Where a high sheet goes on below the window, the field a formula is typed in covered the colours and "Full window".
   They stand above it.
+- The picture `drawingSvg` makes had smaller fractions than the board the student drew on. They are as large as there.
 - On a phone on its side the field a formula is typed in was hidden behind the bar once the keyboard came up, on a board
   and in a written answer. It is in sight, and the whole window has a phone's tools there: one row at its bottom.
 

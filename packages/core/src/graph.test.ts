@@ -453,6 +453,10 @@ describe('axes for a graph', () => {
     [['x^{2}+1'], '0.5: -4..4', '0.5: -4..4'],
     [['\\frac{1}{x}'], '0.5: -4..4', '0.5: -4..4'],
     [['2^{x}'], '0.5: -4..4', '0.5: -4..4'],
+    // Not to the very end: a square to spare past what one looks for, and none where the line only goes on.
+    [['x+4'], '0.5: -6..2', '0.5: -2..6'],
+    [['x^{2}-4'], '0.5: -4..4', '0.5: -6..2'],
+    [['4x'], '0.5: -4..4', '0.5: -4..4'],
     // Two lines, where they meet; one scale for both axes.
     [['2x-1', '-x+5'], '0.5: -2..6', '0.5: -2..6'],
     [['x+4444'], '500: -6000..2000', '500: -1500..6500'],
@@ -496,8 +500,12 @@ describe('axes for a graph', () => {
         const line: GraphFunction = { at: (x) => slope * x + height, trig: false };
         const { x, y } = fittedAxes(START, START, [line]);
         expect(isAxis(x) && isAxis(y)).toBe(true);
-        expect(y.from).toBeLessThanOrEqual(Math.min(0, height));
-        expect(y.to).toBeGreaterThanOrEqual(Math.max(0, height));
+        expect(y.from).toBeLessThanOrEqual(0);
+        expect(y.to).toBeGreaterThanOrEqual(0);
+        if (Math.abs(height) > 1e-3) {
+          expect(axisSquares(y, height) - axisSquares(y, y.from)).toBeGreaterThan(0.999);
+          expect(axisSquares(y, y.to) - axisSquares(y, height)).toBeGreaterThan(0.999);
+        }
         expect(plot(line, { type: 'axes', at: [0, 0], x, y })).not.toEqual([]);
       }),
     );
@@ -656,7 +664,7 @@ describe('what axes look like', () => {
   it('draws lines, numbers and letters with attributes alone', () => {
     const { node, names } = drawAxes(first(DRAWINGS.lines), inks, 'pl');
     const shapes = all(node);
-    expect(new Set(shapes.map(({ tag }) => tag))).toEqual(new Set(['g', 'path', 'text']));
+    expect(new Set(shapes.map(({ tag }) => tag))).toEqual(new Set(['g', 'path', 'rect', 'text']));
     expect(
       shapes.flatMap(({ attrs }) => Object.keys(attrs)).filter((name) => /^(?:style|on)/.test(name)),
     ).toEqual([]);
@@ -733,6 +741,33 @@ describe('what axes look like', () => {
         expect(clear, `${latex} beside ${children[0]}`).toBe(true);
       }
     }
+  });
+
+  it('fades the lines that go on behind a name, not the numbers', () => {
+    const graphs = ['y=x^{2}-4', 'y=||x|-2|', 'y=\\frac{1}{2}x'].map((latex) => ({ latex }));
+    const { node, names } = drawAxes(
+      { type: 'axes', at: [200, 200], x: START, y: START, graphs },
+      inks,
+      'pl',
+    );
+    const shapes = all(node);
+    const plates = shapes.filter(({ tag }) => tag === 'rect');
+    expect(plates.map(({ attrs }) => attrs.fill)).toEqual(['P', 'P', 'P']);
+    const order = shapes.map(({ tag, attrs }) => (tag === 'path' ? attrs['stroke-width'] : tag));
+    expect(order.lastIndexOf('2.75')).toBeLessThan(order.indexOf('rect'));
+    expect(order.lastIndexOf('rect')).toBeLessThan(order.indexOf('text'));
+    names.forEach((name, k) => {
+      const [box, attrs] = [drawingBox(name), plates[k]?.attrs ?? {}];
+      const [x, y, width, height] = [attrs.x, attrs.y, attrs.width, attrs.height].map(Number) as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      // A name stands on the bottom of its box, over which there may be nothing.
+      expect(x < box.x && x + width > box.x + box.width && y + height > box.y + box.height).toBe(true);
+      expect(height).toBeGreaterThan(k === 2 ? 36 : 18);
+    });
   });
 
   it('names each graph that shows, beside it and within the axes', () => {

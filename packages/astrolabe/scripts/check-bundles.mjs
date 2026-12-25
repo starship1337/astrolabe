@@ -209,8 +209,8 @@ const BUDGETS = {
     firstUse: { raw: 111.25 * KIB, gzip: 42.75 * KIB },
   },
   // What the first axes on a board download: how they and the graphs of formulas are worked out and drawn (core's
-  // graph.ts), their panel, its look and its words in en and pl. Measured 25.7 / 11.2 on 2026-12-25.
-  graphs: { raw: 25.75 * KIB, gzip: 11.25 * KIB },
+  // graph.ts), their panel, its look and its words in en and pl. Measured 26.1 / 11.4 on 2026-12-25.
+  graphs: { raw: 26.25 * KIB, gzip: 11.5 * KIB },
   // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
   // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
   // ProseMirror (203 / 62 of it), the bars, the window and the formula dock it shares with the board. Measured 36.9 /
@@ -643,8 +643,8 @@ const BUDGETS = {
   // letters and the loops on it; see `editorFirstLoad`) came to 2428.3 / 708.8. 2428.75 / 709.25 until 2026-12-24:
   // rubrics (the engine, the player's comparison, the card's form, their messages; see `editorFirstLoad` and `rubric`)
   // came to 2467.1 / 720.1. 2467.5 / 720.5 until 2026-12-25: axes and graphs (see `drawing` and `graphs`) and the bars of
-  // absolute values (see `formulaField`) came to 2500.1 / 733.0.
-  standalone: { raw: 2500.5 * KIB, gzip: 733.25 * KIB },
+  // absolute values (see `formulaField`) came to 2500.6 / 733.2.
+  standalone: { raw: 2501 * KIB, gzip: 733.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

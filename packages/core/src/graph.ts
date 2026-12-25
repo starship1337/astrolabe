@@ -435,9 +435,16 @@ function zeros(f: Fn, most: number): readonly number[] {
   return found.sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, most);
 }
 
-/** What one looks for on a graph: where it meets the axes, its turning points, where two graphs meet. */
-function keyPoints(functions: readonly Fn[]): readonly DrawingPoint[] {
-  const points: DrawingPoint[] = [];
+/** What one looks for on a graph; `past`: with a square to spare past it. */
+interface KeyPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly past: boolean;
+}
+
+/** Where a graph meets the axes, its turning points, where two graphs meet. */
+function keyPoints(functions: readonly Fn[]): readonly KeyPoint[] {
+  const points: KeyPoint[] = [];
   functions.forEach((f, i) => {
     const slope: Fn = (x) => {
       const h = 1e-4 * Math.sqrt(Math.max(1, Math.abs(x)));
@@ -445,12 +452,15 @@ function keyPoints(functions: readonly Fn[]): readonly DrawingPoint[] {
       return Math.abs(rise) < 1e-9 * Math.max(1, Math.abs(f(x))) ? 0 : rise;
     };
     const meetings = functions.slice(i + 1).flatMap((g) => zeros((x) => f(x) - g(x), 2));
-    // At 1 too: a steep line through 0 would stand on the axis.
-    for (const x of [0, 1, ...zeros(f, 3), ...zeros(slope, 2), ...meetings]) {
+    const add = (x: number, past: boolean): void => {
       const y = f(x);
       // What grows past any axis (e^{100x} at 1) says nothing about its scale.
-      if (Math.abs(y) <= MOST * 10) points.push([x, Math.abs(y) < 1e-6 * Math.max(1, Math.abs(x)) ? 0 : y]);
-    }
+      if (Math.abs(y) <= MOST * 10)
+        points.push({ x, y: Math.abs(y) < 1e-6 * Math.max(1, Math.abs(x)) ? 0 : y, past });
+    };
+    for (const x of [0, ...zeros(f, 3), ...zeros(slope, 2), ...meetings]) add(x, true);
+    // At 1 too: a steep line through 0 would stand on the axis.
+    add(1, false);
   });
   return points;
 }
@@ -474,7 +484,10 @@ function axisFor(values: readonly number[], squares: number, pi: boolean, least:
   return axisOf(-before, squares - before, square, pi);
 }
 
-/** The axes that show what these functions are about; one that does already, through 0 and closely enough, stays. */
+/**
+ * The axes that show what these functions are about, with a square to spare past it; one that does already, through 0
+ * and closely enough, stays.
+ */
 export function fittedAxes(
   x: DrawingAxis,
   y: DrawingAxis,
@@ -483,15 +496,28 @@ export function fittedAxes(
   const waves = functions.some(({ trig }) => trig);
   const points = keyPoints(functions.map(({ at }) => at));
   if (points.length === 0) return { x, y };
+  type Shown = readonly [value: number, past: boolean];
   // A wave as far to the left as to the right, in units of pi.
-  const xs = points.flatMap(([a]) => (waves ? [a / Math.PI, -a / Math.PI] : [a]));
-  const ys = points.map(([, b]) => b);
-  const fit = (axis: DrawingAxis, values: readonly number[], pi: boolean, least = 0): DrawingAxis => {
+  const xs = points.flatMap(({ x: a, past }) =>
+    (waves ? [a / Math.PI, -a / Math.PI] : [a]).map((v): Shown => [v, past]),
+  );
+  const ys = points.map(({ y: b, past }): Shown => [b, past]);
+  const fit = (axis: DrawingAxis, values: readonly Shown[], pi: boolean, least = 0): DrawingAxis => {
     const { from, to, square } = axis;
     const close = from <= 0 && to >= 0 && square <= (pi ? 0.5 : 1) && square >= least && !axis.pi === !pi;
-    if (close && values.every((v) => v >= from - TIDY && v <= to + TIDY)) return axis;
+    // At 0 an axis may end: the other one is there.
+    const shows = ([v, past]: Shown): boolean => {
+      const room = past && Math.abs(v) > TIDY ? square : 0;
+      return v >= from + room - TIDY && v <= to - room + TIDY;
+    };
+    if (close && values.every(shows)) return axis;
     const [before, after] = axisSides(axis);
-    return axisFor(values, Math.max(8, before + after), pi, least);
+    return axisFor(
+      values.map(([v]) => v),
+      Math.max(8, before + after),
+      pi,
+      least,
+    );
   };
   const fitted = { x: fit(x, xs, waves), y: fit(y, ys, false) };
   const [low, high] = [fitted.x.square, fitted.y.square].sort((a, b) => a - b) as [number, number];
@@ -658,26 +684,35 @@ function pathOf(run: Run): string {
   );
 }
 
-/** About how wide a formula is, in heights of its letters: nobody measures the names of graphs. */
-function widthInEms(node: FormulaNode | null): number {
-  if (node === null) return 0;
+type Size = readonly [width: number, height: number];
+/** About how wide and how high a formula is, in heights of its letters: nobody measures the names of graphs. */
+function sizeInEms(node: FormulaNode | null): Size {
+  const around = (body: FormulaNode | null, more: number, higher = 0): Size => {
+    const [width, height] = sizeInEms(body);
+    return [width + more, height + higher];
+  };
+  if (node === null) return [0, 0];
   switch (node.type) {
     case 'row':
-      return node.items.reduce((sum, item) => sum + widthInEms(item), 0);
+      return node.items
+        .map(sizeInEms)
+        .reduce(([width, height], [more, high]): Size => [width + more, Math.max(height, high)], [0, 1]);
     case 'number':
-      return 0.55 * node.digits.length;
+      return [0.58 * node.digits.length, 1];
     case 'op':
-      return 1.05;
+      return [1.1, 1];
     case 'fence':
-      return widthInEms(node.body) + 0.7;
-    case 'frac':
-      return 0.7 * Math.max(widthInEms(node.num), widthInEms(node.den)) + 0.2;
+      return around(node.body, 0.75);
     case 'root':
-      return widthInEms(node.body) + 0.8;
+      return around(node.body, 1.2, 0.3);
     case 'scripts':
-      return widthInEms(node.base) + 0.7 * Math.max(widthInEms(node.sub), widthInEms(node.sup));
+      return around(node.base, 0.75 * Math.max(sizeInEms(node.sub)[0], sizeInEms(node.sup)[0]), 0.3);
+    case 'frac': {
+      const [[over, high], [under, low]] = [sizeInEms(node.num), sizeInEms(node.den)];
+      return [Math.max(over, under) + 0.2, high + low];
+    }
     default:
-      return 0.55 * ('text' in node ? node.text.length : 1);
+      return [0.58 * ('text' in node ? node.text.length : 1), 1];
   }
 }
 
@@ -687,12 +722,18 @@ const within = (place: number, size: number, start: number, room: number): numbe
 const overlap = (a: DrawingBox, b: DrawingBox): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** A name for every graph that shows: by its line, best at the line's right end, where the least is in the way. */
+/** How high the line is that a browser stands a name on: over a lower one there is nothing. */
+const NAME_LINE = 1.3 * GRAPH_NAME_FONT;
+
+/**
+ * A name for every graph that shows: by its line, best at the line's right end, where the least is in the way. `plate`:
+ * what it covers, with a little room around it.
+ */
 function namesOf(
   item: DrawingAxes,
   lines: readonly { readonly latex: string; readonly color: DrawingColor; readonly runs: readonly Run[] }[],
   taken: readonly DrawingBox[],
-): readonly DrawingFormula[] {
+): readonly { readonly plate: DrawingBox; readonly formula: DrawingFormula }[] {
   const room = drawingBox(item);
   const [ox, oy] = item.at;
   const drawn = lines.flatMap(({ runs }) => runs.flat());
@@ -700,7 +741,7 @@ function namesOf(
   return lines.flatMap(({ latex: typed, color, runs }) => {
     const latex = typed.includes('=') ? typed : `y=${typed}`;
     const { tree } = readFormula(latex, { notation: 'maths', decimalComma: true });
-    const [width, height] = [widthInEms(tree) * GRAPH_NAME_FONT, 1.6 * GRAPH_NAME_FONT];
+    const [width, height] = sizeInEms(tree).map((ems) => ems * GRAPH_NAME_FONT) as [number, number];
     let best: DrawingBox | null = null;
     let least = Infinity;
     // From the right end on, a place in every square.
@@ -714,20 +755,21 @@ function namesOf(
         for (const over of [py - height / 2, py - height - 4, py + 4]) {
           const x = within(beside, width, room.x, room.width);
           const y = within(over, height, room.y, room.height);
-          const box = { x, y, width, height };
-          const wide = { x: x - 3, y: y - 1, width: width + 6, height: height + 2 };
+          const plate = { x: x - 3, y: y - 1, width: width + 6, height: height + 2 };
           const cost =
             (end - px) / G / 2 +
-            2 * drawn.filter((p) => overlap(wide, { x: p[0], y: p[1], width: 0, height: 0 })).length +
-            20 * boxes.filter((other) => overlap(wide, other)).length +
+            2 * drawn.filter((p) => overlap(plate, { x: p[0], y: p[1], width: 0, height: 0 })).length +
+            20 * boxes.filter((other) => overlap(plate, other)).length +
             (x < ox && ox < x + width ? 6 : 0) +
             (y < oy && oy < y + height ? 6 : 0);
-          if (cost < least) [best, least] = [box, cost];
+          if (cost < least) [best, least] = [plate, cost];
         }
     }
     if (best === null) return [];
     boxes.push(best);
-    return [{ type: 'formula', at: [best.x, best.y], latex, color, size: [width, height] } as const];
+    const above = Math.max(0, NAME_LINE - height);
+    const at = [best.x + 3, best.y + 1 - above] as const;
+    return [{ plate: best, formula: { type: 'formula', at, latex, color, size: [width, height + above] } }];
   });
 }
 
@@ -788,12 +830,41 @@ export function drawAxes(
     const f = functionOf(latex);
     return f === null ? [] : [{ latex, color, runs: plot(f, item) }];
   });
+  // A name stands clear of every number, and well clear of the upright axis' own: on their line, on whichever side of
+  // the axis, it would read as one of them.
+  const boxes = digits.map(({ text, at, anchor }): DrawingBox => {
+    const width = widthOf(text);
+    const start = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
+    const box = { x: at[0] - start, y: at[1] - 12, width, height: 14 };
+    if (anchor !== beside || text === '0') return box;
+    const past = (3 * G) / 2;
+    return { ...box, x: box.x - (side < 0 ? 12 : past), width: width + 12 + past };
+  });
+  const letters: readonly DrawingBox[] = [
+    { x: x2, y: oy - 9, width: 16, height: 18 },
+    { x: ox + 6, y: y1 - 6, width: 16, height: 18 },
+  ];
+  const names = namesOf(item, lines, [...boxes, ...letters]);
+
   const round = { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
   const letter = { 'font-size': '17', 'font-weight': '600', 'font-style': 'italic' };
   const node = element('g', { fill: 'none', stroke: inks.ink, 'stroke-width': '1.6', ...round }, [
     element('path', { d: `${lying}${heads[0]}${upright}${heads[1]}${ticks}` }),
     ...lines.map(({ color, runs }) =>
       element('path', { d: runs.map(pathOf).join(''), stroke: inks[color], 'stroke-width': '2.75' }),
+    ),
+    // What goes on behind a name fades there: with several graphs one of them often has to.
+    ...names.map(({ plate: { x, y, width, height } }) =>
+      element('rect', {
+        x: n(x),
+        y: n(y),
+        width: n(width),
+        height: n(height),
+        rx: '4',
+        stroke: 'none',
+        fill: inks.paper,
+        'fill-opacity': '0.85',
+      }),
     ),
     element(
       'g',
@@ -814,19 +885,5 @@ export function drawAxes(
       ],
     ),
   ]);
-  // A name stands clear of every number, and well clear of the upright axis' own: on their line, on whichever side of
-  // the axis, it would read as one of them.
-  const boxes = digits.map(({ text, at, anchor }): DrawingBox => {
-    const width = widthOf(text);
-    const start = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
-    const box = { x: at[0] - start, y: at[1] - 12, width, height: 14 };
-    if (anchor !== beside || text === '0') return box;
-    const past = (3 * G) / 2;
-    return { ...box, x: box.x - (side < 0 ? 12 : past), width: width + 12 + past };
-  });
-  const letters: readonly DrawingBox[] = [
-    { x: x2, y: oy - 9, width: 16, height: 18 },
-    { x: ox + 6, y: y1 - 6, width: 16, height: 18 },
-  ];
-  return { node, names: namesOf(item, lines, [...boxes, ...letters]) };
+  return { node, names: names.map(({ formula }) => formula) };
 }
