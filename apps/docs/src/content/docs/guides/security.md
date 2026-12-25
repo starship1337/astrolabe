@@ -16,7 +16,8 @@ each item says why it matters.
 - **Store views and keys together.** A key belongs to one `viewHash`; grade a view only with its own key.
 - **A rubric is key data.** The [model answer and criteria](/reference/content-format/#rubrics-for-open-answers) of an
   open question stay in the key until the attempt's policy says that students compare their work with them. The
-  grader's note never leaves it, so show it to teachers from the key, not from a response.
+  grader's note never leaves it, so show it to teachers from the key, not from a response. The
+  [brief](/guides/grading-with-a-model/) of an open answer holds both, so it stays on the server as well.
 - **Reference sheets are public.** What an author writes in an [`<astl-reference>`](/reference/content-format/#reference-sheets)
   is in the view, and students can read it from the start, in a test too. The engine refuses questions there, but it
   cannot tell a rule from an answer written out as text.
@@ -105,7 +106,8 @@ each item says why it matters.
 - **Open answers** are the student's own text: escape them where a teacher reads them, and in a CSV export put a `'`
   before a value that starts with `=`, `+`, `-` or `@`, so no spreadsheet runs it as a formula. Show
   [formatted ones](/reference/formatted-answers/#show-one-without-the-player) with `writingHtml`, which escapes them,
-  never with a Markdown renderer.
+  never with a Markdown renderer. Before a model reads them, see
+  [what to mind](/guides/grading-with-a-model/#before-a-students-words-leave-your-server).
 
 ### URLs: links and pictures
 

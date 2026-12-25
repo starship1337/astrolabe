@@ -48,6 +48,7 @@ Each entry comes wired with every built-in:
 | `@astl/astrolabe/server` | the engine and `createGradingHandler`, the grading endpoint |
 | `@astl/astrolabe/writing` | the formatted answers students hand in: read one, or show it as HTML |
 | `@astl/astrolabe/drawing` | the drawings students hand in: read one, or show it as an SVG picture |
+| `@astl/astrolabe/brief` | an open answer with its question, model answer and criteria as JSON, for a person or a model that grades it |
 
 ```ts
 import { definePlayer } from '@astl/astrolabe/player';

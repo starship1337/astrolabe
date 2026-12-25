@@ -50,7 +50,7 @@ After a hand-in the text is shown as it looks, with nothing to press. It has no 
 ## The answer
 
 What a student writes is the answer of a slot of the kind `writing`. Like every answer it is a string, and this one can
-be read as it is: in a teacher's list, in a search, in a prompt for a model.
+be read as it is: in a teacher's list, in a search, in [a prompt for a model](/guides/grading-with-a-model/).
 
 ```text
 Let the smallest of these numbers be $n$. The next two are $n+1$ and $n+2$.

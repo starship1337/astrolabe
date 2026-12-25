@@ -61,6 +61,11 @@ const DOCS = [
     'the board, the format of an answer drawn on it, its limits, and how to show one without the player',
   ],
   [
+    'Grade open answers with a model',
+    'apps/docs/src/content/docs/guides/grading-with-a-model.md',
+    'an open answer as JSON with its question, model answer and criteria, and the reply to ask for',
+  ],
+  [
     'Contracts',
     'apps/docs/src/content/docs/reference/contracts.md',
     'every boundary as a TypeScript interface',

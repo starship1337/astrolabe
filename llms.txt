@@ -47,6 +47,7 @@ Key facts for writing and grading exercises:
 - [Content format](apps/docs/src/content/docs/reference/content-format.mdx): document, pages, ids, rich text, pictures, every element and where it may sit, slot kinds, scoring, view, answer key
 - [Grading protocol](apps/docs/src/content/docs/reference/protocol.md): the check, submit and hint endpoints, and help for students
 - [Drawings](apps/docs/src/content/docs/reference/drawings.md): the board, the format of an answer drawn on it, its limits, and how to show one without the player
+- [Grade open answers with a model](apps/docs/src/content/docs/guides/grading-with-a-model.md): an open answer as JSON with its question, model answer and criteria, and the reply to ask for
 - [Contracts](apps/docs/src/content/docs/reference/contracts.md): every boundary as a TypeScript interface
 - [Write a component](apps/docs/src/content/docs/guides/custom-component.mdx): manifest, definition, element and editor descriptor of a type of your own
 - [AGENTS.md](AGENTS.md): rules for anyone, human or agent, changing this repository

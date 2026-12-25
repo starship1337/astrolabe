@@ -214,8 +214,8 @@ with the player, or before it. A change that an older reader would misread or re
 
 ## Show a drawing without the player
 
-`drawingSvg` gives an SVG document, in Node as in a browser: for a teacher's list, a report, or a model that looks at
-pictures.
+`drawingSvg` gives an SVG document, in Node as in a browser: for a teacher's list, a report, or
+[a model that looks at pictures](/guides/grading-with-a-model/#a-drawing).
 
 ```ts
 import { drawingSvg } from '@astl/engine/drawing';

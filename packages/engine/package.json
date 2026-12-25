@@ -32,6 +32,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./brief": {
+      "@astl/source": "./src/brief.ts",
+      "types": "./dist/brief.d.ts",
+      "default": "./dist/brief.js"
+    },
     "./drawing": {
       "@astl/source": "./src/drawing.ts",
       "types": "./dist/drawing.d.ts",

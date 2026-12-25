@@ -96,7 +96,9 @@ player does not count it as sent either). Open answers are the student's own tex
 them, and guard a CSV export against formulas ([Security](/guides/security/#content)). Formatted ones are shown with
 `writingHtml` of `@astl/engine/writing`
 ([Formatted answers](/reference/formatted-answers/#show-one-without-the-player)), drawings with `drawingSvg` of
-`@astl/engine/drawing` ([Drawings](/reference/drawings/#show-a-drawing-without-the-player)).
+`@astl/engine/drawing` ([Drawings](/reference/drawings/#show-a-drawing-without-the-player)). `openBrief` of
+`@astl/engine/brief` puts one together with its question and rubric, for whoever grades it
+([Grade open answers with a model](/guides/grading-with-a-model/)).
 
 Make the writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
 `submitted = false`), so parallel requests can neither exceed `maxChecks`, get the same hint twice nor submit twice.

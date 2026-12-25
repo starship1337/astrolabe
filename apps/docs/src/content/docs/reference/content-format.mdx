@@ -1118,7 +1118,9 @@ answer and the criteria once they have answered, and go through their own work w
   `&amp;`. The margin its lines share in the source and the blank lines around it are left out; a blank line inside it
   stays, as an empty one of the answer.
 - **Points** are for a person to give: nothing grades an open answer, so they add nothing to `maxScore`. The metadata
-  has them in `openPoints`, `{ "total", "slots" }`, by the question's slot. Students see no points of criteria.
+  has them in `openPoints`, `{ "total", "slots" }`, by the question's slot. Students see no points of criteria. For
+  whoever grades, a model as well, `openBrief` puts the rubric together with the question and the answer
+  ([Grade open answers with a model](/guides/grading-with-a-model/)).
 - **When.** The policy's `rubrics` says it ([the protocol](/reference/protocol/#rubrics-of-open-answers)): in practice with
   a check, in a test at the hand-in when it reveals the answers, or when the policy asks for them by themselves.
 - **The view keeps none of it.** Compiling moves the rubric into the key (`rubrics`, below); the view only says

@@ -29,6 +29,11 @@
     "./src/bundles/**"
   ],
   "exports": {
+    "./brief": {
+      "@astl/source": "./src/brief.ts",
+      "types": "./dist/brief.d.ts",
+      "default": "./dist/brief.js"
+    },
     "./engine": {
       "@astl/source": "./src/engine.ts",
       "types": "./dist/engine.d.ts",
