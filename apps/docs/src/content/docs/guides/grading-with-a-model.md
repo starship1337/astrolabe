@@ -193,6 +193,41 @@ show(writingHtml(reply.feedback.missing));
 - **Points stay within the criterion**: 3 for one worth 1 come back as 1, with the reason as it was.
 - The texts are a model's, so show them with `writingHtml`, which escapes them and draws the formulas.
 
+## In the exercise
+
+What the model says belongs under the answer. The player has
+[a place there for your own element](/reference/player/#your-own-element-under-a-question), named by the answer's slot:
+
+```ts
+import { writingHtml } from '@astl/astrolabe/writing';
+
+const player = document.querySelector('astl-player')!;
+
+for (const slot of metadata.open) {
+  const tool = document.createElement('section');
+  tool.slot = `open-${slot}`;
+  const button = document.createElement('button');
+  button.textContent = 'What could be better?';
+  const words = document.createElement('div');
+  button.addEventListener('click', async () => {
+    // Your server makes the brief of this answer, asks the model and checks its reply.
+    const response = await fetch('/feedback', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ slot, answer: player.getAnswers()[slot] ?? '' }),
+    });
+    const { feedback } = await response.json();
+    words.innerHTML = writingHtml(feedback.missing);
+  });
+  tool.append(button, words);
+  player.append(tool);
+}
+```
+
+Authors can try it before students do: [`authoring.preview(source)`](/reference/authoring-kit/) gives a draft's view with
+its `metadata`. For a tool that proposes the criteria themselves the [inspector](/reference/authoring-kit/#elements) has a
+place at the head of "Grading", `slot="rubric"`.
+
 ## Before a student's words leave your server
 
 - **The points are a proposal.** Let a person decide on every grade. An answer can be written to win the model over

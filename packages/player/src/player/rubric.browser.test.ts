@@ -1,7 +1,8 @@
 /**
  * What a student compares an open answer with: a model answer in the question's own look and criteria to tick, each
  * question by itself in practice, all at once after a check of everything, of a page or a hand-in that brings them; no
- * points, nothing sent, and the ticks kept in the snapshot; what a checker sends read as hostile; axe on every state.
+ * points, nothing sent, and the ticks kept in the snapshot; what a checker sends read as hostile; a host's own element
+ * under a question; axe on every state.
  */
 import {
   type AttemptPolicy,
@@ -704,6 +705,86 @@ describe('what a checker sends', () => {
     await open(player, row);
     expect(model(row)).toBeNull();
     expect(boxes(row).map((input) => norm(input.closest('label')))).toEqual(['A rectangle']);
+  });
+});
+
+describe("a host's own element under a question", () => {
+  /** An element of the page for the answer of that question: 40 px high, with a button in it. */
+  const tool = async (ref: string, word = 'Ask'): Promise<HTMLElement> => {
+    const element = document.createElement('section');
+    element.slot = `open-${await resolveRef(ref)}`;
+    element.style.blockSize = '40px';
+    element.append(Object.assign(document.createElement('button'), { textContent: word }));
+    return element;
+  };
+  const rect = (el: Element) => el.getBoundingClientRect();
+  const question = async (player: AstlPlayer, ref: string) =>
+    root(player).getElementById(await resolveRef(ref)) as HTMLElement;
+
+  it('shows after what the student compares, closed and open; without one the place takes no room', async () => {
+    const { player } = await mount({ fixture: 'long-answer/long-answer-rubric' });
+    const row = only(player);
+    const actions = row.querySelector('[part="rubric-actions"]') as HTMLElement;
+    expect(rect(row).height).toBe(rect(actions).height);
+    const own = await tool('spoons');
+    player.append(own);
+    await settle(player);
+    expect(rect(own).top - rect(actions).bottom).toBe(16);
+    expect(rect(own).height).toBe(40);
+    expect(rect(own).width).toBe(rect(row).width);
+    await write(player, { spoons: 'The wooden one.' });
+    await open(player, row);
+    const box = row.querySelector('[part="rubric-box"]') as HTMLElement;
+    expect(rect(own).top - rect(box).bottom).toBe(16);
+    await expectNoSeriousViolations(player);
+    own.remove();
+    await settle(player);
+    expect(rect(row).bottom).toBe(rect(box).bottom);
+  });
+
+  it('shows also while nothing of the rubric does, as in a test before its hand-in, and goes with the element', async () => {
+    const { player } = await mount(
+      { fixture: 'long-answer/long-answer-rubric' },
+      { policy: RUBRICS_AFTER_TEST },
+    );
+    const row = only(player);
+    expect(row.hidden).toBe(true);
+    const own = await tool('spoons');
+    player.append(own);
+    await settle(player);
+    expect(row.hidden).toBe(false);
+    expect(rect(own).top).toBe(rect(row).top);
+    own.remove();
+    await settle(player);
+    expect(row.hidden).toBe(true);
+  });
+
+  it('each under its own question, in a table too; one of no question here shows nowhere', async () => {
+    const asks = (id: string) => `<astl-long-answer id="${id}"><astl-prompt>Why ${id}?</astl-prompt>
+      <astl-rubric><astl-model-answer>So.</astl-model-answer></astl-rubric></astl-long-answer>`;
+    const { player } = await mount({
+      html: `<astl-doc lang="en"><table><tbody><tr><td>${asks('sea')}</td><td>${asks('rain')}</td></tr></tbody></table>${asks('snow')}</astl-doc>`,
+    });
+    const own = await Promise.all(['snow', 'rain', 'sea', 'gone'].map((ref) => tool(ref, ref)));
+    player.append(...own);
+    await settle(player);
+    const shown = own.filter((el) => rect(el).height > 0).sort((a, b) => rect(a).top - rect(b).top);
+    expect(shown.map(norm)).toEqual(['sea', 'rain', 'snow']);
+    // Both of the table after it, before the question that follows.
+    expect(rect(shown[0] as Element).top).toBeGreaterThan(rect(await question(player, 'rain')).bottom);
+    expect(rect(await question(player, 'snow')).top).toBeGreaterThan(rect(shown[1] as Element).bottom);
+  });
+
+  it('is there again when the same view loads again', async () => {
+    const { player, view } = await mount({ fixture: 'long-answer/long-answer-rubric' });
+    const own = await tool('spoons');
+    player.append(own);
+    await settle(player);
+    const first = own.assignedSlot;
+    await player.load({ view });
+    await settle(player);
+    expect(rect(own).height).toBe(40);
+    expect(own.assignedSlot).not.toBe(first);
   });
 });
 

@@ -11,6 +11,9 @@
  *
  * Whether the question takes a rubric, and what kind of answer, the engine says (`questionAlone`). One that takes none
  * but has one (another type, a worked example) gets a button that removes it.
+ *
+ * Slot `start`: the host's own element before the fields (a tool that proposes criteria, say), for a question that takes
+ * a rubric.
  */
 import {
   type ChangeDetail,
@@ -648,7 +651,7 @@ export class AstlRubricForm extends AuthoringElement {
         <button type="button" part="rubric-clear" @click=${() => this.#write(() => NONE)}>
           ${icon(binShape)}${this.t('rubric.remove')}
         </button>`;
-    return html`${this.#model(question)}${this.#criteria(question)}
+    return html`<slot name="start"></slot>${this.#model(question)}${this.#criteria(question)}
       <div class="field">
         <label for="note">${this.t('rubric.graderNote')}</label>
         ${this.#area('note', question.rubric.graderNote, 'note-about', (graderNote) => this.#write((r) => ({ ...r, graderNote })))}

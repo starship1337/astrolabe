@@ -49,6 +49,7 @@ import {
   MAX_TASK_LEVEL,
   type MessageCatalog,
   type MessageParams,
+  type Metadata,
   type Node,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
@@ -580,7 +581,6 @@ export interface Outline {
   readonly points: number | null;
 }
 
-/** A playable preview, or the issues that block compiling. */
 /** How `Authoring.preview` grades. */
 export interface PreviewOptions {
   /**
@@ -590,10 +590,13 @@ export interface PreviewOptions {
   readonly policy?: AttemptPolicy;
 }
 
+/** A playable preview, or the issues that block compiling. */
 export type PreviewResult =
   | {
       readonly ok: true;
       readonly view: string;
+      /** What is in this view, by its ids: which answers are open (`open`) and what theirs are worth, for one. */
+      readonly metadata: Metadata;
       /** Local grading for this preview, under its policy (`PreviewOptions.policy`, practice by default). */
       readonly checker: LocalChecker;
       /** Warnings. */
@@ -1625,6 +1628,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       return {
         ok: true,
         view: result.view,
+        metadata: result.metadata,
         checker: localChecker(engine, result.key, options?.policy),
         issues: result.issues,
       };

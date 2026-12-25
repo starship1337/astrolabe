@@ -11,6 +11,8 @@
  *   comes with the first check of everything or of the page, which opens the rubric of every question answered.
  * - The model answer, shown exactly as the student's own: a locked copy of the question's element with that answer
  *   (`ElementContext.model`); then the criteria, a group of checkboxes, and under them what is missing.
+ * - Last, a place for the host: the slot `open-` and the id of the question's answer, for an element of the page (a tool
+ *   that says something of the answer). It is there from the start, whatever else shows, and takes no room while empty.
  * After a hand-in that brings rubrics there is no button: they show at once, and under a question left empty the model
  * answer alone, as there is nothing to compare.
  *
@@ -291,7 +293,9 @@ export function mountRubrics(host: RubricsHost): Rubrics {
     const criteria = over && empty ? [] : (shown?.criteria ?? []);
     const shows = shown !== null && (over || open) && (shown.model !== null || criteria.length > 0);
     const button = !over && (each || shown !== null);
-    row.box.hidden = !button && !shows;
+    const slot = row.box.querySelector<HTMLSlotElement>(':scope > slot');
+    const filled = slot !== null && slot.assignedElements().length > 0;
+    row.box.hidden = !button && !shows && !filled;
     const waits = !open && empty;
     const reason = `astl-rubric-reason-${n}`;
     const id = `astl-rubric-box-${n}`;
@@ -335,7 +339,11 @@ export function mountRubrics(host: RubricsHost): Rubrics {
                     ${shown.model}`
             }${criteria.length === 0 ? nothing : criteriaView(row, n, criteria)}
           </div>`
-    }`;
+    }<slot
+      name=${`open-${row.element.slotIds[0]}`}
+      ?data-filled=${filled}
+      @slotchange=${() => update(row)}
+    ></slot>`;
   };
 
   const update = (row: Row): void => {
@@ -438,7 +446,11 @@ const rubricStyles = css`
     background: var(--astl-surface);
     overflow: clip;
   }
-  .rubric-actions + .rubric-box {
+  .astl-rubric > slot {
+    display: block;
+  }
+  .rubric-actions + .rubric-box,
+  :is(.rubric-actions, .rubric-box) + slot[data-filled] {
     margin-block-start: var(--astl-space-4);
   }
   .canvas .rubric-title {

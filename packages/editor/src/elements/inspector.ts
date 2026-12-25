@@ -198,7 +198,8 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
  * out when the adapter cannot do it; at its page's start or end, a move is unavailable (`aria-disabled`). The head
  * shows the type's icon and name and the element's id in a chip; under it, the element's own issues, as banners. The
  * custom property `--astl-inspector-columns` (default 1) sets the form's columns: with 2, selects, numbers and short
- * texts sit side by side and every other field spans the row.
+ * texts sit side by side and every other field spans the row. The slot `rubric` is for the host's own element at the
+ * head of an open answer's grading; it shows with a question that takes a rubric.
  */
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -1402,7 +1403,7 @@ export class AstlInspector extends AuthoringElement {
         ${
           rubric
             ? html`<astl-rubric-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}
-                exportparts=${RUBRIC_PARTS}></astl-rubric-form>`
+                exportparts=${RUBRIC_PARTS}><slot name="rubric" slot="start"></slot></astl-rubric-form>`
             : nothing
         }`;
     }

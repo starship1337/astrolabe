@@ -450,8 +450,9 @@ const BUDGETS = {
   help: { raw: 37.75 * KIB, gzip: 13.75 * KIB },
   // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
   // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
-  // Measured 17.3 / 7.6 on 2026-12-24.
-  rubric: { raw: 17.5 * KIB, gzip: 7.75 * KIB },
+  // Measured 17.3 / 7.6 on 2026-12-24. 17.5 / 7.75 until 2026-12-25: a place under each question for the host's own
+  // element came to 17.6 / 7.7.
+  rubric: { raw: 17.75 * KIB, gzip: 7.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.

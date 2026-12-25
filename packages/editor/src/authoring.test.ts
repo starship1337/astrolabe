@@ -1620,6 +1620,22 @@ describe('preview', () => {
     expect(graded).toMatchObject({ score: 3, max: 3, correct: true });
   });
 
+  it('says what is in its view as a compilation does, its open answers by their ids there', async () => {
+    const written = createAuthoring({
+      engine: createEngine({ components: [longAnswerDefinition], secret: SECRET }),
+      descriptors: [longAnswerEditor],
+      locale: 'en',
+    });
+    const result = await written.preview(
+      `<astl-doc lang="en"><astl-long-answer id="why"><astl-prompt>Why?</astl-prompt>
+        <astl-rubric points="2"><astl-criterion id="a" points="2">A reason</astl-criterion></astl-rubric>
+      </astl-long-answer></astl-doc>`,
+    );
+    if (!result.ok) throw new Error('preview failed');
+    const id = /<astl-long-answer id="([^"]+)"/.exec(result.view)?.[1] ?? '';
+    expect(result.metadata).toMatchObject({ open: [id], openPoints: { total: 2, slots: { [id]: 2 } } });
+  });
+
   it('returns the blocking issues of an invalid source', async () => {
     const result = await pl.preview(DOC.replace('answer="ssak"', 'answer=""'));
     expect(result.ok).toBe(false);

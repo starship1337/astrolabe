@@ -492,6 +492,26 @@ check in practice, unless you set `submit` or `never`; in a test at the hand-in 
 set `submit`. It loads as a module of its own, with the views that have any. Without it (a chunk that fails to load) the
 exercise plays as if there were none.
 
+### Your own element under a question
+
+A question with a rubric has a place for an element of your page, after what the student compares: a teacher's comment, or
+a button that asks [a model](/guides/grading-with-a-model/#in-the-exercise) what is missing. Make it a child of the player
+with the slot `open-` and the id of the answer, one of `metadata.open` and a key of `getAnswers()`:
+
+```js
+const comment = document.createElement('p');
+comment.slot = `open-${metadata.open[0]}`;
+comment.textContent = 'Read your last step again.';
+document.querySelector('astl-player').append(comment);
+```
+
+- **It stays your page's.** Your stylesheet draws it, in the font and the colour of the text around it. The keyboard and
+  screen readers come to it where it shows.
+- **It shows from the start**, in a test too, before and after the hand-in. Add it when it has something to say. While
+  there is none, the place takes no room.
+- **The place comes with the rubric.** A question without a rubric has none, and under a policy that never shows rubrics
+  no question has one.
+
 ## Work kept in the browser
 
 With `persist` the player keeps the attempt in this browser (`localStorage`), so a reload or a closed tab costs the
