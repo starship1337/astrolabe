@@ -114,8 +114,9 @@ const publicPackages = () =>
 
 /**
  * Until the npm registry lists `version` of every public package in the document pnpm resolves from (the abbreviated
- * one); it takes a few minutes after a publish. The version's own address answers sooner: 0.18.1's host job saw all
- * ten there, then failed a second later with ERR_PNPM_NO_MATCHING_VERSION.
+ * one) and serves its tarball; each takes some minutes after a publish. The version's own address answers sooner than
+ * the document (0.18.1's host job failed with ERR_PNPM_NO_MATCHING_VERSION), and the document lists a version before
+ * its tarball is there (0.35.0's failed on a 404 of one).
  */
 async function waitForNpm(version, minutes) {
   const names = publicPackages();
@@ -126,8 +127,8 @@ async function waitForNpm(version, minutes) {
       const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, {
         headers: { accept: 'application/vnd.npm.install-v1+json' },
       });
-      const listed = response.ok && (await response.json()).versions?.[version] !== undefined;
-      if (!listed) missing.push(name);
+      const tarball = response.ok && (await response.json()).versions?.[version]?.dist.tarball;
+      if (!tarball || !(await fetch(tarball, { method: 'HEAD' })).ok) missing.push(name);
     }
     if (missing.length === 0) return console.log(`npm serves ${version} of all ${names.length} packages`);
     if (Date.now() > deadline)
