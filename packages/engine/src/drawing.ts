@@ -8,7 +8,9 @@ import {
   DRAWING_SQUARE,
   type DrawingBox,
   type DrawingColor,
+  type DrawingFormula,
   type DrawingItem,
+  drawFormula,
   drawItem,
   drawingBox,
   drawingPictureBox,
@@ -16,6 +18,7 @@ import {
   readDrawing,
 } from '@astl/core/drawing';
 import { formulaText, type MathNode, readFormula } from '@astl/core/formula';
+import { drawAxes, GRAPH_NAME_FONT } from '@astl/core/graph';
 import { escaped, markupOf } from './markup.js';
 
 export interface DrawingSvgOptions {
@@ -26,6 +29,8 @@ export interface DrawingSvgOptions {
    * document holds the address as it is given.
    */
   readonly picture?: { readonly href: string; readonly width: number; readonly height: number };
+  /** The language of the question (its view's `lang`), for the decimals on axes. Default `en`. */
+  readonly lang?: string;
 }
 
 /** The light theme's colours. */
@@ -36,18 +41,17 @@ const INKS: Readonly<Record<DrawingColor, string>> = {
   green: '#1a7a3c',
 };
 
-/** An item as markup; a formula with its text beside it, for renderers that draw no MathML. */
-function markup(item: DrawingItem): string {
-  const drawn = drawItem(item, INKS);
-  if (item.type !== 'formula' || typeof drawn === 'string') return markupOf(drawn);
-  const { 'font-size': font, color, ...box } = drawn.attrs;
+/** A formula as markup, with its text beside it for renderers that draw no MathML. */
+function formulaMarkup(item: DrawingFormula, font?: number): string {
+  const drawn = drawFormula(item, INKS[item.color ?? 'ink'], font) as Exclude<MathNode, string>;
+  const { 'font-size': size, color, ...box } = drawn.attrs;
   const mathml = 'http://www.w3.org/1998/Math/MathML';
   const [math] = drawn.children as [Exclude<MathNode, string>];
   const formula = readFormula(item.latex, { notation: item.notation ?? 'maths', decimalComma: true });
   const { x, y } = drawingBox(item);
   return markupOf({
     tag: 'switch',
-    attrs: { 'font-size': font as string },
+    attrs: { 'font-size': size as string },
     children: [
       {
         tag: 'foreignObject',
@@ -56,11 +60,18 @@ function markup(item: DrawingItem): string {
       },
       {
         tag: 'text',
-        attrs: { x: String(x), y: String(y + Number(font)), fill: color as string },
+        attrs: { x: String(x), y: String(y + Number(size)), fill: color as string },
         children: [formulaText(formula)],
       },
     ],
   });
+}
+
+function markup(item: DrawingItem, lang: string): string {
+  if (item.type === 'formula') return formulaMarkup(item);
+  if (item.type !== 'axes') return markupOf(drawItem(item, INKS));
+  const { node, names } = drawAxes(item, { ...INKS, paper: '#ffffff' }, lang);
+  return markupOf(node) + names.map((name) => formulaMarkup(name, GRAPH_NAME_FONT)).join('');
 }
 
 /**
@@ -70,7 +81,7 @@ function markup(item: DrawingItem): string {
 export function drawingSvg(value: string, options: DrawingSvgOptions = {}): string | null {
   const items = readDrawing(value);
   if (items === null) return null;
-  const { paper = 'plain', picture } = options;
+  const { paper = 'plain', picture, lang = 'en' } = options;
   const under = picture === undefined ? null : drawingPictureBox(picture.width, picture.height);
   const boxes: DrawingBox[] = [...items.map(drawingBox), ...(under === null ? [] : [under])];
   // To the next square past the last thing on it; a sheet starts at its corner, unless something lies before it.
@@ -89,6 +100,6 @@ export function drawingSvg(value: string, options: DrawingSvgOptions = {}): stri
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}" font-family="sans-serif">` +
     `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"></rect>` +
     (rules === null ? '' : `<g transform="translate(${left} ${top})">${markupOf(rules)}</g>`) +
-    `${image}${items.map(markup).join('')}</svg>`
+    `${image}${items.map((item) => markup(item, lang)).join('')}</svg>`
   );
 }

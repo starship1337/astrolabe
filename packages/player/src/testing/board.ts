@@ -3,7 +3,7 @@
  * through the Chrome DevTools Protocol, at points in the sheet's own units. Browser-only, test-only.
  */
 import type { MessageParams, Paper } from '@astl/core';
-import { DRAWING_FORMAT, type DrawingItem, readDrawing } from '@astl/core/drawing';
+import { type DrawingItem, readDrawing, writeDrawing } from '@astl/core/drawing';
 import { css, html, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -21,7 +21,10 @@ export interface BoardSetup {
   readonly rows?: number;
   /** A board that fills a place of this height, in px, and has a name in place of a question. */
   readonly fills?: number;
+  /** Without them, all but the axes. */
   readonly tools?: readonly BoardTools[];
+  /** Whether a formula draws its graph. */
+  readonly graphs?: boolean;
   readonly locked?: boolean;
   readonly picture?: string;
   /** The width of the board's place, in px. */
@@ -102,7 +105,7 @@ export class BoardHost extends LitElement {
   }
 
   protected override render(): TemplateResult {
-    const { paper = 'squares', rows = 20, fills, picture, tools } = this.setup;
+    const { paper = 'squares', rows = 20, fills, picture, tools, graphs } = this.setup;
     return this.board.render({
       value: this.value,
       task:
@@ -114,6 +117,7 @@ export class BoardHost extends LitElement {
       picture:
         picture === undefined ? null : { src: picture, alt: 'Plan działki', width: null, height: null },
       tools: tools ?? ['draw', 'text', 'formula'],
+      graphs: graphs ?? false,
       locked: this.locked,
     });
   }
@@ -144,9 +148,7 @@ export async function mountBoard(setup: BoardSetup = {}): Promise<BoardHost> {
     place.style.setProperty('block-size', `${setup.fills}px`);
     host.dataset.fills = '';
   }
-  host.value =
-    setup.value ??
-    (setup.items === undefined ? '' : JSON.stringify({ format: DRAWING_FORMAT, items: setup.items }));
+  host.value = setup.value ?? writeDrawing(setup.items ?? []);
   host.locked = setup.locked ?? false;
   place.append(host);
   document.body.append(place);
@@ -159,6 +161,18 @@ export const find = <E extends Element = HTMLElement>(host: WithBoard, selector:
 export const all = <E extends Element = HTMLElement>(host: WithBoard, selector: string): E[] => [
   ...host.renderRoot.querySelectorAll<E>(selector),
 ];
+
+/** What has the focus in the board. */
+export const focused = (host: WithBoard): Element | null => (host.renderRoot as ShadowRoot).activeElement;
+
+/** The field a formula is typed in, once it has the focus: its module loads with the first formula. */
+export const formulaField = (host: WithBoard): Promise<HTMLInputElement> =>
+  vi.waitFor(async () => {
+    await settled(host);
+    const input = find<HTMLInputElement>(host, '.formula-input');
+    if (input === null || focused(host) !== input) throw new Error('no formula field with the focus');
+    return input;
+  });
 
 /** The drawing as reported: what a server would get. */
 export const drawn = (host: WithBoard): readonly DrawingItem[] => readDrawing(host.value) ?? [];

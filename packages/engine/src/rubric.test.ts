@@ -388,9 +388,12 @@ describe('issues', () => {
         ` kept="${kept}"`,
       );
     const drawing = '{"format":"drawing/1","items":[{"type":"line","from":[0,0],"to":[40,20]}]}';
+    const axis = '{"from":-5,"to":5,"square":1}';
+    const axes = `{"format":"drawing/2","items":[{"type":"axes","at":[120,120],"x":${axis},"y":${axis}}]}`;
     for (const source of [
       answer('open', 'Plain text, 2 &lt; 3'),
       answer('drawing', drawing),
+      answer('drawing', axes),
       answer('writing', '**Bold**, &lt;u>underlined&lt;/u>, $x^2$'),
     ])
       expect(issuesOf(source)).toEqual([]);
@@ -402,7 +405,7 @@ describe('issues', () => {
     expect(said('open', 'a'.repeat(2001))).toContain('at most 2,000 characters');
     expect(said('writing', '<strong>Bold</strong>')).toContain('**bold**');
     expect(said('writing', 'a'.repeat(20_001))).toContain('at most 20,000 characters');
-    expect(said('drawing', 'A house')).toContain('drawing/1');
+    expect(said('drawing', 'A house')).toContain('(drawing/1, or drawing/2 with axes)');
     expect(said('drawing', `<p>${drawing}</p>`)).toContain('at most 100,000 characters');
   });
 });

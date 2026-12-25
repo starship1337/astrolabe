@@ -14,6 +14,8 @@ import {
   drawn,
   find,
   finger,
+  focused,
+  formulaField,
   keyboard,
   keys,
   mountBoard,
@@ -37,7 +39,6 @@ afterEach(() => {
   document.body.removeAttribute('style');
 });
 
-const focused = (host: BoardHost): Element | null => (host.renderRoot as ShadowRoot).activeElement;
 const names = (host: BoardHost, row: string): (string | null)[] =>
   all(host, `[data-row="${row}"] .tool`).map((one) => one.ariaLabel ?? one.textContent.trim());
 const boxOf = (host: BoardHost, selector: string): DOMRect =>
@@ -286,6 +287,20 @@ describe('a place with little room', () => {
     expect(dialog()).toEqual([0, 760]);
   });
 
+  it('on a phone on its side has a phone’s tools, and over its keyboard the field that is typed in', async () => {
+    await boardWindow(844, 390);
+    const host = await mountBoard({ width: 800 });
+    await press(host, 'Cały ekran');
+    expect(boxOf(host, '[data-row="phone"]').bottom).toBe(390);
+    await press(host, 'Wzór i obliczenia');
+    await click(host, [100, 60]);
+    await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
+    await keyboard(host, 0, 170);
+    const [bar, field] = [boxOf(host, '.bar.top'), boxOf(host, '.formula-box')];
+    expect(field.top).toBeGreaterThan(bar.bottom);
+    expect(field.bottom).toBeLessThan(170);
+  });
+
   it('shows a text written low on the sheet over the keyboard and what stands on the corners', async () => {
     const host = await onPhone();
     await press(host, 'Otwórz tablicę');
@@ -296,6 +311,30 @@ describe('a place with little room', () => {
     expect(look.bottom).toBeLessThanOrEqual(boxOf(host, '.view').bottom);
     expect(typed.bottom).toBeLessThan(look.top);
     expect(typed.top).toBeGreaterThanOrEqual(boxOf(host, '.view').top);
+  });
+
+  it('shows the line being typed over what stands on the corners, however long the text gets', async () => {
+    const host = await onPhone();
+    await press(host, 'Otwórz tablicę');
+    await press(host, 'Tekst');
+    await click(host, [60, 100]);
+    await keyboard(host, 0, 440);
+    const inSight = (): readonly [number, number] => [
+      boxOf(host, '.view').top,
+      boxOf(host, '.corners > div').top,
+    ];
+    for (const line of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'])
+      await keys(host, `${line}{Enter}`);
+    const [top, bottom] = inSight();
+    expect(boxOf(host, '.typing').height).toBeGreaterThan(bottom - top);
+    expect(boxOf(host, '.typing').bottom).toBeLessThan(bottom);
+    expect(boxOf(host, '.typing').bottom).toBeGreaterThan(top + 28);
+    // Back in its first line, that one.
+    (focused(host) as HTMLTextAreaElement).setSelectionRange(1, 1);
+    await keys(host, 'a');
+    expect(drawn(host)).toMatchObject([{ text: expect.stringMatching(/^aa\nb/) }]);
+    expect(boxOf(host, '.typing').top).toBeGreaterThanOrEqual(top);
+    expect(boxOf(host, '.typing').top + 28).toBeLessThan(bottom);
   });
 
   it('a place that does not show yet has the layout it will most likely show in', async () => {
@@ -327,15 +366,18 @@ describe('a keyboard over the page', () => {
     return mountBoard({ width: 760, rows: 90 });
   };
 
-  it('leaves the tools and the formula field in sight', async () => {
+  it('leaves the tools and the formula field in sight, and over the field the way to the whole window', async () => {
     const host = await onTablet();
+    const overDock = (): number => boxOf(host, '.dock').top - boxOf(host, '.corners > div').bottom;
     await press(host, 'Wzór i obliczenia');
     await click(host, [60, 814]);
     await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
     await keys(host, '1/2');
     expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([0, 1000]);
+    expect(overDock()).toBe(10);
     await keyboard(host, 80, 560);
     expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([80, 640]);
+    expect(overDock()).toBe(10);
     await keyboard(host);
     expect([boxOf(host, '.bar').top, boxOf(host, '.dock').bottom]).toEqual([0, 1000]);
   });
@@ -346,6 +388,8 @@ describe('a keyboard over the page', () => {
     const corner = (): DOMRect => boxOf(host, '.corners > div');
     expect(boxOf(host, '.sheet').top + 834).toBeGreaterThan(corner().top);
     await click(host, [400, 834]);
+    expect(boxOf(host, '.typing').bottom).toBeLessThan(corner().top);
+    for (const line of ['a', 'b', 'c', 'd', 'e']) await keys(host, `${line}{Enter}`);
     expect(boxOf(host, '.typing').bottom).toBeLessThan(corner().top);
     await keyboard(host, 0, 560);
     expect(corner().bottom).toBe(550);
@@ -394,6 +438,15 @@ describe('a page that enlarges itself', () => {
     expect(bar.height).toBeLessThan(2 * 44 * 1.25);
     const view = find(host, '.view') as HTMLElement;
     expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
+  });
+
+  it('keeps every tool on the narrowest phone, each as wide as a finger', async () => {
+    const host = await larger(320, 640, { tools: ['draw', 'text', 'formula', 'axes'] });
+    await press(host, 'Otwórz tablicę');
+    const tools = all(host, '[data-row="phone"] .tool').map((tool) => tool.getBoundingClientRect());
+    expect(tools).toHaveLength(7);
+    expect([tools[0]?.left, tools.at(-1)?.right].map((side) => Math.round(side ?? -1))).toEqual([5, 315]);
+    for (const { width } of tools) expect(width).toBeGreaterThanOrEqual(44);
   });
 
   it('shows a text written low on the sheet over a phone’s keyboard and two rows of what it can be set to', async () => {
@@ -574,6 +627,26 @@ describe('the tooltips', () => {
 });
 
 describe('everyone can use it', () => {
+  const tools = ['draw', 'text', 'formula', 'axes'] as const;
+  /** Axes with a graph, on a board on the page or in its window. */
+  const graph = async (host: BoardHost, x: number): Promise<BoardHost> => {
+    await press(host, 'Układ współrzędnych i wykres');
+    await click(host, [x, 200]);
+    await formulaField(host);
+    await keys(host, 'x^2-1');
+    return host;
+  };
+  /** Two of them, the second one nowhere on the axes. */
+  const lost = async (host: BoardHost, x: number, scales: string): Promise<BoardHost> => {
+    await graph(host, x);
+    await press(host, scales);
+    await press(host, 'Jednostki π');
+    await press(host, 'Dodaj wykres');
+    await formulaField(host);
+    await keys(host, 'x+50');
+    expect(find(host, '.lost')).not.toBeNull();
+    return host;
+  };
   const cases: readonly (readonly [string, () => Promise<BoardHost>])[] = [
     ['on the page, empty', () => mountBoard()],
     [
@@ -606,6 +679,18 @@ describe('everyone can use it', () => {
         return host;
       },
     ],
+    [
+      'while a graph is typed',
+      async () => lost(await mountBoard({ tools, graphs: true }), 400, 'Osie 1 kratka = 0,5'),
+    ],
+    [
+      'while axes are set',
+      async () => {
+        const host = await graph(await mountBoard({ tools, graphs: true }), 400);
+        await press(host, 'Osie 1 kratka = 0,5');
+        return host;
+      },
+    ],
     ['in the whole window', () => inWindow({ items: [RECT] })],
     ['as a card', () => onPhone({ items: [RECT] })],
     [
@@ -627,6 +712,36 @@ describe('everyone can use it', () => {
         await vi.waitFor(() => expect(focused(host)?.className).toBe('formula-input'));
         await keys(host, '1/2');
         return host;
+      },
+    ],
+    [
+      'on the narrowest phone, with every tool',
+      async () => {
+        await boardWindow(320, 640);
+        const host = await mountBoard({ width: 320, tools });
+        await press(host, 'Otwórz tablicę');
+        expect(names(host, 'phone')).toHaveLength(7);
+        return host;
+      },
+    ],
+    [
+      'on the narrowest phone, while axes are set',
+      async () => {
+        await boardWindow(320, 640);
+        const host = await mountBoard({ width: 320, tools, graphs: true });
+        await press(host, 'Otwórz tablicę');
+        await graph(host, 160);
+        await press(host, 'Osie 1 kratka = 1');
+        return host;
+      },
+    ],
+    [
+      'on the narrowest phone, with a graph outside its axes',
+      async () => {
+        await boardWindow(320, 640);
+        const host = await mountBoard({ width: 320, tools, graphs: true });
+        await press(host, 'Otwórz tablicę');
+        return lost(host, 160, 'Osie 1 kratka = 1');
       },
     ],
     ['once handed in', () => mountBoard({ items: [RECT], locked: true })],

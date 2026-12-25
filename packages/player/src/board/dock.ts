@@ -144,24 +144,27 @@ export class FormulaDock {
     this.#host.renderRoot.querySelector<HTMLElement>('.formula-input')?.focus();
   }
 
+  /** The field with its signs, named `label`: nothing until its module is there. */
+  field(label: string): TemplateResult | typeof nothing {
+    return this.#field === null
+      ? nothing
+      : this.#field.render({
+          label,
+          verdict: null,
+          disabled: false,
+          size: 20,
+          lang: this.#words.lang,
+          describedBy: [],
+          inField: nothing,
+          afterField: nothing,
+        });
+  }
+
   /** The dock, `label` its field's name; `before` are the buttons in front of the next line and the end. */
   render(label: string, before: readonly Button[], narrow: boolean): TemplateResult {
-    const { t, lang } = this.#words;
+    const { t } = this.#words;
     return html`<div class="dock" ?data-narrow=${narrow}>
-      ${
-        this.#field === null
-          ? html`<div class="gap"></div>`
-          : this.#field.render({
-              label,
-              verdict: null,
-              disabled: false,
-              size: 20,
-              lang,
-              describedBy: [],
-              inField: nothing,
-              afterField: nothing,
-            })
-      }
+      ${this.field(label)}
       ${this.#rows.render('formula', label, 'side', [
         ...before,
         {

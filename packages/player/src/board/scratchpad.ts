@@ -63,7 +63,8 @@ export class AstlScratchpad extends LitElement {
       paper: 'squares',
       rows: 'fill',
       picture: null,
-      tools: ['draw', 'text', 'formula'],
+      tools: ['draw', 'text', 'formula', 'axes'],
+      graphs: false,
       locked: false,
     });
   }

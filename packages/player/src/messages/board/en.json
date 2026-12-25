@@ -8,6 +8,8 @@
   "board.tool.ellipse": "Circle and ellipse",
   "board.tool.text": "Text",
   "board.tool.formula": "Formula and calculations",
+  "board.tool.axes": "Axes",
+  "board.tool.graphs": "Axes and graph",
   "board.key.select": "V",
   "board.key.pen": "D",
   "board.key.eraser": "E",
@@ -17,6 +19,7 @@
   "board.key.ellipse": "O",
   "board.key.text": "T",
   "board.key.formula": "F",
+  "board.key.axes": "G",
   "board.shapes": "Lines and shapes",
   "board.clear": "Clear the board",
   "board.look": "Style",
@@ -45,7 +48,7 @@
   "board.size": "{width, number} × {height, number}",
   "board.length": "{length, plural, one {# square} other {# squares}}",
   "board.is": "Board. {count, plural, =0 {Empty} one {# item} other {# items}}.",
-  "board.help": "Tool: {tool}. The arrow keys move a cursor over the squares; Space sets a point, a text or a formula there, or selects.",
+  "board.help": "Tool: {tool}. The arrow keys move a cursor over the squares; Space sets a point, a text, a formula or axes there, or selects.",
   "board.said.at": "Square {x, number}, {y, number}",
   "board.said.from": "Start. The arrow keys lead on, Space ends.",
   "board.said.added": "Added: {what}",
@@ -58,5 +61,6 @@
   "board.what.rect": "rectangle",
   "board.what.ellipse": "ellipse",
   "board.what.text": "text",
-  "board.what.formula": "formula"
+  "board.what.formula": "formula",
+  "board.what.axes": "axes"
 }

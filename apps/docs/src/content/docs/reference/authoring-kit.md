@@ -182,8 +182,9 @@ child, or one with that attribute: a timeline's markers), Remove per row and Add
 keeps its own control. An `attribute` or `child-choice` field with `variants` shows only while the element shows one of
 them (its `variant` when the manifest has that value, else the default): a select's `native` switch is for its dropdown
 alone, and a sorting task asks for the group of each card, or in its layout with two sets for the sets of each. An
-`attribute` field takes `when` too: a word search has a size for its square and a number of letters for its line. What is
-written in a field that `variants` or `when` hides stays for when it is back.
+`attribute` field takes `when` too: a word search has a size for its square and a number of letters for its line, and a
+board says whether formulas draw graphs while its list of `tools` has `axes`. What is written in a field that `variants` or
+`when` hides stays for when it is back.
 An `attribute` field with `multiline` is a text area that keeps line breaks (a long answer's worked example).
 Any field with `unless` hides while the element has that attribute (a choice's points beside its `opinion`), or a child
 of that tag (the right words of a passage with colours to mark in). As an author sets the attribute, the inspector takes

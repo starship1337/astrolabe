@@ -920,7 +920,7 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | `mark` | the opaque id of the category a word is marked in, of several (one slot per word) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |
 | `writing` | text with bold, lists and formulas for the teacher, at most 20,000 characters: [its format](/reference/formatted-answers/) | no |
-| `drawing` | a drawing for the teacher, at most 100,000 characters: [`drawing/1`](/reference/drawings/) | no |
+| `drawing` | a drawing for the teacher, at most 100,000 characters: [its format](/reference/drawings/#the-answer) | no |
 
 - Text compares with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
   typographic quotes and dashes folded, capital letters and diacritics as the component says (a gap's `case` and
@@ -1113,10 +1113,10 @@ answer and the criteria once they have answered, and go through their own work w
 
 - **A model answer is an answer.** It is written as the question keeps what a student writes, never as HTML: plain
   text; with `tools`, [text with a few signs](/reference/formatted-answers/) (a line for each paragraph, `**bold**`,
-  `$x^2$`); in a drawing, the JSON of [`drawing/1`](/reference/drawings/). So the author makes it with the student's
-  own tools, and the player shows it exactly as an answer. As in any HTML text, `<` is `&lt;` and `&` is `&amp;`. The
-  margin its lines share in the source and the blank lines around it are left out; a blank line inside it stays, as an
-  empty one of the answer.
+  `$x^2$`); in a drawing, [the JSON a drawing is kept in](/reference/drawings/#the-answer). So the author makes it with
+  the student's own tools, and the player shows it exactly as an answer. As in any HTML text, `<` is `&lt;` and `&` is
+  `&amp;`. The margin its lines share in the source and the blank lines around it are left out; a blank line inside it
+  stays, as an empty one of the answer.
 - **Points** are for a person to give: nothing grades an open answer, so they add nothing to `maxScore`. The metadata
   has them in `openPoints`, `{ "total", "slots" }`, by the question's slot. Students see no points of criteria.
 - **When.** The policy's `rubrics` says it ([the protocol](/reference/protocol/#rubrics-of-open-answers)): in practice with

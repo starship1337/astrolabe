@@ -8,6 +8,8 @@ import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
 import { crosswordDefinition } from '../../components/src/crossword/definition.js';
 import { crosswordEditor } from '../../components/src/crossword/editor.js';
+import { drawingDefinition } from '../../components/src/drawing/definition.js';
+import { drawingEditor } from '../../components/src/drawing/editor.js';
 import { dropDefinition } from '../../components/src/drop/definition.js';
 import { dropEditor } from '../../components/src/drop/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
@@ -1027,6 +1029,18 @@ describe('child texts', () => {
         { value: 'line', label: 'One line of letters' },
       ],
     });
+  });
+
+  it('shows the setting of one tool while the list of tools has it', () => {
+    const engine = createEngine({ components: [drawingDefinition], secret: SECRET });
+    const boards = createAuthoring({ engine, descriptors: [drawingEditor], locale: 'en' });
+    const names = (tools: string) =>
+      boards
+        .inspect(`<astl-drawing id="d"${tools} graphs><astl-prompt>Draw it.</astl-prompt></astl-drawing>`)
+        ?.fields.flatMap((f) => (f.kind === 'attribute' ? [f.name] : []));
+    expect(names('')).toContain('graphs');
+    expect(names(' tools="axes draw"')).toContain('graphs');
+    expect(names(' tools="draw text"')).not.toContain('graphs');
   });
 
   it('writes, changes and removes the attribute of one child by index, in place', () => {

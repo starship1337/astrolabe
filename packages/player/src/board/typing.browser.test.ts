@@ -10,6 +10,8 @@ import {
   click,
   drawn,
   find,
+  focused,
+  formulaField,
   keys,
   mountBoard,
   press,
@@ -19,18 +21,8 @@ import {
 beforeAll(() => boardWindow());
 afterEach(() => document.body.replaceChildren());
 
-const focused = (host: BoardHost): Element | null => (host.renderRoot as ShadowRoot).activeElement;
 const texts = (host: BoardHost): unknown[] =>
   drawn(host).map((item) => (item.type === 'text' ? item.text : item.type === 'formula' ? item.latex : item));
-/** The formula field: its module loads with the first formula. */
-const field = (host: BoardHost): Promise<HTMLInputElement> =>
-  vi.waitFor(async () => {
-    await settled(host);
-    const input = find<HTMLInputElement>(host, '.formula-input');
-    expect(focused(host)).toBe(input);
-    return input as HTMLInputElement;
-  });
-
 const TEXT: DrawingItem = { type: 'text', at: [100, 100], text: 'bok', size: [34, 26] };
 const FORMULA: DrawingItem = { type: 'formula', at: [100, 200], latex: 'a^{2}', size: [18, 26] };
 
@@ -206,7 +198,7 @@ describe('a formula', () => {
     const host = await mountBoard();
     await press(host, 'Wzór i obliczenia');
     await click(host, [200, 114]);
-    const input = await field(host);
+    const input = await formulaField(host);
     await keys(host, 'd^2=24^2+10^2');
     expect(drawn(host)).toMatchObject([{ type: 'formula', at: [200, 100], latex: 'd^{2}=24^{2}+10^{2}' }]);
     expect(find(host, '.typed math')).not.toBeNull();
@@ -229,9 +221,9 @@ describe('a formula', () => {
     const host = await mountBoard();
     await press(host, 'Wzór i obliczenia');
     await click(host, [200, 114]);
-    await field(host);
+    await formulaField(host);
     await press(host, 'Zapis chemiczny');
-    await field(host);
+    await formulaField(host);
     await keys(host, '2H2+O2->2H2O', '{Enter}', 'H2O', '{Escape}');
     expect(drawn(host)).toMatchObject([
       { type: 'formula', notation: 'chemistry' },
@@ -248,19 +240,19 @@ describe('a formula', () => {
     });
     await press(host, 'Wzór i obliczenia');
     await click(host, [106, 210]);
-    const input = await field(host);
+    const input = await formulaField(host);
     expect(input.value).toBe('a^2');
     await keys(host, '+1', '{Escape}');
     expect(texts(host)[0]).toBe('a^{2}+1');
     await click(host, [310, 210]);
     await click(host, [310, 210]);
-    await field(host);
+    await formulaField(host);
     expect(button(host, 'Zapis chemiczny').getAttribute('aria-pressed')).toBe('true');
     await keys(host, '{Escape}');
     expect(texts(host)).toEqual(['a^{2}+1', '\\ce{H2O}']);
     await click(host, [310, 210]);
     await click(host, [310, 210]);
-    await field(host);
+    await formulaField(host);
     await keys(host, '+CO2', '{Escape}');
     expect(texts(host)[1]).toBe('\\ce{H2O + CO2}');
   });
@@ -275,13 +267,14 @@ describe('a formula', () => {
     // As low as the board shows.
     const { top } = boxOf('.sheet');
     await click(host, [500, Math.min(boxOf('.view').bottom, window.innerHeight) - top - 30]);
-    await field(host);
+    await formulaField(host);
     await press(host, 'Zapis chemiczny');
     await keys(host, 'H2O');
     const before = boxOf('.dock').top;
     await press(host, 'Pierwiastki');
     expect(boxOf('.dock').top).toBeLessThan(before - 100);
-    expect(boxOf('.typed').bottom).toBeLessThanOrEqual(boxOf('.dock').top);
+    expect(boxOf('.corners > div').bottom).toBeCloseTo(boxOf('.dock').top - 10, 0);
+    expect(boxOf('.typed').bottom).toBeLessThanOrEqual(boxOf('.corners > div').top);
     expect(boxOf('.typed').top).toBeGreaterThanOrEqual(boxOf('.bar').bottom);
   });
 
@@ -289,7 +282,7 @@ describe('a formula', () => {
     const host = await mountBoard();
     await press(host, 'Wzór i obliczenia');
     await click(host, [200, 114]);
-    const input = await field(host);
+    const input = await formulaField(host);
     const sign = all(host, '.dock .key').find((key) => /Pierwiastek\s*$/.test(key.textContent));
     await userEvent.click(sign as Element);
     await settled(host);
@@ -307,7 +300,7 @@ it('a text and a formula take as much of the sheet whatever the size of the text
     await keys(host, 'bok', '{Escape}');
     await press(host, 'Wzór i obliczenia');
     await click(host, [300, 114]);
-    await field(host);
+    await formulaField(host);
     await keys(host, 'x^2+y_1', '{Escape}');
     const items = drawn(host);
     host.remove();
@@ -340,7 +333,7 @@ it('nothing moves when the typing ends: a text and a formula are drawn where the
   expectThere(place(find(host, 'svg.drawing text')), text);
   await press(host, 'Wzór i obliczenia');
   await click(host, [300, 114]);
-  await field(host);
+  await formulaField(host);
   await keys(host, '1/2+x^2');
   const formula = place(find(host, '.typed math'));
   await keys(host, '{Escape}');

@@ -722,7 +722,7 @@ export const writingStyles: readonly CSSResult[] = [
   // The whole window: a column of text no wider than one reads with ease, the question over it or beside it.
   css`
     .window .page {
-      flex: 1 1 auto;
+      flex: 1;
       min-block-size: 0;
       overflow: auto;
       overscroll-behavior: contain;

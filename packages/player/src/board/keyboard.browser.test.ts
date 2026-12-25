@@ -11,6 +11,7 @@ import {
   drag,
   drawn,
   find,
+  focused,
   keys,
   mountBoard,
   onSheet,
@@ -21,7 +22,6 @@ import {
 beforeAll(() => boardWindow());
 afterEach(() => document.body.replaceChildren());
 
-const focused = (host: BoardHost): Element | null => (host.renderRoot as ShadowRoot).activeElement;
 const chosen = (host: BoardHost): string | null | undefined =>
   find(host, '[data-row="tools"] [aria-pressed="true"]')?.getAttribute('aria-label');
 /** Where the cursor is, in squares. */
@@ -50,6 +50,7 @@ describe('letters', () => {
         K: 'Koło i elipsa',
         T: 'Tekst',
         W: 'Wzór i obliczenia',
+        U: 'Układ współrzędnych',
       },
     ],
     [
@@ -64,10 +65,11 @@ describe('letters', () => {
         O: 'Circle and ellipse',
         T: 'Text',
         F: 'Formula and calculations',
+        G: 'Axes',
       },
     ],
   ])('choose the tools in the language of the page: %s', async (lang, tools) => {
-    const host = await mountBoard({ lang });
+    const host = await mountBoard({ lang, tools: ['draw', 'text', 'formula', 'axes'] });
     await onSheet(host);
     for (const [letter, name] of Object.entries(tools)) {
       await keys(host, letter.toLowerCase());

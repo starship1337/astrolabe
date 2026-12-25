@@ -912,7 +912,8 @@ describe('the whole window', () => {
 
   it('on a phone gives its place to the formula while one is typed', async () => {
     await page.viewport(390, 844);
-    const at = await mount('So ');
+    const at = await mount(`${'A long answer.\n'.repeat(30)}So `);
+    at.el.scrollIntoView({ block: 'end' });
     await tool(at, 'Full window');
     const shown = (): boolean[] =>
       ['.strip', '.bar.bottom', '.dock'].map(
@@ -921,8 +922,12 @@ describe('the whole window', () => {
     expect(shown()).toEqual([true, true, false]);
     await tool(at, 'Formulas and calculations');
     expect([shown(), focus(at)]).toEqual([[false, false, true], 'formula']);
+    // All of it: it is the text that scrolls.
+    const { clientHeight, scrollHeight } = at.root.querySelector('.dock') as HTMLElement;
+    expect(scrollHeight).toBe(clientHeight);
     await type(at, 'x', 'Escape');
-    expect([shown(), focus(at), answer(at)]).toEqual([[true, true, false], 'text', 'So $x$']);
+    expect([shown(), focus(at)]).toEqual([[true, true, false], 'text']);
+    expect(answer(at)).toMatch(/So \$x\$$/);
   });
 
   it('has the question beside the text where there is room, over it where there is none', async () => {

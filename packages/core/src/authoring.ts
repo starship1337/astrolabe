@@ -152,9 +152,10 @@ export type InspectorField =
        */
       readonly unless?: string;
       /**
-       * Shown only while the element's attribute has one of these values, as written or else by the manifest's default:
-       * for a setting that only one layout reads (a word search's `size`, of its square). What is written stays for
-       * when the layout is back. Absent: always shown.
+       * Shown only while the element's attribute has one of these values, or a list (`tokens`) one of them in it, as
+       * written or else by the manifest's default: for a setting that only one layout reads (a word search's `size`, of
+       * its square), or that belongs to one tool of a list. What is written stays for when the layout is back. Absent:
+       * always shown.
        */
       readonly when?: { readonly attribute: string; readonly values: readonly string[] };
       /** The text keeps its line breaks (a worked example of several lines): a text area, not a text box. */

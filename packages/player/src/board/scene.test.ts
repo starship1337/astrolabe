@@ -1,9 +1,11 @@
-import type { DrawingBox, DrawingItem, DrawingPoint } from '@astl/core/drawing';
+import type { DrawingAxes, DrawingBox, DrawingItem, DrawingPoint } from '@astl/core/drawing';
 import { describe, expect, it } from 'vitest';
 import {
+  backOn,
   boxAround,
   boxBetween,
   distance,
+  endsOf,
   evenCorner,
   gripsOf,
   itemAt,
@@ -12,6 +14,7 @@ import {
   meets,
   moveItem,
   onSheet,
+  overlap,
   sheetInPlace,
   sheetInWindow,
   sheetOnPage,
@@ -38,6 +41,9 @@ const pen: DrawingItem = {
 const dot: DrawingItem = { type: 'pen', points: [[300, 300]] };
 const text: DrawingItem = { type: 'text', at: [300, 40], text: '24 m', size: [48, 26] };
 const formula: DrawingItem = { type: 'formula', at: [300, 100], latex: 'c=26', size: [60, 28] };
+const five = { from: -5, to: 5, square: 1 };
+/** From 670 to 930, down from 170 to 410: 100 units each way, room for an arrow and a letter past two of the ends. */
+const axes: DrawingAxes = { type: 'axes', at: [800, 300], x: five, y: five };
 
 describe('simplify', () => {
   /** How far the points left out lie from the line that stays. */
@@ -111,6 +117,11 @@ describe('meets', () => {
     ['a text, at its edge', text, [297, 53], 'line'],
     ['a text, beside it', text, [290, 53], null],
     ['a formula, anywhere on it', formula, [330, 114], 'line'],
+    // Axes have no line of their own: what is drawn on them is met first, and an eraser leaves them.
+    ['axes, on one of them', axes, [850, 300], 'inside'],
+    ['axes, between them', axes, [730, 240], 'inside'],
+    ['axes, at the edge of their box', axes, [664, 300], 'inside'],
+    ['axes, off them', axes, [660, 300], null],
   ];
   it.each(cases)('%s', (_, item, p, expected) => {
     expect(meets(item, p, 8)).toBe(expected);
@@ -132,6 +143,14 @@ describe('itemAt', () => {
     expect(itemAt([small, rect], [80, 70], 4)).toBe(small);
   });
 
+  it('takes what is drawn on axes before the axes', () => {
+    const over: DrawingItem = { type: 'line', from: [700, 400], to: [900, 200] };
+    const ring: DrawingItem = { type: 'ellipse', at: [840, 220], size: [40, 40] };
+    expect(itemAt([over, axes], [800, 300], 8)).toBe(over);
+    expect(itemAt([ring, axes], [860, 240], 4)).toBe(ring);
+    expect(itemAt([over, ring, axes], [730, 240], 8)).toBe(axes);
+  });
+
   it('takes nothing off every item', () => {
     expect(itemAt([rect, line, text], [500, 500], 8)).toBeNull();
     expect(itemAt([], [0, 0], 8)).toBeNull();
@@ -148,6 +167,20 @@ describe('boxes', () => {
     const box = { x: 10, y: 20, width: 30, height: 40 };
     expect(boxBetween([10, 20], [40, 60])).toEqual(box);
     expect(boxBetween([40, 20], [10, 60])).toEqual(box);
+  });
+
+  it('tells what shares any of the sheet from what only touches', () => {
+    const box = { x: 100, y: 100, width: 100, height: 60 };
+    for (const [x, y, shares] of [
+      [150, 120, true],
+      [190, 150, true],
+      [200, 120, false],
+      [120, 160, false],
+      [0, 0, false],
+    ] as const) {
+      const other = { x, y, width: 40, height: 40 };
+      expect([overlap(box, other), overlap(other, box)], `${x}, ${y}`).toEqual([shares, shares]);
+    }
   });
 
   it('frames only what lies wholly in it', () => {
@@ -183,6 +216,41 @@ describe('moving and stretching', () => {
     const past = { x: 580, y: -10, width: 100, height: 60 };
     expect(keepOn(past, 40, -20, 600)).toEqual([0, 0]);
     expect(keepOn(past, -100, 30, 600)).toEqual([-100, 30]);
+  });
+
+  it('brings back onto the sheet, by whole squares, what is past its edges', () => {
+    const box = { x: 70, y: 50, width: 260, height: 240 };
+    expect(backOn(box, 600)).toEqual([0, 0]);
+    expect(backOn({ ...box, x: -30, y: -10 }, 600)).toEqual([40, 20]);
+    expect(backOn({ ...box, x: 345 }, 600)).toEqual([-20, 0]);
+    // Wider than the sheet, it begins where the sheet does.
+    expect(backOn({ ...box, x: 70, width: 700 }, 600)).toEqual([-60, 0]);
+    // The sheet grows down: nothing is below it.
+    expect(backOn({ ...box, y: 5000 }, 600)).toEqual([0, 0]);
+  });
+
+  it('pulls axes by their ends, but for one that is where they cross', () => {
+    expect(endsOf(axes)).toEqual([
+      { axis: 'x', end: 'from', at: [700, 300] },
+      { axis: 'x', end: 'to', at: [900, 300] },
+      { axis: 'y', end: 'from', at: [800, 400] },
+      { axis: 'y', end: 'to', at: [800, 200] },
+    ]);
+    const years: DrawingAxes = {
+      ...axes,
+      x: { from: 1990, to: 2025, square: 5 },
+      y: { from: 0, to: 60, square: 10 },
+    };
+    // Two squares of break before 1990, seven after it.
+    expect(endsOf(years)).toEqual([
+      { axis: 'x', end: 'to', at: [980, 300] },
+      { axis: 'y', end: 'to', at: [800, 180] },
+    ]);
+    expect(gripsOf(years)).toEqual([
+      [980, 300],
+      [800, 180],
+    ]);
+    expect(moveItem(years, -20, 40)).toEqual({ ...years, at: [780, 340] });
   });
 
   it('stretches a line by its ends', () => {
@@ -222,6 +290,7 @@ describe('moving and stretching', () => {
       expect(gripsOf(item)).toEqual([]);
       expect(stretchItem(item, 0, [0, 0])).toBe(item);
     }
+    expect(stretchItem(axes, 0, [0, 0]), 'graphs.ts pulls these').toBe(axes);
   });
 });
 

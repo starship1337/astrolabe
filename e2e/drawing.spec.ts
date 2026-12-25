@@ -98,6 +98,34 @@ test('Given a test with a board, When a student draws with the mouse, works it o
   expect(await drawn(page)).toEqual(items);
 });
 
+test('Given a board that draws graphs, When a student types a formula whose graph is far away, Then the axes show where it crosses them, and the answer sent holds the formula and the axes', async ({
+  page,
+}) => {
+  const exchanges = recordExchanges(page, FIXTURES_ORIGIN);
+  await open(page, 'drawing/drawing-graphs', 'test');
+  const board = player(page).locator('astl-drawing');
+  await board.getByRole('button', { name: 'Axes and graph' }).click();
+  await page.mouse.click(...(await onSheet(board, [240, 200])));
+  await expect(board.getByRole('textbox', { name: 'Formula of graph 1' })).toBeFocused();
+  await page.keyboard.type('y=x+4444');
+  // The scale a teacher would take on paper, on the button of the axes.
+  await expect(board.getByRole('button', { name: 'Axes 1 square = 500' })).toBeVisible();
+  await expect(board.locator('svg.drawing path[stroke-width="2.75"]')).toHaveCount(1);
+  await expectNoSeriousViolations(page);
+  await page.keyboard.press('Enter');
+  await expect(board.getByRole('button', { name: 'Graphs and axes' })).toBeVisible();
+  const items = await drawn(page);
+  expect(items).toMatchObject([{ type: 'axes', graphs: [{ latex: 'y=x+4444', color: 'blue' }] }]);
+
+  await player(page).getByRole('button', { name: LABELS.submit }).click();
+  await expect(player(page).locator('.result .teacher')).toHaveText(ui('result.teacher.sent'));
+  const submit = (await exchanges()).find((exchange) => exchange.path.endsWith('/submit'));
+  expect(Object.values(submit?.answers ?? {}).map((value) => JSON.parse(value))).toEqual([
+    { format: 'drawing/2', items },
+  ]);
+  await expect(board.locator('svg.drawing path[stroke-width="2.75"]')).toHaveCount(1);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
 

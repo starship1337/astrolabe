@@ -12,6 +12,7 @@ import {
   drawn,
   find,
   finger,
+  focused,
   keyboard,
   keys,
   mountBoard,
@@ -29,7 +30,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const focused = (host: BoardHost): Element | null => (host.renderRoot as ShadowRoot).activeElement;
 const part = (host: BoardHost, selector: string): HTMLElement => find(host, selector) as HTMLElement;
 const boxOf = (host: BoardHost, selector: string): DOMRect => part(host, selector).getBoundingClientRect();
 

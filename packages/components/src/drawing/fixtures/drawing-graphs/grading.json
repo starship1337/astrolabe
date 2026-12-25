@@ -1,0 +1,66 @@
+[
+  {
+    "name": "both lines drawn by hand, on axes of two arrows",
+    "answers": {
+      "lines": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"arrow\",\"from\":[40,200],\"to\":[340,200]},{\"type\":\"arrow\",\"from\":[100,320],\"to\":[100,40]},{\"type\":\"line\",\"from\":[80,260],\"to\":[180,60]},{\"type\":\"line\",\"from\":[80,80],\"to\":[260,260]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "the graphs of both formulas, the point where they meet and its coordinates",
+    "answers": {
+      "lines": "{\"format\":\"drawing/2\",\"items\":[{\"type\":\"axes\",\"at\":[160,260],\"x\":{\"from\":-3,\"to\":6,\"square\":1},\"y\":{\"from\":-3,\"to\":7,\"square\":1},\"graphs\":[{\"latex\":\"y=2x-1\",\"color\":\"blue\"},{\"latex\":\"5-x\",\"color\":\"red\"}]},{\"type\":\"ellipse\",\"at\":[195,195],\"size\":[10,10],\"color\":\"green\",\"thick\":true},{\"type\":\"formula\",\"at\":[420,100],\"latex\":\"\\\\left(2;3\\\\right)\",\"size\":[56,28]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "one graph on axes the student has set, the other one outside them",
+    "answers": {
+      "lines": "{\"format\":\"drawing/2\",\"items\":[{\"type\":\"axes\",\"at\":[80,340],\"x\":{\"from\":0,\"to\":10,\"square\":1},\"y\":{\"from\":0,\"to\":15,\"square\":1},\"fixed\":true,\"graphs\":[{\"latex\":\"y=2x-1\",\"color\":\"blue\"},{\"latex\":\"y=-x-5\",\"color\":\"red\"}]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: axes in the first version of the format",
+    "answers": {
+      "lines": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"axes\",\"at\":[120,280],\"x\":{\"from\":-2,\"to\":6,\"square\":0.5},\"y\":{\"from\":-2,\"to\":6,\"square\":0.5},\"graphs\":[{\"latex\":\"y=2x-1\",\"color\":\"blue\"},{\"latex\":\"y=-x+5\",\"color\":\"red\"}]},{\"type\":\"ellipse\",\"at\":[195,155],\"size\":[10,10],\"color\":\"green\",\"thick\":true},{\"type\":\"formula\",\"at\":[420,100],\"latex\":\"x=2\",\"size\":[48.5,28],\"color\":\"green\"},{\"type\":\"formula\",\"at\":[420,140],\"latex\":\"y=3\",\"size\":[48.5,28],\"color\":\"green\"}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: an axis from right to left",
+    "answers": {
+      "lines": "{\"format\":\"drawing/2\",\"items\":[{\"type\":\"axes\",\"at\":[120,280],\"x\":{\"from\":6,\"to\":-2,\"square\":0.5},\"y\":{\"from\":-2,\"to\":6,\"square\":0.5}}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

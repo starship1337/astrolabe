@@ -16,8 +16,8 @@ export const CONTROL_WORDS: Strings = { en, pl };
 export interface Button {
   readonly label: string;
   readonly icon?: Icon | OwnIcon;
-  /** Words shown beside the icon: the button needs no tooltip then. */
-  readonly words?: string;
+  /** Words shown beside the icon, or a formula: the button needs no tooltip then. */
+  readonly words?: string | TemplateResult;
   /** What it shows in place of an icon; screen readers have the label. */
   readonly glyph?: TemplateResult;
   /** Class names for its look (styles.ts). */

@@ -167,6 +167,47 @@ describe('what the author chose', () => {
   });
 });
 
+describe('axes on it', () => {
+  /** Axes set with the keyboard, and what is typed next: nothing goes to a field a board without graphs has not. */
+  async function type(attrs: string, name: string, formula: string) {
+    const mounted = await mount(attrs);
+    const { player, board, root } = mounted;
+    button(root, name).click();
+    sheetOf(root).focus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}');
+    await board.updateComplete;
+    if (formula !== '') {
+      expect(root.activeElement?.className).toBe('formula-input');
+      await userEvent.keyboard(formula);
+    }
+    await settled(mounted);
+    return { mounted, items: readDrawing(player.getAnswers()[board.id] ?? '') };
+  }
+
+  it('are a tool of any board, and draw the graph of a formula where the author wants that', async () => {
+    const by = { from: -4, to: 4, square: 0.5 };
+    // The nearest place to the cursor where they are whole.
+    const axes = { type: 'axes', at: [200, 200], x: by, y: by };
+    const hand = await type('', 'Axes', '');
+    expect([hand.items, drawn(hand.mounted.root)]).toEqual([[axes], ['g']]);
+    expect(hand.mounted.root.querySelector('.formula-input')).toBeNull();
+    document.body.replaceChildren();
+    const { mounted, items } = await type(' graphs', 'Axes and graph', '2x+1');
+    expect(items).toMatchObject([{ type: 'axes', graphs: [{ latex: '2x+1', color: 'blue' }] }]);
+    expect(mounted.root.querySelectorAll('.drawing [stroke-width="2.75"]')).toHaveLength(1);
+  });
+
+  it('are shown once the element is complete, their numbers as the content writes them', async () => {
+    const mounted = await mount();
+    const { player, board, root } = mounted;
+    player.setAnswers({ [board.id]: DRAWINGS.wave });
+    await board.updateComplete;
+    const texts = [...root.querySelectorAll('.drawing text')].map((one) => one.textContent);
+    expect(texts.filter((one) => one.includes('π'))).toEqual(['−π', '−π/2', 'π/2', 'π']);
+    expect(player.getAnswers()).toEqual({ [board.id]: DRAWINGS.wave });
+  });
+});
+
 describe('the question', () => {
   it('names the board on the page, and with it the whole window, shown there or not', async () => {
     const mounted = await mount();

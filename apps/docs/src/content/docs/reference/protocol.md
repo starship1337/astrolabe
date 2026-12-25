@@ -98,7 +98,7 @@ Answers are strings only:
 | `math` | a formula as LaTeX (`\frac{3}{4}`, `\ce{H2O}`); compared in one normal form (`@astl/core/formula`) |
 | `open` | what the student wrote, for the teacher; never graded |
 | `writing` | what the student wrote with marks, lists and formulas, for the teacher; never graded: [text with a few signs](/reference/formatted-answers/) |
-| `drawing` | what the student drew, for the teacher; never graded: JSON in the format [`drawing/1`](/reference/drawings/) |
+| `drawing` | what the student drew, for the teacher; never graded: JSON in [the format of drawings](/reference/drawings/#the-answer) |
 
 A missing key, `""` or a value longer than its slot kind allows counts as unanswered: 500 characters, 2000 for an
 `open` slot, 20,000 for a `writing` slot, 100,000 for a `drawing`, counted in Unicode code points. So does a value of a

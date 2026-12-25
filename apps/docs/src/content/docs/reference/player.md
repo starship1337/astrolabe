@@ -454,7 +454,8 @@ two take up to 1576px with the player's own space around them, which a host may 
   under the player's own bar where one stays there too, and "Full window" opens it over the whole window.
 - **Less, as on a phone:** the page shows the drawing and a button, "Open the board" ("Continue on the board" once
   there is a drawing). A finger that scrolls the page never draws. In the window it opens, the tools stand at the bottom
-  under the thumb, two fingers move the sheet and zoom, and the board keeps above a keyboard on the screen.
+  under the thumb, two fingers move the sheet and zoom, and the board keeps above a keyboard on the screen. A phone on
+  its side has the board on the page, and the same window.
 
 The whole window is a modal dialog of the player's own, not the browser's full screen: it works in a frame, and
 "Done" or Escape leads back to the page. That Escape stays in the player, so a dialog of yours around it stays open. The

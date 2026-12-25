@@ -11,8 +11,8 @@ import { styles } from '../interaction/styles.js';
 import type { Button } from './toolbar.js';
 import type { Words } from './words.js';
 
-/** A window narrower than this many rem has the tools at its bottom, where a thumb reaches them. */
-const PHONE = 45;
+/** A window narrower or lower than this many rem has the tools at its bottom, where a thumb reaches them. */
+const PHONE = [45, 30] as const;
 
 /**
  * What is worked on, and what names it: a question (its content, with an element of that id in it), over the frame on
@@ -69,10 +69,10 @@ export class WholeWindow {
     return [window.innerWidth / this.scale, window.innerHeight / this.scale];
   }
 
-  /** The window is as narrow as a phone's. */
+  /** The window is as narrow as a phone's, or as low as one's on its side. */
   get phone(): boolean {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    return this.size[0] < PHONE * rem;
+    return this.size.some((length, i) => length < (PHONE[i] as number) * rem);
   }
 
   /** What the frame's styles keep its bar and its dock in sight with, where a keyboard on the screen covers the page. */

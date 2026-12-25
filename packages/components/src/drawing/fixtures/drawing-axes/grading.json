@@ -1,0 +1,33 @@
+[
+  {
+    "name": "osie ze strzałek i odcinek",
+    "answers": {
+      "droga": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"arrow\",\"from\":[60,260],\"to\":[320,260]},{\"type\":\"arrow\",\"from\":[60,260],\"to\":[60,60]},{\"type\":\"line\",\"from\":[60,260],\"to\":[220,100]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "odcinek na osiach, każda ze swoją skalą",
+    "answers": {
+      "droga": "{\"format\":\"drawing/2\",\"items\":[{\"type\":\"axes\",\"at\":[80,300],\"x\":{\"from\":0,\"to\":5,\"square\":0.5},\"y\":{\"from\":0,\"to\":60,\"square\":5},\"fixed\":true},{\"type\":\"line\",\"from\":[80,300],\"to\":[240,60],\"color\":\"blue\",\"thick\":true}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "pusta kartka",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

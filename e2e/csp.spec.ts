@@ -262,6 +262,30 @@ test('Given the strict CSP, When a student draws on a board, writes a formula on
   expect(await violations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student sets axes on a board and types a formula for them, Then the code of graphs loads with the first axes, the graph is drawn without any eval and no policy is violated', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'drawing/drawing-graphs');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const graphCode = () => scripts.filter((script) => script.includes('/chunks/graphs-'));
+  const board = player(page).locator('astl-drawing');
+  await expect(board.locator('.sheet')).toHaveCSS('background-image', /^linear-gradient/);
+  expect(graphCode()).toEqual([]);
+  const box = await board.locator('.sheet').boundingBox();
+  await board.getByRole('button', { name: 'Axes and graph' }).click();
+  await page.mouse.click((box?.x ?? 0) + 240, (box?.y ?? 0) + 200);
+  await expect(board.getByRole('textbox', { name: 'Formula of graph 1' })).toBeFocused();
+  expect(graphCode()).toHaveLength(1);
+  await page.keyboard.type('y=1/x');
+  // Both sides of its pole, and no line between them.
+  await expect(board.locator('svg.drawing path[stroke-width="2.75"]')).toHaveAttribute('d', /^M[^M]+M[^M]+$/);
+  await board.getByRole('button', { name: 'Axes 1 square = 0.5' }).click();
+  await expect(board.getByRole('group', { name: 'Axis x' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(await violations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a student writes a formatted answer with a formula, pastes into it and opens its whole window, Then its editor loads with it, all of it is drawn and no policy is violated', async ({
   page,
 }) => {

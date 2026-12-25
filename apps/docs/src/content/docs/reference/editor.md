@@ -480,7 +480,8 @@ only once their answer is checked, and all of it is optional.
 - **"Model answer"** is made with the student's own tools. "Draw the answer" or "Write the answer" opens the question over
   the whole window with the board or the text editor students have. Each change is in the source at once; "Done" or
   Escape leads back to the card, which shows the answer as students will see it, and "Change the drawing" or "Change the
-  text" opens it again. An answer in plain text is a field in the card.
+  text" opens it again. A formula typed for [axes](/reference/drawings/#axes-and-graphs) draws its graph there, also where
+  students are to draw it themselves. An answer in plain text is a field in the card.
 - **"What the points are for"** lists the criteria, a row for each: its text, its points (1 for a new one) and a button
   that removes it. "Add a criterion", or Enter in the last row, adds a row, a draft that goes when it is left empty.
   The card says what the points add up to and writes it as the rubric's `points`. A row edits plain text: one left

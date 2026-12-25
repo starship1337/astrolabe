@@ -15,6 +15,7 @@ export type Icon =
   | 'shapes'
   | 'text'
   | 'formula'
+  | 'axes'
   | 'enter'
   | 'done'
   | 'undo'
@@ -46,6 +47,7 @@ const ICONS: Readonly<Record<Icon, OwnIcon>> = {
   shapes: [`M4 4h9v9H4z${circle(15.2, 15.2, 5)}`],
   text: ['M5 7V4.8h14V7M12 4.8v14.4M9 19.2h6'],
   formula: ['M3 13.2l2.4-1.2 3.4 7.4L12.6 5H21M14.2 10.6l5.4 6.4M19.6 10.6l-5.4 6.4'],
+  axes: ['M5 3.5V19h15.5M2.6 6L5 3.5 7.4 6M18 16.6l2.5 2.4-2.5 2.4M8.3 14.8c4.4-.4 7-3.3 8.4-8.9'],
   enter: ['M19.5 5v6.5a2.5 2.5 0 0 1-2.5 2.5H5M9 10l-4 4 4 4'],
   done: ['M5 12.5l4.5 4.5L19 7.5'],
   undo: ['M9 13.5L4.5 9 9 4.5M4.5 9h9.3a5.2 5.2 0 0 1 0 10.4H10'],

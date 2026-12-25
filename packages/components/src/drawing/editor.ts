@@ -26,6 +26,13 @@ export const drawingEditor: EditorDescriptor = {
     { kind: 'attribute', name: 'tools', label: 'editor.tools' },
     {
       kind: 'attribute',
+      name: 'graphs',
+      label: 'editor.graphs',
+      help: 'editor.graphsHelp',
+      when: { attribute: 'tools', values: ['axes'] },
+    },
+    {
+      kind: 'attribute',
       name: 'src',
       label: 'editor.src',
       help: 'editor.srcHelp',

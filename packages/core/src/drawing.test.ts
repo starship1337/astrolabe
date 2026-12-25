@@ -1,11 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  type DrawingAxes,
   type DrawingItem,
   drawItem,
   drawingBox,
   drawingPictureBox,
   drawPaper,
+  piText,
   readDrawing,
   writeDrawing,
 } from './drawing.js';
@@ -25,6 +27,29 @@ const anyItem: fc.Arbitrary<DrawingItem> = (() => {
     fc.constantFrom('24 m', 'a\tb', '\n', 'ą🌳'),
   );
   const only = <K extends string>(...requiredKeys: K[]) => ({ requiredKeys });
+  // On lines of the squares, and anywhere.
+  const axis = fc.oneof(
+    fc
+      .record({
+        first: fc.integer({ min: -1e5, max: 1e5 }),
+        count: fc.integer({ min: 1, max: 24 }),
+        square: fc.constantFrom(0.001, 0.2, 0.5, 1, 5000),
+      })
+      .map(({ first, count, square }) => ({ from: first * square, to: (first + count) * square, square })),
+    fc
+      .record({
+        first: fc.integer({ min: -30, max: 30 }),
+        count: fc.integer({ min: 1, max: 24 }),
+        square: fc.constantFrom(1 / 12, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 1, 2),
+      })
+      .map(({ first, count, square }) => ({
+        from: first * square,
+        to: (first + count) * square,
+        square,
+        pi: true,
+      })),
+    fc.record({ from: unit, to: unit, square: unit, pi: flag }, only('from', 'to', 'square')),
+  );
   const look = { color, thick: flag };
   return fc.oneof(
     fc
@@ -57,6 +82,20 @@ const anyItem: fc.Arbitrary<DrawingItem> = (() => {
         ),
       )
       .map(([at, latex, rest]) => ({ type: 'formula', at, latex, ...rest })),
+    fc
+      .tuple(
+        point,
+        axis,
+        axis,
+        fc.record(
+          {
+            fixed: flag,
+            graphs: fc.array(fc.record({ latex: text, color }, only('latex')), { maxLength: 6 }),
+          },
+          { requiredKeys: [] },
+        ),
+      )
+      .map(([at, x, y, rest]) => ({ type: 'axes', at, x, y, ...rest })),
   ) as fc.Arbitrary<DrawingItem>;
 })();
 
@@ -122,12 +161,62 @@ describe('a drawing as an answer', () => {
   });
 });
 
+describe('axes in a value', () => {
+  const axes = (value: string) => items(value).find((item) => item.type === 'axes') as DrawingAxes;
+
+  it('says the second version only where there are some', () => {
+    const format = (value: string) => (JSON.parse(value) as { format: string }).format;
+    expect(Object.values(DRAWINGS).map(format)).toEqual([
+      ...Array(4).fill('drawing/1'),
+      ...Array(3).fill('drawing/2'),
+    ]);
+    const without = items(DRAWINGS.lines).filter(({ type }) => type !== 'axes');
+    expect(format(writeDrawing(without))).toBe('drawing/1');
+  });
+
+  it('reads units of pi as multiples of it', () => {
+    expect(axes(DRAWINGS.wave).x).toEqual({ from: -4 / 3, to: 4 / 3, square: 1 / 6, pi: true });
+    expect(axes(DRAWINGS.wave).y).toEqual({ from: -2, to: 2, square: 0.5 });
+    expect([0, 1, -1, 2, 0.5, -1.5, 1 / 12, 5 / 12, 8 / 12, -40].map(piText)).toEqual([
+      '0',
+      'pi',
+      '-pi',
+      '2pi',
+      'pi/2',
+      '-3pi/2',
+      'pi/12',
+      '5pi/12',
+      '2pi/3',
+      '-40pi',
+    ]);
+  });
+
+  it('leaves out graphs with nothing typed, and what no sheet shows', () => {
+    const lines = axes(DRAWINGS.lines);
+    const typed = (graphs: DrawingAxes['graphs'] & object) =>
+      axes(writeDrawing([{ ...lines, graphs }])).graphs?.map(({ latex }) => latex);
+    expect(typed([{ latex: '' }, { latex: 'y=x' }, { latex: '\u0007' }])).toEqual(['y=x']);
+    expect(typed([{ latex: ' ' }])).toBeUndefined();
+    expect(typed('abcdef'.split('').map((latex) => ({ latex })))).toEqual(['a', 'b', 'c', 'd']);
+    expect(writeDrawing([{ ...lines, x: { from: 0, to: 0.3, square: 0.2 } }])).toBe('');
+  });
+
+  it('are ten at most, whoever writes it', () => {
+    const lines = axes(DRAWINGS.lines);
+    const value = writeDrawing(Array(12).fill(lines));
+    expect(items(value)).toHaveLength(10);
+    const { format, items: ten } = JSON.parse(value) as { format: string; items: unknown[] };
+    expect(readDrawing(JSON.stringify({ format, items: [...ten, ten[0]] }))).toBeNull();
+  });
+});
+
 describe('what a drawing looks like', () => {
   const inks = { ink: 'I', blue: 'B', red: 'R', green: 'G' };
-  const drawn = (item: DrawingItem) => drawItem(item, inks) as Exclude<MathNode, string>;
+  type Shape = Parameters<typeof drawItem>[0];
+  const drawn = (item: Shape) => drawItem(item, inks) as Exclude<MathNode, string>;
 
   it('draws every item with attributes alone', () => {
-    const [rect, diagonal, length] = items(DRAWINGS.garden) as [DrawingItem, DrawingItem, DrawingItem];
+    const [rect, diagonal, length] = items(DRAWINGS.garden) as [Shape, Shape, Shape];
     const line = {
       fill: 'none',
       'stroke-width': '2.25',
@@ -151,6 +240,8 @@ describe('what a drawing looks like', () => {
     });
     fc.assert(
       fc.property(anyItem, (item) => {
+        // Axes: graph.test.ts.
+        if (item.type === 'axes') return;
         const names = (node: MathNode): string[] =>
           typeof node === 'string' ? [] : [...Object.keys(node.attrs), ...node.children.flatMap(names)];
         expect(names(drawn(item)).filter((name) => name === 'style' || name.startsWith('on'))).toEqual([]);
@@ -186,7 +277,7 @@ describe('what a drawing looks like', () => {
   });
 
   it('draws a formula as MathML in its box', () => {
-    const formula = drawn(items(DRAWINGS.garden)[4] as DrawingItem);
+    const formula = drawn(items(DRAWINGS.garden)[4] as Shape);
     expect(formula.tag).toBe('foreignObject');
     expect(formula.attrs).toMatchObject({ x: '40', y: '200', width: '142.5', height: '28', color: 'I' });
     expect(formula.children).toHaveLength(1);
@@ -209,6 +300,14 @@ describe('what a drawing looks like', () => {
       height: 52,
     });
     expect(drawingBox({ type: 'pen', points: [[5, 5]] })).toEqual({ x: 5, y: 5, width: 0, height: 0 });
+  });
+
+  it('measures axes with their arrowheads, letters and numbers', () => {
+    const box = (value: string) => drawingBox(items(value)[0] as DrawingItem);
+    // Four squares to the left and twelve to the right; four down and twelve up.
+    expect(box(DRAWINGS.lines)).toEqual({ x: 10, y: 10, width: 380, height: 360 });
+    // Breaks: nothing of the axes to the left of the crossing and below it but the numbers.
+    expect(box(DRAWINGS.people)).toEqual({ x: 28, y: -10, width: 262, height: 296 });
   });
 
   it('lays a picture a square from the corner, never larger than the sheet of a page', () => {

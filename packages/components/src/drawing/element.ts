@@ -102,6 +102,8 @@ export class DrawingElement extends SingleSlotElement {
               height: this.numberAttribute('height'),
             },
       tools: this.tokensAttribute('tools') as readonly BoardTools[],
+      // Whoever writes the model answer does not have to draw its graphs.
+      graphs: this.booleanAttribute('graphs') || model !== undefined,
       locked: this.disabled,
     });
   }

@@ -8,6 +8,8 @@
   "board.tool.ellipse": "Koło i elipsa",
   "board.tool.text": "Tekst",
   "board.tool.formula": "Wzór i obliczenia",
+  "board.tool.axes": "Układ współrzędnych",
+  "board.tool.graphs": "Układ współrzędnych i wykres",
   "board.key.select": "Z",
   "board.key.pen": "R",
   "board.key.eraser": "G",
@@ -17,6 +19,7 @@
   "board.key.ellipse": "K",
   "board.key.text": "T",
   "board.key.formula": "W",
+  "board.key.axes": "U",
   "board.shapes": "Linie i figury",
   "board.clear": "Wyczyść tablicę",
   "board.look": "Styl",
@@ -45,7 +48,7 @@
   "board.size": "{width, number} × {height, number}",
   "board.length": "{length, plural, one {# kratka} few {# kratki} many {# kratek} other {# kratki}}",
   "board.is": "Tablica. {count, plural, =0 {Pusta} one {# element} few {# elementy} many {# elementów} other {# elementu}}.",
-  "board.help": "Narzędzie: {tool}. Strzałki przesuwają kursor po kratkach, spacja stawia w nim punkt, tekst albo wzór lub zaznacza.",
+  "board.help": "Narzędzie: {tool}. Strzałki przesuwają kursor po kratkach, spacja stawia w nim punkt, tekst, wzór albo osie lub zaznacza.",
   "board.said.at": "Kratka {x, number}, {y, number}",
   "board.said.from": "Początek. Strzałki prowadzą dalej, spacja kończy.",
   "board.said.added": "Dodano: {what}",
@@ -58,5 +61,6 @@
   "board.what.rect": "prostokąt",
   "board.what.ellipse": "elipsa",
   "board.what.text": "tekst",
-  "board.what.formula": "wzór"
+  "board.what.formula": "wzór",
+  "board.what.axes": "układ współrzędnych"
 }

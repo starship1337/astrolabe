@@ -31,6 +31,8 @@ type Shape = (typeof SHAPES)[number];
 interface Model {
   readonly paper: string;
   readonly tools: readonly string[];
+  /** Whether a formula draws its graph: the tool for axes is named so. */
+  readonly graphs: boolean;
   readonly picture: boolean;
 }
 
@@ -108,6 +110,7 @@ const TAGS: Readonly<Record<DrawingItem['type'], string>> = {
   ellipse: 'ellipse',
   text: 'text',
   formula: 'foreignObject',
+  axes: 'g',
 };
 
 /** Input: what to draw, in order. */
@@ -115,7 +118,8 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
   tag: drawingManifest.tag,
   model: ({ attrs }) => ({
     paper: attrs.paper ?? 'squares',
-    tools: (attrs.tools ?? 'draw text formula').split(' '),
+    tools: (attrs.tools ?? 'draw text formula axes').split(' '),
+    graphs: attrs.graphs !== undefined,
     picture: attrs.src !== undefined,
   }),
   plan(component, values) {
@@ -181,6 +185,8 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
     const sheet = sheetOf(root);
     const button = opener(root);
     const draws = component.tools.includes('draw');
+    // What an empty board says it takes.
+    const all = draws && component.tools.includes('text') && component.tools.includes('formula');
     // The shapes are under one button where the bar has no room for each of them.
     const folded = root.querySelector('.more') !== null;
     const tools = [
@@ -195,6 +201,9 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
       ...(['text', 'formula'] as const)
         .filter((tool) => component.tools.includes(tool))
         .map((tool) => words[`board.tool.${tool}`]),
+      ...(component.tools.includes('axes')
+        ? [words[component.graphs ? 'board.tool.graphs' : 'board.tool.axes']]
+        : []),
       words['controls.undo'],
       words['controls.redo'],
       words['board.clear'],
@@ -224,7 +233,7 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
       [
         'hint',
         text(root.querySelector('.hint strong')),
-        words[button === null && component.tools.length === 3 ? 'board.hint' : 'board.hint.any'],
+        words[button === null && all ? 'board.hint' : 'board.hint.any'],
       ],
       button === null
         ? ['tools', names, tools]

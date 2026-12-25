@@ -20,6 +20,9 @@ const PICTURES: readonly (readonly [name: string, value: string, options: Drawin
   ['experiment-plain', DRAWINGS.experiment, {}],
   ['handwriting-lines', DRAWINGS.handwriting, { paper: 'lines' }],
   ['forces-picture', DRAWINGS.forces, { picture: { href: map, width: 300, height: 180 } }],
+  ['lines-squares', DRAWINGS.lines, { paper: 'squares' }],
+  ['wave-squares', DRAWINGS.wave, { paper: 'squares', lang: 'pl' }],
+  ['people-plain', DRAWINGS.people, {}],
 ];
 
 const TAGS = 'svg|rect|g|path|ellipse|text|tspan|switch|foreignObject|image';
@@ -71,15 +74,29 @@ describe('drawingSvg', () => {
     ]);
   });
 
+  it("writes the numbers on axes in the question's language", () => {
+    const x = { from: 0, to: 1, square: 0.1 };
+    const value = JSON.stringify({ format: 'drawing/2', items: [{ type: 'axes', at: [60, 260], x, y: x }] });
+    expect(drawingSvg(value)).toContain('>0.2</text>');
+    expect(drawingSvg(value, { lang: 'pl' })).toContain('>0,2</text>');
+  });
+
   it('writes nothing of a value as markup', () => {
     const hostile = [
       { type: 'text', at: [0, 0], text: '</text><script>alert(1)</script>' },
       { type: 'text', at: [0, 0], text: '"><image href=x onerror=alert(1)>' },
       { type: 'formula', at: [0, 0], latex: '\\text{</math><script>alert(1)</script>}' },
       { type: 'formula', at: [0, 0], latex: '\\href{javascript:alert(1)}{x}<b onclick="a">' },
+      {
+        type: 'axes',
+        at: [100, 100],
+        x: { from: -2, to: 2, square: 1 },
+        y: { from: -2, to: 2, square: 1 },
+        graphs: [{ latex: '</math><script>alert(1)</script>' }, { latex: 'f(x)=x' }],
+      },
     ];
-    const value = JSON.stringify({ format: 'drawing/1', items: hostile });
-    expect(readDrawing(value)).toHaveLength(4);
+    const value = JSON.stringify({ format: 'drawing/2', items: hostile });
+    expect(readDrawing(value)).toHaveLength(5);
     const svg = drawingSvg(value, { picture: { href: '"><script>', width: 10, height: 10 } }) ?? '';
     const tags = [...svg.matchAll(/<\/?([\w-]*)/g)].map((m) => m[1]);
     expect(tags.filter((tag) => !new RegExp(`^(?:${TAGS}|m[a-z]+)$`).test(tag as string))).toEqual([]);

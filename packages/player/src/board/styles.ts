@@ -435,7 +435,7 @@ const typing = css`
 const corners = css`
   .corners {
     position: sticky;
-    inset-block-end: var(--covered, 0);
+    inset-block-end: calc(var(--covered, 0px) + var(--dock, 0px));
     z-index: 3;
     flex: none;
     block-size: 0;
@@ -533,7 +533,8 @@ const corners = css`
  * The dock a formula is typed in: under the sheet and, on a page, at the window's edge or over a keyboard on the screen
  * while the sheet goes on below it, so that the drawing the formula is about stays in sight. The field's panel is part
  * of it: its signs in one row that scrolls, its periodic table no higher than leaves room for the sheet, and no
- * preview, since the board draws the formula where it goes.
+ * preview, since the board draws the formula where it goes. In a place no taller than its own it takes from the sheet,
+ * and scrolls where even that is too little: over the keyboard of a phone on its side.
  */
 const dock = css`
   .dock {
@@ -545,6 +546,15 @@ const dock = css`
     border-block-start: 1px solid var(--astl-line);
     background: var(--astl-surface);
     box-shadow: 0 -4px 16px color-mix(in srgb, var(--astl-ink) 10%, transparent);
+  }
+  :is(.window, .fill) .view {
+    flex-basis: 0;
+  }
+  :is(.window, .fill) .dock {
+    flex-shrink: 1;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 9px;
   }
   .dock .gap.inline {
     gap: 9px;
@@ -569,7 +579,7 @@ const dock = css`
   .dock[data-narrow]:has(.notation) .formula-box {
     margin-inline-end: 148px;
   }
-  .dock .formula-input {
+  .dock .formula-box > .formula-input {
     box-sizing: border-box;
     inline-size: 100%;
     min-block-size: 24px;
@@ -656,9 +666,14 @@ const whole = css`
   }
   .bar.bottom {
     justify-content: center;
-    gap: clamp(0px, calc((100% - 282px) / 7), 8px);
+    gap: clamp(0px, calc((100% - 309px) / 6), 8px);
     border-block: 1px solid var(--astl-line) 0;
     padding-block-end: max(4px, env(safe-area-inset-bottom));
+  }
+  .bar.bottom > .tool {
+    flex-shrink: 1;
+    min-inline-size: 0;
+    inline-size: var(--astl-target-min);
   }
   @container (max-width: 359px) {
     .bar.top {

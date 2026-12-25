@@ -19,7 +19,7 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import type { AstlScratchpad } from '../board/scratchpad.js';
-import { click, drag, drawn, keys, press } from '../testing/board.js';
+import { click, drag, drawn, find, keys, press } from '../testing/board.js';
 import { expectNoSeriousViolations, expectTargetSizes } from '../testing/invariants.js';
 
 // Opaque ids: `k` + 16 lowercase base32 characters.
@@ -569,6 +569,16 @@ describe('what is on the scratchpad', () => {
     await player.submit();
     expect(checks.length + submits.length).toBe(2);
     expect(JSON.stringify([checks, submits])).not.toContain('drawing/1');
+  });
+
+  it('may be axes to draw on, where no formula draws its graph: that may be the task beside it', async () => {
+    const board = await openPad(await mount());
+    await keys(board, 'u');
+    await click(board, [240, 240]);
+    expect(drawn(board)).toMatchObject([{ type: 'axes', at: [240, 240] }]);
+    await userEvent.click(find(board, '[data-row="look"] .words') as HTMLElement);
+    await vi.waitFor(() => expect(find(board, '.dock.axes')).not.toBeNull());
+    expect([find(board, '.formula-input'), find(board, '.chip')]).toEqual([null, null]);
   });
 
   it('goes with the snapshot, and comes back from it', async () => {

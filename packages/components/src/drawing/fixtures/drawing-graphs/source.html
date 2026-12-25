@@ -1,0 +1,12 @@
+<astl-doc lang="en">
+  <h2>Where two lines meet</h2>
+  <p>A formula typed for the axes draws its graph, and the axes fit themselves to it.</p>
+  <astl-drawing id="lines" rows="20" graphs>
+    <astl-prompt>Draw the graphs of <em>y</em> = 2<em>x</em> − 1 and <em>y</em> = −<em>x</em> + 5 on the same axes. Mark where they meet and write down the coordinates of that point.</astl-prompt>
+    <astl-rubric points="3">
+      <astl-criterion id="graphs" points="2">Both graphs are drawn on the same axes</astl-criterion>
+      <astl-criterion id="point">The point is marked and its coordinates are read off the axes</astl-criterion>
+      <astl-model-answer>{"format":"drawing/2","items":[{"type":"axes","at":[120,280],"x":{"from":-2,"to":6,"square":0.5},"y":{"from":-2,"to":6,"square":0.5},"graphs":[{"latex":"y=2x-1","color":"blue"},{"latex":"y=-x+5","color":"red"}]},{"type":"ellipse","at":[195,155],"size":[10,10],"color":"green","thick":true},{"type":"formula","at":[420,100],"latex":"x=2","size":[48.5,28],"color":"green"},{"type":"formula","at":[420,140],"latex":"y=3","size":[48.5,28],"color":"green"}]}</astl-model-answer>
+    </astl-rubric>
+  </astl-drawing>
+</astl-doc>

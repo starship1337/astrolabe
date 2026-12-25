@@ -198,7 +198,8 @@ describe.each(fixtures)('$id', (fixture) => {
       // field with `unless` hides while the element has that attribute (an opinion's correct options and points) or a
       // child of that tag (the right words of a passage in colours); a choice that may be `none`, without such children;
       // one with `when`, unless the element's attribute has one of those values (the sides of pins with a list, the
-      // size of a square of letters in a line). One with `variants` shows in those alone.
+      // size of a square of letters in a line), or a list one of them in it (graphs of a board without axes). One with
+      // `variants` shows in those alone.
       const shown = (f: InspectorField): boolean => {
         const has = (name: string) => Object.hasOwn(el.attrs, name) || childrenWith(el, name).length > 0;
         if ('variants' in f && f.variants !== undefined && !f.variants.includes(variant ?? '')) return false;
@@ -206,7 +207,9 @@ describe.each(fixtures)('$id', (fixture) => {
         if ('when' in f && f.when !== undefined) {
           const { attribute, values } = f.when;
           const spec = manifest.attributes.find((a) => a.name === attribute);
-          if (!values.includes(el.attrs[attribute] ?? String(spec?.default))) return false;
+          const written = el.attrs[attribute] ?? String(spec?.default);
+          const held = spec?.type === 'tokens' ? written.split(' ') : [written];
+          if (!held.some((value) => values.includes(value))) return false;
         }
         if (f.kind === 'child-choice' && f.none !== undefined && f.options !== undefined)
           return has(f.options);

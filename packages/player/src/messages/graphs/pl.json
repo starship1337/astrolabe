@@ -1,0 +1,22 @@
+{
+  "board.axes": "Układ współrzędnych",
+  "board.axes.graphs": "Wykresy i osie",
+  "board.axes.graph": "Wykres {count, number}: {formula}",
+  "board.axes.formula": "Wzór wykresu {count, number}",
+  "board.axes.add": "Dodaj wykres",
+  "board.axes.remove": "Usuń ten wykres",
+  "board.axes.lost": "{count, plural, one {Ten wykres jest poza układem.} few {Te wykresy są poza układem.} many {Te wykresy są poza układem.} other {Te wykresy są poza układem.}}",
+  "board.axes.none": "Z tego wzoru nie powstanie wykres. Wpisz na przykład y = 2x + 1.",
+  "board.axes.fit": "Dopasuj osie",
+  "board.axes.fit.graphs": "Dopasuj do wykresów",
+  "board.axes.scales": "Osie",
+  "board.axes.scale": "1 kratka = {value}",
+  "board.axes.scale.each": "kratka: x {x}, y {y}",
+  "board.axes.axis": "Oś {axis}",
+  "board.axes.from": "od",
+  "board.axes.to": "do",
+  "board.axes.pi": "Jednostki π",
+  "board.axes.square": "jedna kratka =",
+  "board.axes.less": "Kratka znaczy mniej",
+  "board.axes.more": "Kratka znaczy więcej"
+}

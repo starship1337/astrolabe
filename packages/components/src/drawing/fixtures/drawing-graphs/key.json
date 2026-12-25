@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "396a316f5e5b2fad6f007554513fd1b1fc76968d66edd959ca3123008edecb72",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kybqbm4vgzq5c2dqz": {
+      "kind": "drawing",
+      "group": "kybqbm4vgzq5c2dqz",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "kybqbm4vgzq5c2dqz": {
+      "points": 3,
+      "criteria": [
+        {
+          "id": "ko5yc6nd3suxg7lfd",
+          "html": "Both graphs are drawn on the same axes",
+          "points": 2
+        },
+        {
+          "id": "kmspbb2x25wzp6zww",
+          "html": "The point is marked and its coordinates are read off the axes",
+          "points": 1
+        }
+      ],
+      "modelAnswer": "{\"format\":\"drawing/2\",\"items\":[{\"type\":\"axes\",\"at\":[120,280],\"x\":{\"from\":-2,\"to\":6,\"square\":0.5},\"y\":{\"from\":-2,\"to\":6,\"square\":0.5},\"graphs\":[{\"latex\":\"y=2x-1\",\"color\":\"blue\"},{\"latex\":\"y=-x+5\",\"color\":\"red\"}]},{\"type\":\"ellipse\",\"at\":[195,155],\"size\":[10,10],\"color\":\"green\",\"thick\":true},{\"type\":\"formula\",\"at\":[420,100],\"latex\":\"x=2\",\"size\":[48.5,28],\"color\":\"green\"},{\"type\":\"formula\",\"at\":[420,140],\"latex\":\"y=3\",\"size\":[48.5,28],\"color\":\"green\"}]}",
+      "graderNote": null
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "board.axes": "Axes",
+  "board.axes.graphs": "Graphs and axes",
+  "board.axes.graph": "Graph {count, number}: {formula}",
+  "board.axes.formula": "Formula of graph {count, number}",
+  "board.axes.add": "Add a graph",
+  "board.axes.remove": "Delete this graph",
+  "board.axes.lost": "{count, plural, one {This graph is outside the axes.} other {These graphs are outside the axes.}}",
+  "board.axes.none": "This formula has no graph. Type, for example, y = 2x + 1.",
+  "board.axes.fit": "Fit the axes",
+  "board.axes.fit.graphs": "Fit to the graphs",
+  "board.axes.scales": "Axes",
+  "board.axes.scale": "1 square = {value}",
+  "board.axes.scale.each": "square: x {x}, y {y}",
+  "board.axes.axis": "Axis {axis}",
+  "board.axes.from": "from",
+  "board.axes.to": "to",
+  "board.axes.pi": "Units of π",
+  "board.axes.square": "one square =",
+  "board.axes.less": "A square is worth less",
+  "board.axes.more": "A square is worth more"
+}

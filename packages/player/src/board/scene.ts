@@ -3,7 +3,9 @@
  * stretch, where points snap on the squares, and how large the sheet is. Pure functions, in the scene's units.
  */
 import {
+  axisSides,
   DRAWING_SQUARE,
+  type DrawingAxes,
   type DrawingBox,
   type DrawingItem,
   type DrawingPoint,
@@ -51,7 +53,10 @@ const inside = (p: DrawingPoint, box: DrawingBox, pad: number): boolean =>
   p[1] >= box.y - pad &&
   p[1] <= box.y + box.height + pad;
 
-/** Whether a point, `reach` units wide, is on an item's line (all of a text or a formula), inside its shape, or off it. */
+/**
+ * Whether a point, `reach` units wide, is on an item's line (all of a text or a formula), inside its shape or its axes,
+ * or off it.
+ */
 export function meets(item: DrawingItem, p: DrawingPoint, reach: number): 'line' | 'inside' | null {
   switch (item.type) {
     case 'pen': {
@@ -79,6 +84,9 @@ export function meets(item: DrawingItem, p: DrawingPoint, reach: number): 'line'
       if (!inside(p, box, reach)) return null;
       return inside(p, box, -reach) ? 'inside' : 'line';
     }
+    // Never on their line: what is drawn on axes is easy to meet, and an eraser that goes over them leaves them.
+    case 'axes':
+      return inside(p, drawingBox(item), reach) ? 'inside' : null;
   }
 }
 
@@ -120,6 +128,10 @@ export function boxBetween(a: DrawingPoint, b: DrawingPoint): DrawingBox {
   };
 }
 
+/** Whether two boxes share any of the sheet. */
+export const overlap = (a: DrawingBox, b: DrawingBox): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
 /** The items that lie wholly in a frame. */
 export function itemsIn(items: readonly DrawingItem[], frame: DrawingBox): readonly DrawingItem[] {
   return items.filter((item) => {
@@ -148,12 +160,39 @@ export function keepOn(
   return [Math.max(left, Math.min(right, dx)), Math.max(Math.min(0, -box.y), dy)];
 }
 
+/** A move by whole squares that brings a box back onto a sheet so wide: past its left or its top edge nothing shows. */
+export function backOn({ x, y, width }: DrawingBox, sheet: number): readonly [dx: number, dy: number] {
+  const back = Math.min(0, Math.floor((sheet - x - width) / G) * G);
+  return [back + Math.max(0, Math.ceil(-(x + back) / G) * G), Math.max(0, Math.ceil(-y / G) * G)];
+}
+
+/** An end of one of two axes, and where it stands. */
+export interface AxisEnd {
+  readonly axis: 'x' | 'y';
+  readonly end: 'from' | 'to';
+  readonly at: DrawingPoint;
+}
+
+/** The ends of axes, for those that do not end where they cross. */
+export function endsOf({ at: [ox, oy], x, y }: DrawingAxes): readonly AxisEnd[] {
+  const [left, right] = axisSides(x);
+  const [below, above] = axisSides(y);
+  const ends: readonly AxisEnd[] = [
+    { axis: 'x', end: 'from', at: [ox - left * G, oy] },
+    { axis: 'x', end: 'to', at: [ox + right * G, oy] },
+    { axis: 'y', end: 'from', at: [ox, oy + below * G] },
+    { axis: 'y', end: 'to', at: [ox, oy - above * G] },
+  ];
+  return ends.filter(({ at: [ex, ey] }) => ex !== ox || ey !== oy);
+}
+
 /**
- * The points an item is stretched by: a line's ends, a shape's corners (the opposite of corner `i` is `3 - i`). None
- * for the pen's lines, texts and formulas.
+ * The points an item is stretched by: a line's ends, a shape's corners (the opposite of corner `i` is `3 - i`), the
+ * ends of axes. None for the pen's lines, texts and formulas.
  */
 export function gripsOf(item: DrawingItem): readonly DrawingPoint[] {
   if (item.type === 'line' || item.type === 'arrow') return [item.from, item.to];
+  if (item.type === 'axes') return endsOf(item).map(({ at }) => at);
   if (item.type !== 'rect' && item.type !== 'ellipse') return [];
   const [x, y] = item.at;
   const [width, height] = item.size;
@@ -165,7 +204,10 @@ export function gripsOf(item: DrawingItem): readonly DrawingPoint[] {
   ];
 }
 
-/** An item with its grip `index` at another point: a line's end, or a corner of a shape, whose opposite stays. */
+/**
+ * An item with its grip `index` at another point: a line's end, or a corner of a shape, whose opposite stays. Axes are
+ * pulled by what they are drawn with (graphs.ts).
+ */
 export function stretchItem(item: DrawingItem, index: number, to: DrawingPoint): DrawingItem {
   if (item.type === 'line' || item.type === 'arrow')
     return index === 0 ? { ...item, from: to } : { ...item, to };

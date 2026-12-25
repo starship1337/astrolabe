@@ -930,7 +930,9 @@ function applies(field: InspectorField, el: ElementNode, manifest: ComponentMani
   if ('when' in field && field.when !== undefined) {
     const { attribute, values } = field.when;
     const spec = allAttributes(manifest).find((s) => s.name === attribute);
-    if (!values.includes(own(el, attribute) ?? String(spec?.default ?? ''))) return false;
+    const written = own(el, attribute) ?? String(spec?.default ?? '');
+    const held = spec?.type === 'tokens' ? written.split(/\s+/) : [written];
+    if (!held.some((value) => values.includes(value))) return false;
   }
   if (field.kind !== 'child-choice') return true;
   return (

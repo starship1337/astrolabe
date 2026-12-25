@@ -639,7 +639,7 @@ describe('answers for a teacher (the built-in long answer, a drawing)', () => {
       const bare = writeDrawing([item('ą'), ...Array.from({ length: 51 }, () => item('ą'.repeat(1900)))]);
       return bare.replace('"ą"', `"${'ą'.repeat(length - bare.length + 1)}"`);
     };
-    expect(await stored(DRAWINGS.garden)).toBe(DRAWINGS.garden);
+    for (const one of [DRAWINGS.garden, DRAWINGS.lines]) expect(await stored(one)).toBe(one);
     const full = drawing(MAX_DRAWING_LENGTH);
     expect((await stored(full))?.length).toBe(MAX_DRAWING_LENGTH);
     expect(await stored(drawing(MAX_DRAWING_LENGTH + 1))).toBeUndefined();
