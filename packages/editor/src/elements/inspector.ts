@@ -208,6 +208,12 @@ export class AstlInspector extends AuthoringElement {
     compactButtons,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
     inheritTokens('astl-picture-field, astl-style-form, astl-help-form, astl-rubric-form, astl-formula-form'),
+    // A host's element in the form shows with it, not before the form's module is there.
+    css`
+      astl-rubric-form:not(:defined) {
+        display: none;
+      }
+    `,
     css`
       .style {
         display: flex;

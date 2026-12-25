@@ -56,6 +56,8 @@ import { AuthoringElement } from './base.js';
 import { keepPlayerEvents, registerPlayer } from './play.js';
 import { addIcon, binShape, compactButtons, inheritTokens, kitStyles, pageSizes } from './styles.js';
 
+export { setRubric } from '../rubric.js';
+
 export const rubricMessages: readonly MessageCatalog[] = [
   { namespace: EDITOR_NAMESPACE, locale: 'en', messages: en },
   { namespace: EDITOR_NAMESPACE, locale: 'pl', messages: pl },

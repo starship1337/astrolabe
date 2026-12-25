@@ -1,4 +1,6 @@
-import { createEngine } from '@astl/engine';
+import type { EditorAdapter } from '@astl/core';
+import { createEngine, lazyLatexConverter } from '@astl/engine';
+import { openBrief } from '@astl/engine/brief';
 import { describe, expect, it } from 'vitest';
 import { builtInDefinitions } from '../../components/src/definitions.js';
 import { builtInEditors } from '../../components/src/editors.js';
@@ -9,6 +11,7 @@ import {
   type RubricValue,
   readRubric,
   rubricPoints,
+  setRubric,
   writeRubric,
 } from './rubric.js';
 
@@ -140,6 +143,82 @@ describe('the rubric of an open answer', () => {
     expect(
       readRubric(writeRubric(places[1] ?? '', { ...NONE, modelAnswer: '\n  a  \n  b\n\n' })).modelAnswer,
     ).toBe('a\nb');
+  });
+});
+
+describe("a rubric a host's own tool writes", () => {
+  /** An editor that holds these elements, by their ids. */
+  const editor = (elements: Record<string, string>) => {
+    const adapter: Pick<EditorAdapter, 'getElement' | 'replaceElement'> = {
+      getElement: (id) => elements[id] ?? null,
+      replaceElement: (id, html) => {
+        elements[id] = html;
+      },
+    };
+    return adapter as EditorAdapter;
+  };
+  const bare =
+    '<astl-long-answer id="q" tools="format formula"><astl-prompt>Oblicz pole.</astl-prompt></astl-long-answer>';
+
+  it('is written with the signs of formatted answers, each criterion in one line with an id of its own', () => {
+    const elements = { q: bare };
+    const written = setRubric(editor(elements), 'q', {
+      modelAnswer: '$P=\\frac{6\\cdot 4}{2}=12$\nPole ma **12 cm²**.',
+      criteria: [
+        { text: 'Zapisuje wzór $P=\\frac{a\\cdot h}{2}$ i **podstawia** <dane>', points: 2 },
+        { text: '1. Podaje *wynik*\nz <u>jednostką</u>', points: 0.5 },
+      ],
+      graderNote: 'Bez jednostki: 2 punkty.',
+    });
+    expect(written).toBe(
+      `${bare.slice(0, -'</astl-long-answer>'.length)}<astl-rubric points="2.5"><astl-criterion id="criterion-1" points="2">Zapisuje wzór <astl-latex>P=\\frac{a\\cdot h}{2}</astl-latex> i <strong>podstawia</strong> &lt;dane&gt;</astl-criterion><astl-criterion id="criterion-2" points="0.5">Podaje <em>wynik</em> z <u>jednostką</u></astl-criterion><astl-model-answer>\n$P=\\frac{6\\cdot 4}{2}=12$\nPole ma **12 cm²**.</astl-model-answer><astl-grader-note>Bez jednostki: 2 punkty.</astl-grader-note></astl-rubric></astl-long-answer>`,
+    );
+    expect(elements.q).toBe(written);
+  });
+
+  it('leaves what it is not given as it is, and says when there is no such element', () => {
+    const elements = { area: AREA };
+    const adapter = editor(elements);
+    setRubric(adapter, 'area', { criteria: [{ text: 'Podaje wynik', points: 1 }] });
+    expect(readRubric(elements.area)).toEqual({
+      ...readRubric(AREA),
+      criteria: [{ id: 'criterion-1', html: 'Podaje wynik', points: '1' }],
+    });
+    setRubric(adapter, 'area', { modelAnswer: '20 cm²' });
+    expect(readRubric(elements.area)).toEqual({
+      ...readRubric(AREA),
+      criteria: [{ id: 'criterion-1', html: 'Podaje wynik', points: '1' }],
+      modelAnswer: '20 cm²',
+    });
+    expect(setRubric(adapter, 'gone', { modelAnswer: 'x' })).toBeNull();
+    expect(Object.keys(elements)).toEqual(['area']);
+  });
+
+  it('compiles, and the brief of the question says the same', async () => {
+    const latex = lazyLatexConverter();
+    await latex.ready?.();
+    const engine = createEngine({ components: builtInDefinitions, secret: 'rubric-test-only-key', latex });
+    const rubric = {
+      modelAnswer: '$P=\\frac{6\\cdot 4}{2}=12$\n* Pole: **12 cm²**\n* 2 * 6 = 12',
+      criteria: [
+        { text: 'Zapisuje $P=\\frac{a\\cdot h}{2}$', points: 2 },
+        { text: 'Mnoży 6\\*4, a wynik **dzieli** przez *dwa*', points: 1 },
+      ],
+    };
+    const elements = { q: bare };
+    setRubric(editor(elements), 'q', rubric);
+    const compiled = async (content: string) => {
+      const result = await engine.compile(`<astl-doc lang="pl">${content}</astl-doc>`, { salt: 'draft' });
+      if (!result.ok) throw new Error(JSON.stringify(result.issues));
+      expect(result.issues).toEqual([]);
+      return result;
+    };
+    const { view, key, metadata } = await compiled(`${AREA}<p>Trójkąt</p>${elements.q}`);
+    // How a server finds the slot of a question it has the source of: alone, the question has the same one.
+    const [slot = ''] = (await compiled(elements.q)).metadata.open;
+    expect(metadata.open.indexOf(slot)).toBe(1);
+    const brief = openBrief(view, key, {}, slot);
+    expect(brief).toMatchObject({ ...rubric, points: 3 });
   });
 });
 

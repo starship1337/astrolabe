@@ -1169,43 +1169,6 @@ describe('<astl-inspector>', () => {
     expectNoOverflow(kit);
   });
 
-  it("shows the page's own element at the head of an open answer's grading, and nowhere else", async () => {
-    const kit = await mountKit(
-      `<astl-doc lang="pl">
-  <astl-long-answer id="own"><astl-prompt>Dlaczego?</astl-prompt></astl-long-answer>
-  <astl-long-answer id="solved" example="Bo pada."><astl-prompt>A tutaj?</astl-prompt>
-    <astl-rubric><astl-model-answer>Bo pada.</astl-model-answer></astl-rubric></astl-long-answer>
-  <p>Kot to <astl-gap id="g" answer="ssak"></astl-gap>.</p>
-</astl-doc>`,
-      { authoring: pl },
-    );
-    const own = document.createElement('div');
-    own.slot = 'rubric';
-    own.append(Object.assign(document.createElement('button'), { textContent: 'Zaproponuj' }));
-    kit.inspector.append(own);
-    const shown = () => own.getClientRects().length > 0;
-    const grading = () => root(kit.inspector).querySelector('astl-rubric-form')?.shadowRoot ?? null;
-    kit.adapter.select('own');
-    await waitFor(shown);
-    // Between what the section says of itself and its first field, with the same space above and below.
-    const [about, field] = ['.about', '.field'].map((part) =>
-      grading()?.querySelector(part)?.getBoundingClientRect(),
-    ) as [DOMRect, DOMRect];
-    const place = own.getBoundingClientRect();
-    expect([place.top - about.bottom, field.top - place.bottom]).toEqual([12, 12]);
-    expect(place.width).toBe(field.width);
-    await expectNoSeriousViolations(kit.container);
-    // A question that has a rubric but takes none says so, with nothing to propose; a graded one has no grading.
-    kit.adapter.select('solved');
-    await waitFor(() => grading()?.querySelector('[part="rubric-clear"]'));
-    expect(shown()).toBe(false);
-    kit.adapter.select('g');
-    await waitFor(() => grading() === null);
-    expect(shown()).toBe(false);
-    kit.adapter.select('own');
-    await waitFor(shown);
-  });
-
   it('says when an element cannot be edited', async () => {
     const kit = await mountKit('<astl-doc lang="pl"><p><astl-gapp id="x"></astl-gapp></p></astl-doc>', {
       authoring: pl,

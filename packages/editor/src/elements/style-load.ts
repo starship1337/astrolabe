@@ -80,18 +80,23 @@ export function loadHelpForm(): Promise<typeof import('./help-form.js')> {
   return helping.then(() => module);
 }
 
-let grading: Promise<void> | null = null;
+type RubricModule = typeof import('./rubric-form.js');
+
+let grading: Promise<RubricModule> | null = null;
 
 /**
  * Defines `<astl-rubric-form>` (the inspector's grading of an open answer) where the kit is defined, and resolves once
  * it is: a module of its own, outside the editor's first load. The inspector calls this when it shows a question that
- * takes a rubric, or has one; a host that places the form itself calls it first.
+ * takes a rubric, or has one; a host that places the form itself calls it first. It resolves with `setRubric`, which
+ * writes a question's rubric as the form does, for a host's own tool that proposes one.
  */
-export function loadRubricForm(): Promise<void> {
+export function loadRubricForm(): Promise<Pick<RubricModule, 'setRubric'>> {
   grading ??= import('./rubric-form.js').then(
-    ({ AstlRubricForm }) => {
+    (module) => {
       const target = registry ?? customElements;
-      if (target.get('astl-rubric-form') === undefined) target.define('astl-rubric-form', AstlRubricForm);
+      if (target.get('astl-rubric-form') === undefined)
+        target.define('astl-rubric-form', module.AstlRubricForm);
+      return module;
     },
     (error: unknown) => {
       grading = null;

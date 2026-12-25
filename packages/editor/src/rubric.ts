@@ -3,13 +3,17 @@
  * the grader's note, in its `<astl-rubric>`. Writing puts one rubric after the question's other children, on lines of
  * its own when those are, with what the criteria add up to; it leaves everything else byte-identical, and a rubric with
  * nothing in it goes. A model answer and a note are text, as the engine reads them (`unindented`).
+ *
+ * `setRubric` does it in an editor for a host's own tool, with the texts as a brief has them.
  */
 import {
   CRITERION_TAG,
   DOC_TAG,
+  type EditorAdapter,
   EngineIssue,
   GRADER_NOTE_TAG,
   isSourceId,
+  LATEX_TAG,
   MODEL_ANSWER_TAG,
   RUBRIC_TAG,
   SCORING_ATTRIBUTES,
@@ -17,6 +21,7 @@ import {
   textContent,
   unindented,
 } from '@astl/core';
+import { readWriting } from '@astl/core/writing';
 import { parseHtml } from '@astl/engine';
 import type { Authoring } from './authoring.js';
 import { contentOf, replaceChildren } from './edit.js';
@@ -124,6 +129,62 @@ function rubricSource(rubric: RubricValue, ids: readonly string[], separator: st
   const sum = criteria.length === 0 ? null : rubricPoints(criteria);
   const start = `<${RUBRIC_TAG}${points(sum === null ? null : String(sum))}>`;
   return [`${start}${parts.map((part) => inner + part).join('')}${line}</${RUBRIC_TAG}>`];
+}
+
+/** What `setRubric` writes. A part left out stays as it is in the question. */
+export interface RubricChange {
+  /** An answer as the question's slot keeps it: text, or a drawing; '' for none. */
+  readonly modelAnswer?: string;
+  /** What the points are for, in place of the criteria there are: each a line with the signs of formatted answers. */
+  readonly criteria?: readonly { readonly text: string; readonly points: number }[];
+  /** Plain text for whoever grades; '' for none. */
+  readonly graderNote?: string;
+}
+
+const MARKS = [
+  ['underline', 'u'],
+  ['italic', 'em'],
+  ['bold', 'strong'],
+] as const;
+
+/** A text with the signs of formatted answers as a criterion holds it: in one line, a formula as `<astl-latex>`. */
+const criterionHtml = (text: string): string =>
+  readWriting(text)
+    .map(({ parts }) =>
+      parts
+        .map((part) =>
+          'latex' in part
+            ? `<${LATEX_TAG}>${escapeText(part.latex)}</${LATEX_TAG}>`
+            : MARKS.reduce(
+                (inner, [mark, tag]) => (part[mark] ? `<${tag}>${inner}</${tag}>` : inner),
+                escapeText(part.text),
+              ),
+        )
+        .join(''),
+    )
+    .join(' ');
+
+/**
+ * Writes a model answer, criteria or a note for the grader into the open question `element`, as its form in the
+ * inspector does, for a host's own tool that proposes them (the inspector's slot `rubric`): the texts are as a brief has
+ * them (`openBrief`). Returns the question's source HTML, or null when the document has no such element any more.
+ */
+export function setRubric(adapter: EditorAdapter, element: string, change: RubricChange): string | null {
+  const html = adapter.getElement(element);
+  if (html === null) return null;
+  const { criteria, modelAnswer, graderNote } = readRubric(html);
+  const next = writeRubric(html, {
+    criteria:
+      change.criteria?.map(({ text, points }) => ({
+        id: null,
+        html: criterionHtml(text),
+        points: String(points),
+      })) ?? criteria,
+    modelAnswer: change.modelAnswer ?? modelAnswer,
+    graderNote: change.graderNote ?? graderNote,
+  });
+  if (next !== html) adapter.replaceElement(element, next);
+  return next;
 }
 
 /** One question out of its document, for the student's own tool and for what the engine says of it. */

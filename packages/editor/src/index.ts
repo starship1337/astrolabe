@@ -92,6 +92,7 @@ export type {
   TextListFieldModel,
 } from './inspect.js';
 export { EDITOR_NAMESPACE, editorMessages } from './messages.js';
+export type { RubricChange } from './rubric.js';
 export type { ScannedElement } from './scan.js';
 export { scanElements } from './scan.js';
 export type { EditorFont, EditorStylePreset, LayoutName, TableShape } from './style-model.js';

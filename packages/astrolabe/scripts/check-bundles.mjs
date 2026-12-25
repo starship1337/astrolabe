@@ -220,9 +220,11 @@ const BUDGETS = {
   // scrolled to, with the shadow of the other boxes that scroll, and the space before a unit came to 39.0 / 16.0 and
   // 292.2 / 96.1. 39.25 / 16.25 to read and 292.5 / 96.5 to write until 2026-12-25: a dock that scrolls over the keyboard
   // of a phone on its side and the bars of absolute values (see `formulaField`) came to 40.2 / 16.6 and 293.8 / 96.8.
+  // 40.25 / 16.75 to read and 294 / 97 to write until 2026-12-25: the reader of its format in a file of its own, which
+  // the kit shares (`setRubric`), came to 40.4 / 16.8 and 294.0 / 97.0.
   writing: {
-    read: { raw: 40.25 * KIB, gzip: 16.75 * KIB },
-    written: { raw: 294 * KIB, gzip: 97 * KIB },
+    read: { raw: 40.5 * KIB, gzip: 17 * KIB },
+    written: { raw: 294.25 * KIB, gzip: 97.25 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -644,8 +646,9 @@ const BUDGETS = {
   // letters and the loops on it; see `editorFirstLoad`) came to 2428.3 / 708.8. 2428.75 / 709.25 until 2026-12-24:
   // rubrics (the engine, the player's comparison, the card's form, their messages; see `editorFirstLoad` and `rubric`)
   // came to 2467.1 / 720.1. 2467.5 / 720.5 until 2026-12-25: axes and graphs (see `drawing` and `graphs`) and the bars of
-  // absolute values (see `formulaField`) came to 2500.6 / 733.2.
-  standalone: { raw: 2501 * KIB, gzip: 733.5 * KIB },
+  // absolute values (see `formulaField`) came to 2500.6 / 733.2. 2501 / 733.5 until 2026-12-25: a rubric that a host's
+  // own tool writes (`setRubric`) came to 2501.6 / 733.6.
+  standalone: { raw: 2502 * KIB, gzip: 734 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

@@ -225,8 +225,50 @@ for (const slot of metadata.open) {
 ```
 
 Authors can try it before students do: [`authoring.preview(source)`](/reference/authoring-kit/) gives a draft's view with
-its `metadata`. For a tool that proposes the criteria themselves the [inspector](/reference/authoring-kit/#elements) has a
-place at the head of "Grading", `slot="rubric"`.
+its `metadata`.
+
+## A rubric to propose
+
+A model can write the model answer and the criteria too, for the author to take or to leave. An `<astl-inspector>` in
+[your own layout](/reference/editor/#your-own-layout) has a place for such a tool at the head of "Grading",
+`slot="rubric"`, and [`setRubric`](/reference/authoring-kit/#createauthoring) writes what the author takes:
+
+```ts
+import { loadRubricForm } from '@astl/astrolabe/editor';
+
+// adapter: the one your inspector has, the editor's.
+const { setRubric } = await loadRubricForm();
+const button = document.createElement('button');
+button.slot = 'rubric';
+button.textContent = 'Propose a rubric';
+button.addEventListener('click', async () => {
+  const { id } = adapter.getSelection()!; // the question the inspector shows
+  const response = await fetch('/proposal', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ source: adapter.getSource(), question: adapter.getElement(id) }),
+  });
+  const { modelAnswer, criteria } = await response.json(); // criteria: [{ text, points }]
+  if (await accepted(modelAnswer, criteria)) setRubric(adapter, id, { modelAnswer, criteria });
+});
+document.querySelector('astl-inspector')!.append(button);
+```
+
+Your server makes the brief of that question, with no answer in it:
+
+```ts
+const draft = await engine.compile(source, { salt });
+// The id of a slot comes from its question's id, the secret and the salt: alone, the question has the same one.
+const alone = await engine.compile(`<astl-doc lang="en">${question}</astl-doc>`, { salt });
+if (!draft.ok || !alone.ok) return null; // errors the author has to correct first
+const brief = openBrief(draft.view, draft.key, {}, alone.metadata.open[0]);
+```
+
+- **Show it before you write it.** A model's calculations can be wrong, and the author answers for the points.
+- **Ask for the signs of the brief.** `setRubric` takes the model answer and the text of each criterion with them, and
+  turns the bold and the formulas of a criterion into the source's own.
+- **A drawing** a model can only describe. Leave `modelAnswer` out then: the author draws it, and what is left out stays
+  as it is.
 
 ## Before a student's words leave your server
 
