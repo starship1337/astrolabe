@@ -176,6 +176,21 @@ describe('maths: what students type', () => {
       expect(said(readFormula(text, pl).tree), text).toBe(is);
   });
 
+  it("closes an absolute value after a script or a root that is a function's name, as it does with braces round it", () => {
+    for (const [text, is] of Object.entries({
+      '|x^ln|2': '|x^{\\ln}|2',
+      '|x^-ln|2': '|x^{-\\ln}|2',
+      '|x_log|2': '|x_{\\log}|2',
+      '|√ln|2': '|\\sqrt{\\ln}|2',
+      // Of a function on its own it is the part to come.
+      '|x + ln|2||': '|x+\\ln|2||',
+    })) {
+      const typed = readFormula(text, pl);
+      expect([typed.latex, typed.problems], text).toEqual([is, []]);
+      expect(key(is), text).toBe(typed.key);
+    }
+  });
+
   it('keeps the space before a unit, written in its text or set before it, and grades without it', () => {
     expect(latex('26\\text{ m}')).toBe('26\\text{ m}');
     expect(latex('5\\,\\text{cm}')).toBe('5\\text{ cm}');

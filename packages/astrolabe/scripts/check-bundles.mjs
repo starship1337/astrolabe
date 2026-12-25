@@ -220,8 +220,9 @@ const BUDGETS = {
   // scrolled to, with the shadow of the other boxes that scroll, and the space before a unit came to 39.0 / 16.0 and
   // 292.2 / 96.1. 39.25 / 16.25 to read and 292.5 / 96.5 to write until 2026-12-25: a dock that scrolls over the keyboard
   // of a phone on its side and the bars of absolute values (see `formulaField`) came to 40.2 / 16.6 and 293.8 / 96.8.
+  // 40.25 / 16.75 to read until 2026-12-25: a bar after a script or a root (see `formulaField`) came to 40.3 / 16.6.
   writing: {
-    read: { raw: 40.25 * KIB, gzip: 16.75 * KIB },
+    read: { raw: 40.5 * KIB, gzip: 16.75 * KIB },
     written: { raw: 294 * KIB, gzip: 97 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
@@ -477,10 +478,10 @@ const BUDGETS = {
   // 97.75 / 37.5 for the board until 2026-12-24: a formula kept in sight as its dock grows came to 97.8 / 37.4. 98 /
   // 37.5 until 2026-12-24: the whole window opened by a host and the space before a unit in a formula came to 98.2 / 37.6.
   // 98.25 / 37.75 for the board until 2026-12-25: axes and the bars of absolute values (see `drawing`) came to 107.2 /
-  // 40.9.
+  // 40.9. 107.25 / 41 until 2026-12-25: a bar after a script or a root (see `formulaField`) came to 107.4 / 40.9.
   scratchpad: {
     closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
-    opened: { raw: 107.25 * KIB, gzip: 41 * KIB },
+    opened: { raw: 107.5 * KIB, gzip: 41 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -534,8 +535,9 @@ const BUDGETS = {
   // 47 / 17.75 until 2026-12-11: the periodic table tinted by element kind with its legend and the kinds' names in
   // English and Polish, a root of any degree, signs' scripts drawn as raised and lowered letters, the panel centred on
   // its field came to 51.7 / 18.9. 52.5 / 19.25 until 2026-12-25: absolute values inside one another (which side of one
-  // each `|` is, told by what stands around all of them) came to 53.4 / 19.6.
-  formulaField: { raw: 53.5 * KIB, gzip: 19.75 * KIB },
+  // each `|` is, told by what stands around all of them) came to 53.4 / 19.6. 53.5 / 19.75 until 2026-12-25: a bar after
+  // a script or a root that is a function's name (`|x^ln|`) came to 53.5 / 19.7, 38 bytes over.
+  formulaField: { raw: 53.75 * KIB, gzip: 19.75 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB

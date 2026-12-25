@@ -381,9 +381,10 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
   return tokens;
 }
 
-/** Tokens no part begins with, and tokens that need a part after them. */
+/** Tokens no part begins with, tokens that need a part after them, and those that take one name as it is. */
 const AFTER_PART: ReadonlySet<Token['t']> = new Set(['op', 'close', 'rbrace', '/', '^', '_', 'sup', 'sub']);
 const BEFORE_PART: ReadonlySet<Token['t']> = new Set(['open', 'lbrace', '/', 'root', 'sqrt', 'frac']);
+const TAKES_ONE: ReadonlySet<Token['t']> = new Set(['^', '_', 'root', 'sqrt']);
 
 /** Whether a part is to come after a token, or at the start. */
 const awaitsPart = (token: Token | undefined): boolean =>
@@ -431,12 +432,15 @@ function pairBars(tokens: readonly Token[]): void {
     while (solid[end]?.t === 'bar') end++;
     const [last, next] = [solid[k - 1], solid[end]];
     const part = next !== undefined && !AFTER_PART.has(next.t);
+    // All that a script or a root takes, a function's name too, its sign before it: nothing is to come (`|x^ln|`).
+    const taker = solid[solid[k - 2]?.t === 'op' ? k - 3 : k - 2];
+    const taken = last?.t === 'name' && taker !== undefined && TAKES_ONE.has(taker.t);
     const least = new Map<number, Way>();
     for (const before of ways)
       for (const closes of token.closes === undefined ? [true, false] : [token.closes]) {
         const open = before.open + (closes ? -1 : 1);
         if (open < 0 || open > MAX_DEPTH) continue;
-        const awaits = last?.t === 'bar' ? !before.closes : awaitsPart(last);
+        const awaits = last?.t === 'bar' ? !before.closes : !taken && awaitsPart(last);
         let { against } = before;
         // A pair with nothing in it, more so with a part right after it: `||x` is not finished yet.
         if (closes && awaits) against += part ? 22 : 8;
