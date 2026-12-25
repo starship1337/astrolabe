@@ -489,8 +489,9 @@ describe('graphs', () => {
       expect(plate.left).toBeLessThan(name.left);
       expect(plate.top).toBeLessThan(name.top + 3);
       expect(plate.bottom).toBeGreaterThan(name.bottom - 3);
-      // Nobody measures a name: how wide it is, is a guess.
-      expect(Math.abs(plate.right - name.right)).toBeLessThan(name.width / 6);
+      // Nobody measures a name. How wide it is, is a guess that holds for wide letters: with narrow ones there is room.
+      expect(plate.right).toBeGreaterThan(name.right - name.width / 10);
+      expect(plate.right).toBeLessThan(name.right + name.width / 2);
     });
   });
 
