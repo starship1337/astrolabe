@@ -221,9 +221,10 @@ const BUDGETS = {
   // 292.2 / 96.1. 39.25 / 16.25 to read and 292.5 / 96.5 to write until 2026-12-25: a dock that scrolls over the keyboard
   // of a phone on its side and the bars of absolute values (see `formulaField`) came to 40.2 / 16.6 and 293.8 / 96.8.
   // 40.25 / 16.75 to read and 294 / 97 to write until 2026-12-25: the reader of its format in a file of its own, which
-  // the kit shares (`setRubric`), came to 40.4 / 16.8 and 294.0 / 97.0.
+  // the kit shares (`setRubric`), came to 40.4 / 16.8 and 294.0 / 97.0. 40.5 / 17 to read until 2026-12-25: a bar after a
+  // script or a root (see `formulaField`) came to 40.5 / 16.8, a few bytes over.
   writing: {
-    read: { raw: 40.5 * KIB, gzip: 17 * KIB },
+    read: { raw: 40.75 * KIB, gzip: 17 * KIB },
     written: { raw: 294.25 * KIB, gzip: 97.25 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
@@ -396,8 +397,9 @@ const BUDGETS = {
   // part, see `firstLoad`, the preview's parts and the import of the rubric form) came to 938.1 / 291.5. The form itself
   // loads with the card of an open question. 685.5 / 211.25 until 2026-12-25: axes in the answers a rubric's model answer
   // is read as (core's drawing.ts), their tool and the setting beside it, and the bars of absolute values (see
-  // `formulaField`) came to 942.5 / 293.4.
-  editorFirstLoad: (types) => ({ raw: (689.75 + 11 * types) * KIB, gzip: (213 + 3.5 * types) * KIB }),
+  // `formulaField`) came to 942.5 / 293.4. 213 gzip until 2026-12-25: a bar after a script or a root (see `formulaField`)
+  // came to 942.7 / 293.5, a few bytes over.
+  editorFirstLoad: (types) => ({ raw: (689.75 + 11 * types) * KIB, gzip: (213.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -480,10 +482,10 @@ const BUDGETS = {
   // 97.75 / 37.5 for the board until 2026-12-24: a formula kept in sight as its dock grows came to 97.8 / 37.4. 98 /
   // 37.5 until 2026-12-24: the whole window opened by a host and the space before a unit in a formula came to 98.2 / 37.6.
   // 98.25 / 37.75 for the board until 2026-12-25: axes and the bars of absolute values (see `drawing`) came to 107.2 /
-  // 40.9.
+  // 40.9. 107.25 / 41 until 2026-12-25: a bar after a script or a root (see `formulaField`) came to 107.4 / 40.9.
   scratchpad: {
     closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
-    opened: { raw: 107.25 * KIB, gzip: 41 * KIB },
+    opened: { raw: 107.5 * KIB, gzip: 41 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -537,8 +539,9 @@ const BUDGETS = {
   // 47 / 17.75 until 2026-12-11: the periodic table tinted by element kind with its legend and the kinds' names in
   // English and Polish, a root of any degree, signs' scripts drawn as raised and lowered letters, the panel centred on
   // its field came to 51.7 / 18.9. 52.5 / 19.25 until 2026-12-25: absolute values inside one another (which side of one
-  // each `|` is, told by what stands around all of them) came to 53.4 / 19.6.
-  formulaField: { raw: 53.5 * KIB, gzip: 19.75 * KIB },
+  // each `|` is, told by what stands around all of them) came to 53.4 / 19.6. 53.5 / 19.75 until 2026-12-25: a bar after
+  // a script or a root that is a function's name (`|x^ln|`) came to 53.5 / 19.7, 38 bytes over.
+  formulaField: { raw: 53.75 * KIB, gzip: 19.75 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
