@@ -80,10 +80,13 @@ const RUNTIME =
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
+const ANSWER_FORMAT = /[\\/]core[\\/]src[\\/]writing\.ts$/;
 
 /**
  * `chunks/gap-[hash].js` for a component's element, `chunks/gap-manifest-[hash].js` for its manifest and catalogs
- * (shared with the engine in astrolabe.js), `chunks/[name]-[hash].js` for the rest.
+ * (shared with the engine in astrolabe.js), `chunks/[name]-[hash].js` for the rest: what a dynamic import brings goes by
+ * its module, from a component's folder too (`chunks/written-[hash].js`). The format of formatted answers, which the long
+ * answer shares with the author's kit, is `answer-format`, as `writing` is the editor of such an answer.
  */
 function chunkFileName(chunk: {
   readonly facadeModuleId: string | null;
@@ -91,6 +94,8 @@ function chunkFileName(chunk: {
 }): string {
   const element = ELEMENT.exec(chunk.facadeModuleId ?? '')?.[1];
   if (element !== undefined) return `chunks/${element}-[hash].js`;
+  if (chunk.facadeModuleId !== null) return 'chunks/[name]-[hash].js';
+  if (chunk.moduleIds.some((id) => ANSWER_FORMAT.test(id))) return 'chunks/answer-format-[hash].js';
   const folders = new Set(chunk.moduleIds.map((id) => COMPONENT.exec(id)?.[1]));
   const [folder] = folders;
   return folders.size === 1 && folder !== undefined
