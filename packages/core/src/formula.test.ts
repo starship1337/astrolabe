@@ -1,6 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { type FormulaOptions, formulaText, type MathNode, mathNodes, readFormula } from './formula.js';
+import {
+  type FormulaNode,
+  type FormulaOptions,
+  formulaText,
+  type MathNode,
+  mathNodes,
+  readFormula,
+} from './formula.js';
 
 const pl: FormulaOptions = { notation: 'maths', decimalComma: true };
 const en: FormulaOptions = { notation: 'maths', decimalComma: false };
@@ -129,6 +136,44 @@ describe('maths: what students type', () => {
     expect(latex('2 \\times 3 \\div 4')).toBe('2\\times 3\\div 4');
     expect(latex('\\pi r^{2}')).toBe('\\pi r^{2}');
     expect(latex('|x|')).toBe('|x|');
+  });
+
+  it('reads absolute values inside one another, though a bar looks the same on both sides', () => {
+    const said = (node: FormulaNode): string => {
+      if (node.type === 'row') return node.items.map(said).join(' ');
+      if (node.type === 'number') return node.digits;
+      if (node.type !== 'fence') return 'text' in node ? node.text : '';
+      const [open, close] = node.open === '|' ? ['abs(', ')'] : [node.open, node.close];
+      return `${open}${said(node.body)}${node.close && close}`;
+    };
+    for (const [text, is] of Object.entries({
+      // One opens where a part is to come, and closes where none follows.
+      '||x|-1|': 'abs(abs(x) − 1)',
+      '|1-|x||': 'abs(1 − abs(x))',
+      '|||x|-2|-1|': 'abs(abs(abs(x) − 2) − 1)',
+      '||x|-|x-2||': 'abs(abs(x) − abs(x − 2))',
+      '|sin|x||': 'abs(sin abs(x))',
+      // Between two parts it closes what is open, unless one further on then closes nothing.
+      '|x||y|': 'abs(x) abs(y)',
+      '|x|y|z|': 'abs(x) y abs(z)',
+      '|2|x|-3|': 'abs(2 abs(x) − 3)',
+      '|3|2|x|-1|-4|': 'abs(3 abs(2 abs(x) − 1) − 4)',
+      '2|-3|': '2 abs(− 3)',
+      // LaTeX may say which side it is.
+      '\\left|x\\left|y\\right|z\\right|': 'abs(x abs(y) z)',
+      '\\left|2\\left|-x\\right|-3\\right|': 'abs(2 abs(− x) − 3)',
+      // Brackets keep theirs to themselves.
+      '|(|x|-1)(x+2)|': 'abs((abs(x) − 1) (x + 2))',
+      // A pair with nothing in it yet, as a button puts it: the next one goes inside.
+      '||': 'abs()',
+      '||||': 'abs(abs())',
+      '|x+|||': 'abs(x + abs())',
+      // Not finished yet: what is there already is read as it will be.
+      '||x': 'abs(abs(x',
+      '|2|x|-3': 'abs(2 abs(x) − 3',
+      '||x|-1': 'abs(abs(x) − 1',
+    }))
+      expect(said(readFormula(text, pl).tree), text).toBe(is);
   });
 
   it('keeps the space before a unit, written in its text or set before it, and grades without it', () => {

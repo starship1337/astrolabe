@@ -65,6 +65,11 @@ describe('the function of a formula', () => {
     ['\\sqrt{x}', 9, 3],
     ['\\sqrt[3]{x}', -8, -2],
     ['|x-5|', 2, 3],
+    // One inside another.
+    ['||x|-1|', -3, 2],
+    ['|2|x|-3|', -1, 1],
+    ['|x-|x||', -2, 4],
+    ['|x||x-1|', -2, 6],
     // A function of the bracket after it, or of all that stands beside it.
     ['\\sin x', Math.PI / 2, 1],
     ['\\sin 2x', Math.PI / 4, 1],
@@ -203,6 +208,17 @@ describe('the function of a formula', () => {
           latex: `(${a.latex})^{${n}}`,
           at: (x: number) => a.at(x) ** n,
           level: 3,
+        })),
+        fc.tuple(part, fc.constantFrom(['|', '|'], ['\\left|', '\\right|'])).map(([a, [open, close]]) => ({
+          latex: `${open}${a.latex}${close}`,
+          at: (x: number) => Math.abs(a.at(x)),
+          level: 3,
+        })),
+        // Right before a minus a bar closes, so a product with |-x| has its dot.
+        fc.tuple(digits, part).map(([n, a]) => ({
+          latex: `${n}${a.latex.startsWith('-') ? '\\cdot ' : ''}|${a.latex}|`,
+          at: (x: number) => n * Math.abs(a.at(x)),
+          level: a.latex.startsWith('-') ? 1 : 2,
         })),
         part.map((a) => ({ latex: `2^{${a.latex}}`, at: (x: number) => 2 ** a.at(x), level: 3 })),
         part.map((a) => ({ latex: `\\sqrt{${a.latex}}`, at: (x: number) => Math.sqrt(a.at(x)), level: 3 })),

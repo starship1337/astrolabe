@@ -202,11 +202,11 @@ const BUDGETS = {
   // 2026-12-24: a drawing shown as the model answer, the whole window opened by a host and the space before a unit in a
   // formula came to 101.9 / 39.2. 102 / 39.5 for the first use and 8.5 / 4.25 for its own until 2026-12-25: axes (their
   // place in the format of a drawing, the tool, moving and pulling them, their strings), with the line being typed kept
-  // in sight, came to 110.0 / 42.1 and 10.6 / 4.9. How they and graphs are drawn, and their panel, load with the first
-  // of them (`graphs` below).
+  // in sight, and the bars of absolute values (see `formulaField`) came to 111.1 / 42.6 and 10.6 / 4.9. How axes and
+  // graphs are drawn, and their panel, load with the first of them (`graphs` below).
   drawing: {
     own: { raw: 10.75 * KIB, gzip: 5 * KIB },
-    firstUse: { raw: 110.25 * KIB, gzip: 42.25 * KIB },
+    firstUse: { raw: 111.25 * KIB, gzip: 42.75 * KIB },
   },
   // What the first axes on a board download: how they and the graphs of formulas are worked out and drawn (core's
   // graph.ts), their panel, its look and its words in en and pl. Measured 25.7 / 11.2 on 2026-12-25.
@@ -218,11 +218,11 @@ const BUDGETS = {
   // grows came to 290.0 / 95.1, 14 bytes over. 290.25 / 95.25 until 2026-12-24: the whole window opened by a host came
   // to 290.4 / 95.3. 37.5 / 15.25 to read and 290.5 / 95.5 to write until 2026-12-24: a formula wider than the box
   // scrolled to, with the shadow of the other boxes that scroll, and the space before a unit came to 39.0 / 16.0 and
-  // 292.2 / 96.1. 292.5 to write until 2026-12-25: a dock that scrolls over the keyboard of a phone on its side came to
-  // 292.6 / 96.3.
+  // 292.2 / 96.1. 39.25 / 16.25 to read and 292.5 / 96.5 to write until 2026-12-25: a dock that scrolls over the keyboard
+  // of a phone on its side and the bars of absolute values (see `formulaField`) came to 40.2 / 16.6 and 293.8 / 96.8.
   writing: {
-    read: { raw: 39.25 * KIB, gzip: 16.25 * KIB },
-    written: { raw: 292.75 * KIB, gzip: 96.5 * KIB },
+    read: { raw: 40.25 * KIB, gzip: 16.75 * KIB },
+    written: { raw: 294 * KIB, gzip: 97 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -393,8 +393,9 @@ const BUDGETS = {
   // model answer and its five issues in en and pl, their places in the key, the view and the local checker, the player's
   // part, see `firstLoad`, the preview's parts and the import of the rubric form) came to 938.1 / 291.5. The form itself
   // loads with the card of an open question. 685.5 / 211.25 until 2026-12-25: axes in the answers a rubric's model answer
-  // is read as (core's drawing.ts), their tool and the setting beside it came to 941.2 / 292.9.
-  editorFirstLoad: (types) => ({ raw: (688.5 + 11 * types) * KIB, gzip: (212.75 + 3.5 * types) * KIB }),
+  // is read as (core's drawing.ts), their tool and the setting beside it, and the bars of absolute values (see
+  // `formulaField`) came to 942.5 / 293.4.
+  editorFirstLoad: (types) => ({ raw: (689.75 + 11 * types) * KIB, gzip: (213 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -475,10 +476,11 @@ const BUDGETS = {
   // closed until 2026-12-24: the bar leaves what a pointer presses under it where it is, which came to 25.6 / 9.3.
   // 97.75 / 37.5 for the board until 2026-12-24: a formula kept in sight as its dock grows came to 97.8 / 37.4. 98 /
   // 37.5 until 2026-12-24: the whole window opened by a host and the space before a unit in a formula came to 98.2 / 37.6.
-  // 98.25 / 37.75 for the board until 2026-12-25: axes (see `drawing`) came to 106.1 / 40.4.
+  // 98.25 / 37.75 for the board until 2026-12-25: axes and the bars of absolute values (see `drawing`) came to 107.2 /
+  // 40.9.
   scratchpad: {
     closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
-    opened: { raw: 106.25 * KIB, gzip: 40.5 * KIB },
+    opened: { raw: 107.25 * KIB, gzip: 41 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -531,8 +533,9 @@ const BUDGETS = {
   // 46.8 / 17.5; the field on its own and the author's tab are a module of their own the player never loads.
   // 47 / 17.75 until 2026-12-11: the periodic table tinted by element kind with its legend and the kinds' names in
   // English and Polish, a root of any degree, signs' scripts drawn as raised and lowered letters, the panel centred on
-  // its field came to 51.7 / 18.9.
-  formulaField: { raw: 52.5 * KIB, gzip: 19.25 * KIB },
+  // its field came to 51.7 / 18.9. 52.5 / 19.25 until 2026-12-25: absolute values inside one another (which side of one
+  // each `|` is, told by what stands around all of them) came to 53.4 / 19.6.
+  formulaField: { raw: 53.5 * KIB, gzip: 19.75 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -639,9 +642,9 @@ const BUDGETS = {
   // `editorFirstLoad`) came to 2420.2 / 706.4. 2420.75 / 707 until 2026-12-24: a word search in one line (its ribbon of
   // letters and the loops on it; see `editorFirstLoad`) came to 2428.3 / 708.8. 2428.75 / 709.25 until 2026-12-24:
   // rubrics (the engine, the player's comparison, the card's form, their messages; see `editorFirstLoad` and `rubric`)
-  // came to 2467.1 / 720.1. 2467.5 / 720.5 until 2026-12-25: axes and graphs (see `drawing` and `graphs`) came to
-  // 2499.0 / 732.5.
-  standalone: { raw: 2499.5 * KIB, gzip: 733 * KIB },
+  // came to 2467.1 / 720.1. 2467.5 / 720.5 until 2026-12-25: axes and graphs (see `drawing` and `graphs`) and the bars of
+  // absolute values (see `formulaField`) came to 2500.1 / 733.0.
+  standalone: { raw: 2500.5 * KIB, gzip: 733.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

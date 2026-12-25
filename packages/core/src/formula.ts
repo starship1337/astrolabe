@@ -175,13 +175,18 @@ const SUBSCRIPT_CHARS: Readonly<Record<string, string>> = {
 /** Brackets that show, by their opening character, and how LaTeX writes them. */
 const CLOSE_OF: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
 
+/** A `|`, and whether it closes an absolute value or opens one. */
+interface Bar {
+  readonly t: 'bar';
+  closes?: boolean;
+}
 type Token =
   | { readonly t: 'num'; readonly digits: string; readonly comma: boolean }
   | { readonly t: 'name'; readonly text: string; readonly upright: boolean }
   | { readonly t: 'op'; readonly text: string }
   | { readonly t: 'open'; readonly ch: string }
   | { readonly t: 'close'; readonly ch: string }
-  | { readonly t: 'bar' }
+  | Bar
   | { readonly t: 'lbrace' }
   | { readonly t: 'rbrace' }
   | { readonly t: '^' }
@@ -297,7 +302,11 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
         tokens.push({ t: 'frac' });
       else if (name === 'sqrt') tokens.push({ t: 'sqrt' });
       else if (name === 'left' || name === 'right' || name === 'big' || name === 'Big') {
-        // Sizes of brackets: the bracket after them is what counts, browsers stretch brackets themselves.
+        // Sizes of brackets: the bracket after them is what counts, browsers stretch brackets themselves. Of a bar they
+        // say which side it is.
+        const bar = name === 'left' || name === 'right' ? /^\s*\|/.exec(chars.slice(i).join('')) : null;
+        if (bar !== null) tokens.push({ t: 'bar', closes: name === 'right' });
+        i += bar?.[0].length ?? 0;
       } else if (name === 'text' || name === 'mathrm' || name === 'textrm' || name === 'mbox') {
         let k = i;
         while (/\s/u.test(chars[k] ?? '')) k++;
@@ -360,7 +369,7 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
     }
     const token = SINGLE[c];
     if (token !== undefined) {
-      tokens.push(token);
+      tokens.push({ ...token });
       i++;
       continue;
     }
@@ -368,7 +377,78 @@ function tokenize(source: string, decimalComma: boolean, problems: FormulaProble
     problems.push({ code: 'character', character: c });
     i++;
   }
+  pairBars(tokens);
   return tokens;
+}
+
+/** Tokens no part begins with, and tokens that need a part after them. */
+const AFTER_PART: ReadonlySet<Token['t']> = new Set(['op', 'close', 'rbrace', '/', '^', '_', 'sup', 'sub']);
+const BEFORE_PART: ReadonlySet<Token['t']> = new Set(['open', 'lbrace', '/', 'root', 'sqrt', 'frac']);
+
+/** Whether a part is to come after a token, or at the start. */
+const awaitsPart = (token: Token | undefined): boolean =>
+  token === undefined ||
+  BEFORE_PART.has(token.t) ||
+  (token.t === 'op' && !POSTFIX.has(token.text)) ||
+  (token.t === 'name' && token.upright && FUNCTIONS.has(token.text));
+
+/** One way to read the bars up to one: its side, how many are open after it, and what tells against the way. */
+interface Way {
+  readonly bar?: Bar;
+  readonly closes: boolean;
+  readonly open: number;
+  readonly against: number;
+  readonly before?: Way;
+}
+const NO_BARS: readonly Way[] = [{ closes: false, open: 0, against: 0 }];
+
+/**
+ * Tells the bars that close from those that open, as `|` is the same on both sides of an absolute value. One opens where
+ * a part is to come (`||x|-1|`) and closes after a part, but there it may also open, as a product does (`x|x|`). Of all
+ * ways to read the bars between two brackets the one with the least against it is taken: `|x|y|z|` is |x|·y·|z|, while
+ * `|2|x|-3|` has |x| inside, as a bar right before a minus closes.
+ */
+function pairBars(tokens: readonly Token[]): void {
+  const settle = (ways: readonly Way[]) => {
+    // A bar left open tells against a way too.
+    let [way] = ways.toSorted((a, b) => a.against - b.against + 10 * (a.open - b.open));
+    for (; way?.bar !== undefined; way = way.before) way.bar.closes = way.closes;
+  };
+  const solid = tokens.filter(({ t }) => t !== 'space');
+  const outer: (readonly Way[])[] = [];
+  let ways = NO_BARS;
+  solid.forEach((token, k) => {
+    if (token.t === 'open' || token.t === 'lbrace') {
+      outer.push(ways);
+      ways = NO_BARS;
+    } else if (token.t === 'close' || token.t === 'rbrace') {
+      settle(ways);
+      ways = outer.pop() ?? NO_BARS;
+    }
+    if (token.t !== 'bar') return;
+    // What comes after all the bars in a row: those of `||` open before it together, or close.
+    let end = k;
+    while (solid[end]?.t === 'bar') end++;
+    const [last, next] = [solid[k - 1], solid[end]];
+    const part = next !== undefined && !AFTER_PART.has(next.t);
+    const least = new Map<number, Way>();
+    for (const before of ways)
+      for (const closes of token.closes === undefined ? [true, false] : [token.closes]) {
+        const open = before.open + (closes ? -1 : 1);
+        if (open < 0 || open > MAX_DEPTH) continue;
+        const awaits = last?.t === 'bar' ? !before.closes : awaitsPart(last);
+        let { against } = before;
+        // A pair with nothing in it, more so with a part right after it: `||x` is not finished yet.
+        if (closes && awaits) against += part ? 22 : 8;
+        // A product, sooner with no bar open; before a sign or the end only where nothing else fits.
+        if (!closes && !awaits) against += (part ? 4 : 99) + Math.min(before.open, 1);
+        const key = closes ? -open : open;
+        if (against < (least.get(key)?.against ?? Infinity))
+          least.set(key, { bar: token, closes, open, against, before });
+      }
+    ways = [...least.values()];
+  });
+  for (const left of [...outer, ways]) settle(left);
 }
 
 /** An item of a sequence before the fraction slash is read: a part, a space, or the slash. */
@@ -406,13 +486,13 @@ class MathParser {
     return this.#tokens[this.#i];
   }
 
-  /** Items up to the end or a closing (left for the caller); with `bars`, up to a `|` too. */
+  /** Items up to the end or a closing (left for the caller); with `bars`, up to a `|` that closes too. */
   #sequence(bars: boolean): Item[] {
     const items: Item[] = [];
     for (;;) {
       const token = this.#next;
-      if (token === undefined || token.t === 'rbrace' || token.t === 'close' || (bars && token.t === 'bar'))
-        return items;
+      if (token === undefined || token.t === 'rbrace' || token.t === 'close') return items;
+      if (bars && token.t === 'bar' && token.closes === true) return items;
       if (token.t === 'space' || token.t === '/') {
         this.#i++;
         items.push(token.t === 'space' ? 'space' : '/');
