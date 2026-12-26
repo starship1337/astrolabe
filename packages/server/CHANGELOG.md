@@ -1,5 +1,14 @@
 # @astl/server
 
+## 0.36.0
+
+### Patch Changes
+
+- Updated dependencies [2b978eb]
+- Updated dependencies [f86e279]
+  - @astl/core@0.36.0
+  - @astl/engine@0.36.0
+
 ## 0.35.0
 
 ### Patch Changes

@@ -1,5 +1,51 @@
 # @astl/astrolabe
 
+## 0.36.0
+
+### Minor Changes
+
+- f86e279: Open answers for whoever grades them, a person or a language model that a host asks: `@astl/astrolabe/brief`
+  (`@astl/engine/brief`). Astrolabe itself calls no model.
+  
+  - `openBrief(view, key, answers, slot)` gives an open answer as JSON together with its question, the page before it, the
+    model answer, the criteria with their points and the grader's note. Every text has the signs of formatted answers, its
+    formulas in LaTeX, those of the question too. A drawing is the list of its texts and formulas in the order they are
+    read, then its axes, graphs, shapes and lines; `brief.drawing` holds what `drawingSvg` needs for its picture.
+  - `OPEN_REPLY_SCHEMA` is the JSON Schema of a reply: for each criterion a sentence, whether it is met, and points for a
+    teacher; words for the student without points; how sure the model is, and what a person should look at.
+  - `readOpenReply(reply, brief)` lets through only a reply to that brief, and keeps points between 0 and what the
+    criterion is worth. `replyJson(text)` is the JSON object in a model's text, its LaTeX mended, for a reply of any other
+    shape.
+  - The guide "Grade open answers with a model" has an example of each, what to say in the prompt, and what to mind before
+    a student's words leave your server.
+  
+  A brief holds the model answer: like the key, it never goes to a student's browser.
+- 2b543ed: Places for a host's own element at an open answer, for a tool that helps to grade it.
+  
+  - A child of `<astl-player>` with `slot="open-<slot id>"` shows under that question, after its model answer and criteria.
+    The place comes with the rubric, so a question without one has none.
+  - A child of `<astl-inspector>` with `slot="rubric"` shows at the head of an open answer's "Grading" (`<astl-rubric-form>`
+    has it as `start`).
+  - `loadRubricForm()` resolves with `setRubric(adapter, id, { modelAnswer, criteria })`, which writes what such a tool
+    proposes into the question, with the texts as a brief has them (`openBrief`).
+  - `authoring.preview(source)` gives the `metadata` of its view too: which answers are open, and what theirs are worth.
+
+### Patch Changes
+
+- 2b978eb: A formula's absolute value closes after an exponent, an index or a root that is a function's name (`|x^ln|2`), typed as
+  well as in braces. Before, a typed one was read as not closed, while the LaTeX kept of it was read as complete.
+- Updated dependencies [2b978eb]
+- Updated dependencies [f86e279]
+- Updated dependencies [2b543ed]
+  - @astl/core@0.36.0
+  - @astl/engine@0.36.0
+  - @astl/editor@0.36.0
+  - @astl/player@0.36.0
+  - @astl/components@0.36.0
+  - @astl/editor-tiptap@0.36.0
+  - @astl/server@0.36.0
+  - @astl/tokens@0.36.0
+
 ## 0.35.0
 
 ### Minor Changes

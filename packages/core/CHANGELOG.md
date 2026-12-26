@@ -1,5 +1,12 @@
 # @astl/core
 
+## 0.36.0
+
+### Patch Changes
+
+- 2b978eb: A formula's absolute value closes after an exponent, an index or a root that is a function's name (`|x^ln|2`), typed as
+  well as in braces. Before, a typed one was read as not closed, while the LaTeX kept of it was read as complete.
+
 ## 0.35.0
 
 ### Minor Changes
