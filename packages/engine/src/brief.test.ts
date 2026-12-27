@@ -366,6 +366,13 @@ describe('a drawing', () => {
       { type: 'pen', strokes: 2, at: [10, 10], size: [90, 60] },
     ]);
   });
+
+  it('has figures, solids and number lines as the student set them, with their labels', async () => {
+    for (const name of ['triangle', 'solids', 'intervals'] as const) {
+      const { items } = JSON.parse(DRAWINGS[name]) as { readonly items: readonly unknown[] };
+      expect((await briefOf('drawing/drawing-basic', 'garden', DRAWINGS[name])).answer, name).toEqual(items);
+    }
+  });
 });
 
 describe('drawings in a formatted answer', () => {
@@ -535,7 +542,7 @@ describe('the guide on grading with a model', () => {
     expect(shown).toEqual(brief);
     expect(readOpenReply(reply, brief)).toEqual(reply);
     const [pen, ...others] = items.reverse();
-    expect(readDrawing(JSON.stringify({ format: 'drawing/1', items: others }))).toHaveLength(3);
+    expect(readDrawing(JSON.stringify({ format: 'drawing/3', items: others }))).toHaveLength(3);
     expect(Object.keys(pen)).toEqual(['type', 'strokes', 'at', 'size']);
   });
 });

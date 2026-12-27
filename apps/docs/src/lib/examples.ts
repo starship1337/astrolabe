@@ -81,7 +81,7 @@ export const openExercise = `<astl-doc lang="en">
         <astl-criterion id="division">Divides it by what the pump gives in an hour</astl-criterion>
         <astl-criterion id="hours">Gives the time with its unit</astl-criterion>
         <astl-model-answer>
-          {"format":"drawing/1","items":[{"type":"rect","at":[40,40],"size":[240,100]},{"type":"text","at":[136,12],"text":"25 m","size":[48,26]},{"type":"text","at":[292,77],"text":"10 m","size":[48,26]},{"type":"text","at":[110,77],"text":"1.6 m deep","size":[102,26]}]}
+          {"format":"drawing/3","items":[{"type":"solid","kind":"cuboid","at":[40,20],"size":[300,100],"sides":["25 m","10 m","1.6 m"]}]}
           $25\\cdot 10\\cdot 1.6=400\\text{ m}^3$
           $\\frac{400}{20}=20\\text{ h}$
         </astl-model-answer>

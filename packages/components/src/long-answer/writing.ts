@@ -905,6 +905,7 @@ export const writingStyles: readonly CSSResult[] = [
     }
   `,
   // A drawing in the text, picked; and the text around the sheet it is drawn on, as far from the sides as the sheet is.
+  // What is open over the sheet (the palette of figures) goes on past the frame where that is lower.
   css`
     .page .drawn > .picture {
       cursor: pointer;
@@ -935,6 +936,9 @@ export const writingStyles: readonly CSSResult[] = [
     }
     astl-drawing-sheet {
       --astl-text-inset: clamp(16px, 4%, 34px);
+    }
+    .board:has(> astl-drawing-sheet[data-open]) {
+      overflow: visible;
     }
     .text.still {
       min-block-size: 0;

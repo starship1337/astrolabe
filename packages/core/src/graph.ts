@@ -1,6 +1,7 @@
 /**
- * The axes of a drawing and the graphs on them (`drawing/2` of `@astl/core/drawing`): the function a student's formula
- * says, its line on the axes, the axes that show what it is about, the numbers on them, and what all of it looks like.
+ * The axes of a drawing and the graphs on them (`@astl/core/drawing`): the function a student's formula says, its line on
+ * the axes, a line through points, the axes that show what they are about, the numbers on them, a number line with its
+ * intervals, and what all of it looks like.
  * Pure functions. A formula is read as a tree and worked out node by node: nothing is compiled from text, so a strict
  * CSP runs it.
  *
@@ -15,14 +16,17 @@ import {
   type DrawingAxis,
   type DrawingBox,
   type DrawingColor,
+  type DrawingEnd,
   type DrawingFormula,
   type DrawingPoint,
   drawingBox,
+  intervalRise,
   isAxis,
   MAX_AXIS_SQUARES,
   piText,
 } from './drawing.js';
 import { type FormulaNode, type MathNode, readFormula } from './formula.js';
+import { between, inBox, overlap } from './geometry.js';
 import { formatNumber } from './numbers.js';
 
 const G = DRAWING_SQUARE;
@@ -37,6 +41,12 @@ export interface GraphFunction {
   readonly at: Fn;
   /** It has a sine, a cosine, a tangent or a cotangent of x in it: its graph reads best in units of pi. */
   readonly trig: boolean;
+}
+
+/** The numbers of x a graph goes from and to; left out where it goes on with the axis. */
+export interface GraphPart {
+  readonly from?: number;
+  readonly to?: number;
 }
 
 const cot: Fn = (v) => 1 / Math.tan(v);
@@ -370,11 +380,15 @@ const widthOf = (text: string): number =>
 const isRound = (value: number): boolean =>
   [1, 2, 5].includes(tidy(value / 10 ** Math.floor(Math.log10(value) + TIDY)));
 
-/** The numbers written on an axis: round, on the lines of the squares, and never in one another's way. */
+/**
+ * The numbers written on an axis: round, on the lines of the squares, and never in one another's way; fewer of them where
+ * they are written `grow` times as large.
+ */
 export function axisNumbers(
   { from, to, square, pi = false }: DrawingAxis,
   upright: boolean,
   lang: string,
+  grow = 1,
 ): readonly { readonly value: number; readonly text: string }[] {
   const every = (squares: number): readonly { value: number; text: string }[] | null => {
     const step = squares * square;
@@ -386,9 +400,10 @@ export function axisNumbers(
       return { value, text: axisNumber(value, pi, lang) };
     }).filter(({ value }) => value !== 0);
     const widths = found.map(({ text }) => widthOf(text));
+    const room = (squares * G) / grow;
     const clear = upright
-      ? squares * G >= (found.length > 10 || widths.some((width) => width > 16.5) ? 34 : 19)
-      : widths.every((width, k) => k === 0 || (width + (widths[k - 1] as number)) / 2 + 8 <= squares * G);
+      ? room >= (found.length > 10 || widths.some((width) => width > 16.5) ? 34 : 19)
+      : widths.every((width, k) => k === 0 || (width + (widths[k - 1] as number)) / 2 + 8 <= room);
     return clear ? found : null;
   };
   const steps = pi ? [1, 2, 3, 4, 6, 12] : [1, 2, 4, 5, 10, 20];
@@ -442,23 +457,25 @@ interface KeyPoint {
   readonly past: boolean;
 }
 
-/** Where a graph meets the axes, its turning points, where two graphs meet. */
-function keyPoints(functions: readonly Fn[]): readonly KeyPoint[] {
+/** Where a graph meets the axes, its turning points, its ends, where two graphs meet: what of these it goes over. */
+function keyPoints(functions: readonly (GraphFunction & GraphPart)[]): readonly KeyPoint[] {
   const points: KeyPoint[] = [];
-  functions.forEach((f, i) => {
+  functions.forEach(({ at: f, from = -Infinity, to = Infinity }, i) => {
     const slope: Fn = (x) => {
       const h = 1e-4 * Math.sqrt(Math.max(1, Math.abs(x)));
       const rise = f(x + h) - f(x - h);
       return Math.abs(rise) < 1e-9 * Math.max(1, Math.abs(f(x))) ? 0 : rise;
     };
-    const meetings = functions.slice(i + 1).flatMap((g) => zeros((x) => f(x) - g(x), 2));
+    const meetings = functions.slice(i + 1).flatMap(({ at: g }) => zeros((x) => f(x) - g(x), 2));
     const add = (x: number, past: boolean): void => {
+      if (!(x >= from && x <= to)) return;
       const y = f(x);
       // What grows past any axis (e^{100x} at 1) says nothing about its scale.
       if (Math.abs(y) <= MOST * 10)
         points.push({ x, y: Math.abs(y) < 1e-6 * Math.max(1, Math.abs(x)) ? 0 : y, past });
     };
-    for (const x of [0, ...zeros(f, 3), ...zeros(slope, 2), ...meetings]) add(x, true);
+    const ends = [from, to].filter(Number.isFinite);
+    for (const x of [0, ...zeros(f, 3), ...zeros(slope, 2), ...meetings, ...ends]) add(x, true);
     // At 1 too: a steep line through 0 would stand on the axis.
     add(1, false);
   });
@@ -469,32 +486,36 @@ function keyPoints(functions: readonly Fn[]): readonly KeyPoint[] {
 function axisFor(values: readonly number[], squares: number, pi: boolean, least: number): DrawingAxis {
   const [low, high] = [Math.min(0, ...values), Math.max(0, ...values)];
   let square = Math.max(least, pi ? PARTS_OF_PI[1] : 0.5);
+  // Where two squares are 1, both ends stand on a whole number.
+  const whole = (count: number): number => (square === 0.5 && !pi ? 2 * Math.ceil(count / 2) : count);
   const sides = (): [number, number] => [
-    Math.ceil(-low / square - TIDY) + 1,
-    Math.ceil(high / square - TIDY) + 1,
+    whole(Math.ceil(-low / square - TIDY) + 1),
+    whole(Math.ceil(high / square - TIDY) + 1),
   ];
   let [before, after] = sides();
   while (square < MOST && before + after > squares) {
     square = next(square, pi, 1);
     [before, after] = sides();
   }
-  before += Math.floor((squares - before - after) / 2);
-  // Where two squares are 1, both ends stand on a whole number.
-  if (square === 0.5 && !pi) before = 2 * Math.round(before / 2);
+  before = whole(before + Math.floor((squares - before - after) / 2));
   return axisOf(-before, squares - before, square, pi);
 }
 
 /**
- * The axes that show what these functions are about, with a square to spare past it; one that does already, through 0
- * and closely enough, stays.
+ * The axes that show what these functions are about, and these points, with a square to spare past it; one that does
+ * already, through 0 and closely enough, stays.
  */
 export function fittedAxes(
   x: DrawingAxis,
   y: DrawingAxis,
-  functions: readonly GraphFunction[],
+  functions: readonly (GraphFunction & GraphPart)[],
+  through: readonly DrawingPoint[] = [],
 ): { readonly x: DrawingAxis; readonly y: DrawingAxis } {
   const waves = functions.some(({ trig }) => trig);
-  const points = keyPoints(functions.map(({ at }) => at));
+  const points = [
+    ...keyPoints(functions),
+    ...through.map(([a, b]): KeyPoint => ({ x: a, y: b, past: true })),
+  ];
   if (points.length === 0) return { x, y };
   type Shown = readonly [value: number, past: boolean];
   // A wave as far to the left as to the right, in units of pi.
@@ -543,12 +564,127 @@ const [ENOUGH, CLOSE] = [8, 0.01] as const;
 
 type Run = readonly DrawingPoint[];
 
+/** Two axes: what is no number line. */
+export type DrawingPlane = DrawingAxes & { readonly y: DrawingAxis };
+export const isPlane = (axes: DrawingAxes): axes is DrawingPlane => axes.y !== undefined;
+
+const unitOf = ({ pi }: DrawingAxis): number => (pi ? Math.PI : 1);
+
+/** Where a point stands on the sheet, given in the numbers of the axes. */
+export const placeOn = ({ at: [ox, oy], x, y }: DrawingPlane, [a, b]: DrawingPoint): DrawingPoint => [
+  ox + axisSquares(x, a / unitOf(x)) * G,
+  oy - axisSquares(y, b / unitOf(y)) * G,
+];
+
+/** The numbers of the axes at a point of the sheet, on the nearest lines of the squares; null off the axes. */
+export function numbersAt({ at: [ox, oy], x, y }: DrawingPlane, [px, py]: DrawingPoint): DrawingPoint | null {
+  const number = (axis: DrawingAxis, units: number): number | null => {
+    const { from, to, square, pi = false } = axis;
+    const start = from > 0 ? from : to < 0 ? to : 0;
+    const gap = from > 0 ? AXIS_BREAK : to < 0 ? -AXIS_BREAK : 0;
+    const value = numberAt(Math.round(start / square) + Math.round(units / G) - gap, square, pi);
+    return value >= from - TIDY * square && value <= to + TIDY * square ? value * unitOf(axis) : null;
+  };
+  const [a, b] = [number(x, px - ox), number(y, oy - py)];
+  return a === null || b === null ? null : [a, b];
+}
+
+/** The part of the sheet between the ends of two axes. */
+function planeBox({ x, y, ...axes }: DrawingPlane): DrawingBox {
+  const corner = (end: 'from' | 'to'): DrawingPoint =>
+    placeOn({ ...axes, x, y }, [x[end] * unitOf(x), y[end] * unitOf(y)]);
+  const [[left, bottom], [right, top]] = [corner('from'), corner('to')];
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** What of a line through points lies in a box, as runs: a part for every time it goes through. */
+function cutTo(points: Run, { x, y, width, height }: DrawingBox): readonly Run[] {
+  // The last digits decide nothing: a line along the very edge is whole.
+  const near = 1e-6;
+  const box = { x: x - near, y: y - near, width: width + 2 * near, height: height + 2 * near };
+  const [first] = points;
+  if (points.length === 1 && first !== undefined) return inBox(first, first, box) === null ? [] : [points];
+  const runs: DrawingPoint[][] = [];
+  points.slice(1).forEach((b, i) => {
+    const a = points[i] as DrawingPoint;
+    const part = inBox(a, b, box);
+    if (part === null) return;
+    const end = part[1] === 1 ? b : between(a, b, part[1]);
+    const last = runs.at(-1);
+    if (part[0] === 0 && last?.at(-1) === a) last.push(end);
+    else runs.push([part[0] === 0 ? a : between(a, b, part[0]), end]);
+  });
+  return runs;
+}
+
+/** A cubic from one value to another, `t` of the way: it begins and ends as steep as it is told. */
+function bent(a: number, b: number, from: number, to: number, t: number): number {
+  const s = 1 - t;
+  return s * s * (1 + 2 * t) * a + t * t * (3 - 2 * t) * b + s * t * (s * from - t * to);
+}
+
+/** How steep a function's curve is at each of its points: level at a turn, and between them never past the next one. */
+function slopesOf(points: Run): readonly number[] {
+  const sides = points.slice(1).map((b, i) => {
+    const a = points[i] as DrawingPoint;
+    return (b[1] - a[1]) / (b[0] - a[0]);
+  });
+  // The harmonic mean of both sides (Fritsch and Butland); an end goes on as the curve beside it bends.
+  const inner = sides.slice(1).map((after, i) => {
+    const before = sides[i] as number;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  const end = (side: number | undefined, next: number | undefined): number =>
+    (3 * (side as number) - (next as number)) / 2;
+  return [end(sides[0], inner[0]), ...inner, end(sides.at(-1), inner.at(-1))];
+}
+
 /**
- * The line of a function on the axes, as runs of points: one for every part of it that they show, to the very edge
- * where it leaves them, and none where all of it lies outside. The two sides of a pole or of a jump are never joined.
+ * A curve through three points or more, close enough to be drawn as a line of points. Through points from left to right
+ * it is a function's: it turns at them alone, so the highest of them is the highest of the curve.
  */
-export function plot({ at: f }: GraphFunction, { at: [ox, oy], x, y }: DrawingAxes): readonly Run[] {
-  const [across, up] = [x.pi ? Math.PI : 1, y.pi ? Math.PI : 1];
+function curveOf(points: Run): Run {
+  const at = (i: number): DrawingPoint => points[Math.max(0, Math.min(points.length - 1, i))] as DrawingPoint;
+  const onwards = points.every((point, i) => i === 0 || point[0] > at(i - 1)[0]);
+  const slopes = onwards ? slopesOf(points) : [];
+  return points
+    .slice(0, -1)
+    .flatMap((a, i): Run => {
+      const b = at(i + 1);
+      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+      // Any other curve goes, at a point, the way from the one before it to the one after it.
+      const way = (k: number, side: 0 | 1): number =>
+        onwards ? (slopes[k] as number) * (b[0] - a[0]) : (at(k + 1)[side] - at(k - 1)[side]) / 2;
+      return Array.from({ length: steps }, (_, k): DrawingPoint => {
+        const t = k / steps;
+        const x = onwards ? a[0] + (b[0] - a[0]) * t : bent(a[0], b[0], way(i, 0), way(i + 1, 0), t);
+        return [x, bent(a[1], b[1], way(i, 1), way(i + 1, 1), t)];
+      });
+    })
+    .concat([at(points.length - 1)]);
+}
+
+/** The line of a graph through points, as runs of points on the sheet: what the axes show of it. */
+export function plotThrough(
+  points: readonly DrawingPoint[],
+  curve: boolean,
+  axes: DrawingPlane,
+): readonly Run[] {
+  const placed = points.map((point) => placeOn(axes, point));
+  return cutTo(curve && placed.length > 2 ? curveOf(placed) : placed, planeBox(axes));
+}
+
+/**
+ * The line of a function on the axes, or on a part of them, as runs of points: one for every part of it that they show,
+ * to the very edge where it leaves them, and none where all of it lies outside. The two sides of a pole or of a jump are
+ * never joined.
+ */
+export function plot(
+  { at: f }: GraphFunction,
+  { at: [ox, oy], x, y }: DrawingPlane,
+  part: GraphPart = {},
+): readonly Run[] {
+  const [across, up] = [unitOf(x), unitOf(y)];
   const value = (a: number): number => f(a * across) / up;
   const slack = TIDY * y.square;
   const shows = (v: number): boolean => v >= y.from - slack && v <= y.to + slack;
@@ -642,12 +778,27 @@ export function plot({ at: f }: GraphFunction, { at: [ox, oy], x, y }: DrawingAx
     }
   };
 
-  // In whole samples from 0, so that 0 itself is one of them.
+  // In whole samples from 0, so that 0 itself is one of them; from and to where the graph ends.
   const sample = (k: number): number => (k * x.square) / SAMPLES;
   const first = Math.round(x.from / x.square) * SAMPLES;
   const last = Math.round(x.to / x.square) * SAMPLES;
-  if (shows(value(sample(first)))) begin(sample(first));
-  for (let k = first; k < last; k++) span(sample(k), sample(k + 1), DEPTH);
+  const [start, end] = [part.from ?? -Infinity, part.to ?? Infinity].map((v) => v / across) as [
+    number,
+    number,
+  ];
+  const near = TIDY * x.square;
+  const on = (a: number): boolean => a >= x.from - near && a <= x.to + near;
+  const samples = Array.from({ length: last - first + 1 }, (_, i) => sample(first + i)).filter(
+    (a) => a > start + near && a < end - near,
+  );
+  if (start > end) return [];
+  if (on(start)) samples.unshift(start);
+  if (on(end) && end > start) samples.push(end);
+  samples.forEach((a, i) => {
+    const before = samples[i - 1];
+    if (before !== undefined) span(before, a, DEPTH);
+    else if (shows(value(a))) begin(a);
+  });
   return runs;
 }
 
@@ -719,33 +870,88 @@ function sizeInEms(node: FormulaNode | null): Size {
 /** Where a name of this size stands within the axes' box, as close to its place as that lets it. */
 const within = (place: number, size: number, start: number, room: number): number =>
   Math.max(start, Math.min(start + room - size, place));
-const overlap = (a: DrawingBox, b: DrawingBox): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 /** How high the line is that a browser stands a name on: over a lower one there is nothing. */
-const NAME_LINE = 1.3 * GRAPH_NAME_FONT;
+const NAME_LINE = 1.3;
+
+/** A graph as it is drawn: its line, points close together all along it, and what stands at the ends of it. */
+interface Drawn {
+  readonly name: string;
+  readonly color: DrawingColor;
+  readonly runs: readonly Run[];
+  readonly along: readonly DrawingPoint[];
+  readonly tips: readonly { readonly at: DrawingPoint; readonly end: DrawingEnd }[];
+}
+
+/** The circle at an end of a graph: a full one, or an empty one with the paper in it. */
+const [TIP, TIP_LINE] = [4.5, 2.4] as const;
+
+/** A line of points with more of them, so that none is further than a few units from the next. */
+const walked = (run: Run): Run =>
+  run.flatMap((a, i) => {
+    const b = run[i + 1];
+    if (b === undefined) return [a];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+    return Array.from({ length: steps }, (_, k) => between(a, b, k / steps));
+  });
+
+/** The graphs on two axes that say one; what stands at an end is only drawn where the axes show that end. */
+function drawnOn(axes: DrawingPlane): readonly Drawn[] {
+  const box = planeBox(axes);
+  return (axes.graphs ?? []).flatMap(({ latex, points, curve, from, to, ends, unnamed, color = 'ink' }) => {
+    let places: readonly (DrawingPoint | null)[];
+    let runs: readonly Run[];
+    if (points === undefined) {
+      const f = functionOf(latex);
+      // From 3 to 1 there is nothing of it, no circle either.
+      if (f === null || (from ?? -Infinity) > (to ?? Infinity)) return [];
+      runs = plot(f, axes, { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) });
+      places = [from, to].map((x) => (x === undefined ? null : [x, f.at(x)]));
+    } else {
+      runs = plotThrough(points, curve ?? false, axes);
+      places = [points[0] ?? null, points.at(-1) ?? null];
+    }
+    const tips = places.flatMap((place, i) => {
+      const end = ends?.[i] ?? 'none';
+      if (place === null || end === 'none' || !Number.isFinite(place[1])) return [];
+      const at = placeOn(axes, place);
+      return inBox(at, at, box) === null ? [] : [{ at, end }];
+    });
+    const bare = latex.trim() === '' || (points === undefined && unnamed);
+    return [
+      {
+        name: bare ? '' : points === undefined && !latex.includes('=') ? `y=${latex}` : latex,
+        color,
+        runs,
+        // A function is as close already.
+        along: points === undefined ? runs.flat() : runs.flatMap(walked),
+        tips,
+      },
+    ];
+  });
+}
 
 /**
- * A name for every graph that shows: by its line, best at the line's right end, where the least is in the way. `plate`:
- * what it covers, with a little room around it.
+ * A name for every graph that shows and has one: by its line, best at the line's right end, where the least is in the
+ * way. `plate`: what it covers, with a little room around it.
  */
 function namesOf(
   item: DrawingAxes,
-  lines: readonly { readonly latex: string; readonly color: DrawingColor; readonly runs: readonly Run[] }[],
+  lines: readonly Drawn[],
   taken: readonly DrawingBox[],
+  font: number,
 ): readonly { readonly plate: DrawingBox; readonly formula: DrawingFormula }[] {
   const room = drawingBox(item);
   const [ox, oy] = item.at;
-  const drawn = lines.flatMap(({ runs }) => runs.flat());
+  const drawn = lines.flatMap(({ along }) => along);
   const boxes = [...taken];
-  return lines.flatMap(({ latex: typed, color, runs }) => {
-    const latex = typed.includes('=') ? typed : `y=${typed}`;
+  return lines.flatMap(({ name: latex, color, along }) => {
+    if (latex === '') return [];
     const { tree } = readFormula(latex, { notation: 'maths', decimalComma: true });
-    const [width, height] = sizeInEms(tree).map((ems) => ems * GRAPH_NAME_FONT) as [number, number];
+    const [width, height] = sizeInEms(tree).map((ems) => ems * font) as [number, number];
     let best: DrawingBox | null = null;
     let least = Infinity;
     // From the right end on, a place in every square.
-    const places = runs.flat().reverse();
+    const places = [...along].reverse();
     const end = places[0]?.[0] ?? 0;
     let last = Infinity;
     for (const [px, py] of places) {
@@ -767,75 +973,209 @@ function namesOf(
     }
     if (best === null) return [];
     boxes.push(best);
-    const above = Math.max(0, NAME_LINE - height);
+    const above = Math.max(0, NAME_LINE * font - height);
     const at = [best.x + 3, best.y + 1 - above] as const;
     return [{ plate: best, formula: { type: 'formula', at, latex, color, size: [width, height + above] } }];
   });
 }
 
-/**
- * Axes with their numbers and graphs as abstract SVG, everything an attribute. `inks` says what each colour is, `paper`
- * the one behind the numbers, which keeps them clear of the lines; `lang` how decimals are written.
- */
-export function drawAxes(
-  item: DrawingAxes,
-  inks: Readonly<Record<DrawingColor | 'paper', string>>,
-  lang: string,
-): DrawnAxes {
-  const { x, y } = item;
-  const [ox, oy] = item.at;
+type Inks = Readonly<Record<DrawingColor | 'paper', string>>;
+
+/** What every part of axes is drawn with: a thin line with round ends. */
+const strokes = (inks: Inks): Readonly<Record<string, string>> => ({
+  fill: 'none',
+  stroke: inks.ink,
+  'stroke-width': '1.6',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+});
+
+interface Digits {
+  readonly text: string;
+  readonly at: DrawingPoint;
+  readonly anchor: string;
+}
+
+/** The numbers and the letters of axes, clear of the lines behind them. */
+const writing = (digits: readonly Digits[], letters: readonly Digits[], inks: Inks, grow: number): MathNode =>
+  element(
+    'g',
+    {
+      'font-size': n(14 * grow),
+      'font-weight': '500',
+      fill: inks.ink,
+      stroke: inks.paper,
+      'stroke-width': '4',
+      'paint-order': 'stroke',
+    },
+    [
+      ...digits.map(({ text, at, anchor }) =>
+        element('text', { x: n(at[0]), y: n(at[1]), 'text-anchor': anchor }, [text]),
+      ),
+      ...letters.map(({ text, at }) =>
+        element(
+          'text',
+          {
+            x: n(at[0]),
+            y: n(at[1]),
+            'font-size': n(17 * grow),
+            'font-weight': '600',
+            'font-style': 'italic',
+          },
+          [text],
+        ),
+      ),
+    ],
+  );
+
+/** The circles at the ends of graphs, over everything else. */
+const circles = (lines: readonly Drawn[], inks: Inks): readonly MathNode[] =>
+  lines.flatMap(({ color, tips }) =>
+    tips.map(({ at, end }) =>
+      element('circle', {
+        cx: n(at[0]),
+        cy: n(at[1]),
+        r: String(TIP),
+        fill: end === 'full' ? inks[color] : inks.paper,
+        stroke: inks[color],
+        'stroke-width': String(TIP_LINE),
+      }),
+    ),
+  );
+
+/** The axis from left to right with its head. Where it does not go through 0 it says so: a zigzag, as in a notebook. */
+function lying(x: DrawingAxis, [ox, oy]: DrawingPoint): string {
   const [left, right] = axisSides(x);
-  const [below, above] = axisSides(y);
   const [x1, x2] = [ox - left * G - 6, ox + right * G + 14];
-  const [y1, y2] = [oy - above * G - 14, oy + below * G + 6];
-  // Where an axis does not go through 0 it says so: a zigzag beside the crossing, as in a notebook.
-  const lying =
+  const line =
     x.from > 0
       ? `M${n(ox)} ${n(oy)}h10l5-7l10 14l5-7H${n(x2)}`
       : x.to < 0
         ? `M${n(x1)} ${n(oy)}H${n(ox - 30)}l5-7l10 14l5-7H${n(ox)}h14`
         : `M${n(x1)} ${n(oy)}H${n(x2)}`;
+  return `${line}m-7-4.5l7 4.5l-7 4.5`;
+}
+
+/** A number line: its numbers under it, its intervals over it, one over the other. */
+function drawLine(item: DrawingAxes, inks: Inks, lang: string, grow: number): DrawnAxes {
+  const { x, plain = false, graphs = [] } = item;
+  const [ox, oy] = item.at;
+  const [left, right] = axisSides(x);
+  const under = 4 + 14 * grow;
+  const ticks: string[] = [];
+  const digits: Digits[] = [];
+  for (const { value, text } of plain ? [] : axisNumbers(x, false, lang, grow)) {
+    const at = ox + axisSquares(x, value) * G;
+    ticks.push(`M${n(at)} ${n(oy - 4)}v8`);
+    digits.push({ text, at: [at - (value < 0 ? 3 : 0), oy + under], anchor: 'middle' });
+  }
+  if (x.from <= 0 && x.to >= 0) {
+    ticks.push(`M${n(ox)} ${n(oy - 4)}v8`);
+    digits.push({ text: '0', at: [ox, oy + under], anchor: 'middle' });
+  }
+  const [start, end] = [x.from > 0 ? AXIS_BREAK : -left, x.to < 0 ? -AXIS_BREAK : right].map(
+    (s) => ox + s * G,
+  ) as [number, number];
+  const intervals = graphs.flatMap(({ from, to, ends, color = 'ink' }, i): readonly Drawn[] => {
+    const [a, b] = [from, to].map((v) =>
+      v === undefined ? null : ox + axisSquares(x, v / unitOf(x)) * G,
+    ) as [number | null, number | null];
+    if ((a ?? start) > end || (b ?? end) < start || (a !== null && b !== null && a > b)) return [];
+    const rise = oy - intervalRise(i);
+    const foot = (at: number | null): Run => (at === null || at < start || at > end ? [] : [[at, oy]]);
+    // Without an end it goes on past the last number, as the line itself does.
+    const run: Run = [
+      ...foot(a),
+      [a === null || a < start ? start - 6 : a, rise],
+      [b === null || b > end ? end + 12 : b, rise],
+      ...foot(b),
+    ];
+    const tips = [foot(a), foot(b)].flatMap(([at], k) => {
+      const tip = ends?.[k] ?? 'none';
+      return at === undefined || tip === 'none' ? [] : [{ at, end: tip }];
+    });
+    return [{ name: '', color, runs: [run], along: run, tips }];
+  });
+  const node = element('g', strokes(inks), [
+    element('path', { d: `${lying(x, item.at)}${ticks.join('')}` }),
+    ...intervals.map(({ color, runs }) =>
+      element('path', { d: runs.map(pathOf).join(''), stroke: inks[color], 'stroke-width': '2.75' }),
+    ),
+    writing(digits, [{ text: 'x', at: [ox + right * G + 18, oy + 5 * grow], anchor: '' }], inks, grow),
+    ...circles(intervals, inks),
+  ]);
+  return { node, names: [] };
+}
+
+/**
+ * Axes with their numbers and graphs as abstract SVG, everything an attribute. `inks` says what each colour is, `paper`
+ * the one behind the numbers, which keeps them clear of the lines; `lang` how decimals are written. A picture that shows
+ * smaller than it is drawn has its numbers, letters and names `grow` times as large.
+ */
+export function drawAxes(item: DrawingAxes, inks: Inks, lang: string, grow = 1): DrawnAxes {
+  if (!isPlane(item)) return drawLine(item, inks, lang, grow);
+  const { x, y, plain = false } = item;
+  const [ox, oy] = item.at;
+  const [, right] = axisSides(x);
+  const [below, above] = axisSides(y);
+  const x2 = ox + right * G + 14;
+  const [y1, y2] = [oy - above * G - 14, oy + below * G + 6];
   const upright =
     y.from > 0
       ? `M${n(ox)} ${n(oy)}v-10l-7-5l14-10l-7-5V${n(y1)}`
       : y.to < 0
         ? `M${n(ox)} ${n(y2)}V${n(oy + 30)}l-7-5l14-10l-7-5V${n(oy)}v-14`
         : `M${n(ox)} ${n(y2)}V${n(y1)}`;
-  const heads = [`m-7-4.5l7 4.5l-7 4.5`, `m-4.5 7l4.5-7l4.5 7`] as const;
+  const head = 'm-4.5 7l4.5-7l4.5 7';
 
   // The numbers of x stand under it, over it where all of y lies below; those of y on its left, unless all of x does.
-  const under = y.to < 0 ? -9 : 18;
+  const under = y.to < 0 ? -9 : 4 + 14 * grow;
   const side = x.to < 0 ? 8 : -8;
   const beside = side < 0 ? 'end' : 'start';
   let ticks = '';
-  const digits: { readonly text: string; readonly at: DrawingPoint; readonly anchor: string }[] = [];
+  const digits: Digits[] = [];
   // The 0 stands where a number one square before the crossing would: of that one the tick is enough.
   const by0 = (squares: number): boolean => Math.round(squares) === -1;
-  for (const { value, text } of axisNumbers(x, false, lang)) {
+  for (const { value, text } of plain ? [] : axisNumbers(x, false, lang, grow)) {
     const squares = axisSquares(x, value);
     const at = ox + squares * G;
     ticks += `M${n(at)} ${n(oy - 4)}v8`;
     // A minus sign in front moves the digits off their line: back under it by half of that.
     if (!by0(squares)) digits.push({ text, at: [at - (value < 0 ? 3 : 0), oy + under], anchor: 'middle' });
   }
-  for (const { value, text } of axisNumbers(y, true, lang)) {
+  for (const { value, text } of plain ? [] : axisNumbers(y, true, lang, grow)) {
     const squares = axisSquares(y, value);
     const at = oy - squares * G;
     ticks += `M${n(ox - 4)} ${n(at)}h8`;
-    if (!by0(squares) || side > 0) digits.push({ text, at: [ox + side, at + 5], anchor: beside });
+    if (!by0(squares) || side > 0) digits.push({ text, at: [ox + side, at + 5 * grow], anchor: beside });
   }
-  digits.push({ text: '0', at: [ox - 7, oy + under], anchor: 'end' });
-
-  const lines = (item.graphs ?? []).flatMap(({ latex, color = 'ink' }) => {
-    const f = functionOf(latex);
-    return f === null ? [] : [{ latex, color, runs: plot(f, item) }];
+  const lines = drawnOn(item);
+  // Without numbers beside it, the 0 stands in whichever corner of the crossing the graphs leave free.
+  const corners = [
+    [-1, oy + under],
+    [1, oy + under],
+    [-1, oy - 7],
+    [1, oy - 7],
+  ].map(([side = -1, level = 0]) => {
+    const [width, height] = [widthOf('0') * grow, 12 * grow];
+    const box = {
+      x: ox + (side < 0 ? -9 - width : 5),
+      y: level - height,
+      width: width + 4,
+      height: height + 2,
+    };
+    const met = lines.flatMap(({ along }) => along).filter((p) => inBox(p, p, box) !== null).length;
+    return { side, level, met };
   });
+  const free = (plain ? corners.find(({ met }) => met === 0) : undefined) ?? { side: -1, level: oy + under };
+  digits.push({ text: '0', at: [ox + 7 * free.side, free.level], anchor: free.side < 0 ? 'end' : 'start' });
+
   // A name stands clear of every number, and well clear of the upright axis' own: on their line, on whichever side of
   // the axis, it would read as one of them.
   const boxes = digits.map(({ text, at, anchor }): DrawingBox => {
-    const width = widthOf(text);
+    const width = widthOf(text) * grow;
     const start = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
-    const box = { x: at[0] - start, y: at[1] - 12, width, height: 14 };
+    const box = { x: at[0] - start, y: at[1] - 12 * grow, width, height: 14 * grow };
     if (anchor !== beside || text === '0') return box;
     const past = (3 * G) / 2;
     return { ...box, x: box.x - (side < 0 ? 12 : past), width: width + 12 + past };
@@ -844,12 +1184,13 @@ export function drawAxes(
     { x: x2, y: oy - 9, width: 16, height: 18 },
     { x: ox + 6, y: y1 - 6, width: 16, height: 18 },
   ];
-  const names = namesOf(item, lines, [...boxes, ...letters]);
+  const tips = lines.flatMap((line) =>
+    line.tips.map(({ at }) => ({ x: at[0] - TIP, y: at[1] - TIP, width: 2 * TIP, height: 2 * TIP })),
+  );
+  const names = namesOf(item, lines, [...boxes, ...letters, ...tips], GRAPH_NAME_FONT * grow);
 
-  const round = { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-  const letter = { 'font-size': '17', 'font-weight': '600', 'font-style': 'italic' };
-  const node = element('g', { fill: 'none', stroke: inks.ink, 'stroke-width': '1.6', ...round }, [
-    element('path', { d: `${lying}${heads[0]}${upright}${heads[1]}${ticks}` }),
+  const node = element('g', strokes(inks), [
+    element('path', { d: `${lying(x, item.at)}${upright}${head}${ticks}` }),
     ...lines.map(({ color, runs }) =>
       element('path', { d: runs.map(pathOf).join(''), stroke: inks[color], 'stroke-width': '2.75' }),
     ),
@@ -866,24 +1207,16 @@ export function drawAxes(
         'fill-opacity': '0.85',
       }),
     ),
-    element(
-      'g',
-      {
-        'font-size': '14',
-        'font-weight': '500',
-        fill: inks.ink,
-        stroke: inks.paper,
-        'stroke-width': '4',
-        'paint-order': 'stroke',
-      },
+    writing(
+      digits,
       [
-        ...digits.map(({ text, at, anchor }) =>
-          element('text', { x: n(at[0]), y: n(at[1]), 'text-anchor': anchor }, [text]),
-        ),
-        element('text', { x: n(x2 + 4), y: n(oy + 5), ...letter }, ['x']),
-        element('text', { x: n(ox + 10), y: n(y1 + 8), ...letter }, ['y']),
+        { text: 'x', at: [x2 + 4, oy + 5 * grow], anchor: '' },
+        { text: 'y', at: [ox + 10, y1 + 8], anchor: '' },
       ],
+      inks,
+      grow,
     ),
+    ...circles(lines, inks),
   ]);
   return { node, names: names.map(({ formula }) => formula) };
 }

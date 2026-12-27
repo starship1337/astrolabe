@@ -15,7 +15,7 @@ import type { Words } from './words.js';
 const PHONE = [45, 30] as const;
 
 /** One narrower than this many rem, a tablet's held upright, has less room for a row of tools than they may need. */
-const NARROW = 60;
+const NARROW = 63;
 
 /**
  * What is worked on, and what names it: a question (its content, with an element of that id in it), over the frame on

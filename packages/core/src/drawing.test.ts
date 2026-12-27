@@ -1,12 +1,15 @@
+import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  DRAWING_SOLIDS,
   type DrawingAxes,
   type DrawingItem,
   drawItem,
   drawingBox,
   drawingPictureBox,
   drawPaper,
+  isFigure,
   piText,
   readDrawing,
   writeDrawing,
@@ -51,6 +54,25 @@ const anyItem: fc.Arbitrary<DrawingItem> = (() => {
     fc.record({ from: unit, to: unit, square: unit, pi: flag }, only('from', 'to', 'square')),
   );
   const look = { color, thick: flag };
+  const number = fc.oneof(
+    unit,
+    fc.integer({ min: -30, max: 30 }).map((k) => (k * Math.PI) / 12),
+  );
+  const graph = fc.record(
+    {
+      latex: text,
+      color,
+      points: fc.array(fc.tuple(number, number), { maxLength: 30 }),
+      curve: flag,
+      from: number,
+      to: number,
+      ends: fc.tuple(fc.constantFrom('full', 'empty', 'none'), fc.constantFrom('full', 'empty', 'none')),
+      unnamed: flag,
+    },
+    only('latex'),
+  );
+  const labels = fc.array(fc.oneof(text, fc.constantFrom('', 'A', '90°')), { maxLength: 14 });
+  const figure = { names: labels, sides: labels, fill: flag, ...look };
   return fc.oneof(
     fc
       .tuple(fc.array(point, { minLength: 1, maxLength: 8 }), fc.record(look, { requiredKeys: [] }))
@@ -66,9 +88,31 @@ const anyItem: fc.Arbitrary<DrawingItem> = (() => {
       .tuple(
         point,
         point,
-        fc.record({ type: fc.constantFrom('rect', 'ellipse'), dashed: flag, ...look }, only('type')),
+        fc.record(
+          { type: fc.constantFrom('rect', 'ellipse'), fill: flag, dashed: flag, ...look },
+          only('type'),
+        ),
       )
       .map(([at, size, rest]) => ({ at, size, ...rest })),
+    fc
+      .tuple(
+        fc.array(point, { maxLength: 14 }),
+        fc.record(
+          {
+            type: fc.constantFrom('polygon', 'sector'),
+            angles: labels,
+            open: flag,
+            dots: flag,
+            dashed: flag,
+            ...figure,
+          },
+          only('type'),
+        ),
+      )
+      .map(([points, rest]) => ({ points, ...rest })),
+    fc
+      .tuple(point, point, fc.record({ kind: fc.constantFrom(...DRAWING_SOLIDS), ...figure }, only('kind')))
+      .map(([at, size, rest]) => ({ type: 'solid', at, size, ...rest })),
     fc
       .tuple(point, text, fc.record({ size: point, color, large: flag, bold: flag }, { requiredKeys: [] }))
       .map(([at, words, rest]) => ({ type: 'text', at, text: words, ...rest })),
@@ -86,16 +130,12 @@ const anyItem: fc.Arbitrary<DrawingItem> = (() => {
       .tuple(
         point,
         axis,
-        axis,
         fc.record(
-          {
-            fixed: flag,
-            graphs: fc.array(fc.record({ latex: text, color }, only('latex')), { maxLength: 6 }),
-          },
+          { y: axis, fixed: flag, plain: flag, graphs: fc.array(graph, { maxLength: 6 }) },
           { requiredKeys: [] },
         ),
       )
-      .map(([at, x, y, rest]) => ({ type: 'axes', at, x, y, ...rest })),
+      .map(([at, x, rest]) => ({ type: 'axes', at, x, ...rest })),
   ) as fc.Arbitrary<DrawingItem>;
 })();
 
@@ -164,14 +204,23 @@ describe('a drawing as an answer', () => {
 describe('axes in a value', () => {
   const axes = (value: string) => items(value).find((item) => item.type === 'axes') as DrawingAxes;
 
-  it('says the second version only where there are some', () => {
+  it('says the second version only where there are some, and the third where one has more', () => {
     const format = (value: string) => (JSON.parse(value) as { format: string }).format;
     expect(Object.values(DRAWINGS).map(format)).toEqual([
       ...Array(4).fill('drawing/1'),
       ...Array(3).fill('drawing/2'),
+      ...Array(8).fill('drawing/3'),
     ]);
     const without = items(DRAWINGS.lines).filter(({ type }) => type !== 'axes');
     expect(format(writeDrawing(without))).toBe('drawing/1');
+    const lines = axes(DRAWINGS.lines);
+    const of = (change: Partial<DrawingAxes>) => format(writeDrawing([{ ...lines, ...change }]));
+    // Off again, whatever made it the third is gone from the value.
+    expect(of({ plain: false, graphs: [{ latex: 'x', unnamed: false, ends: ['full', 'full'] }] })).toBe(
+      'drawing/2',
+    );
+    expect(of({ plain: true })).toBe('drawing/3');
+    expect(of({ graphs: [{ latex: 'x', from: 0 }] })).toBe('drawing/3');
   });
 
   it('reads units of pi as multiples of it', () => {
@@ -240,8 +289,8 @@ describe('what a drawing looks like', () => {
     });
     fc.assert(
       fc.property(anyItem, (item) => {
-        // Axes: graph.test.ts.
-        if (item.type === 'axes') return;
+        // Axes: graph.test.ts. Figures and solids: figure.test.ts.
+        if (item.type === 'axes' || isFigure(item)) return;
         const names = (node: MathNode): string[] =>
           typeof node === 'string' ? [] : [...Object.keys(node.attrs), ...node.children.flatMap(names)];
         expect(names(drawn(item)).filter((name) => name === 'style' || name.startsWith('on'))).toEqual([]);
@@ -324,4 +373,22 @@ describe('what a drawing looks like', () => {
     expect(d('lines')).toBe('M0 40H60M0 80H60');
     expect(d('dots')).toBe('M20 20H60M20 40H60M20 60H60M20 80H60');
   });
+});
+
+describe('the reference on drawings', () => {
+  const page = new URL('../../../apps/docs/src/content/docs/reference/drawings.md', import.meta.url);
+  const values = [...readFileSync(page, 'utf8').matchAll(/^```json\n(.*?)^```$/gms)].map(([, json]) =>
+    JSON.parse(json as string),
+  );
+
+  it.each(['drawing/1', 'drawing/2', 'drawing/3'])(
+    'has a value of %s that says no later version than it needs',
+    (format) => {
+      const [value, ...others] = values.filter((one) => one.format === format);
+      expect(others).toEqual([]);
+      const read = items(JSON.stringify(value));
+      expect(read).toHaveLength(value.items.length);
+      expect(JSON.parse(writeDrawing(read)).format).toBe(format);
+    },
+  );
 });

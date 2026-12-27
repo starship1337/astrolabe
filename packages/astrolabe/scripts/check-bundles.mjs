@@ -61,16 +61,18 @@
 //   astrolabe-player.js must reach it, or the marker is stale. An answer brings neither the board nor the pictures of
 //   drawings up front.
 // - The board's axes and graphs (player/src/board/graphs.ts, with core's graph.ts) load with the first axes on a board,
-//   not with the board. The board must reach them, or the marker is stale.
+//   and its figures (player/src/board/figures.ts, with core's figure.ts) with the first figure, not with the board. The
+//   board must reach both, or the marker is stale.
 // - What the player keeps in the browser (player/saved.ts) is in its first load only behind a dynamic import: it comes
 //   with the players that have `persist`. astrolabe-player.js must reach it, or the marker is stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's (the drawing element with its board has a budget of its own), what the first axes add to a board, what
-//   styles and layouts, the help, rubrics, books, the table of contents, reference sheets, the scratchpad (closed and
-//   opened), what `persist` keeps, the editor of a formatted answer (and the first drawing in one), hand-drawn marks,
-//   diagrams, steps, the words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
+//   the player's (the drawing element with its board has a budget of its own), what the first axes and the first figure
+//   add to a board, what styles and layouts, the help, rubrics, books, the table of contents, reference sheets, the
+//   scratchpad (closed and opened), what `persist` keeps, the editor of a formatted answer (and the first drawing in
+//   one), hand-drawn marks, diagrams, steps, the words around fields, tied words and formulas add to it, and
+//   astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -211,15 +213,25 @@ const BUDGETS = {
   // 2026-12-27: the look of a drawing in a module of its own, which its small picture shares (`scratchpad` below), what a
   // task says over a board that stands beside it, and a tablet's window with its tools in one row came to 112.5 / 43.3
   // and 11.1 / 5.1. 112.75 / 43.5 and 11.25 / 5.25 until 2026-12-27: a board that stands in a text (its bar and dock in
-  // the frame of the text, an answer that has more in it) came to 114.4 / 43.8 and 11.3 / 5.2.
+  // the frame of the text, an answer that has more in it) came to 114.4 / 43.8 and 11.3 / 5.2. 114.5 / 44 and 11.5 / 5.25
+  // until 2026-12-27: figures, solids, fills, number lines and graphs through points (their place in the format of a
+  // drawing), taking them from a palette, setting them in a panel, and corners moved with the keyboard came to 125.1 /
+  // 47.5 and 15.3 / 6.7. How figures are drawn, the palette itself and their panel load with the first of them (`figures`
+  // below).
   drawing: {
-    own: { raw: 11.5 * KIB, gzip: 5.25 * KIB },
-    firstUse: { raw: 114.5 * KIB, gzip: 44 * KIB },
+    own: { raw: 15.5 * KIB, gzip: 6.75 * KIB },
+    firstUse: { raw: 125.25 * KIB, gzip: 47.75 * KIB },
   },
   // What the first axes on a board download: how they and the graphs of formulas are worked out and drawn (core's
   // graph.ts), their panel, its look and its words in en and pl. Measured 26.1 / 11.4 on 2026-12-25. 26.25 / 11.5 until
-  // 2026-12-27: axes as an element in a module of their own, which a small picture shares, came to 26.8 / 12.1.
-  graphs: { raw: 27 * KIB, gzip: 12.25 * KIB },
+  // 2026-12-27: axes as an element in a module of their own, which a small picture shares, came to 26.8 / 12.1. 27 / 12.25
+  // until 2026-12-27: graphs on a part of the axes and through points, the intervals of a number line, axes without
+  // numbers, and the fields that set all these came to 44.7 / 18.5.
+  graphs: { raw: 45 * KIB, gzip: 18.75 * KIB },
+  // What the first figure on a board downloads: how figures, solids and their labels are drawn (core's figure.ts), the
+  // palette they are taken from, the panel of their labels, its look and their words in en and pl. Measured 27.9 / 11.7
+  // on 2026-12-27.
+  figures: { raw: 28 * KIB, gzip: 11.75 * KIB },
   // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
   // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
   // ProseMirror (203 / 62 of it), the bars, the window and the formula dock it shares with the board. Measured 36.9 /
@@ -235,13 +247,15 @@ const BUDGETS = {
   // 2026-12-27: the window it shares with the board (see `drawing`) came to 295.0 / 97.6. 40.75 / 17 to read and 295.25 /
   // 97.75 to write until 2026-12-27: drawings between the lines (their place in the format and in the document, picking
   // one, undoing it, the text around an open sheet, their words in en and pl) came to 43.0 / 17.8 and 305.7 / 101.1.
+  // 306 / 101.25 to write until 2026-12-27: lines between a bar's groups that give way came to a few bytes over 306.
   // Then what the first drawing brings: `drawn`, its picture in an answer, with the format of drawings; `sheet`, the
-  // board in the editor, with the first press of the pen. Measured 10.8 / 5.1 and 52.6 / 20.9 on 2026-12-27.
+  // board in the editor, with the first press of the pen. Measured 10.8 / 5.1 and 52.6 / 20.9 on 2026-12-27. 11 / 5.25
+  // and 52.75 / 21 until 2026-12-27: figures (see `drawing`) came to 14.8 / 6.7 and 62.8 / 24.4.
   writing: {
     read: { raw: 43.25 * KIB, gzip: 18 * KIB },
-    written: { raw: 306 * KIB, gzip: 101.25 * KIB },
-    drawn: { raw: 11 * KIB, gzip: 5.25 * KIB },
-    sheet: { raw: 52.75 * KIB, gzip: 21 * KIB },
+    written: { raw: 306.25 * KIB, gzip: 101.25 * KIB },
+    drawn: { raw: 15 * KIB, gzip: 6.75 * KIB },
+    sheet: { raw: 63 * KIB, gzip: 24.5 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -417,7 +431,9 @@ const BUDGETS = {
   // came to 942.7 / 293.5, a few bytes over. 689.75 / 213.25 until 2026-12-27: the player's part of the scratchpads (see
   // `firstLoad`) and the local checker's came to 944.4 / 294.1. 691.75 / 213.75 until 2026-12-27: drawings in formatted
   // answers (the engine's check of those in a model answer, their limit, the tool in the inspector) came to 945.2 / 294.5.
-  editorFirstLoad: (types) => ({ raw: (692.25 + 11 * types) * KIB, gzip: (214.25 + 3.5 * types) * KIB }),
+  // 692.25 / 214.25 until 2026-12-27: figures in the drawings a model answer is read as (core's drawing.ts) came to
+  // 949.2 / 296.0.
+  editorFirstLoad: (types) => ({ raw: (696.25 + 11 * types) * KIB, gzip: (215.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -506,11 +522,13 @@ const BUDGETS = {
   // under its task; their words in en and pl) came to 33.9 / 12.0 and 109.1 / 41.8. The picture comes with the first
   // scratchpad that has something on it, with the readers of a drawing and of its formulas, which the board has too:
   // 38.1 / 15.4. 109.25 / 42 for the board and 38.25 / 15.5 for the picture until 2026-12-27: a board that stands in a
-  // text (see `drawing`) and a picture of a whole drawing there came to 110.9 / 42.2 and 38.5 / 15.6.
+  // text (see `drawing`) and a picture of a whole drawing there came to 110.9 / 42.2 and 38.5 / 15.6. 111 / 42.25 for the
+  // board and 38.75 / 15.75 for the picture until 2026-12-27: figures (see `drawing`) came to 121.5 / 45.9 and 42.5 /
+  // 17.2.
   scratchpad: {
     closed: { raw: 34.25 * KIB, gzip: 12.25 * KIB },
-    opened: { raw: 111 * KIB, gzip: 42.25 * KIB },
-    pictured: { raw: 38.75 * KIB, gzip: 15.75 * KIB },
+    opened: { raw: 121.75 * KIB, gzip: 46 * KIB },
+    pictured: { raw: 42.75 * KIB, gzip: 17.25 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -677,8 +695,9 @@ const BUDGETS = {
   // absolute values (see `formulaField`) came to 2500.6 / 733.2. 2501 / 733.5 until 2026-12-25: a rubric that a host's
   // own tool writes (`setRubric`) came to 2501.6 / 733.6. 2502 / 734 until 2026-12-27: a scratchpad for each numbered
   // task (see `scratchpad`; the server's part, the brief's) came to 2514.5 / 737.6. 2515 / 738 until 2026-12-27: drawings
-  // in formatted answers (see `writing`, `drawing` and `editorFirstLoad`; the brief's) came to 2528.2 / 741.8.
-  standalone: { raw: 2528.5 * KIB, gzip: 742 * KIB },
+  // in formatted answers (see `writing`, `drawing` and `editorFirstLoad`; the brief's) came to 2528.2 / 741.8. 2528.5 /
+  // 742 until 2026-12-27: figures and more of graphs (see `drawing`, `figures` and `graphs`) came to 2583.1 / 761.8.
+  standalone: { raw: 2583.25 * KIB, gzip: 762 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -709,10 +728,14 @@ const SAVED_SOURCES = [['what the browser keeps', /\/player\/src\/player\/saved\
 const BOARD_SOURCES = [['the board', /\/player\/src\/board\/board\.ts$/]];
 /** A drawing as a picture: with the first scratchpad or answer that has something to show, never with their modules. */
 const PICTURE_SOURCES = [['the pictures of drawings', /\/player\/src\/board\/picture\.ts$/]];
-/** Axes and graphs on it: with the first of them, never with the board. */
+/** Axes and graphs on it, and figures: with the first of them, never with the board. */
 const GRAPH_SOURCES = [
   ['the panel of axes', /\/player\/src\/board\/graphs\.ts$/],
   ['the graphs of formulas', /\/core\/src\/graph\.ts$/],
+];
+const FIGURE_SOURCES = [
+  ['the palette of figures', /\/player\/src\/board\/figures\.ts$/],
+  ['the drawing of figures', /\/core\/src\/figure\.ts$/],
 ];
 /** The LaTeX converter: only where an engine is, and only behind a dynamic import (its first formula loads it). */
 const LATEX_SOURCES = [['the LaTeX converter', /\/temml\//]];
@@ -1081,18 +1104,25 @@ for (const [state, source] of [
     }
   }
 }
-// What the first axes add to the drawing element, which has the board already.
+// What the first axes and the first figure add to the drawing element, which has the board already.
 const [boarded] = elements.find(([, chunk]) => chunk.src?.endsWith('/drawing/element.ts')) ?? [];
-const graphs = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/board/graphs.ts'));
-if (boarded === undefined || graphs.length === 0) {
-  problems.push('astrolabe-player.js has no chunk of axes and graphs');
-} else if (markers(closure(boarded, false), GRAPH_SOURCES).length > 0) {
-  problems.push('the board loads axes and graphs up front, not with the first of them');
-}
-for (const key of boarded === undefined ? [] : graphs) {
-  const adding = adds(key, boarded);
-  line('  + axes and graphs', adding.text);
-  over('axes and graphs', adding, BUDGETS.graphs);
+for (const [what, source, sources, budget] of [
+  ['axes and graphs', '/board/graphs.ts', GRAPH_SOURCES, BUDGETS.graphs],
+  ['figures', '/board/figures.ts', FIGURE_SOURCES, BUDGETS.figures],
+]) {
+  const parts = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith(source));
+  if (boarded === undefined || parts.length === 0) {
+    problems.push(`astrolabe-player.js has no chunk of ${what}`);
+    continue;
+  }
+  if (markers(closure(boarded, false), sources).length > 0) {
+    problems.push(`the board loads ${what} up front, not with the first of them`);
+  }
+  for (const key of parts) {
+    const adding = adds(key, boarded);
+    line(`  + ${what}`, adding.text);
+    over(what, adding, budget);
+  }
 }
 const saving = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/saved.ts'));
 if (saving.length === 0) problems.push('astrolabe-player.js has no chunk of what the browser keeps');

@@ -1,16 +1,27 @@
-import type { DrawingAxes, DrawingBox, DrawingItem, DrawingPoint } from '@astl/core/drawing';
+import type {
+  DrawingAxes,
+  DrawingBox,
+  DrawingFigure,
+  DrawingItem,
+  DrawingPoint,
+  DrawingSolid,
+} from '@astl/core/drawing';
+import { figureMeets } from '@astl/core/figure';
 import { describe, expect, it } from 'vitest';
 import {
   backOn,
+  bodyOf,
   boxAround,
   boxBetween,
   distance,
   endsOf,
   evenCorner,
   gripsOf,
+  heldOf,
   itemAt,
   itemsIn,
   keepOn,
+  labelRoom,
   meets,
   moveItem,
   onSheet,
@@ -44,6 +55,33 @@ const formula: DrawingItem = { type: 'formula', at: [300, 100], latex: 'c=26', s
 const five = { from: -5, to: 5, square: 1 };
 /** From 670 to 930, down from 170 to 410: 100 units each way, room for an arrow and a letter past two of the ends. */
 const axes: DrawingAxes = { type: 'axes', at: [800, 300], x: five, y: five };
+const triangle: DrawingFigure = {
+  type: 'polygon',
+  points: [
+    [100, 300],
+    [300, 300],
+    [220, 160],
+  ],
+  names: ['A', 'B', 'C'],
+};
+/** A quarter of a circle of 100 units, from the right of its centre up. */
+const sector: DrawingFigure = {
+  type: 'sector',
+  points: [
+    [400, 300],
+    [500, 300],
+    [400, 200],
+  ],
+};
+const segment: DrawingFigure = {
+  type: 'polygon',
+  open: true,
+  points: [
+    [100, 400],
+    [200, 400],
+  ],
+};
+const cone: DrawingSolid = { type: 'solid', kind: 'cone', at: [600, 100], size: [120, 160] };
 
 describe('simplify', () => {
   /** How far the points left out lie from the line that stays. */
@@ -151,6 +189,16 @@ describe('itemAt', () => {
     expect(itemAt([over, ring, axes], [730, 240], 8)).toBe(axes);
   });
 
+  it('takes a figure as what draws it says: before that has come there is none to meet', () => {
+    expect(itemAt([triangle], [200, 300], 8)).toBeNull();
+    expect(itemAt([triangle], [200, 300], 8, figureMeets)).toBe(triangle);
+    expect(meets(triangle, [210, 260], 8, figureMeets)).toBe('inside');
+    expect(meets(triangle, [110, 180], 8, figureMeets), 'in its box, beside its sides').toBeNull();
+    // The room of the labels makes a figure no larger than what it lies in.
+    const around: DrawingItem = { type: 'rect', at: [90, 150], size: [220, 160] };
+    expect(itemAt([triangle, around], [210, 260], 4, figureMeets)).toBe(triangle);
+  });
+
   it('takes nothing off every item', () => {
     expect(itemAt([rect, line, text], [500, 500], 8)).toBeNull();
     expect(itemAt([], [0, 0], 8)).toBeNull();
@@ -188,6 +236,16 @@ describe('boxes', () => {
     expect(itemsIn([rect, line, pen, text], frame)).toEqual([rect, line, pen]);
     expect(itemsIn([rect, line, pen, text], { ...frame, width: 239 })).toEqual([rect, line]);
   });
+
+  it('is that of its points where the labels of a figure do not count, which need room of their own', () => {
+    const box = { x: 100, y: 160, width: 200, height: 140 };
+    expect(bodyOf(triangle)).toEqual(box);
+    expect(itemsIn([triangle], box)).toEqual([triangle]);
+    expect(bodyOf({ ...cone, sides: ['r = 3'] })).toEqual({ x: 600, y: 100, width: 120, height: 160 });
+    const { names: _, ...bare } = triangle;
+    // Two whole squares for letters of 28 units, so that corners stay on the squares.
+    expect([triangle, bare, cone, { ...cone, sides: ['r'] }, rect].map(labelRoom)).toEqual([40, 0, 0, 40, 0]);
+  });
 });
 
 describe('moving and stretching', () => {
@@ -203,6 +261,15 @@ describe('moving and stretching', () => {
       ],
     });
     expect(moveItem(text, 0, 20)).toEqual({ type: 'text', at: [300, 60], text: '24 m', size: [48, 26] });
+    expect(moveItem(triangle, 20, -20)).toEqual({
+      ...triangle,
+      points: [
+        [120, 280],
+        [320, 280],
+        [240, 140],
+      ],
+    });
+    expect(moveItem(cone, 20, 0)).toEqual({ ...cone, at: [620, 100] });
   });
 
   it('keeps a moved selection on the sheet, which grows only down', () => {
@@ -251,6 +318,11 @@ describe('moving and stretching', () => {
       [800, 180],
     ]);
     expect(moveItem(years, -20, 40)).toEqual({ ...years, at: [780, 340] });
+    const { y: _, ...level } = axes;
+    expect(gripsOf(level), 'a number line').toEqual([
+      [700, 300],
+      [900, 300],
+    ]);
   });
 
   it('stretches a line by its ends', () => {
@@ -285,7 +357,54 @@ describe('moving and stretching', () => {
     expect(stretchItem(rect, 0, [200, 140])).toEqual({ type: 'rect', at: [140, 100], size: [60, 40] });
   });
 
+  it('stretches a figure by each of its points, and a solid by the corners of its box', () => {
+    expect(gripsOf(triangle)).toEqual(triangle.points);
+    expect(stretchItem(triangle, 2, [200, 100])).toEqual({
+      ...triangle,
+      points: [
+        [100, 300],
+        [300, 300],
+        [200, 100],
+      ],
+    });
+    expect(gripsOf(cone)).toEqual(gripsOf({ type: 'rect', at: cone.at, size: cone.size }));
+    expect(stretchItem(cone, 0, [560, 60])).toEqual({ ...cone, at: [560, 60], size: [160, 200] });
+  });
+
+  it('keeps both ends of a sector’s arc as far from its centre', () => {
+    const near = (points: readonly DrawingPoint[]): readonly DrawingPoint[] =>
+      points.map(([x, y]) => [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6]);
+    // Its last point only says how far it turns: wherever it is, the grip is on the arc.
+    const loose: DrawingFigure = { ...sector, points: sector.points.with(2, [400, 60]) };
+    expect(near(gripsOf(loose))).toEqual(sector.points);
+    const pulled = (index: number, to: DrawingPoint): readonly DrawingPoint[] =>
+      near((stretchItem(sector, index, to) as DrawingFigure).points);
+    expect(pulled(2, [380, 300])).toEqual([
+      [400, 300],
+      [500, 300],
+      [300, 300],
+    ]);
+    expect(pulled(1, [560, 300])).toEqual([
+      [400, 300],
+      [560, 300],
+      [400, 140],
+    ]);
+  });
+
+  it('keeps a direction from the end that stays: the corner opposite, the point before, the centre', () => {
+    expect([0, 1].map((i) => heldOf(line, i))).toEqual([line.type === 'line' && line.to, [0, 0]]);
+    expect([0, 3].map((i) => heldOf(rect, i))).toEqual([
+      [140, 100],
+      [40, 40],
+    ]);
+    expect([0, 1, 2].map((i) => heldOf(triangle, i))).toEqual([2, 0, 1].map((i) => triangle.points[i]));
+    expect([0, 1].map((i) => heldOf(segment, i))).toEqual([segment.points[1], segment.points[0]]);
+    expect([0, 1, 2].map((i) => heldOf(sector, i))).toEqual([1, 0, 0].map((i) => sector.points[i]));
+  });
+
   it('stretches nothing else', () => {
+    const point: DrawingItem = { type: 'polygon', open: true, dots: true, points: [[60, 60]] };
+    expect(gripsOf(point), 'a point is moved').toEqual([]);
     for (const item of [pen, text, formula]) {
       expect(gripsOf(item)).toEqual([]);
       expect(stretchItem(item, 0, [0, 0])).toBe(item);
@@ -299,6 +418,9 @@ describe('where points go', () => {
     expect(snap([31, 9])).toEqual([40, 0]);
     expect(onSheet([-5, 900], 600, 440)).toEqual([0, 440]);
     expect(onSheet([605, 20], 600, 440)).toEqual([600, 20]);
+    // Room for labels on every side but the lower one, where the sheet grows.
+    expect(onSheet([605, 20], 600, 440, 40)).toEqual([560, 40]);
+    expect(onSheet([5, 900], 600, 440, 40)).toEqual([40, 440]);
   });
 
   it('keeps a line to every 15 degrees', () => {

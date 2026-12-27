@@ -316,7 +316,8 @@ function itemsOf(value: string, rtl: boolean): readonly JsonObject[] {
     Math.max(...pen.map(({ x, width }) => x + width)),
     Math.max(...pen.map(({ y, height }) => y + height)),
   ];
-  return [...inOrder(those(['text', 'formula']), rtl), ...those(['axes', 'rect', 'ellipse', 'line', 'arrow'])]
+  const shapes = ['axes', 'polygon', 'sector', 'solid', 'rect', 'ellipse', 'line', 'arrow'];
+  return [...inOrder(those(['text', 'formula']), rtl), ...those(shapes)]
     .map(({ item }) => item)
     .concat(
       pen.length === 0

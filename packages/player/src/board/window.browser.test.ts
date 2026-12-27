@@ -212,7 +212,7 @@ describe('a place with little room', () => {
     expect(shapes().getAttribute('aria-expanded')).toBe('false');
     await press(host, 'Linie i figury');
     expect(shapes().getAttribute('aria-expanded')).toBe('true');
-    expect(names(host, 'shapes')).toEqual(['Linia', 'Strzałka', 'Prostokąt', 'Koło i elipsa']);
+    expect(names(host, 'shapes')).toEqual(['Linia', 'Strzałka', 'Prostokąt', 'Koło i elipsa', 'Figury']);
     await press(host, 'Strzałka');
     expect([find(host, '[data-row="shapes"]'), shapes().getAttribute('aria-pressed')]).toEqual([
       null,
@@ -245,26 +245,55 @@ describe('a place with little room', () => {
     expect(find(host, 'dialog')).not.toBeNull();
   });
 
-  it('on a tablet held upright has the tools of the whole window in one row, the shapes under their button', async () => {
+  it.each(['pl', 'en'])('on the page has every tool in one row, however wide it is (%s)', async (lang) => {
+    const tools = ['draw', 'text', 'formula', 'axes'] as const;
     for (const [width, every] of [
-      [720, false],
-      [768, false],
-      [959, false],
-      [960, true],
+      [560, false],
+      [667, false],
+      [668, true],
+      // What a player leaves it that nobody made wider.
+      [676, true],
+      [900, true],
     ] as const) {
-      await boardWindow(width, 1024);
-      const host = await inWindow({ items: [RECT] });
-      const bar = boxOf(host, '.bar.top');
-      const tools = all(host, '[data-row="tools"] .tool').map((tool) => tool.getBoundingClientRect());
-      const rows = new Set(tools.map(({ top, height }) => Math.round(top + height / 2)));
-      expect([width, rows.size, Math.max(...tools.map(({ right }) => right)) <= bar.right]).toEqual([
-        width,
-        1,
-        true,
-      ]);
-      expect([width, names(host, 'tools').includes('Prostokąt')]).toEqual([width, every]);
+      const host = await mountBoard({ width, lang, tools });
+      const bar = boxOf(host, '.bar');
+      const last = all(host, '.bar .tool').at(-1)?.getBoundingClientRect();
+      expect([width, bar.right - (last?.right ?? 0) >= 4]).toEqual([width, true]);
+      expect([width, all(host, '[data-row="tools"] .tool').length]).toEqual([width, every ? 14 : 10]);
       host.remove();
     }
+  });
+
+  it.each([
+    ['pl', 'Cały ekran', 'Prostokąt'],
+    ['en', 'Full window', 'Rectangle'],
+  ])(
+    'on a tablet held upright has the tools of the whole window in one row, the shapes under their button (%s)',
+    async (lang, open, rectangle) => {
+      for (const [width, every] of [
+        [720, false],
+        [768, false],
+        [1007, false],
+        [1008, true],
+      ] as const) {
+        await boardWindow(width, 1024);
+        const host = await mountBoard({ items: [RECT], lang, tools: ['draw', 'text', 'formula', 'axes'] });
+        await press(host, open);
+        const bar = boxOf(host, '.bar.top');
+        const tools = all(host, '[data-row="tools"] .tool').map((tool) => tool.getBoundingClientRect());
+        const rows = new Set(tools.map(({ top, height }) => Math.round(top + height / 2)));
+        expect([width, rows.size, Math.max(...tools.map(({ right }) => right)) <= bar.right]).toEqual([
+          width,
+          1,
+          true,
+        ]);
+        expect([width, names(host, 'tools').includes(rectangle)]).toEqual([width, every]);
+        host.remove();
+      }
+    },
+  );
+
+  it('there opens the shapes right under their button', async () => {
     await boardWindow(768, 1024);
     const host = await inWindow();
     await press(host, 'Linie i figury');
@@ -634,6 +663,26 @@ describe('the answer', () => {
     expect(find<HTMLTextAreaElement>(host, '.typing > textarea')?.value).toBe('a');
     await keys(host, '{Backspace}');
     expect([host.value === before, find(host, '.notice')]).toEqual([true, null]);
+  });
+});
+
+describe('a tool with nothing to do', () => {
+  it('is grey under forced colours too', async () => {
+    const host = await mountBoard();
+    const probe = document.body.appendChild(document.createElement('span'));
+    probe.style.color = 'GrayText';
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const [grey, undo, eraser] = [probe, button(host, 'Cofnij'), button(host, 'Gumka')].map(
+        (one) => getComputedStyle(one).color,
+      );
+      expect(undo).toBe(grey);
+      expect(eraser).not.toBe(grey);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
   });
 });
 

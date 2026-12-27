@@ -94,14 +94,20 @@ A student who writes `$5 \cdot 4=20$` and `The area is 20.` in the next line has
 ### A drawing
 
 The answer to an `<astl-drawing>` is the list of [its items](/reference/drawings/#items): first the texts and the
-formulas, in the order they are read, then axes with their graphs, shapes and lines. All that was drawn with the pen is
-one item, with the number of its strokes and the box they fill:
+formulas, in the order they are read, then axes with their graphs, figures with their labels, shapes and lines. All that
+was drawn with the pen is one item, with the number of its strokes and the box they fill:
 
 ```json
 [
   { "type": "text", "at": [60, 40], "text": "Perimeter", "size": [96, 26] },
-  { "type": "formula", "at": [60, 80], "latex": "2 \\cdot 24+2 \\cdot 10=68" },
-  { "type": "rect", "at": [60, 160], "size": [240, 100] },
+  { "type": "formula", "at": [60, 80], "latex": "24+10+26=60" },
+  {
+    "type": "polygon",
+    "points": [[60, 260], [300, 260], [300, 160]],
+    "names": ["A", "B", "C"],
+    "angles": ["", "90°"],
+    "sides": ["24", "10", "26"]
+  },
   { "type": "pen", "strokes": 14, "at": [310, 150], "size": [80, 60] }
 ]
 ```

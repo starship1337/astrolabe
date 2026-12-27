@@ -13,6 +13,7 @@ export type Icon =
   | 'rect'
   | 'ellipse'
   | 'shapes'
+  | 'figures'
   | 'text'
   | 'formula'
   | 'axes'
@@ -29,6 +30,7 @@ export type Icon =
   | 'large'
   | 'bold'
   | 'dashed'
+  | 'fill'
   | 'task';
 
 /** An icon of one's own: its paths, and a stroke's width where it is not 1.9. */
@@ -45,6 +47,7 @@ const ICONS: Readonly<Record<Icon, OwnIcon>> = {
   rect: ['M4 6h16v12H4z'],
   ellipse: [circle(12, 12, 8.5, 6.7)],
   shapes: [`M4 4h9v9H4z${circle(15.2, 15.2, 5)}`],
+  figures: ['M3.5 19h17L9.5 5zM8.2 19a5 5 0 0 0-1.6-4.2'],
   text: ['M5 7V4.8h14V7M12 4.8v14.4M9 19.2h6'],
   formula: ['M3 13.2l2.4-1.2 3.4 7.4L12.6 5H21M14.2 10.6l5.4 6.4M19.6 10.6l-5.4 6.4'],
   axes: ['M5 3.5V19h15.5M2.6 6L5 3.5 7.4 6M18 16.6l2.5 2.4-2.5 2.4M8.3 14.8c4.4-.4 7-3.3 8.4-8.9'],
@@ -61,6 +64,7 @@ const ICONS: Readonly<Record<Icon, OwnIcon>> = {
   large: ['M3 18.5L7.6 6.5h.8L13 18.5M4.6 14.5h6.8M15 18.5l2.9-7.5h.5l2.9 7.5M16 16h4.3'],
   bold: ['M7.6 5h5.1a3.45 3.45 0 0 1 0 6.9H7.6zM7.6 11.9h5.9a3.55 3.55 0 0 1 0 7.1H7.6z', 2.7],
   dashed: ['M3.5 12h4M10 12h4M16.5 12h4'],
+  fill: ['M4 5h16v14H4zM4 14L13 5M4 19L18 5M9.5 19L20 8.5M15 19l5-5'],
   task: ['M6 3.8h12v16.4H6zM9 8.2h6M9 12h6M9 15.8h3.5'],
 };
 

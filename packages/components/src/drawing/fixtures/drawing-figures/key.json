@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "02526e88f61cad99de09d5a5d7f96603db25e9e2afec08b579fc35ca6dc0469e",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kug2fxeqwqbbsl3pd": {
+      "kind": "drawing",
+      "group": "kug2fxeqwqbbsl3pd",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "kug2fxeqwqbbsl3pd": {
+      "points": 3,
+      "criteria": [
+        {
+          "id": "kaoii7mxzwigvggiq",
+          "html": "Draws a right triangle, the ladder as its longest side",
+          "points": 1
+        },
+        {
+          "id": "kcjyjcnin3sbf7ert",
+          "html": "Writes both lengths beside the right sides",
+          "points": 1
+        },
+        {
+          "id": "kgujac3f6mvxdkgko",
+          "html": "Works out 4 m",
+          "points": 1
+        }
+      ],
+      "modelAnswer": "{\"format\":\"drawing/3\",\"items\":[{\"type\":\"polygon\",\"points\":[[80,220],[200,220],[80,60]],\"angles\":[\"90°\"],\"sides\":[\"3 m\",\"5 m\",\"h\"],\"fill\":true},{\"type\":\"formula\",\"at\":[280,100],\"latex\":\"h^{2}=5^{2}-3^{2}=16\",\"size\":[136,30],\"color\":\"blue\"},{\"type\":\"formula\",\"at\":[280,140],\"latex\":\"h=4\\\\text{ m}\",\"size\":[62,28],\"color\":\"blue\"}]}",
+      "graderNote": null
+    }
+  }
+}

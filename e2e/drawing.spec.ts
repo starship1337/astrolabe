@@ -126,6 +126,56 @@ test('Given a board that draws graphs, When a student types a formula whose grap
   await expect(board.locator('svg.drawing path[stroke-width="2.75"]')).toHaveCount(1);
 });
 
+test('Given a test with a board, When a student takes a triangle, labels it and moves a corner of it with the keyboard, Then the answer sent holds the figure with its labels, and the board only shows it', async ({
+  page,
+}) => {
+  const exchanges = recordExchanges(page, FIXTURES_ORIGIN);
+  await open(page, 'drawing/drawing-basic', 'test');
+  const board = player(page).locator('astl-drawing');
+  await board.getByRole('button', { name: 'Figures' }).click();
+  await expect(board.getByRole('button', { name: 'Triangle', exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await board.getByRole('button', { name: 'Triangle', exact: true }).click();
+  await page.mouse.move(...(await onSheet(board, [101, 78])));
+  await page.mouse.down();
+  await page.mouse.move(...(await onSheet(board, [298, 219])), { steps: 12 });
+  await page.mouse.up();
+  await expect(board.getByRole('textbox', { name: 'Corner 1' })).toBeFocused();
+  await board.getByRole('textbox', { name: 'Angle A' }).fill('40');
+  await board.getByRole('textbox', { name: 'Side BC' }).fill('a');
+  await expect(board.locator('svg.drawing text')).toHaveText(['40°', 'a', 'A', 'B', 'C']);
+  await expectNoSeriousViolations(page);
+  await page.keyboard.press('Enter');
+  await expect(board.getByRole('button', { name: 'Labels' })).toBeVisible();
+  // Space takes its first corner, and the arrow keys move that one alone.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  const items = await drawn(page);
+  expect(items).toEqual([
+    {
+      type: 'polygon',
+      points: [
+        [100, 180],
+        [300, 220],
+        [220, 80],
+      ],
+      names: ['A', 'B', 'C'],
+      angles: ['40°'],
+      sides: ['', 'a'],
+      fill: true,
+    },
+  ]);
+
+  await player(page).getByRole('button', { name: LABELS.submit }).click();
+  await expect(player(page).locator('.result .teacher')).toHaveText(ui('result.teacher.sent'));
+  const submit = (await exchanges()).find((exchange) => exchange.path.endsWith('/submit'));
+  expect(Object.values(submit?.answers ?? {}).map((value) => JSON.parse(value))).toEqual([
+    { format: 'drawing/3', items },
+  ]);
+  await expect(board.locator('svg.drawing text')).toHaveText(['40°', 'a', 'A', 'B', 'C']);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
 

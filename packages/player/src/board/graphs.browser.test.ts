@@ -1,5 +1,6 @@
 /** Axes on the board: where they go, how they are pulled and set, and the graphs that formulas draw on them. */
 import type { DrawingAxes, DrawingItem } from '@astl/core/drawing';
+import type { DrawingPlane } from '@astl/core/graph';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
@@ -76,6 +77,36 @@ async function type(host: BoardHost, axis: 'x' | 'y', end: 0 | 1, text: string):
 const ends = (host: BoardHost): readonly string[] =>
   all<HTMLInputElement>(host, '.number').map((field) => field.value);
 
+/** New axes in the middle of the board, with the field for the formula of a graph on them. */
+async function begun(setup: BoardSetup = {}): Promise<BoardHost> {
+  const host = await board({ graphs: true, ...setup });
+  await press(host, 'Układ współrzędnych i wykres');
+  await click(host, [400, 200]);
+  await formulaField(host);
+  return host;
+}
+
+/** A field of a graph typed over, and left with Tab. */
+async function fill(host: BoardHost, field: string, text: string): Promise<void> {
+  const input = find<HTMLInputElement>(host, field) as HTMLInputElement;
+  await userEvent.click(input);
+  await userEvent.fill(input, text);
+  await userEvent.keyboard('{Tab}');
+  await settled(host);
+}
+/** The end of the graph in hand, on x: where it is typed, and its circle. */
+const LIMITS = ['.limit:first-of-type .number', '.limit + .limit .number'] as const;
+const circle = async (host: BoardHost, end: 0 | 1, name: string): Promise<void> => {
+  const [kind] = all<HTMLButtonElement>(host, `[data-row="end ${end}"] button`).filter((one) =>
+    one.ariaLabel?.startsWith(name),
+  );
+  await userEvent.click(kind as HTMLElement);
+  await settled(host);
+};
+/** The circles drawn at the ends of graphs: full ones in the colour of their graph, empty ones in that of the paper. */
+const circles = (host: BoardHost): readonly (string | null)[] =>
+  all(host, 'svg.drawing circle:not(.grip)').map((one) => one.getAttribute('fill'));
+
 describe('new axes', () => {
   it('cross where the press was, on the squares, and are picked: the next press moves them', async () => {
     const host = await board();
@@ -150,7 +181,8 @@ describe('new axes', () => {
     ] as const) {
       await press(host, 'Układ współrzędnych');
       await click(host, at);
-      expect(sheets()).toBe(before + 1);
+      // The look of a panel, and that of the axes' own.
+      expect(sheets()).toBe(before + 2);
     }
   });
 });
@@ -198,9 +230,9 @@ describe('axes on the sheet', () => {
     expect(axesOf(host)?.x.to).toBe(0.5);
     // Up, the sheet ends too; down, it grows.
     await drag(host, [640, 40], [640, 0]);
-    expect(axesOf(host)?.y.to).toBe(4);
+    expect(axesOf(host)?.y?.to).toBe(4);
     await drag(host, [640, 360], [640, 399]);
-    expect(axesOf(host)?.y.from).toBe(-5);
+    expect(axesOf(host)?.y?.from).toBe(-5);
   });
 
   it('keep the lines drawn on them to the squares, on plain paper too', async () => {
@@ -409,14 +441,6 @@ describe('the panel of the axes', () => {
 });
 
 describe('graphs', () => {
-  const begun = async (setup: BoardSetup = {}): Promise<BoardHost> => {
-    const host = await board({ graphs: true, ...setup });
-    await press(host, 'Układ współrzędnych i wykres');
-    await click(host, [400, 200]);
-    await formulaField(host);
-    return host;
-  };
-
   it('are drawn as their formula is typed, and the axes find them, all in one step to undo', async () => {
     const host = await begun();
     expect(host.value, 'axes without a formula are axes').toBe(
@@ -426,7 +450,7 @@ describe('graphs', () => {
     expect(formulas(host)).toEqual(['x+100']);
     expect(lines(host)).toEqual(['var(--pen-blue)']);
     expect(find(host, 'svg.drawing math')?.textContent).toBe('y=x+100');
-    const { x, y, at } = axesOf(host) as DrawingAxes;
+    const { x, y, at } = axesOf(host) as DrawingPlane;
     expect([x.from <= -100, x.to >= 0, y.to >= 100]).toEqual([true, true, true]);
     // The corner of the axes stays where it was, as far as the sheet has room for them.
     expect(at[1]).toBeGreaterThanOrEqual(200);
@@ -513,7 +537,7 @@ describe('graphs', () => {
     await press(host, 'Dopasuj osie');
     expect(find(host, '.lost')).toBeNull();
     expect(axesOf(host)?.fixed, 'and the axes are the formula’s again').toBeUndefined();
-    expect(axesOf(host)?.y.to).toBeGreaterThanOrEqual(50);
+    expect(axesOf(host)?.y?.to).toBeGreaterThanOrEqual(50);
     expect(focused(host)?.className).toBe('formula-input');
   });
 
@@ -566,7 +590,356 @@ describe('graphs', () => {
     await press(host, 'Zaznacz i przesuń');
     await click(host, [300, 300]);
     await press(host, 'Osie: 1 kratka = 0,5');
-    expect([find(host, '.formula-input'), all(host, '.chip')]).toEqual([null, []]);
+    expect([find(host, '.formula-input'), all(host, '.chip[data-ink]')]).toEqual([null, []]);
+  });
+});
+
+describe('a graph on a part of the axes', () => {
+  it('begins and ends where it is told to, each end full, empty or without a circle', async () => {
+    const host = await begun();
+    await keys(host, 'x');
+    const kinds = (end: 0 | 1): readonly (string | null)[] =>
+      all(host, `[data-row="end ${end}"] button`).map((one) => one.ariaPressed);
+    // There is no end yet, so nothing to choose for it.
+    expect(button(host, 'Pełne kółko: punkt należy do wykresu').ariaDisabled).toBe('true');
+    expect([kinds(0), circles(host)]).toEqual([['false', 'false', 'false'], []]);
+    await fill(host, LIMITS[0], '-2');
+    await fill(host, LIMITS[1], '1,5');
+    const graph = { latex: 'x', color: 'blue', from: -2, to: 1.5 };
+    expect(axesOf(host)?.graphs).toEqual([{ ...graph, ends: ['full', 'full'] }]);
+    expect([kinds(0), kinds(1)]).toEqual(Array(2).fill(['true', 'false', 'false']));
+    const { left, right } = (
+      find(host, 'svg.drawing path[stroke-width="2.75"]') as Element
+    ).getBoundingClientRect();
+    expect(right - left).toBeCloseTo(140, -1);
+    await circle(host, 1, 'Puste');
+    expect(circles(host)).toEqual(['var(--pen-blue)', 'var(--astl-surface)']);
+    await circle(host, 0, 'Bez');
+    expect(axesOf(host)?.graphs).toEqual([{ ...graph, ends: ['none', 'empty'] }]);
+    expect(circles(host)).toHaveLength(1);
+    // An end taken away: the graph goes on to the end of the axes.
+    await fill(host, LIMITS[1], '');
+    expect(axesOf(host)?.graphs).toEqual([{ latex: 'x', color: 'blue', from: -2 }]);
+  });
+
+  it('is marked where it ends before it begins, and reads units of pi', async () => {
+    const host = await begun();
+    await keys(host, 'x');
+    await fill(host, LIMITS[0], '3');
+    await fill(host, LIMITS[1], '1');
+    expect(all(host, '.limit .number[aria-invalid="true"]')).toHaveLength(2);
+    expect([lines(host), circles(host)]).toEqual([[], []]);
+    await fill(host, LIMITS[1], 'cztery');
+    expect(find<HTMLInputElement>(host, LIMITS[1])?.value, 'what is no number goes').toBe('1');
+    await fill(host, LIMITS[0], '-pi/2');
+    expect(axesOf(host)?.graphs?.[0]).toMatchObject({ from: expect.closeTo(-Math.PI / 2, 5), to: 1 });
+    expect(all(host, '.limit .number[aria-invalid="true"]')).toHaveLength(0);
+    // The axes show all of it.
+    await fill(host, LIMITS[1], '9');
+    expect(axesOf(host)?.x.to).toBeGreaterThanOrEqual(9);
+  });
+
+  it('has its formula beside it, or not', async () => {
+    const host = await begun();
+    await keys(host, 'x');
+    expect(button(host, 'Wzór przy wykresie').ariaPressed).toBe('true');
+    await press(host, 'Wzór przy wykresie');
+    expect(axesOf(host)?.graphs).toEqual([{ latex: 'x', color: 'blue', unnamed: true }]);
+    expect(find(host, 'svg.drawing math')).toBeNull();
+    // Its button is called by it all the same.
+    expect(button(host, 'Wykres 1: y = x').ariaPressed).toBe('true');
+    await press(host, 'Wzór przy wykresie');
+    expect(axesOf(host)?.graphs).toEqual([{ latex: 'x', color: 'blue' }]);
+  });
+});
+
+describe('a graph through points', () => {
+  const through = async (setup: BoardSetup = {}): Promise<BoardHost> => {
+    const host = await begun(setup);
+    await press(host, 'Z punktów');
+    return host;
+  };
+  const points = (host: BoardHost): unknown => axesOf(host)?.graphs?.[0]?.points;
+  const typedPoints = (host: BoardHost): readonly string[] =>
+    all<HTMLInputElement>(host, '.point').map((one) => one.value);
+
+  it('gets a point for each press on the axes, in their order, which are pulled then', async () => {
+    const host = await through();
+    expect(drawn(host), 'with none it is no graph yet').toEqual([AXES]);
+    for (const at of [
+      [320, 180],
+      [440, 240],
+      [381, 99],
+    ] as const)
+      await click(host, at);
+    expect(points(host)).toEqual([
+      [-2, 0.5],
+      [-0.5, 2.5],
+      [1, -1],
+    ]);
+    expect(typedPoints(host)).toEqual(['(−2; 0,5)', '(−0,5; 2,5)', '(1, −1)', '']);
+    expect([all(host, '.grip').length, find(host, 'rect.picked')]).toEqual([3, null]);
+    await drag(host, [380, 100], [360, 120]);
+    expect(points(host)).toMatchObject([
+      [-2, 0.5],
+      [-1, 2],
+      [1, -1],
+    ]);
+    // No further than the axes go.
+    await drag(host, [440, 240], [800, 390]);
+    expect(points(host)).toMatchObject([
+      [-2, 0.5],
+      [-1, 2],
+      [4, -4],
+    ]);
+    await press(host, 'Cofnij');
+    await press(host, 'Cofnij');
+    expect([points(host), typedPoints(host).length]).toEqual([
+      [
+        [-2, 0.5],
+        [-0.5, 2.5],
+        [1, -1],
+      ],
+      4,
+    ]);
+    // A drag from where no point is moves the axes, with all of it.
+    await drag(host, [300, 300], [320, 300]);
+    expect([axesOf(host)?.at, axesOf(host)?.graphs?.[0]?.points?.length]).toEqual([[420, 200], 3]);
+  });
+
+  it('is typed as well: a point more, another one in its place, or none', async () => {
+    const host = await through();
+    const NEW = '[data-point="new"]';
+    await fill(host, NEW, '(-3, 1)');
+    await fill(host, NEW, '2; 1,5');
+    await fill(host, NEW, '0 -2');
+    expect(points(host)).toEqual([
+      [-3, 1],
+      [0, -2],
+      [2, 1.5],
+    ]);
+    expect(typedPoints(host)).toEqual(['(−3, 1)', '(0, −2)', '(2; 1,5)', '']);
+    await fill(host, '[data-point="1"]', '(0, -3)');
+    await fill(host, '[data-point="0"]', 'tu');
+    await fill(host, '[data-point="2"]', '');
+    expect(points(host)).toEqual([
+      [-3, 1],
+      [0, -3],
+    ]);
+    expect(typedPoints(host)[0], 'what is no point goes').toBe('(−3, 1)');
+    // The axes find what is typed, and keep still under a press.
+    expect(axesOf(host)?.x).toEqual(AXIS);
+    await fill(host, NEW, '(10, 3)');
+    expect(axesOf(host)?.x.to).toBeGreaterThanOrEqual(10);
+    expect(axesOf(host)?.fixed).toBeUndefined();
+  });
+
+  it('goes straight or in a curve, with a circle at its ends or none', async () => {
+    const graph: NonNullable<DrawingAxes['graphs']>[number] = {
+      latex: 'y=f(x)',
+      points: [
+        [-3, 1],
+        [0, -2],
+        [3, 1],
+      ],
+      color: 'blue',
+    };
+    const host = await board({ graphs: true, items: [{ ...AXES, graphs: [graph] }] });
+    await press(host, 'Zaznacz i przesuń');
+    await click(host, [300, 100]);
+    await press(host, 'Wykresy i osie');
+    // Corners of the line: a curve is many short ones.
+    const corners = (): number | undefined =>
+      find(host, 'svg.drawing path[stroke-width="2.75"]')?.getAttribute('d')?.split('L').length;
+    expect([corners(), circles(host)]).toEqual([3, []]);
+    await press(host, 'krzywą');
+    await circle(host, 0, 'Pełne');
+    await circle(host, 1, 'Puste');
+    expect(axesOf(host)?.graphs).toEqual([{ ...graph, curve: true, ends: ['full', 'empty'] }]);
+    expect(corners()).toBeGreaterThan(20);
+    expect(circles(host)).toHaveLength(2);
+    await press(host, 'odcinkami');
+    expect(corners()).toBe(3);
+  });
+
+  it('has the name one gives it, or none', async () => {
+    const host = await through();
+    await click(host, [320, 180]);
+    await click(host, [440, 240]);
+    const name = (): string | undefined => find<HTMLInputElement>(host, '.named')?.value;
+    expect([name(), find(host, 'svg.drawing math')?.textContent]).toEqual(['y = f(x)', 'y=f(x)']);
+    await userEvent.click(find(host, '.named') as HTMLElement);
+    await userEvent.fill(find(host, '.named') as HTMLInputElement, 'g');
+    await settled(host);
+    expect([formulas(host), button(host, 'Wykres 1: y = g').ariaPressed]).toEqual([['g'], 'true']);
+    await userEvent.fill(find(host, '.named') as HTMLInputElement, '');
+    await settled(host);
+    expect([formulas(host), find(host, 'svg.drawing math')]).toEqual([[''], null]);
+    expect(button(host, 'Wykres 1: z punktów').ariaPressed).toBe('true');
+    // The letters typed are one step.
+    await press(host, 'Cofnij');
+    expect([formulas(host), name()]).toEqual([['y=f(x)'], 'y = f(x)']);
+  });
+
+  it('was a formula, and is one again: a formula that is none is not kept for it', async () => {
+    const host = await begun();
+    await keys(host, '2x+1');
+    await press(host, 'Z punktów');
+    expect(find<HTMLInputElement>(host, '.named')?.value).toBe('2x + 1');
+    await click(host, [320, 180]);
+    await press(host, 'Ze wzoru');
+    expect([(await formulaField(host)).value, axesOf(host)?.graphs]).toEqual([
+      '2x + 1',
+      [{ latex: '2x+1', color: 'blue' }],
+    ]);
+    await press(host, 'Z punktów');
+    await userEvent.fill(find(host, '.named') as HTMLInputElement, 'y=f(x)');
+    await press(host, 'Ze wzoru');
+    expect([(await formulaField(host)).value, drawn(host)]).toEqual(['', [AXES]]);
+  });
+
+  it('has 24 points at most, and says when all of it is outside the axes', async () => {
+    const all24 = Array.from({ length: 24 }, (_, i) => [-4 + i / 4, 1] as const);
+    const host = await board({
+      graphs: true,
+      items: [{ ...AXES, fixed: true, graphs: [{ latex: '', points: all24, color: 'blue' }] }],
+    });
+    await press(host, 'Zaznacz i przesuń');
+    await click(host, [300, 100]);
+    await press(host, 'Wykresy i osie');
+    expect([typedPoints(host).length, find(host, '[data-point="new"]')]).toEqual([24, null]);
+    await click(host, [460, 300]);
+    expect(host.reported).toEqual([]);
+    await press(host, 'Dodaj wykres');
+    await press(host, 'Z punktów');
+    await fill(host, '[data-point="new"]', '(20, 20)');
+    await fill(host, '[data-point="new"]', '(30, 20)');
+    expect(find(host, '.lost span')?.textContent).toBe('Ten wykres jest poza układem.');
+    await press(host, 'Dopasuj osie');
+    expect([find(host, '.lost'), focused(host)]).toEqual([null, panel(host)]);
+  });
+
+  it('is set by the keyboard alone, a stop for each point and each row of buttons', async () => {
+    const host = await through();
+    await fill(host, '[data-point="new"]', '(1, 2)');
+    await keys(host, '{Shift>}{Tab}{/Shift}', '{Shift>}{Tab}{/Shift}');
+    const stops: string[] = [];
+    find<HTMLElement>(host, '.dock')?.focus();
+    for (let i = 0; i < 9; i++) {
+      await userEvent.tab();
+      const at = focused(host) as HTMLElement;
+      stops.push(at.closest<HTMLElement>('[data-row]')?.dataset.row ?? (at.ariaLabel || 'name'));
+    }
+    expect(stops).toEqual([
+      'graphs',
+      'by',
+      'name',
+      'graph',
+      'Punkt 1',
+      'Nowy punkt',
+      'join',
+      'end 0',
+      'end 1',
+    ]);
+  });
+});
+
+describe('a number line', () => {
+  const FIVE = { from: -5, to: 5, square: 0.5 };
+  const line = async (setup: BoardSetup = {}): Promise<BoardHost> => {
+    const host = await board(setup);
+    await press(host, 'Figury');
+    await press(host, 'Oś liczbowa');
+    await click(host, [400, 200]);
+    return host;
+  };
+
+  it('is taken from the palette, on any board, and has intervals', async () => {
+    const host = await line();
+    expect(drawn(host)).toEqual([{ type: 'axes', at: [400, 200], x: FIVE }]);
+    expect([host.said.at(-1), panel(host)?.ariaLabel, all(host, '.axis').length]).toEqual([
+      'Dodano: oś liczbowa',
+      'Oś liczbowa',
+      1,
+    ]);
+    await press(host, 'Dodaj przedział');
+    expect(focused(host)).toBe(find(host, LIMITS[0]));
+    await fill(host, LIMITS[0], '-2');
+    await fill(host, LIMITS[1], '3');
+    await circle(host, 1, 'Puste');
+    expect(axesOf(host)?.graphs).toEqual([
+      { latex: '', color: 'blue', from: -2, to: 3, ends: ['full', 'empty'] },
+    ]);
+    expect(button(host, 'Przedział 1: [−2, 3)').ariaPressed).toBe('true');
+    expect(circles(host)).toHaveLength(2);
+    // Without an end it goes on along the line.
+    await fill(host, LIMITS[0], '');
+    expect(button(host, 'Przedział 1: (−∞, 3)').ariaPressed).toBe('true');
+  });
+
+  it('takes the ends of an interval from presses on it, and lets them be pulled, no further than each other', async () => {
+    const host = await line();
+    await press(host, 'Dodaj przedział');
+    const interval = (): unknown => axesOf(host)?.graphs?.[0];
+    await fill(host, LIMITS[0], '2');
+    await circle(host, 0, 'Puste');
+    await click(host, [320, 200]);
+    expect(interval()).toMatchObject({ from: -2, to: 2, ends: ['full', 'empty'] });
+    await click(host, [540, 200]);
+    expect(interval(), 'it has both already').toMatchObject({ from: -2, to: 2 });
+    await drag(host, [320, 200], [280, 210]);
+    expect(interval()).toMatchObject({ from: -3, to: 2 });
+    await drag(host, [280, 200], [560, 200]);
+    expect(interval()).toMatchObject({ from: 2, to: 2, ends: ['full', 'empty'] });
+  });
+
+  it('has several, each over the one before, and none left without an end', async () => {
+    const host = await line();
+    await press(host, 'Dodaj przedział');
+    await fill(host, LIMITS[0], '-4');
+    await fill(host, LIMITS[1], '1');
+    await press(host, 'Dodaj przedział');
+    await fill(host, LIMITS[0], '0');
+    const tops = all(host, 'svg.drawing path[stroke-width="2.75"]').map(
+      (one) => one.getBoundingClientRect().top,
+    );
+    expect(tops).toHaveLength(2);
+    expect(tops[0]).toBeGreaterThan(tops[1] as number);
+    await press(host, 'Dodaj przedział');
+    await keys(host, '{Escape}');
+    expect(axesOf(host)?.graphs).toHaveLength(2);
+    await press(host, 'Przedziały i oś');
+    await press(host, 'Usuń ten przedział');
+    expect(axesOf(host)?.graphs).toEqual([{ latex: '', color: 'red', from: 0, ends: ['full', 'none'] }]);
+  });
+
+  it('is as long as its intervals are, unless it is set, and can go without its numbers', async () => {
+    const host = await line();
+    await press(host, 'Dodaj przedział');
+    await fill(host, LIMITS[1], '12');
+    expect(axesOf(host)?.x.to).toBeGreaterThan(12);
+    await userEvent.click(find(host, '.scales') as HTMLElement);
+    await press(host, 'Liczby na osi');
+    expect([axesOf(host)?.plain, texts(host)]).toEqual([true, '0 x']);
+    await press(host, 'Liczby na osi');
+    expect(axesOf(host)).not.toHaveProperty('plain');
+    await type(host, 'x', 1, '6');
+    expect(axesOf(host)).toMatchObject({ x: { to: 6 }, fixed: true });
+    await userEvent.click(find(host, '.chip[data-ink]') as HTMLElement);
+    await settled(host);
+    await fill(host, LIMITS[0], '8');
+    expect(find(host, '.lost span')?.textContent).toBe('Ten przedział jest poza osią.');
+    await press(host, 'Dopasuj osie');
+    expect(axesOf(host)?.x.to).toBeGreaterThan(12);
+  });
+
+  it('opens where one is under the press, and axes where axes are', async () => {
+    const host = await line();
+    await keys(host, '{Escape}');
+    await press(host, 'Figury');
+    await press(host, 'Oś liczbowa');
+    await click(host, [300, 200]);
+    expect([drawn(host).length, panel(host)?.ariaLabel]).toEqual([1, 'Oś liczbowa']);
   });
 });
 
@@ -601,7 +974,7 @@ describe('by the keyboard alone', () => {
       stops.push(at.closest<HTMLElement>('[data-row]')?.dataset.row ?? at.className);
     }
     expect(stops).toEqual(['number', 'number', 'pi', 'square x', 'number', 'number', 'square y', 'axes']);
-    await keys(host, '{Enter}');
+    await keys(host, '{End}', '{Enter}');
     expect(panel(host)).toBeNull();
   });
 });

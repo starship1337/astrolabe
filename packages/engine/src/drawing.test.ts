@@ -24,9 +24,23 @@ const PICTURES: readonly (readonly [name: string, value: string, options: Drawin
   ['wave-squares', DRAWINGS.wave, { paper: 'squares', lang: 'pl' }],
   ['people-plain', DRAWINGS.people, {}],
   ['forces-cropped', DRAWINGS.forces, { paper: 'squares', cropped: true }],
+  ['triangle-plain', DRAWINGS.triangle, {}],
+  ['triangle-cropped', DRAWINGS.triangle, { paper: 'squares', cropped: true, lang: 'pl' }],
+  ['figures-plain', DRAWINGS.figures, {}],
+  ['figures-squares', DRAWINGS.figures, { paper: 'squares', lang: 'pl' }],
+  ['angles-plain', DRAWINGS.angles, {}],
+  ['angles-squares', DRAWINGS.angles, { paper: 'squares', lang: 'pl' }],
+  ['solids-plain', DRAWINGS.solids, {}],
+  ['solids-squares', DRAWINGS.solids, { paper: 'squares', lang: 'pl' }],
+  ['pieces-plain', DRAWINGS.pieces, {}],
+  ['pieces-squares', DRAWINGS.pieces, { paper: 'squares', lang: 'pl' }],
+  ['period-squares', DRAWINGS.period, { paper: 'squares', lang: 'pl' }],
+  ['intervals-plain', DRAWINGS.intervals, {}],
+  ['intervals-squares', DRAWINGS.intervals, { paper: 'squares', lang: 'pl' }],
+  ['sketch-plain', DRAWINGS.sketch, {}],
 ];
 
-const TAGS = 'svg|rect|g|path|ellipse|text|tspan|switch|foreignObject|image';
+const TAGS = 'svg|rect|g|path|circle|ellipse|text|tspan|switch|foreignObject|image';
 
 describe('drawingSvg', () => {
   it.each(PICTURES)('draws %s', (name, value, options) => {
@@ -84,6 +98,25 @@ describe('drawingSvg', () => {
     ]);
   });
 
+  it('cropped to a figure is as large as its labels need', () => {
+    const box = (sides: readonly string[]) => {
+      const points = [
+        [200, 300],
+        [200, 200],
+      ];
+      const items = [{ type: 'polygon', points, open: true, sides }];
+      const svg = drawingSvg(JSON.stringify({ format: 'drawing/3', items }), { cropped: true });
+      return /viewBox="([^"]+)"/
+        .exec(svg ?? '')?.[1]
+        ?.split(' ')
+        .map(Number);
+    };
+    const [bare, short, long] = [[], ['a'], ['twelve and a half']].map(box);
+    expect(bare).toEqual([180, 180, 40, 140]);
+    expect(short?.[2]).toBeGreaterThan(40);
+    expect(long?.[2]).toBeGreaterThan((short?.[2] ?? 0) + 60);
+  });
+
   it("writes the numbers on axes in the question's language", () => {
     const x = { from: 0, to: 1, square: 0.1 };
     const value = JSON.stringify({ format: 'drawing/2', items: [{ type: 'axes', at: [60, 260], x, y: x }] });
@@ -104,9 +137,20 @@ describe('drawingSvg', () => {
         y: { from: -2, to: 2, square: 1 },
         graphs: [{ latex: '</math><script>alert(1)</script>' }, { latex: 'f(x)=x' }],
       },
+      {
+        type: 'polygon',
+        points: [
+          [0, 100],
+          [100, 100],
+          [60, 0],
+        ],
+        names: ['</text><script>alert(1)</script>'],
+        angles: ['"><image href=x onerror=alert(1)>'],
+        sides: ['<b onclick="a">'],
+      },
     ];
-    const value = JSON.stringify({ format: 'drawing/2', items: hostile });
-    expect(readDrawing(value)).toHaveLength(5);
+    const value = JSON.stringify({ format: 'drawing/3', items: hostile });
+    expect(readDrawing(value)).toHaveLength(6);
     const svg = drawingSvg(value, { picture: { href: '"><script>', width: 10, height: 10 } }) ?? '';
     const tags = [...svg.matchAll(/<\/?([\w-]*)/g)].map((m) => m[1]);
     expect(tags.filter((tag) => !new RegExp(`^(?:${TAGS}|m[a-z]+)$`).test(tag as string))).toEqual([]);

@@ -300,6 +300,31 @@ describe('a drawing in the text', () => {
   });
 });
 
+describe('figures in the text', () => {
+  it('are taken from a palette in sight as a whole, over what comes after an answer lower than it is', async () => {
+    await page.viewport(700, 900);
+    const at = await mount();
+    const sheet = await pen(at);
+    await board.press(sheet, 'Lines and shapes');
+    await board.press(sheet, 'Figures');
+    const palette = board.find(sheet, '.kinds') as HTMLElement;
+    expect(palette.getBoundingClientRect().bottom).toBeGreaterThan(boxOf(at, '.board').bottom);
+    // Every tile is where a pointer finds it.
+    for (const tile of board.all(sheet, '.tile')) {
+      const { x, y } = centre(tile);
+      const top = (sheet.renderRoot as ShadowRoot).elementFromPoint(x, y);
+      expect(tile.contains(top), tile.textContent).toBe(true);
+    }
+    // The answer clips its corners again.
+    await board.press(sheet, 'Triangle');
+    expect(getComputedStyle(at.root.querySelector('.board') as Element).overflow).toBe('clip');
+    await board.drag(sheet, [40, 40], [200, 120]);
+    await board.keys(sheet, '{Escape}');
+    await done(at);
+    expect(answer(at)).toContain('"type":"polygon"');
+  });
+});
+
 describe('a window that an editor opened, for the model answer', () => {
   it('draws the graph of a formula typed for axes, which the student is to draw by hand', async () => {
     const at = await mount();

@@ -14,6 +14,12 @@
  *       {"type":"axes","at":[200,200],"x":{"from":-4,"to":4,"square":0.5},"y":{"from":-4,"to":4,"square":0.5},
  *        "graphs":[{"latex":"y=2x+1","color":"blue"}]}]}
  *
+ * And with a figure, a solid, a tint, a number line, or a graph on a part of the axes or through points, `drawing/3`:
+ *
+ *     {"format":"drawing/3","items":[
+ *       {"type":"polygon","points":[[60,200],[300,200],[240,60]],"names":["A","B","C"],"angles":["40°","75°","?"]},
+ *       {"type":"solid","kind":"cylinder","at":[360,60],"size":[120,160],"sides":["r","H"]}]}
+ *
  * - A unit is a CSS pixel at 100%, a square of the paper is 20 units; x grows to the right and y down, from the top left
  *   corner of the sheet, in every language. Items later in the list lie on top. Numbers are kept to half a unit.
  * - What is left out has its default: ink, a thin line, not dashed, not bold, not large, maths.
@@ -24,16 +30,19 @@
  * `readDrawing` and `writeDrawing` are the two ways between the string and the items; `drawItem` says what an item
  * looks like as abstract SVG, which the player builds into elements and the engine writes out (`drawingSvg`), so a
  * drawing looks the same everywhere. Axes and their graphs have a module of their own (`@astl/core/graph`): what they
- * look like takes reading formulas as functions, and few drawings need it.
+ * look like takes reading formulas as functions, and few drawings need it. So have figures and solids
+ * (`@astl/core/figure`), whose labels find their places.
  *
  * `@astl/core/drawing`, not in the main entry: only drawings need it.
  */
 import type { Paper } from './content.js';
 import { type FormulaNotation, type MathNode, mathNodes, readFormula } from './formula.js';
 
-/** What `format` says in a value this module writes: the second version only for a drawing with axes on it. */
+/** What `format` says in a value this module writes: the earliest version that has all that is on the sheet. */
 export const DRAWING_FORMAT = 'drawing/1';
 export const DRAWING_FORMAT_AXES = 'drawing/2';
+export const DRAWING_FORMAT_FIGURES = 'drawing/3';
+const FORMATS: readonly unknown[] = [DRAWING_FORMAT, DRAWING_FORMAT_AXES, DRAWING_FORMAT_FIGURES];
 
 /** A square of the paper, in units. */
 export const DRAWING_SQUARE = 20;
@@ -67,6 +76,8 @@ export interface DrawingShape {
   readonly type: 'rect' | 'ellipse';
   readonly at: DrawingPoint;
   readonly size: DrawingPoint;
+  /** Filled with a light tint of its colour, light blue for ink. */
+  readonly fill?: boolean;
   readonly color?: DrawingColor;
   readonly thick?: boolean;
   readonly dashed?: boolean;
@@ -105,23 +116,86 @@ export interface DrawingAxis {
   readonly pi?: boolean;
 }
 
-/** The graph of a function on the axes, drawn from its formula. */
+/** What stands at an end of a graph: a full circle where the end belongs to it, an empty one where it does not. */
+export const DRAWING_ENDS = ['full', 'empty', 'none'] as const;
+export type DrawingEnd = (typeof DRAWING_ENDS)[number];
+
+/**
+ * A graph on the axes: of the function its formula says, or through points. On a number line it is an interval, from
+ * `from` to `to`, and goes on to the end of the line where one of them is left out.
+ */
 export interface DrawingGraph {
-  /** LaTeX, as a formula's: `y=2x+1`, or `2x+1`. */
+  /** LaTeX, as a formula's: `y=2x+1`, or `2x+1`. A graph through points has it as its name alone; `''` for none. */
   readonly latex: string;
+  /** The points it goes through in place of a formula, in the numbers of the axes. */
+  readonly points?: readonly DrawingPoint[];
+  /** Its points are joined with a curve, not with straight lines. */
+  readonly curve?: boolean;
+  /** The numbers on x it goes from and to, where that is a part of the axis. */
+  readonly from?: number;
+  readonly to?: number;
+  readonly ends?: readonly [from: DrawingEnd, to: DrawingEnd];
+  /** Its formula draws it and does not stand beside it. */
+  readonly unnamed?: boolean;
   readonly color?: DrawingColor;
 }
 
-/** Axes; what a student draws on them by hand is items of its own. */
+/** Axes, or a number line; what a student draws on them by hand is items of its own. */
 export interface DrawingAxes {
   readonly type: 'axes';
   /** Where they cross. */
   readonly at: DrawingPoint;
   readonly x: DrawingAxis;
-  readonly y: DrawingAxis;
+  /** Without it, this is a number line. */
+  readonly y?: DrawingAxis;
   /** The student set them: a formula typed for them no longer moves them. */
   readonly fixed?: boolean;
+  /** Only the lines, their letters and the 0. */
+  readonly plain?: boolean;
   readonly graphs?: readonly DrawingGraph[];
+}
+
+/**
+ * A figure through its points, with labels that find their own places. A polygon that is open is a broken line; with
+ * three points it is an angle, with two a segment, with one a point. A sector goes from its centre to where its arc
+ * begins, round against the clock as far as its third point says.
+ */
+export interface DrawingFigure {
+  readonly type: 'polygon' | 'sector';
+  readonly points: readonly DrawingPoint[];
+  readonly open?: boolean;
+  /** With a dot at every point. */
+  readonly dots?: boolean;
+  /** What stands at its points, in the angles there, and at the sides that begin there; `''` for nothing. */
+  readonly names?: readonly string[];
+  /** `90°` is the mark of a right angle. */
+  readonly angles?: readonly string[];
+  readonly sides?: readonly string[];
+  readonly fill?: boolean;
+  readonly color?: DrawingColor;
+  readonly thick?: boolean;
+  readonly dashed?: boolean;
+}
+
+export const DRAWING_SOLIDS = ['cuboid', 'prism', 'pyramid', 'cylinder', 'cone', 'sphere'] as const;
+export type DrawingSolidKind = (typeof DRAWING_SOLIDS)[number];
+
+/** A solid in the box from `at`, its top left corner; the edges behind it are dashed. */
+export interface DrawingSolid {
+  readonly type: 'solid';
+  readonly kind: DrawingSolidKind;
+  readonly at: DrawingPoint;
+  readonly size: DrawingPoint;
+  /** Its corners, the base first; a pyramid's last one is its top. */
+  readonly names?: readonly string[];
+  /**
+   * What it measures, each drawn where it is named: two edges of the base and the height (cuboid, prism, pyramid); the
+   * radius and the height (cylinder), and the slant (cone); the radius (sphere).
+   */
+  readonly sides?: readonly string[];
+  readonly fill?: boolean;
+  readonly color?: DrawingColor;
+  readonly thick?: boolean;
 }
 
 export type DrawingItem =
@@ -130,7 +204,9 @@ export type DrawingItem =
   | DrawingShape
   | DrawingText
   | DrawingFormula
-  | DrawingAxes;
+  | DrawingAxes
+  | DrawingFigure
+  | DrawingSolid;
 
 /** Coordinates and sizes stay within this many units, a thousand squares: past it a value is broken, not a drawing. */
 export const MAX_DRAWING_UNITS = 20_000;
@@ -144,6 +220,10 @@ export const MAX_AXIS_SQUARES = 24;
 export const MAX_AXES_GRAPHS: number = DRAWING_COLORS.length;
 /** The most axes in a drawing: a graph takes a while to draw, and an answer has room for hundreds of them. */
 export const MAX_DRAWING_AXES = 10;
+/** The most points of a graph and of a figure, and the longest label of one, in UTF-16 units. */
+export const MAX_GRAPH_POINTS = 24;
+export const MAX_FIGURE_POINTS = 12;
+export const MAX_FIGURE_LABEL = 40;
 
 // --------------------------------------------------------------------------------------------------- reading
 
@@ -165,13 +245,91 @@ const isText =
     (lines ? v.replaceAll('\n', '') : v).search(UNFIT) < 0;
 const isFormula: Check = isText(MAX_DRAWING_FORMULA, false);
 
-const isGraph: Check = (v) => {
-  if (typeof v !== 'object' || v === null) return false;
-  const { latex, color, ...more } = v as Readonly<Record<string, unknown>>;
-  return isFormula(latex) && (color === undefined || isColor(color)) && Object.keys(more).length === 0;
+type Known = Readonly<Record<string, unknown>>;
+type Fields = Readonly<Record<string, Check>>;
+
+const isList =
+  (check: Check, least: number, most: number): Check =>
+  (v) =>
+    Array.isArray(v) && v.length >= least && v.length <= most && v.every(check);
+const isLabels: Check = isList((v) => v === '' || isText(MAX_FIGURE_LABEL, false)(v), 0, MAX_FIGURE_POINTS);
+
+/** How many points, angles and sides a figure or a solid has a label for. */
+export function figurePlaces(item: DrawingFigure | DrawingSolid): {
+  readonly names: number;
+  readonly angles: number;
+  readonly sides: number;
+} {
+  if (item.type === 'solid') {
+    const [names, sides] = {
+      cuboid: [8, 3],
+      prism: [6, 3],
+      pyramid: [5, 3],
+      cylinder: [0, 2],
+      cone: [0, 3],
+      sphere: [0, 1],
+    }[item.kind] as [number, number];
+    return { names, angles: 0, sides };
+  }
+  const count = item.points.length;
+  if (item.type === 'sector') return { names: count, angles: 1, sides: count };
+  // An open one has no angle at its ends, and no side from the last to the first.
+  return { names: count, angles: item.open ? count - 1 : count, sides: item.open ? count - 1 : count };
+}
+
+/** Whether a figure closes, and has no more labels than places for them. */
+function holds(item: DrawingFigure | DrawingSolid): boolean {
+  const places = figurePlaces(item);
+  return (
+    (item.type !== 'polygon' || item.open === true || item.points.length > 2) &&
+    (['names', 'angles', 'sides'] as const).every(
+      (name) => ((item as DrawingFigure)[name]?.length ?? 0) <= places[name],
+    )
+  );
+}
+
+/** A number on an axis, or a multiple of pi in words (`"-3pi/2"`); null for what is neither. */
+function readNumber(value: unknown): number | null {
+  const times = typeof value === 'string' ? readPi(value) : null;
+  const number = typeof times === 'number' ? times * Math.PI : value;
+  return typeof number === 'number' && Math.abs(number) <= 1e12 ? number : null;
+}
+const isNumber: Check = (v) => readNumber(v) !== null;
+
+const GRAPH: Fields = {
+  latex: isFormula,
+  points: isList((v) => isList(isNumber, 2, 2)(v), 1, MAX_GRAPH_POINTS),
+  curve: isFlag,
+  from: isNumber,
+  to: isNumber,
+  ends: isList((v) => (DRAWING_ENDS as readonly unknown[]).includes(v), 2, 2),
+  unnamed: isFlag,
+  color: isColor,
 };
 
-type Fields = Readonly<Record<string, Check>>;
+/** A graph of the value: a formula, points, or a part of a number line. */
+function readGraph(value: unknown): DrawingGraph | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const fields = value as Known;
+  const names = Object.keys(fields);
+  if (!names.every((name) => Object.hasOwn(GRAPH, name) && (GRAPH[name] as Check)(fields[name]))) return null;
+  if (!['latex', 'points', 'from', 'to'].some((name) => names.includes(name))) return null;
+  const { points, from, to } = fields;
+  const [start, end] = [from, to].map((v) => (v === undefined ? null : readNumber(v)));
+  return {
+    latex: '',
+    ...fields,
+    ...(points === undefined
+      ? {}
+      : { points: (points as unknown[][]).map((p) => p.map(readNumber) as unknown as DrawingPoint) }),
+    ...(typeof start === 'number' ? { from: start } : {}),
+    ...(typeof end === 'number' ? { to: end } : {}),
+  };
+}
+
+/** Whether these axes show a graph: a number line has intervals, two axes have lines. */
+const shows = (y: unknown, { latex, points }: DrawingGraph): boolean =>
+  y === undefined ? latex === '' && points === undefined : latex !== '' || points !== undefined;
 
 /** What each type must have and may have; nothing else, so that a value holds nothing a drawing does not show. */
 const ITEMS: Readonly<Record<string, readonly [must: Fields, may: Fields]>> = {
@@ -186,11 +344,11 @@ const ITEMS: Readonly<Record<string, readonly [must: Fields, may: Fields]>> = {
   ],
   rect: [
     { at: isPoint, size: isSize },
-    { color: isColor, thick: isFlag, dashed: isFlag },
+    { fill: isFlag, color: isColor, thick: isFlag, dashed: isFlag },
   ],
   ellipse: [
     { at: isPoint, size: isSize },
-    { color: isColor, thick: isFlag, dashed: isFlag },
+    { fill: isFlag, color: isColor, thick: isFlag, dashed: isFlag },
   ],
   text: [
     { at: isPoint, text: isText(MAX_DRAWING_TEXT, true) },
@@ -201,13 +359,56 @@ const ITEMS: Readonly<Record<string, readonly [must: Fields, may: Fields]>> = {
     { notation: (v) => v === 'maths' || v === 'chemistry', size: isSize, color: isColor, large: isFlag },
   ],
   axes: [
-    { at: isPoint, x: (v) => readAxis(v) !== null, y: (v) => readAxis(v) !== null },
+    { at: isPoint, x: (v) => readAxis(v) !== null },
     {
+      y: (v) => readAxis(v) !== null,
       fixed: isFlag,
-      graphs: (v) => Array.isArray(v) && v.length > 0 && v.length <= MAX_AXES_GRAPHS && v.every(isGraph),
+      plain: isFlag,
+      graphs: isList((v) => readGraph(v) !== null, 1, MAX_AXES_GRAPHS),
     },
   ],
+  polygon: [
+    { points: isList(isPoint, 1, MAX_FIGURE_POINTS) },
+    {
+      open: isFlag,
+      dots: isFlag,
+      names: isLabels,
+      angles: isLabels,
+      sides: isLabels,
+      fill: isFlag,
+      color: isColor,
+      thick: isFlag,
+      dashed: isFlag,
+    },
+  ],
+  sector: [
+    { points: isList(isPoint, 3, 3) },
+    {
+      names: isLabels,
+      angles: isLabels,
+      sides: isLabels,
+      fill: isFlag,
+      color: isColor,
+      thick: isFlag,
+      dashed: isFlag,
+    },
+  ],
+  solid: [
+    { kind: (v) => (DRAWING_SOLIDS as readonly unknown[]).includes(v), at: isPoint, size: isSize },
+    { names: isLabels, sides: isLabels, fill: isFlag, color: isColor, thick: isFlag },
+  ],
 };
+
+/** The version of the format that first had what an item of a value says. */
+function versionOf({ type, ...fields }: Known): number {
+  if (type !== 'axes')
+    return ['polygon', 'sector', 'solid'].includes(type as string) || 'fill' in fields ? 3 : 1;
+  const graphs = (fields.graphs ?? []) as readonly Known[];
+  const later = graphs.some((graph) =>
+    Object.keys(graph).some((name) => name !== 'latex' && name !== 'color'),
+  );
+  return !('y' in fields) || 'plain' in fields || later ? 3 : 2;
+}
 
 /** The points of a pen's `path`: `M` and its start, then `l` (steps) or `L` (points), as SVG writes them. */
 function readPath(path: string): DrawingPoint[] | null {
@@ -286,28 +487,38 @@ export function readDrawing(value: string): readonly DrawingItem[] | null {
   }
   if (typeof parsed !== 'object' || parsed === null || Object.keys(parsed).length !== 2) return null;
   const { format, items } = parsed as { readonly format?: unknown; readonly items?: unknown };
-  if (format !== DRAWING_FORMAT && format !== DRAWING_FORMAT_AXES) return null;
-  if (!Array.isArray(items) || items.length === 0) return null;
+  const version = FORMATS.indexOf(format) + 1;
+  if (version === 0 || !Array.isArray(items) || items.length === 0) return null;
   const read: DrawingItem[] = [];
   let axes = 0;
   for (const item of items as unknown[]) {
     if (typeof item !== 'object' || item === null) return null;
-    const { type, ...fields } = item as Readonly<Record<string, unknown>>;
+    const { type, ...fields } = item as Known;
     const spec = typeof type === 'string' && Object.hasOwn(ITEMS, type) ? ITEMS[type] : undefined;
     if (spec === undefined) return null;
     const [must, may] = spec;
     if (!Object.entries(must).every(([name, check]) => check(fields[name]))) return null;
     const known = (name: string): boolean =>
       Object.hasOwn(must, name) || (Object.hasOwn(may, name) && (may[name] as Check)(fields[name]));
-    if (!Object.keys(fields).every(known)) return null;
+    // What a version does not have yet, its readers refuse: whoever writes it says so.
+    if (!Object.keys(fields).every(known) || versionOf(item as Known) > version) return null;
     if (type === 'pen') {
       const { path, ...look } = fields;
       read.push({ type, points: readPath(path as string) ?? [], ...look });
     } else if (type === 'axes') {
-      // The first version has none: whoever writes them says so.
-      if (format === DRAWING_FORMAT || ++axes > MAX_DRAWING_AXES) return null;
-      read.push({ ...item, x: readAxis(fields.x), y: readAxis(fields.y) } as DrawingAxes);
-    } else read.push(item as DrawingItem);
+      const { x, y, graphs } = fields as { readonly graphs?: readonly unknown[] } & Known;
+      const lines = graphs?.map(readGraph) as readonly DrawingGraph[] | undefined;
+      if (++axes > MAX_DRAWING_AXES || lines?.every((graph) => shows(y, graph)) === false) return null;
+      read.push({
+        ...item,
+        x: readAxis(x),
+        ...(y === undefined ? {} : { y: readAxis(y) }),
+        ...(lines === undefined ? {} : { graphs: lines }),
+      } as DrawingAxes);
+    } else {
+      if ('names' in spec[1] && !holds(item as DrawingFigure)) return null;
+      read.push(item as DrawingItem);
+    }
   }
   return read;
 }
@@ -357,35 +568,89 @@ function wireAxis({ from, to, square, pi }: DrawingAxis): Readonly<Record<string
   return { from: wire(from), to: wire(to), square: wire(square) };
 }
 
-/** The graphs a value can hold: those with something typed, and no more than fit. */
-function wireGraphs(graphs: readonly DrawingGraph[]): readonly DrawingGraph[] | undefined {
-  const wire = graphs
-    .map(({ latex, color = 'ink' }) => ({ latex: line(latex), ...(color === 'ink' ? {} : { color }) }))
-    .filter(isGraph)
-    .slice(0, MAX_AXES_GRAPHS);
+/** A number as an axis' own are: a whole part of pi in words where the axis counts in it. */
+function wireNumber(value: number, { pi }: DrawingAxis): number | string {
+  const twelfths = (value / Math.PI) * 12;
+  const whole = Math.abs(twelfths) < 1e6 && Math.abs(twelfths - Math.round(twelfths)) < 1e-7;
+  return pi && whole && Math.round(twelfths) !== 0
+    ? piText(Math.round(twelfths) / 12)
+    : Number(value.toPrecision(12));
+}
+
+/** A graph as the value holds it, with what shows of it on these axes; null when nothing does. */
+function wireGraph({ x, y }: DrawingAxes, graph: DrawingGraph): Known | null {
+  const { points, from, to, ends } = graph;
+  const [name, through] = [line(graph.latex), points !== undefined];
+  const wire: Record<string, unknown> = {};
+  if (y !== undefined) {
+    if (name.trim() !== '') wire.latex = name;
+    if (points?.length === 0) return null;
+    if (points !== undefined) {
+      wire.points = points.slice(0, MAX_GRAPH_POINTS).map(([a, b]) => [wireNumber(a, x), wireNumber(b, y)]);
+      if (graph.curve) wire.curve = true;
+    }
+  }
+  const own = through && y !== undefined;
+  if (!own && from !== undefined) wire.from = wireNumber(from, x);
+  if (!own && to !== undefined) wire.to = wireNumber(to, x);
+  // A circle stands where the graph ends, not where the axes do.
+  const both = [own || from !== undefined, own || to !== undefined].map(
+    (at, i) => (at && ends?.[i]) || 'none',
+  );
+  if (both.some((end) => end !== 'none')) wire.ends = both;
+  if (y !== undefined && !through && graph.unnamed) wire.unnamed = true;
+  if (graph.color !== undefined && graph.color !== 'ink') wire.color = graph.color;
+  const read = readGraph(wire);
+  return read !== null && shows(y, read) ? wire : null;
+}
+
+/** The labels a figure has places for, the first one of them `from`, without the last ones that are empty. */
+function wireLabels(labels: readonly string[], places: number, from = 0): readonly string[] | undefined {
+  const wire = labels
+    .slice(0, places)
+    .map((label, i) => (i < from ? '' : clean(label.replaceAll('\n', ' '), MAX_FIGURE_LABEL).trim()));
+  while (wire.at(-1) === '') wire.pop();
   return wire.length === 0 ? undefined : wire;
 }
 
 /** What is left out of a value, since it is what an item has anyway. */
-const DEFAULTS: Readonly<Record<string, unknown>> = { color: 'ink', notation: 'maths' };
+const DEFAULTS: Known = { color: 'ink', notation: 'maths' };
 
 /** An item as the value holds it, its fields in the order of `ITEMS`; null when nothing of it shows. */
-function wireItem(item: DrawingItem): Readonly<Record<string, unknown>> | null {
+function wireItem(item: DrawingItem): Known | null {
   const [must, may] = ITEMS[item.type] as readonly [Fields, Fields];
   const wire: Record<string, unknown> = { type: item.type };
-  const fields = item as unknown as Readonly<Record<string, unknown>>;
+  const fields = item as unknown as Known;
+  const figure = 'names' in may ? (item as DrawingFigure | DrawingSolid) : null;
   for (const name of [...Object.keys(must), ...Object.keys(may)]) {
     let value = fields[name];
     if (name === 'path') value = writePath((item as DrawingPen).points);
+    else if (value === undefined) continue;
     else if (name === 'text') value = clean(value as string, MAX_DRAWING_TEXT);
     else if (name === 'latex') value = line(value as string);
     else if (name === 'x' || name === 'y') value = wireAxis(value as DrawingAxis);
-    else if (name === 'graphs') value = value && wireGraphs(value as readonly DrawingGraph[]);
-    else if (name === 'size' && value !== undefined) value = point(value as DrawingPoint).map(Math.abs);
+    else if (name === 'graphs') {
+      const graphs = (value as readonly DrawingGraph[]).map((graph) => wireGraph(item as DrawingAxes, graph));
+      const shown = graphs.filter((graph) => graph !== null).slice(0, MAX_AXES_GRAPHS);
+      value = shown.length === 0 ? undefined : shown;
+    } else if (name === 'points')
+      value = (value as readonly DrawingPoint[]).slice(0, MAX_FIGURE_POINTS).map(point);
+    else if (figure !== null && (name === 'names' || name === 'angles' || name === 'sides')) {
+      // The first point of an open one is an end, with no angle.
+      const from = name === 'angles' && fields.open ? 1 : 0;
+      value = wireLabels(value as readonly string[], figurePlaces(figure)[name], from);
+    }
+    // Nothing closes round an open one.
+    else if (name === 'fill') value = value && !fields.open;
+    else if (name === 'size') value = point(value as DrawingPoint).map(Math.abs);
     else if (Array.isArray(value)) value = point(value as unknown as DrawingPoint);
     if (value !== undefined && value !== false && value !== DEFAULTS[name]) wire[name] = value;
   }
-  return Object.entries(must).every(([name, check]) => check(wire[name])) ? wire : null;
+  const checks: Fields = { type: () => true, ...must, ...may };
+  const whole =
+    Object.keys(must).every((name) => name in wire) &&
+    Object.entries(wire).every(([name, value]) => (checks[name] as Check)(value));
+  return whole && (figure === null || holds(wire as unknown as DrawingFigure)) ? wire : null;
 }
 
 /** The answer that holds these items, `''` (unanswered) without any. It always reads back, whatever was typed. */
@@ -394,7 +659,7 @@ export function writeDrawing(items: readonly DrawingItem[]): string {
   const wire = items
     .map(wireItem)
     .filter((item) => item !== null && (item.type !== 'axes' || ++axes <= MAX_DRAWING_AXES));
-  const format = axes > 0 ? DRAWING_FORMAT_AXES : DRAWING_FORMAT;
+  const format = FORMATS[Math.max(1, ...wire.map((item) => versionOf(item as Known))) - 1];
   return wire.length === 0 ? '' : JSON.stringify({ format, items: wire });
 }
 
@@ -446,13 +711,20 @@ export const axisSides = (axis: DrawingAxis): readonly [before: number, after: n
 /** Room past the end of an axis for its arrowhead and its letter. */
 export const AXIS_ROOM = 30;
 
+/** How far over a number line its intervals stand, one over the other, so that each is seen where they share a part. */
+export const intervalRise = (index: number): number => 14 + 10 * index;
+
 /** The axes with that room, and beside an axis that ends at the crossing with room for its numbers. */
-function axesBox({ at, x, y }: DrawingAxes): DrawingBox {
+function axesBox({ at, x, y, graphs = [] }: DrawingAxes): DrawingBox {
   const G = DRAWING_SQUARE;
   const [left, right] = axisSides(x).map((squares) => Math.max(squares * G + AXIS_ROOM, 52)) as [
     number,
     number,
   ];
+  if (y === undefined) {
+    const over = intervalRise(Math.max(0, graphs.length - 1)) + 4;
+    return { x: at[0] - left, y: at[1] - over, width: left + right, height: over + 26 };
+  }
   const [below, above] = axisSides(y);
   const top = above * G + AXIS_ROOM;
   return {
@@ -463,19 +735,69 @@ function axesBox({ at, x, y }: DrawingAxes): DrawingBox {
   };
 }
 
-/** The box an item takes, its line's width aside. */
+/** Whether an item is drawn by `drawFigure` (`@astl/core/figure`). */
+export const isFigure = (item: DrawingItem): item is DrawingFigure | DrawingSolid =>
+  item.type === 'polygon' || item.type === 'sector' || item.type === 'solid';
+
+/** The arc of a sector: its radius, the angle it begins at and how far it turns, in radians, against the clock. */
+export function sectorArc({ points }: DrawingFigure): {
+  readonly radius: number;
+  readonly from: number;
+  readonly turn: number;
+} {
+  const [centre, start, end] = points as readonly [DrawingPoint, DrawingPoint, DrawingPoint];
+  const [from, to] = [start, end].map(([x, y]) => Math.atan2(centre[1] - y, x - centre[0])) as [
+    number,
+    number,
+  ];
+  const turn = (to - from + 4 * Math.PI) % (2 * Math.PI);
+  return { radius: Math.hypot(start[0] - centre[0], start[1] - centre[1]), from, turn };
+}
+
+/** The point an angle and a distance from another, against the clock from the right. */
+export const turned = ([x, y]: DrawingPoint, angle: number, by: number): DrawingPoint => [
+  x + by * Math.cos(angle),
+  y - by * Math.sin(angle),
+];
+
+/** What of an item's line reaches furthest: all of its points. */
+function reachOf(item: DrawingPen | DrawingLine | DrawingFigure): readonly DrawingPoint[] {
+  if ('from' in item) return [item.from, item.to];
+  if (item.type !== 'sector') return item.points;
+  const { radius, from, turn } = sectorArc(item);
+  const centre = item.points[0] as DrawingPoint;
+  // Its ends, and the arc's own furthest points: right, up, left and down of the centre, where it goes over them.
+  const quarters = Array.from({ length: 9 }, (_, i) => (i - 2) * (Math.PI / 2));
+  const angles = [from, from + turn, ...quarters.filter((angle) => angle > from && angle < from + turn)];
+  return [centre, ...angles.map((angle) => turned(centre, angle, radius))];
+}
+
+/** Room for the labels that stand outside a figure. */
+const LABEL_ROOM = 28;
+
+/**
+ * The box an item takes, its line's width aside. A figure with names or named sides has room for them around it, as much
+ * as a short one takes; where they stand exactly is for `figureBox` (`@astl/core/figure`).
+ */
 export function drawingBox(item: DrawingItem): DrawingBox {
   if (item.type === 'axes') return axesBox(item);
+  const labels = isFigure(item) ? [...(item.names ?? []), ...(item.sides ?? [])] : [];
+  const room = labels.some((label) => label !== '') ? LABEL_ROOM : 0;
   if ('at' in item) {
     const [width, height] = item.size ?? estimated(item as DrawingText | DrawingFormula);
-    return { x: item.at[0], y: item.at[1], width, height };
+    return {
+      x: item.at[0] - room,
+      y: item.at[1] - room,
+      width: width + 2 * room,
+      height: height + 2 * room,
+    };
   }
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, y] of item.type === 'pen' ? item.points : [item.from, item.to]) {
-    left = Math.min(left, x);
-    top = Math.min(top, y);
-    right = Math.max(right, x);
-    bottom = Math.max(bottom, y);
+  for (const [x, y] of reachOf(item)) {
+    left = Math.min(left, x - room);
+    top = Math.min(top, y - room);
+    right = Math.max(right, x + room);
+    bottom = Math.max(bottom, y + room);
   }
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
@@ -559,12 +881,27 @@ export function drawFormula(item: DrawingFormula, ink: string, font: number = dr
 }
 
 /**
+ * What fills an item: a tint of its colour, light blue for ink, so light that letters of any colour read on it in every
+ * theme.
+ */
+export const drawingTint = (
+  { fill, color = 'ink' }: { readonly fill?: boolean; readonly color?: DrawingColor },
+  inks: Readonly<Record<DrawingColor, string>>,
+): Attributes =>
+  fill ? { fill: inks[color === 'ink' ? 'blue' : color], 'fill-opacity': '0.1' } : { fill: 'none' };
+
+/** How a dashed line so wide is dashed. */
+export const drawingDashes = (width: number): Attributes => ({
+  'stroke-dasharray': `${n(2.6 * width)} ${n(2.8 * width)}`,
+});
+
+/**
  * What an item looks like, as one abstract SVG element (with MathML in a formula's): `inks` says what each colour is.
  * Everything is an attribute, nothing a `style`, so a strict CSP draws it. Axes are drawn by `drawAxes`
- * (`@astl/core/graph`).
+ * (`@astl/core/graph`), figures and solids by `drawFigure` (`@astl/core/figure`).
  */
 export function drawItem(
-  item: Exclude<DrawingItem, DrawingAxes>,
+  item: Exclude<DrawingItem, DrawingAxes | DrawingFigure | DrawingSolid>,
   inks: Readonly<Record<DrawingColor, string>>,
 ): MathNode {
   const ink = inks[item.color ?? 'ink'];
@@ -591,7 +928,7 @@ export function drawItem(
     'stroke-linejoin': 'round',
   };
   if (item.type === 'pen') return node('path', { d: smooth(item.points), ...line });
-  const dashes: Attributes = item.dashed ? { 'stroke-dasharray': `${n(2.6 * width)} ${n(2.8 * width)}` } : {};
+  const dashes: Attributes = item.dashed ? drawingDashes(width) : {};
   switch (item.type) {
     case 'line':
     case 'arrow': {
@@ -607,6 +944,7 @@ export function drawItem(
         width: n(item.size[0]),
         height: n(item.size[1]),
         ...line,
+        ...drawingTint(item, inks),
         ...dashes,
       });
     case 'ellipse':
@@ -616,6 +954,7 @@ export function drawItem(
         rx: n(item.size[0] / 2),
         ry: n(item.size[1] / 2),
         ...line,
+        ...drawingTint(item, inks),
         ...dashes,
       });
   }

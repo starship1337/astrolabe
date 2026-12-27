@@ -409,7 +409,7 @@ describe('issues', () => {
     expect(said('writing', `a\n${drawing.replace('line', 'cube')}`)).toContain(
       'the JSON of a drawing alone on a line',
     );
-    expect(said('drawing', 'A house')).toContain('(drawing/1, or drawing/2 with axes)');
+    expect(said('drawing', 'A house')).toContain('(drawing/1, drawing/2 with axes, drawing/3 with figures)');
     expect(said('drawing', `<p>${drawing}</p>`)).toContain('at most 100,000 characters');
   });
 });

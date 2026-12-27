@@ -7,6 +7,8 @@ import contentsPl from './messages/contents/pl.json' with { type: 'json' };
 import controlsEn from './messages/controls/en.json' with { type: 'json' };
 import controlsPl from './messages/controls/pl.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
+import figuresEn from './messages/figures/en.json' with { type: 'json' };
+import figuresPl from './messages/figures/pl.json' with { type: 'json' };
 import graphsEn from './messages/graphs/en.json' with { type: 'json' };
 import graphsPl from './messages/graphs/pl.json' with { type: 'json' };
 import helpEn from './messages/help/en.json' with { type: 'json' };
@@ -63,6 +65,12 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', graphsEn))).toEqual([]);
     expect(compareCatalogs(help('en', graphsEn), help('pl', graphsPl))).toEqual([]);
     expect(Object.keys(graphsEn).filter((key) => key in en || key in boardEn)).toEqual([]);
+    // The strings of figures, loaded with the first of them or with their palette.
+    expect(checkCatalog(help('en', figuresEn))).toEqual([]);
+    expect(compareCatalogs(help('en', figuresEn), help('pl', figuresPl))).toEqual([]);
+    expect(Object.keys(figuresEn).filter((key) => key in en || key in boardEn || key in graphsEn)).toEqual(
+      [],
+    );
     // The scratchpad's strings, loaded with the attribute: its board looks for its own among them.
     expect(checkCatalog(help('en', scratchpadEn))).toEqual([]);
     expect(compareCatalogs(help('en', scratchpadEn), help('pl', scratchpadPl))).toEqual([]);
@@ -93,6 +101,7 @@ describe('astl.player catalogs', () => {
       referenceEn,
       boardEn,
       controlsEn,
+      figuresEn,
       graphsEn,
       scratchpadEn,
       savedEn,
@@ -103,6 +112,7 @@ describe('astl.player catalogs', () => {
       referencePl,
       boardPl,
       controlsPl,
+      figuresPl,
       graphsPl,
       scratchpadPl,
       savedPl,

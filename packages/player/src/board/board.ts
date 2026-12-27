@@ -11,7 +11,7 @@
  * - A board that fills its place (a scratchpad beside a card) scrolls in it, and two fingers move its sheet.
  * - One in a text stands between its lines until the student is done with it.
  * - Axes are set in a panel in the dock's place (graphs.ts), and where the author lets a formula draw its graph, the
- *   formulas are typed there.
+ *   formulas are typed there. Figures are taken from a palette, and get their labels in a panel like it (figures.ts).
  * - What is being typed counts as drawn from its first letter, so nothing waits for a last press to be kept.
  *
  * Loaded on first use (a dynamic import in the element that shows a board): never in a player's first load.
@@ -23,13 +23,16 @@ import {
   type DrawingAxes,
   type DrawingBox,
   type DrawingColor,
+  type DrawingFigure,
   type DrawingFormula,
   type DrawingItem,
   type DrawingPoint,
+  type DrawingSolid,
   drawItem,
   drawingBox,
   drawingFont,
   drawingPictureBox,
+  isFigure,
   MAX_DRAWING_AXES,
   MAX_DRAWING_FORMULA,
   MAX_DRAWING_TEXT,
@@ -38,6 +41,7 @@ import {
 } from '@astl/core/drawing';
 import type { FormulaNotation } from '@astl/core/formula';
 import {
+  type CSSResult,
   html,
   type LitElement,
   nothing,
@@ -56,19 +60,24 @@ import en from '../messages/board/en.json' with { type: 'json' };
 import pl from '../messages/board/pl.json' with { type: 'json' };
 import { FormulaDock } from './dock.js';
 import { INKS, PAPER } from './drawn.js';
+import type { Figures } from './figures.js';
 import type { Graphs } from './graphs.js';
 import { Leaving } from './leaving.js';
 import { build, SVG_NAMESPACE } from './nodes.js';
 import { measured, type Written, weightOf } from './ruler.js';
 import {
   backOn,
+  bodyOf,
   boxAround,
   boxBetween,
   evenCorner,
   gripsOf,
+  heldOf,
   itemAt,
   itemsIn,
   keepOn,
+  labelRoom,
+  type MeetsFigure,
   meets,
   moveItem,
   onSheet,
@@ -97,8 +106,10 @@ const G = DRAWING_SQUARE;
  * text sooner, whose bar ends with a button more.
  */
 const CARD = 560;
-const TIGHT = 660;
+const TIGHT = 668;
 const TIGHT_WITHIN = 720;
+/** The palette of figures has room for all of a group in a row. */
+const ROOMY = 640;
 /** The card's picture shows at least this many rows of squares. */
 const CARD_ROWS = 10;
 /** How many changes can be undone. */
@@ -112,39 +123,53 @@ const FRAME = 8;
 
 const SHAPES = ['line', 'arrow', 'rect', 'ellipse'] as const;
 type Shape = (typeof SHAPES)[number];
-type Drawn = 'pen' | Shape | 'text' | 'formula' | 'axes';
+type Drawn = 'pen' | Shape | 'figures' | 'text' | 'formula' | 'axes';
 type Tool = 'select' | 'eraser' | Drawn;
+/** Those that one button holds where there is little room. */
+const FOLDED = [...SHAPES, 'figures'] as const satisfies readonly Tool[];
 /** In groups, as the bar shows them. */
 const GROUPS: readonly (readonly Tool[])[] = [
   ['select'],
   ['pen', 'eraser'],
-  SHAPES,
+  FOLDED,
   ['text', 'formula', 'axes'],
 ];
 
-/** What an author can give a board: the pen with lines and shapes, texts, formulas, axes. */
+/** What an author can give a board: the pen with lines, shapes and figures, texts, formulas, axes. */
 export type BoardTools = 'draw' | 'text' | 'formula' | 'axes';
 
-const FLAGS = ['thick', 'large', 'bold', 'dashed'] as const;
+const FLAGS = ['thick', 'large', 'bold', 'dashed', 'fill'] as const;
 type Flag = (typeof FLAGS)[number];
 
 /** What new items get: the look last chosen. */
-interface Look extends Readonly<Record<Flag, boolean>> {
+interface Look extends Readonly<Record<Exclude<Flag, 'fill'>, boolean>> {
   readonly color: DrawingColor;
   readonly notation: FormulaNotation;
+  /** Null until it is chosen: figures come with a tint, rectangles and ellipses without. */
+  readonly fill: boolean | null;
 }
 
 /** Which of the look's flags an item has. */
-const FLAGS_OF: Readonly<Record<Drawn, readonly Flag[]>> = {
+const FLAGS_OF: Readonly<Record<DrawingItem['type'], readonly Flag[]>> = {
   pen: ['thick'],
   line: ['thick', 'dashed'],
   arrow: ['thick', 'dashed'],
-  rect: ['thick', 'dashed'],
-  ellipse: ['thick', 'dashed'],
+  rect: ['thick', 'dashed', 'fill'],
+  ellipse: ['thick', 'dashed', 'fill'],
   text: ['large', 'bold'],
   formula: ['large'],
   axes: [],
+  polygon: ['thick', 'dashed', 'fill'],
+  sector: ['thick', 'dashed', 'fill'],
+  solid: ['thick', 'fill'],
 };
+
+function flagsOf(item: DrawingItem): readonly Flag[] {
+  const flags = FLAGS_OF[item.type];
+  if (item.type !== 'polygon' || !item.open) return flags;
+  // Nothing closes round an open one, and a point is its dot alone.
+  return flags.slice(0, item.points.length === 1 ? 1 : 2);
+}
 
 /** A text or a formula being typed: it is not among the items, but in every value reported. */
 interface Typing {
@@ -224,11 +249,16 @@ export interface BoardView {
 /** The focus a press gives, with no ring: right after a field a browser would show one. */
 const PRESSED = { preventScroll: true, focusVisible: false } as FocusOptions;
 
+/** What a panel sets: axes with their graphs, a figure's labels. */
+type Subject = DrawingAxes | DrawingFigure | DrawingSolid;
+
 const isWritten = (item: DrawingItem | null): item is Written =>
   item?.type === 'text' || item?.type === 'formula';
 const isAxes = (item: DrawingItem): item is DrawingAxes => item.type === 'axes';
 const isBlank = (item: Written): boolean => (item.type === 'text' ? item.text : item.latex).trim() === '';
+const isSubject = (item: DrawingItem): item is Subject => isAxes(item) || isFigure(item);
 const isShape = (tool: Tool): tool is Shape => (SHAPES as readonly Tool[]).includes(tool);
+const isFolded = (tool: Tool): tool is (typeof FOLDED)[number] => (FOLDED as readonly Tool[]).includes(tool);
 
 const NONE: ReadonlySet<DrawingItem> = new Set();
 /** What is being typed, a text or a formula, where it goes on the sheet. */
@@ -275,14 +305,19 @@ export class Board implements ReactiveController {
   /** The content's language the axes are drawn in: their numbers are written in it. */
   #lang = '';
 
-  // The axes: what they are drawn and set with, once it has loaded, and whether the panel of those picked is open.
+  // Axes and figures: what each are drawn and set with, once it has loaded; whether the panel of the one picked is
+  // open, and the palette new figures are taken from.
   #graphs: Graphs | null = null;
   #coming: Promise<void> | null = null;
+  #figures: Figures | null = null;
+  #fetching: Promise<void> | null = null;
+  #meets: MeetsFigure | undefined;
   #panel = false;
+  #palette = false;
 
   // The work at hand.
   #tool: Tool = 'pen';
-  #shape: Shape = 'line';
+  #shape: (typeof FOLDED)[number] = 'line';
   #unfolded = false;
   #look: Look = {
     color: 'ink',
@@ -291,8 +326,11 @@ export class Board implements ReactiveController {
     large: false,
     bold: false,
     dashed: false,
+    fill: null,
   };
   #picked: ReadonlySet<DrawingItem> = NONE;
+  /** The corner of the item picked that the arrow keys move, once Space has taken it. */
+  #corner: { readonly of: DrawingItem; readonly index: number } | null = null;
   #typing: Typing | null = null;
   #gesture: Gesture | null = null;
   #trace: Trace = {};
@@ -387,6 +425,7 @@ export class Board implements ReactiveController {
   hostUpdated(): void {
     const root = this.#root;
     this.#window.updated();
+    if (this.#view?.within !== undefined) this.#host.toggleAttribute('data-open', this.#palette);
     const view = this.#find('.view');
     if (view !== null && view !== this.#watched) {
       this.#watched = view;
@@ -415,7 +454,9 @@ export class Board implements ReactiveController {
         const field = target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
         // Tools and dock of a board that fills its place do not follow the window: the browser brings the field in sight.
         target.focus({ preventScroll: !field || this.whole || !this.#framed });
-        if (field) target.setSelectionRange(target.value.length, target.value.length);
+        // One types on in a text and a formula, and over what a panel's field has.
+        if (field && !target.matches('.number'))
+          target.setSelectionRange(target.value.length, target.value.length);
       }
     }
     if (this.#dock.grew()) this.#reveal = this.#worked;
@@ -474,15 +515,18 @@ export class Board implements ReactiveController {
     return this.#items.length > 0 && this.#put([]);
   }
 
-  /** The formula field and the axes, while their modules load: what an element's `updateComplete` waits for. */
+  /** The formula field, the axes and the figures, while they load: what an element's `updateComplete` waits for. */
   get loading(): Promise<void> | null {
-    const coming = this.#dock.loading ?? (this.#graphs === null ? this.#coming : null);
+    const coming =
+      this.#dock.loading ??
+      (this.#graphs === null ? this.#coming : null) ??
+      (this.#figures === null ? this.#fetching : null);
     return coming === null ? null : coming.then(() => this.loading ?? undefined);
   }
 
   /** What is being worked on over the dock: it stays in sight. */
   get #worked(): string | null {
-    return this.#typing !== null ? TYPED : this.#panel ? '.picked' : null;
+    return this.#typing !== null ? TYPED : this.#panel ? '.work' : null;
   }
 
   get #root(): ShadowRoot {
@@ -585,13 +629,14 @@ export class Board implements ReactiveController {
     if (items === undefined) return;
     if (back) [this.#undo, this.#redo] = [this.#undo.slice(0, -1), [...this.#redo, this.#items]];
     else [this.#undo, this.#redo] = [[...this.#undo, this.#items], this.#redo.slice(0, -1)];
-    // The panel goes on with its axes as they were.
-    const set = this.#panel && this.#axes !== null ? items[this.#items.indexOf(this.#axes)] : undefined;
+    // The panel goes on with its axes or its figure as they were.
+    const subject = this.#panel ? this.#subject : null;
+    const set = subject === null ? undefined : items[this.#items.indexOf(subject)];
     this.#items = items;
     this.#picked = NONE;
-    if (set?.type === 'axes') {
+    if (set !== undefined && set.type === subject?.type) {
       this.#picked = new Set([set]);
-      this.#graphs?.follow(set);
+      if (isAxes(set)) this.#graphs?.follow(set);
     }
     this.#report(items);
     this.#say(back ? 'controls.undone' : 'controls.redone');
@@ -614,7 +659,10 @@ export class Board implements ReactiveController {
     this.#say('board.said.copied');
   }
 
-  /** How far what is picked goes: no further than the sheet, and axes from square to square, on any paper. */
+  /**
+   * How far what is picked goes: no further than the sheet. Axes go from square to square on any paper; so do figures
+   * on `squares`, whose labels would stop them between two.
+   */
   #shifted(dx: number, dy: number, squares: boolean): DrawingPoint {
     const picked = [...this.#picked];
     const around = boxAround(picked);
@@ -622,7 +670,8 @@ export class Board implements ReactiveController {
     const axes = picked.some(isAxes);
     const [x, y] = squares || axes ? snap([dx, dy]) : [dx, dy];
     const shift = keepOn(around, x, y, this.#sheet.width);
-    return axes ? [Math.trunc(shift[0] / G) * G, Math.trunc(shift[1] / G) * G] : shift;
+    const whole = axes || (squares && picked.some(isFigure));
+    return whole ? [Math.trunc(shift[0] / G) * G, Math.trunc(shift[1] / G) * G] : shift;
   }
 
   /** The look of what is typed or picked, and of what is drawn next. */
@@ -630,7 +679,7 @@ export class Board implements ReactiveController {
     this.#look = { ...this.#look, ...change };
     const dress = <I extends DrawingItem>(item: I): I =>
       Object.keys(change).every((name) =>
-        name === 'color' ? !isAxes(item) : FLAGS_OF[item.type].includes(name as Flag),
+        name === 'color' ? !isAxes(item) : flagsOf(item).includes(name as Flag),
       )
         ? { ...item, ...change }
         : item;
@@ -645,11 +694,11 @@ export class Board implements ReactiveController {
 
   /** A new item of a tool, in the look in hand: a line from `a` to `b`, a shape between them, a text at `a`. */
   #fresh(
-    tool: Exclude<Drawn, 'axes'>,
+    tool: Exclude<Drawn, 'axes' | 'figures'>,
     a: DrawingPoint,
     b: DrawingPoint = a,
-  ): Exclude<DrawingItem, DrawingAxes> {
-    const { color, notation, thick, large, bold, dashed } = this.#look;
+  ): Exclude<DrawingItem, Subject> {
+    const { color, notation, thick, large, bold, dashed, fill } = this.#look;
     switch (tool) {
       case 'pen':
         return { type: 'pen', points: [a], color, thick };
@@ -659,13 +708,19 @@ export class Board implements ReactiveController {
       case 'rect':
       case 'ellipse': {
         const { x, y, width, height } = boxBetween(a, b);
-        return { type: tool, at: [x, y], size: [width, height], color, thick, dashed };
+        return { type: tool, at: [x, y], size: [width, height], fill: fill ?? false, color, thick, dashed };
       }
       case 'text':
         return { type: 'text', at: a, text: '', color, large, bold };
       case 'formula':
         return { type: 'formula', at: a, latex: '', notation, color, large };
     }
+  }
+
+  /** What a tool draws from one point to another; a figure without the other is of its usual size. */
+  #made(tool: Shape | 'figures', a: DrawingPoint, b?: DrawingPoint): DrawingItem | null {
+    if (tool !== 'figures') return this.#fresh(tool, a, b);
+    return this.#figures?.fresh({ ...this.#look, fill: this.#look.fill ?? true }, a, b) ?? null;
   }
 
   // ------------------------------------------------------------------------------------------------- the sheet
@@ -715,10 +770,15 @@ export class Board implements ReactiveController {
     return [(event.clientX - box.left) / unit, (event.clientY - box.top) / unit];
   }
 
-  /** The point on the sheet, as large as it has grown by now, nearest to the pointer. */
-  #pointOn(event: PointerEvent): DrawingPoint {
+  /** The point on the sheet, as large as it has grown by now, nearest to the pointer; `room` from its edges. */
+  #pointOn(event: PointerEvent, room = 0): DrawingPoint {
     const { width, height } = this.#sheet;
-    return onSheet(this.#point(event), width, height);
+    return onSheet(this.#point(event), width, height, room);
+  }
+
+  /** The item under a point. */
+  #under(at: DrawingPoint, reach: number, items = this.#items): DrawingItem | null {
+    return itemAt(items, at, reach, this.#meets);
   }
 
   /** Whether points keep to the squares: on any paper that has them and on axes, unless Alt lets go. */
@@ -749,19 +809,23 @@ export class Board implements ReactiveController {
     }
     if (this.#gesture !== null && this.#gesture.pointer !== event.pointerId) return;
     event.preventDefault();
-    // A press beside the axes whose panel is open closes it; on them, it moves and pulls them.
+    // A press beside what the open panel is for closes it; on it, it moves and pulls that.
     const [at, reach] = [this.#point(event), this.#reach(event)];
-    const held = (axes: DrawingAxes): boolean =>
-      itemAt(this.#items, at, reach) === axes || gripAt(axes, at, reach) >= 0;
-    const over = this.#typing !== null || (this.#panel && this.#axes !== null && !held(this.#axes));
+    const held = (item: Subject): boolean =>
+      this.#under(at, reach) === item || this.#gripAt(item, at, reach) >= 0;
+    const over = this.#typing !== null || (this.#panel && this.#subject !== null && !held(this.#subject));
     if (over) this.#done();
     sheet.focus(PRESSED);
     if (over) return;
     sheet.setPointerCapture(event.pointerId);
     this.#drop();
     this.#cursor = null;
+    this.#corner = null;
+    // Beside the open palette a press closes it, and only a drag draws.
+    const closes = this.#palette;
     this.#unfolded = false;
-    this.#gesture = { pointer: event.pointerId, ...this.#start(event) };
+    this.#palette = false;
+    this.#gesture = { pointer: event.pointerId, ...this.#start(event, closes) };
     this.#wake();
   };
 
@@ -823,7 +887,7 @@ export class Board implements ReactiveController {
     return (event.pointerType === 'touch' ? REACH.touch : REACH.mouse) / this.#sheet.scale;
   }
 
-  #start(event: PointerEvent): Moves {
+  #start(event: PointerEvent, closes: boolean): Moves {
     const [at, reach] = [this.#point(event), this.#reach(event)];
     const tool = this.#panel ? 'select' : this.#tool;
     if (this.#view?.locked) return this.#pan(event);
@@ -831,11 +895,13 @@ export class Board implements ReactiveController {
     if (tool === 'eraser') return this.#rub(at, reach);
     if (tool === 'select') return this.#pick(event, at, reach);
     if (isShape(tool)) return this.#line(tool, event);
+    if (tool === 'figures' && this.#figures?.kind !== 'line') return this.#line(tool, event, closes);
     return {
       // At the end of the press: before it, the keyboard on a phone's screen would come up under the finger.
       end: () => {
         if (tool === 'axes') return this.#putAxes(at);
-        const under = itemAt(this.#items, at, reach);
+        if (tool === 'figures') return closes ? undefined : this.#putAxes(at, true);
+        const under = this.#under(at, reach);
         if (under?.type === tool) this.#open(under as Written);
         else this.#write(tool, [at[0], Math.max(4, at[1] - 14)]);
       },
@@ -868,7 +934,9 @@ export class Board implements ReactiveController {
           last[0] + ((to[0] - last[0]) * i) / steps,
           last[1] + ((to[1] - last[1]) * i) / steps,
         ];
-        const met = this.#items.filter((item) => !gone.has(item) && meets(item, p, reach) === 'line');
+        const met = this.#items.filter(
+          (item) => !gone.has(item) && meets(item, p, reach, this.#meets) === 'line',
+        );
         if (met.length > 0) gone = new Set([...gone, ...met]);
       }
       last = to;
@@ -884,39 +952,53 @@ export class Board implements ReactiveController {
     };
   }
 
-  #line(tool: Shape, start: PointerEvent): Moves {
-    const first = this.#pointOn(start);
+  /** Draws from corner to corner; `closes` where the press was there to close the palette. */
+  #line(tool: Shape | 'figures', start: PointerEvent, closes = false): Moves {
+    // The labels of a figure go with it: at the edge they would widen the sheet under the pointer.
+    const like = tool === 'figures' ? this.#made(tool, [0, 0]) : null;
+    const room = like === null ? 0 : labelRoom(like);
+    const first = this.#pointOn(start, room);
     const from = this.#squares(start) ? snap(first) : first;
+    const straight = tool === 'line' || tool === 'arrow' || this.#figures?.kind === 'segment';
     let draft: DrawingItem | null = null;
     return {
       move: (event) => {
-        draft = this.#fresh(tool, from, this.#end(event, tool, from));
-        this.#show({ draft, ...this.#sizeOf(draft, event) });
+        const way = Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY);
+        // A press that slips a little puts a figure of its usual size.
+        if (tool === 'figures' && draft === null && way < DRAG_THRESHOLD) return;
+        draft = this.#made(tool, from, this.#end(event, from, straight, room));
+        if (draft !== null) this.#show({ draft, ...this.#sizeOf(draft, event) });
       },
       // A press with no way made is no line, and a shape with no width or no height no shape.
-      end: () => {
-        if (draft !== null && !this.#empty(draft)) this.#add(draft);
+      end: (event) => {
+        const drawn = draft === null || this.#empty(draft) ? null : draft;
+        if (tool !== 'figures') {
+          if (drawn !== null) this.#add(drawn);
+        } else if (drawn !== null || !closes)
+          this.#putFigure(drawn ?? this.#made(tool, from), event.pointerType !== 'touch');
       },
     };
   }
 
   #empty(item: DrawingItem): boolean {
-    const { width, height } = drawingBox(item);
-    return item.type === 'line' || item.type === 'arrow' ? width + height === 0 : width * height === 0;
+    const { width, height } = bodyOf(item);
+    const line = item.type === 'line' || item.type === 'arrow' || (item.type === 'polygon' && item.open);
+    // A point is where it is.
+    if (item.type === 'polygon' && item.points.length === 1) return false;
+    return line ? width + height === 0 : width * height === 0;
   }
 
-  /** Where a line or a shape from `from` ends: on the squares, and with Shift straight or as wide as high. */
-  #end(event: PointerEvent, tool: Drawn, from: DrawingPoint): DrawingPoint {
-    const p = this.#pointOn(event);
+  /** Where what is drawn from `from` ends: on the squares, and with Shift `straight` or as wide as high. */
+  #end(event: PointerEvent, from: DrawingPoint, straight: boolean, room: number): DrawingPoint {
+    const p = this.#pointOn(event, room);
     const squares = this.#squares(event);
-    if (event.shiftKey)
-      return (tool === 'line' || tool === 'arrow' ? straightEnd : evenCorner)(from, p, squares);
+    if (event.shiftKey) return (straight ? straightEnd : evenCorner)(from, p, squares);
     return squares ? snap(p) : p;
   }
 
   /** How long a line is, or how wide and high a shape: said at the pointer while it is drawn. */
   #sizeOf(item: DrawingItem, event: PointerEvent): Pick<Trace, 'size'> {
-    const box = drawingBox(item);
+    const box = bodyOf(item);
     const [width, height] = [squaresOf(box.width), squaresOf(box.height)];
     if (width + height === 0) return {};
     const text =
@@ -933,11 +1015,14 @@ export class Board implements ReactiveController {
       Math.hypot(at[0] - this.#pressed.at[0], at[1] - this.#pressed.at[1]) <= reach;
     this.#pressed = { time: twice ? 0 : start.timeStamp, at };
     const [only] = this.#picked.size === 1 ? this.#picked : [];
-    const grip = only === undefined ? -1 : gripAt(only, at, reach);
+    const grip = only === undefined ? -1 : this.#gripAt(only, at, reach);
     if (only !== undefined && grip >= 0) return this.#stretch(only, grip);
-    const under = itemAt(this.#items, at, reach);
-    if (twice && under !== null && (isWritten(under) || isAxes(under)))
-      return { end: () => (isAxes(under) ? this.#unfold(under) : this.#open(under)) };
+    const under = this.#under(at, reach);
+    const open = this.#panel && under !== null && under === only;
+    if (twice && under !== null && !open) {
+      if (isWritten(under)) return { end: () => this.#open(under) };
+      if (isSubject(under)) return { end: () => this.#unfold(under) };
+    }
     if (twice && under === null && this.#has('text'))
       return { end: () => this.#write('text', [at[0], Math.max(4, at[1] - 14)]) };
     if (under === null) return this.#frameFrom(at, start.shiftKey);
@@ -956,8 +1041,19 @@ export class Board implements ReactiveController {
       end: () => {
         const [dx, dy] = shift ?? [0, 0];
         if (dx !== 0 || dy !== 0) this.#change((item) => moveItem(item, dx, dy));
+        else if (shift === null && open && isAxes(under)) this.#graphs?.press(under, at);
       },
     };
+  }
+
+  /** What an item is held by: axes whose panel is open by the points of the graph it sets, if there are any. */
+  #grips(item: DrawingItem): readonly DrawingPoint[] {
+    return (this.#panel && isAxes(item) ? this.#graphs?.grips(item) : undefined) ?? gripsOf(item);
+  }
+
+  /** The grip of an item at a point, or -1. */
+  #gripAt(item: DrawingItem, at: DrawingPoint, reach: number): number {
+    return this.#grips(item).findIndex((p) => near(p, at, 1.5 * reach));
   }
 
   #frameFrom(at: DrawingPoint, more: boolean): Moves {
@@ -976,8 +1072,9 @@ export class Board implements ReactiveController {
   }
 
   #stretch(item: DrawingItem, grip: number): Moves {
-    const grips = gripsOf(item);
-    const from = grips[grips.length - 1 - grip] as DrawingPoint;
+    const from = heldOf(item, grip);
+    const straight = !('size' in item);
+    const room = labelRoom(item);
     let draft: DrawingItem | null = null;
     return {
       move: (event) => {
@@ -986,7 +1083,7 @@ export class Board implements ReactiveController {
           this.#show({ draft, instead: item });
           return;
         }
-        draft = stretchItem(item, grip, this.#end(event, item.type, from));
+        draft = stretchItem(item, grip, this.#end(event, from, straight, room));
         this.#show({ draft, instead: item, ...this.#sizeOf(draft, event) });
       },
       end: () => {
@@ -1008,33 +1105,80 @@ export class Board implements ReactiveController {
     };
   }
 
-  // ------------------------------------------------------------------------------------------------- axes
+  // ------------------------------------------------------------------------------------------------- axes and figures
 
-  /** The axes picked, where they are all that is: what the panel sets. */
-  get #axes(): DrawingAxes | null {
+  /** The axes or the figure picked, where that is all: what the panel sets. */
+  get #subject(): Subject | null {
     const [only] = this.#picked.size === 1 ? this.#picked : [];
-    return only !== undefined && isAxes(only) ? only : null;
+    return only !== undefined && isSubject(only) ? only : null;
+  }
+  get #axes(): DrawingAxes | null {
+    const subject = this.#subject;
+    return subject !== null && isAxes(subject) ? subject : null;
+  }
+
+  /** What both panels need of the board. */
+  readonly #settings = {
+    change: (next: Subject, run?: string): boolean => this.#reset(next, run),
+    focus: (selector: string): void => {
+      this.#focus = selector;
+      this.#wake();
+    },
+    done: (): void => this.#done(),
+  };
+
+  /** Gives the element's root the look that comes with a module. */
+  #adopt(look: readonly CSSResult[]): void {
+    const root = this.#root;
+    const sheets = look.map(({ styleSheet }) => styleSheet).filter((sheet) => sheet !== undefined);
+    const fresh = sheets.filter((sheet) => !root.adoptedStyleSheets.includes(sheet));
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...fresh];
+  }
+
+  /** Loads what figures are drawn, taken and labelled with, the first time a board has any or is about to. */
+  #fetch(): void {
+    this.#fetching ??= import('./figures.js').then(
+      ({ Figures, figureMeets, figuresStyles }) => {
+        this.#adopt(figuresStyles);
+        this.#meets = figureMeets;
+        this.#figures = new Figures(this.#host, this.#rows, this.#words, {
+          ...this.#settings,
+          items: () => this.#items,
+        });
+        if (this.#panel && this.#subject !== null && this.#axes === null) this.#figures.open(true);
+        this.#wake();
+      },
+      () => {
+        this.#fetching = null;
+        this.#palette = false;
+        this.#fold();
+      },
+    );
+  }
+
+  /** Puts a new figure on the board, whole on the sheet, and opens its labels; `typing` as `Figures.open` has it. */
+  #putFigure(item: DrawingItem | null, typing: boolean): void {
+    if (item === null) return;
+    const figure = moveItem(item, ...backOn(drawingBox(item), this.#sheet.width)) as DrawingFigure;
+    if (!this.#add(figure)) return;
+    this.#tool = 'select';
+    const what = this.#figures?.name().toLocaleLowerCase(this.#options.ui.lang) ?? '';
+    this.#say('board.said.added', { what });
+    this.#unfold(figure, typing);
   }
 
   /** Loads what axes are drawn and set with, the first time a board has any or is about to. */
   #summon(): void {
     this.#coming ??= import('./graphs.js').then(
       ({ Graphs, graphsStyles }) => {
-        const root = this.#root;
-        const sheet = graphsStyles.styleSheet;
-        if (sheet !== undefined) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        this.#adopt(graphsStyles);
         this.#graphs = new Graphs(this.#host, this.#rows, this.#words, this.#dock, {
-          change: (axes, run) => this.#reset(axes, run),
+          ...this.#settings,
           covered: (axes) => {
             const box = drawingBox(axes);
             return this.#items.some((item) => item !== axes && overlap(drawingBox(item), box));
           },
           say: (text) => this.#tell(text),
-          focus: (selector) => {
-            this.#focus = selector;
-            this.#wake();
-          },
-          done: () => this.#done(),
         });
         const axes = this.#axes;
         if (this.#panel && axes !== null) this.#graphs.open(axes, this.#view?.graphs ?? false);
@@ -1048,21 +1192,24 @@ export class Board implements ReactiveController {
     );
   }
 
-  /** New axes that cross at a point of the sheet; on axes that are there already, those open. */
-  #putAxes(at: DrawingPoint): void {
-    const there = itemAt(this.#items.filter(isAxes), at, 0) as DrawingAxes | null;
+  /** New axes that cross at a point of the sheet, or a number `line`; on axes that are there already, those open. */
+  #putAxes(at: DrawingPoint, line = false): void {
+    const same = this.#items.filter((item) => isAxes(item) && (item.y === undefined) === line);
+    const there = this.#under(at, 0, same) as DrawingAxes | null;
     if (there !== null) {
       this.#unfold(there);
       return;
     }
     const { width } = this.#sheet;
     // Two squares are 1, as in a notebook, where the sheet has room for it.
-    const axis = width < CARD ? { from: -5, to: 5, square: 1 } : { from: -4, to: 4, square: 0.5 };
-    const fresh: DrawingAxes = { type: 'axes', at: snap(at), x: axis, y: axis };
+    const most = width >= CARD ? (line ? 5 : 4) : line ? 3 : null;
+    const axis = most === null ? { from: -5, to: 5, square: 1 } : { from: -most, to: most, square: 0.5 };
+    const fresh: DrawingAxes = { type: 'axes', at: snap(at), x: axis, ...(line ? {} : { y: axis }) };
     const axes = moveItem(fresh, ...backOn(drawingBox(fresh), width)) as DrawingAxes;
     if (!this.#add(axes)) return;
-    this.#say('board.said.added', { what: this.#t('board.what.axes') });
-    if (this.#view?.graphs) this.#unfold(axes);
+    this.#say('board.said.added', { what: this.#t(line ? 'board.what.number' : 'board.what.axes') });
+    if (line) this.#tool = 'select';
+    if (line || this.#view?.graphs) this.#unfold(axes);
     else {
       this.#picked = new Set([axes]);
       this.#tool = 'select';
@@ -1070,42 +1217,51 @@ export class Board implements ReactiveController {
     }
   }
 
-  /** Opens the panel for axes. */
-  #unfold(axes: DrawingAxes): void {
-    if (this.#panel && this.#axes === axes) return;
-    this.#picked = new Set([axes]);
+  /** Opens the panel for axes, or for a figure: `typing` as `Figures.open` has it. */
+  #unfold(item: Subject, typing = true): void {
+    if (this.#panel && this.#subject === item) return;
+    this.#picked = new Set([item]);
     this.#panel = true;
-    this.#summon();
-    this.#graphs?.open(axes, this.#view?.graphs ?? false);
+    if (isAxes(item)) {
+      this.#summon();
+      this.#graphs?.open(item, this.#view?.graphs ?? false);
+    } else {
+      this.#fetch();
+      this.#figures?.open(typing);
+    }
     this.#wake();
   }
 
   /** Closes it: the next press picks and moves. */
   #fold(): void {
     if (!this.#panel) return;
+    const [axes, subject] = [this.#axes, this.#subject];
+    if (subject !== null && !isAxes(subject)) this.#figures?.close(subject);
     this.#panel = false;
-    const axes = this.#axes;
     const left = this.#graphs?.close(axes) ?? null;
     if (axes !== null && left !== null) this.#swap(axes, left);
     if (this.#tool === 'axes') this.#tool = 'select';
     this.#wake();
   }
 
-  /** Puts other axes in the place of those picked, where the value stays the same: nothing to undo. */
-  #swap(axes: DrawingAxes, other: DrawingAxes): void {
-    this.#items = this.#items.map((item) => (item === axes ? other : item));
+  /** Puts another item in the place of the one picked, where the value stays the same: nothing to undo. */
+  #swap(item: DrawingItem, other: DrawingItem): void {
+    const items = this.#items.map((one) => (one === item ? other : one));
+    // What is typed goes on: with a space after its first word it is still the same.
+    if (this.#run?.items === this.#items) this.#run = { ...this.#run, items };
+    this.#items = items;
     this.#picked = new Set([other]);
   }
 
-  /** Takes the axes picked as the panel has set them, whole on the sheet. */
-  #reset(next: DrawingAxes, run?: string): boolean {
-    const axes = this.#axes;
-    if (axes === null) return false;
-    const on = moveItem(next, ...backOn(drawingBox(next), this.#sheet.width)) as DrawingAxes;
-    const items = this.#items.map((item) => (item === axes ? on : item));
+  /** Takes the axes or the figure picked as the panel has set them, whole on the sheet. */
+  #reset(next: Subject, run?: string): boolean {
+    const subject = this.#subject;
+    if (subject === null) return false;
+    const on = moveItem(next, ...backOn(drawingBox(next), this.#sheet.width));
+    const items = this.#items.map((item) => (item === subject ? on : item));
     let fits = true;
     // A graph without a formula yet is in no value.
-    if (writeDrawing(items) === this.#value) this.#swap(axes, on);
+    if (writeDrawing(items) === this.#value) this.#swap(subject, on);
     else if (run === undefined) fits = this.#put(items);
     else this.#goOn(run, () => (fits = this.#put(items)));
     if (fits) this.#picked = new Set([on]);
@@ -1178,7 +1334,7 @@ export class Board implements ReactiveController {
     return isBlank(drawn) ? null : drawn;
   }
 
-  /** The end of typing, and of setting axes: the next press picks and moves. */
+  /** The end of typing, and of setting axes or a figure: the next press picks and moves. */
   #done(): void {
     this.#commit();
     this.#fold();
@@ -1232,7 +1388,12 @@ export class Board implements ReactiveController {
   #onMouseDown = (event: MouseEvent): void => {
     const target = event.target as Element;
     if (!target.closest('.bar, .pill, .dock') || target.closest('input, textarea, label')) return;
-    const typed = this.#typing !== null || this.#root.activeElement?.matches('.formula-input') === true;
+    const field = this.#root.activeElement;
+    const typed =
+      this.#typing !== null ||
+      field?.matches('.formula-input') === true ||
+      // A sign goes into the label that is typed.
+      (field?.matches('.label') === true && target.closest('.signs') !== null);
     // The one that shows the axes takes the formula's field away.
     if (typed && target.closest('.scales') === null) event.preventDefault();
     else if (this.#panel) {
@@ -1257,7 +1418,7 @@ export class Board implements ReactiveController {
       else if (command && key === 'b' && typing.type === 'text') this.#restyle({ bold: !this.#look.bold });
       else return;
     } else if (this.#panel && (key === 'escape' || target.closest('.dock') !== null)) {
-      if (key === 'escape' || (key === 'enter' && target.matches('.formula-input'))) this.#done();
+      if (key === 'escape' || (key === 'enter' && target.matches('.formula-input, .label'))) this.#done();
       // What is typed in a field is undone there, by the browser.
       else if (field || !command || !this.#onCommand(key, event.shiftKey)) return;
     } else if (command) {
@@ -1283,13 +1444,17 @@ export class Board implements ReactiveController {
     if (event.altKey) return false;
     if (key === 'escape') {
       // Nothing to let go of: the board itself, in a text; in the whole window the same key closes it (the dialog's own).
-      if (this.#picked.size === 0 && this.#from === null && this.#gesture === null && !this.#unfolded) {
+      const open = this.#unfolded || this.#palette;
+      if (this.#picked.size === 0 && this.#from === null && this.#gesture === null && !open) {
         if (this.whole || this.#view?.within === undefined) return false;
         this.close();
         return true;
       }
+      // The palette has the focus: the sheet takes it over.
+      if (this.#palette) this.#focus = '.sheet';
       this.#picked = NONE;
       this.#unfolded = false;
+      this.#palette = false;
       this.#drop();
       return true;
     }
@@ -1305,7 +1470,7 @@ export class Board implements ReactiveController {
         return true;
       }
       if (key === ' ' || key === 'enter') {
-        this.#set();
+        this.#set(key === 'enter');
         return true;
       }
     }
@@ -1313,8 +1478,11 @@ export class Board implements ReactiveController {
       (one) => this.#has(one) && this.#t(`board.key.${one}`).toLowerCase() === key,
     );
     if (tool === undefined) return false;
-    this.#choose(tool);
-    this.#focus = '.sheet';
+    if (tool === 'figures') this.#offer();
+    else {
+      this.#choose(tool);
+      this.#focus = '.sheet';
+    }
     this.#say(this.#named(tool));
     return true;
   }
@@ -1327,8 +1495,12 @@ export class Board implements ReactiveController {
   /** An arrow key: moves what is picked, else the cursor, with the end of what is being drawn. */
   #go(dx: number, dy: number): void {
     const { width, height } = this.#sheet;
+    if (this.#held >= 0) {
+      this.#pull(dx, dy);
+      return;
+    }
     if (this.#picked.size > 0) {
-      const [x, y] = this.#shifted(dx, dy, false);
+      const [x, y] = this.#shifted(dx, dy, true);
       // Presses in a row are one move, undone as one.
       this.#goOn('move', () => this.#change((item) => moveItem(item, x, y)));
       return;
@@ -1341,26 +1513,71 @@ export class Board implements ReactiveController {
     );
     this.#cursor = cursor;
     this.#reveal = '.cursor';
-    if (this.#from !== null) this.#show({ draft: this.#fresh(this.#keyTool as Shape, this.#from, cursor) });
+    const draft = this.#from === null ? null : this.#made(this.#keyTool as Shape, this.#from, cursor);
+    if (draft !== null) this.#show({ draft });
     this.#say('board.said.at', { x: cursor[0] / G, y: cursor[1] / G });
     this.#wake();
   }
 
-  /** Space or Enter: opens a text, a formula or axes that are picked, else does the tool's work at the cursor. */
-  #set(): void {
+  /** The corner in hand, or -1: gone with what was picked. */
+  get #held(): number {
+    const [only] = this.#picked.size === 1 ? this.#picked : [];
+    return only !== undefined && this.#corner?.of === only ? this.#corner.index : -1;
+  }
+
+  /** Takes the next corner of the item picked in hand; after the last one the whole of it again. */
+  #grab(item: DrawingItem): void {
+    const count = gripsOf(item).length;
+    const index = this.#held + 1;
+    this.#corner = index < count ? { of: item, index } : null;
+    if (this.#corner === null) this.#say('board.said.whole');
+    else this.#say('board.said.corner', { n: index + 1, count });
+    this.#wake();
+  }
+
+  /** Moves the corner in hand, as one step to undo with the presses before; not to where nothing of the item is left. */
+  #pull(dx: number, dy: number): void {
+    const [item] = this.#picked as ReadonlySet<DrawingItem> & Iterable<DrawingItem>;
+    const index = this.#held;
+    const from = item === undefined ? undefined : gripsOf(item)[index];
+    if (item === undefined || from === undefined) return;
+    const { width } = this.#sheet;
+    const to = onSheet([from[0] + dx, from[1] + dy], width, Number.POSITIVE_INFINITY, labelRoom(item));
+    const pulled = stretchItem(item, index, to);
+    if (this.#empty(pulled)) return;
+    this.#goOn(`corner ${index}`, () => this.#change(() => pulled));
+    const [now] = this.#picked;
+    if (now !== pulled) return;
+    const grips = gripsOf(pulled);
+    // A box pulled past its other side has the same corner in another place.
+    const same = 'size' in pulled ? grips.findIndex((grip) => near(grip, to, 0.5)) : index;
+    this.#corner = { of: pulled, index: same };
+    const [x, y] = (grips[same] ?? to).map((units) => Math.round((units / G) * 10) / 10) as [number, number];
+    this.#say('board.said.at', { x, y });
+  }
+
+  /**
+   * Space or Enter: opens a text, a formula or axes that are picked, and with Enter the labels of a figure; Space takes
+   * a corner of what has any. With nothing picked it does the tool's work at the cursor.
+   */
+  #set(enter: boolean): void {
     const tool = this.#keyTool;
     const [only] = this.#picked.size === 1 ? this.#picked : [];
     const at = this.#cursor;
     if (only !== undefined && isWritten(only)) this.#open(only);
-    else if (only !== undefined && isAxes(only)) this.#unfold(only);
+    else if (only !== undefined && (isAxes(only) || (enter && isFigure(only)))) this.#unfold(only);
+    else if (only !== undefined && gripsOf(only).length > 0) this.#grab(only);
     else if (at === null) this.#go(0, 0);
     else if (tool === 'text' || tool === 'formula') this.#write(tool, at);
     else if (tool === 'axes') this.#putAxes(at);
-    else if (isShape(tool)) this.#setPoint(tool, at);
+    else if (tool === 'figures' && this.#figures?.kind === 'line') this.#putAxes(at, true);
+    else if (tool === 'figures' && this.#figures?.kind === 'point')
+      this.#putFigure(this.#made(tool, at), true);
+    else if (isShape(tool) || tool === 'figures') this.#setPoint(tool, at);
     else {
       // As under a pointer, the eraser goes over axes and leaves them.
       const items = tool === 'eraser' ? this.#items.filter((item) => !isAxes(item)) : this.#items;
-      const under = itemAt(items, at, REACH.cursor);
+      const under = this.#under(at, REACH.cursor, items);
       this.#picked = under === null ? NONE : new Set([under]);
       if (tool === 'eraser' && under !== null) this.#remove();
       else this.#say('board.said.picked', { count: this.#picked.size });
@@ -1369,9 +1586,15 @@ export class Board implements ReactiveController {
   }
 
   /** The first point of a line or a shape, or the last one; a line goes on from there. */
-  #setPoint(tool: Shape, at: DrawingPoint): void {
+  #setPoint(tool: Shape | 'figures', at: DrawingPoint): void {
     const from = this.#from;
-    const draft = from === null ? null : this.#fresh(tool, from, at);
+    const draft = from === null ? null : this.#made(tool, from, at);
+    if (tool === 'figures' && from !== null) {
+      this.#drop();
+      // Twice in one place: of its usual size.
+      this.#putFigure(draft === null || this.#empty(draft) ? this.#made(tool, at) : draft, true);
+      return;
+    }
     const drawn = draft !== null && !this.#empty(draft) && this.#add(draft);
     this.#from = from === null || (drawn && tool === 'line') ? at : null;
     this.#show({});
@@ -1383,6 +1606,7 @@ export class Board implements ReactiveController {
 
   #expand(): void {
     this.#settle();
+    this.#palette = false;
     // A place the board fills has a height of its own.
     this.#window.show(this.#framed ? 0 : this.#host.offsetHeight);
     this.#size = this.#window.size;
@@ -1398,6 +1622,7 @@ export class Board implements ReactiveController {
     this.#touches.clear();
     this.#window.hide();
     this.#unfolded = false;
+    this.#palette = false;
     this.#focus = '[data-row="window"] .tool';
     this.#options.closed?.();
   }
@@ -1444,10 +1669,21 @@ export class Board implements ReactiveController {
     this.#drop();
     this.#tool = tool;
     this.#unfolded = false;
-    if (isShape(tool)) this.#shape = tool;
+    this.#palette = false;
+    if (isFolded(tool)) this.#shape = tool;
     if (tool !== 'select') this.#picked = NONE;
     if (tool === 'axes') this.#summon();
+    if (tool === 'figures') this.#fetch();
     if (tool === 'formula' || (tool === 'axes' && this.#view?.graphs)) this.#dock.load();
+  }
+
+  /** Takes the tool of figures and opens their palette, the focus on what it drew last; once more closes it. */
+  #offer(): void {
+    const open = !this.#palette;
+    this.#choose('figures');
+    this.#palette = open;
+    this.#focus = open ? '.tile[aria-pressed="true"]' : '.sheet';
+    if (open && !this.#framed) this.#reveal = '.kinds';
   }
 
   /** The key of a tool's name: axes draw graphs too where the author lets formulas do it. */
@@ -1457,7 +1693,7 @@ export class Board implements ReactiveController {
 
   #toolButton(tool: Tool): Button {
     const key = this.#t(`board.key.${tool}`);
-    return {
+    const button: Button = {
       label: this.#t(this.#named(tool)),
       icon: tool,
       key,
@@ -1465,11 +1701,14 @@ export class Board implements ReactiveController {
       pressed: this.#tool === tool,
       press: () => this.#choose(tool),
     };
+    return tool === 'figures'
+      ? { ...button, look: 'more', expanded: this.#palette, press: () => this.#offer() }
+      : button;
   }
 
   /** The tools; with little room the shapes are under one button, which shows the one last used. */
   #tools(tight: boolean): readonly RowPart[] {
-    const inHand = isShape(this.#tool);
+    const inHand = isFolded(this.#tool);
     const shapes: Button = {
       label: this.#t('board.shapes'),
       icon: inHand ? this.#shape : 'shapes',
@@ -1485,7 +1724,7 @@ export class Board implements ReactiveController {
     };
     return GROUPS.map((group) => {
       const given = group.filter((tool) => this.#has(tool));
-      const folds = tight && group === SHAPES && given.length > 0;
+      const folds = tight && group === FOLDED && given.length > 0;
       return folds ? [shapes] : given.map((tool) => this.#toolButton(tool));
     })
       .filter((group) => group.length > 0)
@@ -1535,13 +1774,22 @@ export class Board implements ReactiveController {
         ? [typing]
         : picked.length > 0 || tool === 'select' || tool === 'eraser' || tool === 'axes'
           ? picked
-          : [this.#fresh(tool, [0, 0])];
-    // The panel has what there is to set.
-    if (of.length === 0 || this.#panel) return nothing;
-    const buttons: RowPart[] = [];
+          : [tool === 'figures' ? this.#made(tool, [0, 0]) : this.#fresh(tool, [0, 0])].filter(
+              (item) => item !== null,
+            );
+    const subject = this.#subject;
     const axes = this.#axes;
-    if (axes !== null && this.#graphs !== null)
-      buttons.push(this.#graphs.opener(axes, this.#view?.graphs ?? false, () => this.#unfold(axes)));
+    // The panel of axes has all there is to set; beside that of a figure there is no room for more on a narrow board.
+    if (of.length === 0 || (this.#panel && (axes !== null || this.#narrow))) return nothing;
+    const buttons: RowPart[] = [];
+    if (subject !== null && !this.#panel) {
+      const open = (): void => this.#unfold(subject);
+      const opener =
+        axes === null
+          ? this.#figures?.opener(open)
+          : this.#graphs?.opener(axes, this.#view?.graphs ?? false, open);
+      if (opener !== undefined) buttons.push(opener);
+    }
     if (typing?.type === 'formula' && this.#phone) buttons.push(...this.#dock.notations(), 'rule');
     const inked = of.filter((item) => !isAxes(item));
     if (inked.length > 0) {
@@ -1557,7 +1805,7 @@ export class Board implements ReactiveController {
       buttons.push('rule');
     }
     for (const flag of FLAGS) {
-      const able = of.filter((item) => FLAGS_OF[item.type].includes(flag));
+      const able = of.filter((item) => flagsOf(item).includes(flag));
       if (able.length === 0) continue;
       const pressed = able.every((item) => (item as Partial<Look>)[flag] === true);
       buttons.push({
@@ -1626,8 +1874,9 @@ export class Board implements ReactiveController {
       this.#nodes = new WeakMap();
     }
     if (this.#items.some(isAxes)) this.#summon();
-    // The axes the panel was open for are gone, or something else is picked too.
-    if (this.#axes === null) this.#fold();
+    if (this.#items.some(isFigure)) this.#fetch();
+    // What the panel was open for is gone, or something else is picked too.
+    if (this.#subject === null) this.#fold();
     if (!this.#has(this.#tool))
       this.#tool = GROUPS.flat().find((tool) => tool in FLAGS_OF && this.#has(tool)) ?? 'select';
   }
@@ -1639,8 +1888,8 @@ export class Board implements ReactiveController {
     const { locked, task } = view;
     const within = whole ? undefined : view.within;
     const typing = this.#typing?.item;
-    const axes = this.#panel ? this.#axes : null;
-    const docked = typing?.type === 'formula' || axes !== null;
+    const subject = this.#panel ? this.#subject : null;
+    const docked = typing?.type === 'formula' || subject !== null;
     const first = within?.first ?? null;
     const tight =
       whole || first !== null
@@ -1650,13 +1899,13 @@ export class Board implements ReactiveController {
     const history = this.#history();
     const { frame } = this.#trace;
     const { ui } = this.#options;
-    const shapes =
-      tight && !phone && this.#unfolded ? html`<div class="under">${this.#shapes()}</div>` : nothing;
+    const popup = this.#palette ? this.#tiles() : tight && this.#unfolded ? this.#shapes() : nothing;
+    const shapes = phone || popup === nothing ? nothing : html`<div class="under">${popup}</div>`;
     const sheet = html`<div class="view" @wheel=${this.#onWheel}>${this.#paper(!locked)}</div>
       <div class="corners"
         ><div
           >${this.#full ? html`<p class="notice">${this.#t('board.full')}</p>` : nothing}${
-            locked ? nothing : phone && this.#unfolded ? this.#shapes() : this.#looks()
+            locked ? nothing : phone && popup !== nothing ? popup : this.#looks()
           }${whole ? (phone ? nothing : this.#zooms()) : within === undefined ? this.#way() : nothing}</div
         ></div
       >`;
@@ -1666,6 +1915,7 @@ export class Board implements ReactiveController {
       lang=${ui.lang}
       dir=${ui.dir}
       data-own-keys
+      ?data-open=${this.#palette}
       ?data-busy=${this.#gesture !== null && frame === undefined && !locked}
       ${styles(this.#window.edges)}
       @keydown=${this.#onKey}
@@ -1697,14 +1947,43 @@ export class Board implements ReactiveController {
           : html`<div class="lines">${shapes}${within.over}<div class="between">${sheet}</div>${within.under}</div>`
       }
       ${typing?.type === 'formula' ? this.#dock.render(this.#t('board.formula'), phone ? [] : this.#dock.notations(), phone) : nothing}
-      ${axes === null ? nothing : (this.#graphs?.panel(axes, view.graphs, phone && this.#window.size[0] < TIGHT) ?? nothing)}
+      ${subject === null ? nothing : this.#setter(subject)}
       ${phone && !locked && !docked ? this.#rows.render('phone', tools, 'bar bottom', this.#tools(true)) : nothing}
     </div>`;
   }
 
+  /** The panel for what is picked. */
+  #setter(subject: Subject): TemplateResult | typeof nothing {
+    const formulas = this.#view?.graphs ?? false;
+    const panel = isAxes(subject)
+      ? this.#graphs?.panel(subject, formulas, this.#narrow)
+      : this.#figures?.panel(subject, this.#narrow);
+    return panel ?? nothing;
+  }
+
+  /** How wide the board is, in px, and whether a panel has to do with little of it. */
+  get #across(): number {
+    return this.whole ? this.#window.size[0] : this.#place;
+  }
+  get #narrow(): boolean {
+    return this.#across < TIGHT;
+  }
+
   #shapes(): TemplateResult {
-    const shapes = SHAPES.map((tool) => this.#toolButton(tool));
+    const shapes = FOLDED.map((tool) => this.#toolButton(tool));
     return this.#rows.render('shapes', this.#t('board.shapes'), 'pill shapes', shapes);
+  }
+
+  /** The palette of figures, once its module is there. */
+  #tiles(): TemplateResult | typeof nothing {
+    const room = this.#framed ? this.#size[1] - 16 : null;
+    const taken = (): void => {
+      this.#palette = false;
+      this.#focus = '.sheet';
+      if (this.#figures?.kind === 'line') this.#summon();
+      this.#wake();
+    };
+    return this.#figures?.palette(this.#across < ROOMY, room, taken) ?? nothing;
   }
 
   #way(): TemplateResult {
@@ -1815,10 +2094,18 @@ export class Board implements ReactiveController {
         <div class="ruler" aria-hidden="true"></div>
       </div>
       <p class="astl-vh" id="board-is"
-        >${this.#t('board.is', { count: this.#all().length })}${
-          works ? ` ${this.#t('board.help', { tool: this.#t(this.#named(tool)) })}` : nothing
-        }</p
+        >${this.#t('board.is', { count: this.#all().length })}${works ? ` ${this.#help()}` : nothing}</p
       >`;
+  }
+
+  /** What the keys do now, for screen readers. */
+  #help(): string {
+    const [only] = this.#picked.size === 1 ? this.#picked : [];
+    if (only !== undefined && !isAxes(only) && gripsOf(only).length > 0)
+      return `${this.#t('board.help.corners')}${isFigure(only) ? ` ${this.#t('board.help.labels')}` : ''}`;
+    const tool = this.#tool;
+    const name = tool === 'figures' ? this.#figures?.name() : undefined;
+    return this.#t('board.help', { tool: name ?? this.#t(this.#named(tool)) });
   }
 
   /** What an empty sheet says: on the page what it is for, at work that it grows. Each line has a patch of its own. */
@@ -1835,10 +2122,14 @@ export class Board implements ReactiveController {
   #node(item: DrawingItem): Node {
     let node = this.#nodes.get(item);
     if (node === undefined) {
-      if (!isAxes(item)) node = build(drawItem(item, INKS));
-      else if (this.#graphs !== null) node = this.#graphs.draw(item, { ...INKS, paper: PAPER });
-      // Nothing yet: what draws axes is on its way.
-      else return document.createElementNS(SVG_NAMESPACE, 'g');
+      const inks = { ...INKS, paper: PAPER };
+      node = isAxes(item)
+        ? this.#graphs?.draw(item, inks)
+        : isFigure(item)
+          ? this.#figures?.draw(item, inks)
+          : build(drawItem(item, INKS));
+      // Nothing yet: what draws axes or figures is on its way.
+      if (node === undefined) return document.createElementNS(SVG_NAMESPACE, 'g');
       this.#nodes.set(item, node);
     }
     return node;
@@ -1850,7 +2141,8 @@ export class Board implements ReactiveController {
     // Stretched, an item stays between the same others.
     const draft = instead === undefined ? undefined : this.#trace.draft;
     const picked = shift === undefined ? NONE : this.#picked;
-    return guard([this.#items, gone, shift, draft, picked, this.#nodes, this.#graphs], () =>
+    const drawers = [this.#nodes, this.#graphs, this.#figures];
+    return guard([this.#items, gone, shift, draft, picked, ...drawers], () =>
       repeat(
         this.#items,
         (item) => item,
@@ -1867,19 +2159,23 @@ export class Board implements ReactiveController {
     const { draft, instead, shift, frame, eraser } = this.#trace;
     const picked = [...this.#picked].map((item) => (item === instead && draft !== undefined ? draft : item));
     const [only] = picked;
-    const line = picked.length === 1 && (only?.type === 'line' || only?.type === 'arrow');
-    const around = line ? null : boxAround(picked);
+    const grips = picked.length === 1 && only !== undefined ? this.#grips(only) : [];
+    const graph = this.#panel && only !== undefined && isAxes(only) ? only : null;
+    const circled = (i: number): boolean => graph !== null && this.#graphs?.circled(graph, i) === true;
+    // A line, a figure and a graph through their points show by those that they are picked.
+    const pointed = graph !== null && this.#graphs?.pointed(graph) === true;
+    const line = grips.length > 0 && only !== undefined && (pointed || !('at' in only));
+    const around = line ? null : boxAround(picked, bodyOf);
     const cursor = this.#root.activeElement?.matches('.sheet') ? this.#cursor : null;
     const box = ({ x, y, width, height }: DrawingBox, look: string, pad: number): SVGTemplateResult =>
       svg`<rect class=${look} x=${x - pad} y=${y - pad} width=${width + 2 * pad} height=${height + 2 * pad} rx=${pad / 2}></rect>`;
-    return svg`<g transform=${shift === undefined ? nothing : `translate(${shift[0]} ${shift[1]})`}
-        >${around === null ? nothing : box(around, 'picked', 6)}${
-          picked.length === 1 && only !== undefined
-            ? gripsOf(only).map(
-                ([x, y]) => svg`<circle class="grip" cx=${x} cy=${y} r=${6.5 / scale}></circle>`,
-              )
-            : nothing
-        }</g>${frame === undefined ? nothing : box(frame, 'marquee', 0)}${
+    return svg`<g class="work" transform=${shift === undefined ? nothing : `translate(${shift[0]} ${shift[1]})`}
+        >${around === null ? nothing : box(around, 'picked', 6)}${grips.map(
+          ([x, y], i) =>
+            svg`<circle class="grip" ?data-held=${i === this.#held} ?data-around=${circled(i)} cx=${x} cy=${y} r=${
+              circled(i) ? Math.max(10, 6.5 / scale) : 6.5 / scale
+            }></circle>`,
+        )}</g>${frame === undefined ? nothing : box(frame, 'marquee', 0)}${
           eraser === undefined
             ? nothing
             : svg`<circle class="eraser" cx=${eraser[0]} cy=${eraser[1]} r=${11 / scale}></circle>`
@@ -1922,10 +2218,6 @@ export class Board implements ReactiveController {
     ></div>`;
   }
 }
-
-/** The grip of an item under a point, or -1. */
-const gripAt = (item: DrawingItem, at: DrawingPoint, reach: number): number =>
-  gripsOf(item).findIndex((p) => near(p, at, 1.5 * reach));
 
 const near = (a: DrawingPoint, b: DrawingPoint, reach: number): boolean =>
   Math.hypot(a[0] - b[0], a[1] - b[1]) <= reach;

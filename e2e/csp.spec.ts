@@ -286,6 +286,30 @@ test('Given the strict CSP, When a student sets axes on a board and types a form
   expect(await violations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student takes a figure on a board and labels it, Then the code of figures loads with the tool, the figure and its labels are drawn and no policy is violated', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'drawing/drawing-figures');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const figureCode = () => scripts.filter((script) => script.includes('/chunks/figures-'));
+  const board = player(page).locator('astl-drawing');
+  await expect(board.locator('.sheet')).toHaveCSS('background-image', /^linear-gradient/);
+  expect(figureCode()).toEqual([]);
+  const box = await board.locator('.sheet').boundingBox();
+  await board.getByRole('button', { name: 'Figures' }).click();
+  await board.getByRole('button', { name: 'Right triangle' }).click();
+  expect(figureCode()).toHaveLength(1);
+  await page.mouse.click((box?.x ?? 0) + 240, (box?.y ?? 0) + 80);
+  await expect(board.getByRole('textbox', { name: 'Corner 1' })).toBeFocused();
+  await board.getByRole('textbox', { name: 'Side AB' }).fill('3 m');
+  await expect(board.locator('svg.drawing text')).toHaveText(['3 m', 'A', 'B', 'C']);
+  // Its right angle has its mark, and the label a halo in the colour of the paper: attributes, no styles.
+  await expect(board.locator('svg.drawing text').last()).toHaveCSS('paint-order', 'stroke');
+  await page.keyboard.press('Escape');
+  expect(await violations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a student writes a formatted answer with a formula, pastes into it and opens its whole window, Then its editor loads with it, all of it is drawn and no policy is violated', async ({
   page,
 }) => {

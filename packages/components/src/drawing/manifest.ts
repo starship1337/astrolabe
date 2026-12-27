@@ -26,9 +26,9 @@ export const drawingManifest: ComponentManifest = {
     /** How high the sheet is on the page, in squares; it grows down when the drawing needs more. */
     { name: 'rows', type: 'integer', min: 6, max: 60, default: 22, visibility: 'public' },
     /**
-     * What the student gets: `draw` (the pen, lines, arrows and shapes), `text`, `formula` (formulas, calculations and
-     * chemistry), `axes` (a coordinate system: its ends, and what a square is worth, are the student's to set). Moving,
-     * erasing and undoing come with any of them.
+     * What the student gets: `draw` (the pen, lines, arrows, shapes, and figures with their labels: triangles, angles,
+     * solids, a number line), `text`, `formula` (formulas, calculations and chemistry), `axes` (a coordinate system: its
+     * ends, and what a square is worth, are the student's to set). Moving, erasing and undoing come with any of them.
      */
     {
       name: 'tools',
@@ -38,9 +38,9 @@ export const drawingManifest: ComponentManifest = {
       visibility: 'public',
     },
     /**
-     * With it, a formula the student types for the axes (`y = 2x + 1`) draws its graph, up to four on the same axes.
-     * Leave it out where drawing the graph is the task: the student then draws it on the axes by hand. It needs the
-     * tool `axes`.
+     * With it, a formula the student types for the axes (`y = 2x + 1`) draws its graph, or points the student gives do,
+     * up to four graphs on the same axes. Leave it out where drawing the graph is the task: the student then draws it on
+     * the axes by hand. It needs the tool `axes`.
      */
     { name: 'graphs', type: 'boolean', default: false, visibility: 'public' },
     /** A picture under the drawing (a map, a diagram, a figure to draw on): its address, under the URL policy. */
@@ -65,7 +65,7 @@ export const drawingManifest: ComponentManifest = {
   messages: 'astl.drawing',
   a11y: {
     pattern:
-      'a sheet (application) named by the question, under a toolbar of buttons: on the sheet a letter picks a tool, the arrow keys move a cursor over the squares or what is selected, Space or Enter sets a point, a text, a formula or axes, Delete removes what is selected; the axes are set in a group of fields and buttons under the sheet, which Escape closes; the whole window is a modal dialog',
+      'a sheet (application) named by the question, under a toolbar of buttons: on the sheet a letter picks a tool, the arrow keys move a cursor over the squares or what is selected, Space or Enter sets a point, a text, a formula or axes, Space takes the next corner of what is selected, Delete removes it; axes and the labels of a figure are set in a group of fields and buttons under the sheet, which Escape closes; the whole window is a modal dialog',
     keys: ['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Delete', 'Escape'],
   },
   cssParts: ['prompt', 'board', 'sheet'],

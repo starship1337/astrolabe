@@ -3,8 +3,12 @@
  * the server's and the board's.
  */
 
-const value = (...items: readonly Readonly<Record<string, unknown>>[]): string =>
+type Items = readonly Readonly<Record<string, unknown>>[];
+
+const value = (...items: Items): string =>
   JSON.stringify({ format: items.some(({ type }) => type === 'axes') ? 'drawing/2' : 'drawing/1', items });
+/** With figures, solids, tints, a number line, or a graph that is more than its formula. */
+const third = (...items: Items): string => JSON.stringify({ format: 'drawing/3', items });
 
 /** Drawings as a board writes them: read and written again they are the same string. */
 export const DRAWINGS = {
@@ -80,11 +84,239 @@ export const DRAWINGS = {
     { type: 'line', from: [120, 180], to: [200, 100], color: 'blue' },
     { type: 'line', from: [200, 100], to: [260, 60], color: 'blue' },
   ),
+  /** What is given of a triangle and what is looked for, and the height somebody drew into it. */
+  triangle: third(
+    {
+      type: 'polygon',
+      points: [
+        [60, 240],
+        [340, 240],
+        [240, 60],
+      ],
+      names: ['A', 'B', 'C'],
+      angles: ['40°', '75°', '?'],
+      fill: true,
+    },
+    {
+      type: 'polygon',
+      points: [
+        [240, 60],
+        [240, 240],
+      ],
+      open: true,
+      names: ['', 'D'],
+      sides: ['h'],
+      color: 'red',
+      dashed: true,
+    },
+  ),
+  /** Flat figures: a right angle, named sides, a sector, tints. */
+  figures: third(
+    {
+      type: 'polygon',
+      points: [
+        [60, 60],
+        [60, 200],
+        [220, 200],
+      ],
+      names: ['A', 'B', 'C'],
+      angles: ['', '90°', '30°'],
+      sides: ['a', '12 cm', 'c'],
+    },
+    {
+      type: 'polygon',
+      points: [
+        [320, 200],
+        [460, 200],
+        [520, 80],
+        [380, 80],
+      ],
+      angles: ['60°', '120°'],
+      sides: ['8', '5'],
+      fill: true,
+      color: 'green',
+    },
+    {
+      type: 'polygon',
+      points: [
+        [60, 400],
+        [240, 400],
+        [185, 280],
+        [110, 280],
+      ],
+      names: ['K', 'L', 'M', 'N'],
+      thick: true,
+      dashed: true,
+    },
+    {
+      type: 'sector',
+      points: [
+        [340, 400],
+        [480, 400],
+        [410, 279],
+      ],
+      names: ['O'],
+      angles: ['60°'],
+      sides: ['r', 'l'],
+      fill: true,
+      color: 'blue',
+    },
+    { type: 'rect', at: [580, 80], size: [100, 120], fill: true, color: 'red' },
+    { type: 'ellipse', at: [580, 280], size: [100, 120], fill: true },
+  ),
+  /** Lines and angles: a point, a segment, an angle, a broken line. */
+  angles: third(
+    { type: 'polygon', points: [[60, 60]], open: true, dots: true, names: ['P'] },
+    {
+      type: 'polygon',
+      points: [
+        [120, 80],
+        [300, 60],
+      ],
+      open: true,
+      dots: true,
+      names: ['K', 'L'],
+      sides: ['5 cm'],
+    },
+    {
+      type: 'polygon',
+      points: [
+        [240, 240],
+        [60, 240],
+        [190, 140],
+      ],
+      open: true,
+      names: ['', 'O'],
+      angles: ['', 'α'],
+      color: 'blue',
+    },
+    {
+      type: 'polygon',
+      points: [
+        [320, 240],
+        [370, 130],
+        [430, 210],
+        [500, 120],
+      ],
+      open: true,
+      dots: true,
+      names: ['A', 'B', 'C', 'D'],
+      sides: ['3', '4', '5'],
+      thick: true,
+    },
+  ),
+  /** The solids, each with what it measures. */
+  solids: third(
+    {
+      type: 'solid',
+      kind: 'cuboid',
+      at: [60, 60],
+      size: [160, 140],
+      sides: ['a', 'b', 'c'],
+      fill: true,
+    },
+    {
+      type: 'solid',
+      kind: 'prism',
+      at: [300, 60],
+      size: [140, 150],
+      names: ['A', 'B', 'C', 'D', 'E', 'F'],
+    },
+    {
+      type: 'solid',
+      kind: 'pyramid',
+      at: [520, 50],
+      size: [160, 170],
+      names: ['A', 'B', 'C', 'D', 'S'],
+      sides: ['', '', 'H'],
+    },
+    { type: 'solid', kind: 'cylinder', at: [80, 280], size: [120, 160], sides: ['r', 'H'], color: 'blue' },
+    {
+      type: 'solid',
+      kind: 'cone',
+      at: [300, 280],
+      size: [130, 160],
+      sides: ['r', 'H', 'l'],
+      fill: true,
+      color: 'green',
+    },
+    { type: 'solid', kind: 'sphere', at: [520, 290], size: [140, 140], sides: ['r = 5'], thick: true },
+  ),
+  /** A function in pieces, from its points; one through points as a curve; one on a part of the axis. */
+  pieces: third({
+    type: 'axes',
+    at: [200, 160],
+    x: { from: -4, to: 5, square: 0.5 },
+    y: { from: -3, to: 3.5, square: 0.5 },
+    fixed: true,
+    graphs: [
+      {
+        latex: 'f',
+        points: [
+          [-4, 1],
+          [-2, 3],
+          [2, -1],
+          [4, -1],
+        ],
+        ends: ['full', 'empty'],
+        color: 'blue',
+      },
+      {
+        points: [
+          [-3.5, -2],
+          [-2, -0.5],
+          [0, -2.5],
+          [1, -2],
+        ],
+        curve: true,
+        color: 'green',
+      },
+      { latex: 'y=x^2-6x+9', from: 1.5, to: 4.5, ends: ['empty', 'full'], unnamed: true, color: 'red' },
+    ],
+  }),
+  /** Where a sine is looked at: over one of its waves. */
+  period: third({
+    type: 'axes',
+    at: [60, 120],
+    x: { from: 0, to: '2pi', square: 'pi/6' },
+    y: { from: -2, to: 2, square: 0.5 },
+    graphs: [{ latex: '2\\sin x', from: 'pi/2', to: '3pi/2', ends: ['full', 'full'], color: 'red' }],
+  }),
+  /** The solutions of two inequalities on a number line. */
+  intervals: third({
+    type: 'axes',
+    at: [160, 80],
+    x: { from: -5, to: 7, square: 0.5 },
+    graphs: [
+      { from: -3, to: 4, ends: ['empty', 'full'], color: 'blue' },
+      { from: 2, ends: ['full', 'none'], color: 'red' },
+    ],
+  }),
+  /** One of the answers of a question: the shape of a graph alone. */
+  sketch: third({
+    type: 'axes',
+    at: [120, 120],
+    x: { from: -3, to: 3, square: 1 },
+    y: { from: -3, to: 3, square: 1 },
+    plain: true,
+    graphs: [{ latex: 'y=x^2-1', unnamed: true, color: 'blue' }],
+  }),
 } as const;
 
 const plain = { from: -5, to: 5, square: 1 };
 const axes = (change: object): string =>
   value({ type: 'axes', at: [120, 120], x: plain, y: plain, ...change });
+const graph = (change: object): string =>
+  third({ type: 'axes', at: [120, 120], x: plain, y: plain, graphs: [change] });
+const line = (change: object): string => third({ type: 'axes', at: [120, 120], x: plain, ...change });
+const corners = [
+  [0, 100],
+  [100, 100],
+  [60, 0],
+];
+const polygon = (change: object): string => third({ type: 'polygon', points: corners, ...change });
+const cone = (change: object): string =>
+  third({ type: 'solid', kind: 'cone', at: [0, 0], size: [80, 120], ...change });
 
 /** Drawings somebody wrote by hand or a model made: read as they are, written back in the short form. */
 export const LOOSE: readonly (readonly [name: string, given: string, written: string])[] = [
@@ -139,6 +371,49 @@ export const LOOSE: readonly (readonly [name: string, given: string, written: st
     axes({ x: { from: '-4pi/2', to: '1pi', square: '6pi/12' } }),
     axes({ x: { from: '-2pi', to: 'pi', square: 'pi/2' } }),
   ],
+  [
+    'the third version with nothing of it',
+    axes({ graphs: [{ latex: 'x' }] }).replace('drawing/2', 'drawing/3'),
+    axes({ graphs: [{ latex: 'x' }] }),
+  ],
+  [
+    'labels of nothing',
+    polygon({ names: ['', '', ''], angles: [], sides: [' a ', ''], open: false, fill: false }),
+    polygon({ sides: ['a'] }),
+  ],
+  ['a tint of what is open', polygon({ open: true, fill: true }), polygon({ open: true })],
+  [
+    'an angle at the end of an open one',
+    polygon({ open: true, angles: ['45°', '60°'] }),
+    polygon({ open: true, angles: ['', '60°'] }),
+  ],
+  [
+    'ends of nothing, where the graph goes on with the axes, and a name nobody hides',
+    graph({ latex: 'x', from: -2, ends: ['full', 'full'], unnamed: false }),
+    graph({ latex: 'x', from: -2, ends: ['full', 'none'] }),
+  ],
+  [
+    'a part of an axis of numbers in units of pi',
+    graph({ latex: 'x', from: 'pi/2' }),
+    graph({ latex: 'x', from: 1.57079632679 }),
+  ],
+  [
+    'a part of nothing on a graph through points',
+    graph({
+      points: [
+        [0, 0],
+        [1, 1],
+      ],
+      from: 0,
+      curve: false,
+    }),
+    graph({
+      points: [
+        [0, 0],
+        [1, 1],
+      ],
+    }),
+  ],
 ];
 
 const item = (change: object): string => value({ type: 'rect', at: [0, 0], size: [40, 20], ...change });
@@ -154,7 +429,7 @@ export const BROKEN: readonly (readonly [name: string, value: string])[] = [
   ['no items', '{"format":"drawing/1"}'],
   ['items that are no list', '{"format":"drawing/1","items":{}}'],
   ['an empty sheet', '{"format":"drawing/1","items":[]}'],
-  ['a version to come', value({ type: 'rect', at: [0, 0], size: [1, 1] }).replace('drawing/1', 'drawing/3')],
+  ['a version to come', value({ type: 'rect', at: [0, 0], size: [1, 1] }).replace('drawing/1', 'drawing/4')],
   ['more than the format has', '{"format":"drawing/1","items":[{"type":"pen","path":"M1 1"}],"html":"<b>"}'],
   ['an item that is no object', '{"format":"drawing/1","items":["rect"]}'],
   ['an item of no type', value({ at: [0, 0], size: [40, 20] })],
@@ -185,7 +460,7 @@ export const BROKEN: readonly (readonly [name: string, value: string])[] = [
   ['a path with something after it', value({ type: 'pen', path: 'M0 0l1 1"/><script>' })],
   ['a path off the sheet', value({ type: 'pen', path: 'M0 0l19999 0 2 0' })],
   ['axes in the first version', axes({}).replace('drawing/2', 'drawing/1')],
-  ['one axis', value({ type: 'axes', at: [120, 120], x: plain })],
+  ['one axis in the second version', line({}).replace('drawing/3', 'drawing/2')],
   ['an axis that is no object', axes({ x: 5 })],
   ['an axis that goes nowhere', axes({ x: { from: 5, to: 5, square: 1 } })],
   ['an axis from right to left', axes({ x: { from: 5, to: -5, square: 1 } })],
@@ -208,5 +483,36 @@ export const BROKEN: readonly (readonly [name: string, value: string])[] = [
   ['a graph of nothing', axes({ graphs: [{ latex: ' ' }] })],
   ['a graph that is no object', axes({ graphs: ['y=x'] })],
   ['a graph in a colour nobody has', axes({ graphs: [{ latex: 'x', color: 'pink' }] })],
-  ['a graph that holds more', axes({ graphs: [{ latex: 'x', points: [[0, 0]] }] })],
+  ['a graph through points in the second version', axes({ graphs: [{ latex: 'x', points: [[0, 0]] }] })],
+  ['a graph that holds more', graph({ latex: 'x', dashed: true })],
+  ['a graph with nothing but its look', graph({ color: 'red' })],
+  ['a part of two axes without a graph', graph({ from: 0, to: 2 })],
+  ['a graph through nothing', graph({ points: [] })],
+  ['a graph through a point of three numbers', graph({ points: [[0, 0, 0]] })],
+  ['a graph through more points than anybody types', graph({ points: Array(25).fill([0, 0]) })],
+  ['a graph from words', graph({ latex: 'x', from: 'zero' })],
+  ['a graph from no multiple of pi', graph({ latex: 'x', from: 'pi+1' })],
+  ['a graph further than numbers go', graph({ latex: 'x', to: 1e13 })],
+  ['one end of a graph', graph({ latex: 'x', from: 0, ends: ['full'] })],
+  ['an end nobody draws', graph({ latex: 'x', from: 0, ends: ['arrow', 'none'] })],
+  ['a formula on a number line', line({ graphs: [{ latex: 'x' }] })],
+  ['points on a number line', line({ graphs: [{ points: [[0, 0]], from: 0 }] })],
+  ['plain axes in the second version', axes({ plain: true })],
+  ['a tint in the first version', item({ fill: true })],
+  ['a figure in the second version', polygon({}).replace('drawing/3', 'drawing/2')],
+  ['a figure of no points', polygon({ points: [] })],
+  ['a figure of more points than anybody names', polygon({ points: Array(13).fill([0, 0]) })],
+  ['a closed figure of two points', polygon({ points: corners.slice(1) })],
+  ['more names than points', polygon({ names: ['A', 'B', 'C', 'D'] })],
+  ['more sides than an open one has', polygon({ open: true, sides: ['a', 'b', 'c'] })],
+  ['a name of two lines', polygon({ names: ['A\nB'] })],
+  ['a name without end', polygon({ names: ['x'.repeat(41)] })],
+  ['a name that is a number', polygon({ names: [1] })],
+  ['a sector of two points', third({ type: 'sector', points: corners.slice(1) })],
+  ['an open sector', third({ type: 'sector', points: corners, open: true })],
+  ['a solid nobody draws', cone({ kind: 'torus' })],
+  ['a solid that is open', cone({ open: true })],
+  ['a dashed solid', cone({ dashed: true })],
+  ['a cone with corners', cone({ names: ['A'] })],
+  ['a cone of four measures', cone({ sides: ['r', 'H', 'l', 'd'] })],
 ];

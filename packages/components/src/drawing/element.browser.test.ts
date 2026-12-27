@@ -11,12 +11,18 @@ import {
   type SubmitRequest,
   TEST_POLICY,
 } from '@astl/core';
-import { readDrawing } from '@astl/core/drawing';
+import { overStyleColor, parseStyleColor, type StyleColor, styleContrast } from '@astl/core/declarations';
+import { DRAWING_COLORS, readDrawing } from '@astl/core/drawing';
 import { localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { BROKEN, DRAWINGS } from '../../../core/src/testing/drawings.js';
+import {
+  expectNoSeriousViolations,
+  expectReadableText,
+  expectTargetSizes,
+} from '../../../player/src/testing/invariants.js';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { named } from '../testing/names.js';
 import { drag, type Point } from '../testing/pointer.js';
@@ -205,6 +211,77 @@ describe('axes on it', () => {
     const texts = [...root.querySelectorAll('.drawing text')].map((one) => one.textContent);
     expect(texts.filter((one) => one.includes('π'))).toEqual(['−π', '−π/2', 'π/2', 'π']);
     expect(player.getAnswers()).toEqual({ [board.id]: DRAWINGS.wave });
+  });
+});
+
+describe('figures on it', () => {
+  /** A triangle in each colour, filled, with an angle named in it. */
+  const TINTED = JSON.stringify({
+    format: 'drawing/3',
+    items: DRAWING_COLORS.map((color, i) => ({
+      type: 'polygon',
+      points: [
+        [40 + 180 * i, 300],
+        [200 + 180 * i, 300],
+        [120 + 180 * i, 140],
+      ],
+      angles: ['40°'],
+      fill: true,
+      color,
+    })),
+  });
+  const colour = (value: string): StyleColor => {
+    const read = parseStyleColor(value);
+    if (read === null) throw new Error(`no colour: ${value}`);
+    return read;
+  };
+
+  it.each([
+    ['light', 4.5],
+    ['dark', 4.5],
+    ['hc', 7],
+  ] as const)('can be read and pressed, %s', async (theme, least) => {
+    const mounted = await mount();
+    const { player, board, root } = mounted;
+    player.setAttribute('theme', theme);
+    player.setAnswers({ [board.id]: TINTED });
+    await vi.waitFor(() => expect(drawn(root)).toHaveLength(DRAWING_COLORS.length));
+    // A letter on the tint of its own colour, on the paper.
+    const paper = colour(getComputedStyle(root.querySelector('.board') as Element).backgroundColor);
+    for (const label of root.querySelectorAll('.drawing text')) {
+      const { fill, fillOpacity } = getComputedStyle(label.parentElement?.firstElementChild as Element);
+      const [red, green, blue] = colour(fill);
+      const ground = overStyleColor([red, green, blue, Number(fillOpacity)], paper);
+      const contrast = styleContrast(colour(getComputedStyle(label).fill), ground);
+      expect([Number(fillOpacity) < 1, contrast >= least], `${contrast}`).toEqual([true, true]);
+    }
+    const check = async (): Promise<void> => {
+      await settled(mounted);
+      await expectNoSeriousViolations(player);
+      expectReadableText(root);
+      expectTargetSizes(root);
+    };
+    button(root, 'Figures').click();
+    await check();
+    button(root, 'Cone').click();
+    await drag(at(root, 800, 100), at(root, 920, 260));
+    await check();
+  });
+
+  it('show which one is in hand in forced colours', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const mounted = await mount();
+      button(mounted.root, 'Figures').click();
+      await settled(mounted);
+      const ground = (name: string): string => getComputedStyle(button(mounted.root, name)).backgroundColor;
+      expect(ground('Triangle')).toBe(ground('Figures'));
+      expect(ground('Triangle')).not.toBe(ground('Cone'));
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
   });
 });
 

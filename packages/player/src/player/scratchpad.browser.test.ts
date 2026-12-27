@@ -19,7 +19,7 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import type { AstlScratchpad } from '../board/scratchpad.js';
-import { click, drag, drawn, find, keys, press } from '../testing/board.js';
+import { all, click, drag, drawn, find, keys, press } from '../testing/board.js';
 import { expectNoSeriousViolations, expectTargetSizes } from '../testing/invariants.js';
 
 // Opaque ids: `k` + 16 lowercase base32 characters.
@@ -578,7 +578,10 @@ describe('what is on the scratchpad', () => {
     expect(drawn(board)).toMatchObject([{ type: 'axes', at: [240, 240] }]);
     await userEvent.click(find(board, '[data-row="look"] .words') as HTMLElement);
     await vi.waitFor(() => expect(find(board, '.dock.axes')).not.toBeNull());
-    expect([find(board, '.formula-input'), find(board, '.chip')]).toEqual([null, null]);
+    expect(find(board, '.formula-input')).toBeNull();
+    expect(all(board, '.dock.axes .chip').map((chip) => chip.textContent?.trim())).toEqual([
+      'Liczby na osiach',
+    ]);
   });
 
   it('goes with the snapshot, and comes back from it', async () => {

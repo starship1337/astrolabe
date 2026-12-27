@@ -7,9 +7,14 @@ import {
   DRAWING_SQUARE,
   type DrawingAxes,
   type DrawingBox,
+  type DrawingFigure,
   type DrawingItem,
   type DrawingPoint,
+  type DrawingSolid,
   drawingBox,
+  isFigure,
+  sectorArc,
+  turned,
 } from '@astl/core/drawing';
 
 const G = DRAWING_SQUARE;
@@ -53,11 +58,17 @@ const inside = (p: DrawingPoint, box: DrawingBox, pad: number): boolean =>
   p[1] >= box.y - pad &&
   p[1] <= box.y + box.height + pad;
 
+/** What a point, `reach` units wide, meets of an item. */
+type Met = 'line' | 'inside' | null;
+/** The same of a figure: `figureMeets`, which comes with what draws figures; none is there to meet before that. */
+export type MeetsFigure = (item: DrawingFigure | DrawingSolid, p: DrawingPoint, reach: number) => Met;
+const NEVER: MeetsFigure = () => null;
+
 /**
  * Whether a point, `reach` units wide, is on an item's line (all of a text or a formula), inside its shape or its axes,
  * or off it.
  */
-export function meets(item: DrawingItem, p: DrawingPoint, reach: number): 'line' | 'inside' | null {
+export function meets(item: DrawingItem, p: DrawingPoint, reach: number, figures: MeetsFigure = NEVER): Met {
   switch (item.type) {
     case 'pen': {
       const { points } = item;
@@ -87,27 +98,45 @@ export function meets(item: DrawingItem, p: DrawingPoint, reach: number): 'line'
     // Never on their line: what is drawn on axes is easy to meet, and an eraser that goes over them leaves them.
     case 'axes':
       return inside(p, drawingBox(item), reach) ? 'inside' : null;
+    default:
+      return figures(item, p, reach);
   }
 }
 
 /** The item under a point: the topmost whose line it is on, else the smallest shape it is inside. */
-export function itemAt(items: readonly DrawingItem[], p: DrawingPoint, reach: number): DrawingItem | null {
+export function itemAt(
+  items: readonly DrawingItem[],
+  p: DrawingPoint,
+  reach: number,
+  figures: MeetsFigure = NEVER,
+): DrawingItem | null {
   let within: DrawingItem | null = null;
   let least = Infinity;
   for (const item of items.toReversed()) {
-    const met = meets(item, p, reach);
+    const met = meets(item, p, reach, figures);
     if (met === 'line') return item;
     if (met === null) continue;
-    const { width, height } = drawingBox(item);
+    const { width, height } = bodyOf(item);
     if (width * height < least) [within, least] = [item, width * height];
   }
   return within;
 }
 
-/** The box around items, or null without any. */
-export function boxAround(items: readonly DrawingItem[]): DrawingBox | null {
+/** The box of an item without the room for a figure's labels, which stand around it. */
+export function bodyOf(item: DrawingItem): DrawingBox {
+  if (!isFigure(item)) return drawingBox(item);
+  if (item.type !== 'solid') return drawingBox({ type: item.type, points: item.points });
+  const { type, kind, at, size } = item;
+  return drawingBox({ type, kind, at, size });
+}
+
+/** The box around items, or null without any; `boxOf` says how large each of them is. */
+export function boxAround(
+  items: readonly DrawingItem[],
+  boxOf: (item: DrawingItem) => DrawingBox = drawingBox,
+): DrawingBox | null {
   if (items.length === 0) return null;
-  const boxes = items.map(drawingBox);
+  const boxes = items.map(boxOf);
   const x = Math.min(...boxes.map((box) => box.x));
   const y = Math.min(...boxes.map((box) => box.y));
   return {
@@ -135,14 +164,14 @@ export const overlap = (a: DrawingBox, b: DrawingBox): boolean =>
 /** The items that lie wholly in a frame. */
 export function itemsIn(items: readonly DrawingItem[], frame: DrawingBox): readonly DrawingItem[] {
   return items.filter((item) => {
-    const box = drawingBox(item);
+    const box = bodyOf(item);
     return inside([box.x, box.y], frame, 0) && inside([box.x + box.width, box.y + box.height], frame, 0);
   });
 }
 
 export function moveItem(item: DrawingItem, dx: number, dy: number): DrawingItem {
   const move = ([x, y]: DrawingPoint): DrawingPoint => [x + dx, y + dy];
-  if (item.type === 'pen') return { ...item, points: item.points.map(move) };
+  if ('points' in item) return { ...item, points: item.points.map(move) };
   if ('from' in item) return { ...item, from: move(item.from), to: move(item.to) };
   return { ...item, at: move(item.at) };
 }
@@ -176,7 +205,7 @@ export interface AxisEnd {
 /** The ends of axes, for those that do not end where they cross. */
 export function endsOf({ at: [ox, oy], x, y }: DrawingAxes): readonly AxisEnd[] {
   const [left, right] = axisSides(x);
-  const [below, above] = axisSides(y);
+  const [below, above] = y === undefined ? [0, 0] : axisSides(y);
   const ends: readonly AxisEnd[] = [
     { axis: 'x', end: 'from', at: [ox - left * G, oy] },
     { axis: 'x', end: 'to', at: [ox + right * G, oy] },
@@ -186,14 +215,24 @@ export function endsOf({ at: [ox, oy], x, y }: DrawingAxes): readonly AxisEnd[] 
   return ends.filter(({ at: [ex, ey] }) => ex !== ox || ey !== oy);
 }
 
+/** The points of a figure, the last one of a sector on its arc, at the distance of the second from the centre. */
+function pointsOf(item: DrawingFigure): readonly DrawingPoint[] {
+  const [centre, start] = item.points;
+  if (item.type === 'polygon' || centre === undefined || start === undefined) return item.points;
+  const { radius, from, turn } = sectorArc(item);
+  return [centre, start, turned(centre, from + turn, radius)];
+}
+
 /**
- * The points an item is stretched by: a line's ends, a shape's corners (the opposite of corner `i` is `3 - i`), the
- * ends of axes. None for the pen's lines, texts and formulas.
+ * The points an item is stretched by: a line's ends, the corners of a shape and of a solid's box (the opposite of corner
+ * `i` is `3 - i`), the points of a figure, the ends of axes. None for the pen's lines, texts and formulas, nor for a
+ * point, which is moved.
  */
 export function gripsOf(item: DrawingItem): readonly DrawingPoint[] {
   if (item.type === 'line' || item.type === 'arrow') return [item.from, item.to];
   if (item.type === 'axes') return endsOf(item).map(({ at }) => at);
-  if (item.type !== 'rect' && item.type !== 'ellipse') return [];
+  if (item.type === 'polygon' || item.type === 'sector') return item.points.length > 1 ? pointsOf(item) : [];
+  if (item.type !== 'rect' && item.type !== 'ellipse' && item.type !== 'solid') return [];
   const [x, y] = item.at;
   const [width, height] = item.size;
   return [
@@ -204,14 +243,28 @@ export function gripsOf(item: DrawingItem): readonly DrawingPoint[] {
   ];
 }
 
+/** The point a grip keeps a direction from (Shift): the opposite corner, a line's other end, a figure's point before. */
+export function heldOf(item: DrawingItem, index: number): DrawingPoint {
+  let other = -1 - index;
+  // The arc of a sector turns around its centre.
+  if (item.type === 'sector') other = index === 0 ? 1 : 0;
+  // Before the first point of an open figure there is none.
+  if (item.type === 'polygon') other = index === 0 && item.open ? 1 : index - 1;
+  return gripsOf(item).at(other) as DrawingPoint;
+}
+
 /**
- * An item with its grip `index` at another point: a line's end, or a corner of a shape, whose opposite stays. Axes are
- * pulled by what they are drawn with (graphs.ts).
+ * An item with its grip `index` at another point: a line's end, a figure's point, or a corner of a shape, whose opposite
+ * stays. Axes are pulled by what they are drawn with (graphs.ts).
  */
 export function stretchItem(item: DrawingItem, index: number, to: DrawingPoint): DrawingItem {
   if (item.type === 'line' || item.type === 'arrow')
     return index === 0 ? { ...item, from: to } : { ...item, to };
-  if (item.type !== 'rect' && item.type !== 'ellipse') return item;
+  if (item.type === 'polygon' || item.type === 'sector') {
+    const stretched = { ...item, points: pointsOf(item).with(index, to) };
+    return { ...stretched, points: pointsOf(stretched) };
+  }
+  if (item.type !== 'rect' && item.type !== 'ellipse' && item.type !== 'solid') return item;
   const { x, y, width, height } = boxBetween(gripsOf(item)[3 - index] as DrawingPoint, to);
   return { ...item, at: [x, y], size: [width, height] };
 }
@@ -219,11 +272,15 @@ export function stretchItem(item: DrawingItem, index: number, to: DrawingPoint):
 /** The nearest corner of the squares. */
 export const snap = ([x, y]: DrawingPoint): DrawingPoint => [Math.round(x / G) * G, Math.round(y / G) * G];
 
-/** The point on the sheet nearest to `p`: nothing is drawn past its edges. */
-export const onSheet = ([x, y]: DrawingPoint, width: number, height: number): DrawingPoint => [
-  Math.max(0, Math.min(width, x)),
-  Math.max(0, Math.min(height, y)),
+/** The point on the sheet nearest to `p`: nothing is drawn past its edges, or so near them that `room` is not left. */
+export const onSheet = ([x, y]: DrawingPoint, width: number, height: number, room = 0): DrawingPoint => [
+  Math.max(room, Math.min(width - room, x)),
+  Math.max(room, Math.min(height, y)),
 ];
+
+/** The room that the labels around a figure take on each side of it, in whole squares. */
+export const labelRoom = (item: DrawingItem): number =>
+  Math.ceil((bodyOf(item).x - drawingBox(item).x) / G) * G;
 
 /**
  * The end of a line from `from` that keeps to a direction (Shift): every 15 degrees. On squares, a level, upright or

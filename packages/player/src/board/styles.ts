@@ -69,7 +69,10 @@ const frame = css`
   }
 `;
 
-/** Buttons: at least the target size, the chosen one filled with the accent, the ones with words as tall. */
+/**
+ * Buttons: at least the target size, the chosen one filled with the accent, the ones with words as tall. The lines
+ * between their groups give way where a bar has just the room for its buttons.
+ */
 const buttons = css`
   .bar,
   .pill,
@@ -136,6 +139,11 @@ const buttons = css`
     color: color-mix(in srgb, var(--astl-ink-muted) 55%, transparent);
     cursor: default;
   }
+  @media (forced-colors: active) {
+    .tool[aria-disabled='true'] {
+      color: GrayText;
+    }
+  }
   .tool.notation {
     min-inline-size: 48px;
     font-size: 1.125em;
@@ -148,11 +156,16 @@ const buttons = css`
     line-height: 0;
   }
   .rule {
-    flex: none;
-    inline-size: 1px;
+    display: grid;
+    place-content: stretch center;
+    flex: 0 1 auto;
+    inline-size: 11px;
+    min-inline-size: 1px;
     block-size: 26px;
-    margin-inline: 5px;
-    background: var(--astl-line);
+  }
+  .rule::before {
+    content: '';
+    border-inline-start: 1px solid var(--astl-line);
   }
   .more::after {
     content: '';
@@ -161,6 +174,7 @@ const buttons = css`
     inset-inline-end: 5px;
     border: 4px solid;
     border-color: transparent currentColor currentColor transparent;
+    forced-color-adjust: none;
   }
   .more:dir(rtl)::after {
     border-color: transparent transparent currentColor currentColor;
@@ -268,6 +282,13 @@ const marks = css`
     stroke: var(--astl-accent);
     stroke-width: 2px;
     vector-effect: non-scaling-stroke;
+  }
+  .grip[data-around] {
+    fill: none;
+  }
+  .grip[data-held] {
+    fill: var(--astl-focus);
+    stroke: var(--astl-surface);
   }
   .marquee {
     fill: color-mix(in srgb, var(--astl-accent) 12%, transparent);

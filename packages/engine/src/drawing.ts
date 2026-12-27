@@ -16,8 +16,10 @@ import {
   drawingPatch,
   drawingPictureBox,
   drawPaper,
+  isFigure,
   readDrawing,
 } from '@astl/core/drawing';
+import { drawFigure, figureBox } from '@astl/core/figure';
 import { formulaText, type MathNode, readFormula } from '@astl/core/formula';
 import { drawAxes, GRAPH_NAME_FONT } from '@astl/core/graph';
 import { escaped, markupOf } from './markup.js';
@@ -32,7 +34,7 @@ export interface DrawingSvgOptions {
   readonly picture?: { readonly href: string; readonly width: number; readonly height: number };
   /** Only the squares something is on and one more around them, as a drawing in a text shows. Default: the whole sheet. */
   readonly cropped?: boolean;
-  /** The language of the question (its view's `lang`), for the decimals on axes. Default `en`. */
+  /** The language of the question (its view's `lang`), for decimals and the mark of a right angle. Default `en`. */
   readonly lang?: string;
 }
 
@@ -71,9 +73,11 @@ function formulaMarkup(item: DrawingFormula, font?: number): string {
 }
 
 function markup(item: DrawingItem, lang: string): string {
+  const inks = { ...INKS, paper: '#ffffff' };
   if (item.type === 'formula') return formulaMarkup(item);
+  if (isFigure(item)) return markupOf(drawFigure(item, inks, lang));
   if (item.type !== 'axes') return markupOf(drawItem(item, INKS));
-  const { node, names } = drawAxes(item, { ...INKS, paper: '#ffffff' }, lang);
+  const { node, names } = drawAxes(item, inks, lang);
   return markupOf(node) + names.map((name) => formulaMarkup(name, GRAPH_NAME_FONT)).join('');
 }
 
@@ -86,7 +90,10 @@ export function drawingSvg(value: string, options: DrawingSvgOptions = {}): stri
   if (items === null) return null;
   const { paper = 'plain', picture, cropped = false, lang = 'en' } = options;
   const under = picture === undefined ? null : drawingPictureBox(picture.width, picture.height);
-  const boxes: DrawingBox[] = [...items.map(drawingBox), ...(under === null ? [] : [under])];
+  const boxes: DrawingBox[] = [
+    ...items.map((item) => (isFigure(item) ? figureBox(item, lang) : drawingBox(item))),
+    ...(under === null ? [] : [under]),
+  ];
   // To the next square past the last thing on it; a sheet starts at its corner, unless something lies before it.
   const start = (side: 'x' | 'y'): number =>
     Math.min(0, Math.floor(Math.min(...boxes.map((box) => box[side])) / DRAWING_SQUARE) * DRAWING_SQUARE);

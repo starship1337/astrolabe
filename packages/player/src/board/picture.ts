@@ -1,7 +1,8 @@
 /**
  * A drawing as a picture, away from its board: nothing in it works, and nothing takes the focus. Loads where a drawing
  * shows outside a board: the first time a task's scratchpad has something on it (player/scratchpad.ts), or a text has a
- * drawing in it (`drawingPicture` of controls.ts). Axes bring what draws them with the first picture that has some.
+ * drawing in it (`drawingPicture` of controls.ts). Axes and figures bring what draws them with the first picture that
+ * has some.
  */
 import {
   DRAWING_SQUARE,
@@ -11,6 +12,7 @@ import {
   drawingBox,
   drawingPatch,
   drawPaper,
+  isFigure,
   readDrawing,
 } from '@astl/core/drawing';
 import { mathCss } from '@astl/tokens';
@@ -56,7 +58,11 @@ export async function wholePicture(value: string, lang: string): Promise<SVGSVGE
 
 /** The part of a drawing in `box`. */
 async function draw(items: readonly DrawingItem[], box: DrawingBox, lang: string): Promise<SVGSVGElement> {
-  const axes = items.some(({ type }) => type === 'axes') ? await import('@astl/core/graph') : null;
+  const [axes, figures] = await Promise.all([
+    items.some(({ type }) => type === 'axes') ? import('@astl/core/graph') : null,
+    items.some(isFigure) ? import('@astl/core/figure') : null,
+  ]);
+  const inks = { ...INKS, paper: PAPER };
   const { x, y, width, height } = box;
   const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
   svg.setAttribute('viewBox', `${x} ${y} ${width} ${height}`);
@@ -71,11 +77,10 @@ async function draw(items: readonly DrawingItem[], box: DrawingBox, lang: string
     svg.append(under);
   }
   for (const item of items) {
-    if (item.type !== 'axes') svg.append(build(drawItem(item, INKS)));
-    else if (axes !== null) {
-      const drawing = axes.drawAxes(item, { ...INKS, paper: PAPER }, lang);
-      svg.append(buildAxes(drawing, INKS, axes.GRAPH_NAME_FONT));
-    }
+    if (item.type === 'axes') {
+      if (axes !== null) svg.append(buildAxes(axes.drawAxes(item, inks, lang), INKS, axes.GRAPH_NAME_FONT));
+    } else if (!isFigure(item)) svg.append(build(drawItem(item, INKS)));
+    else if (figures !== null) svg.append(build(figures.drawFigure(item, inks, lang)));
   }
   return svg;
 }

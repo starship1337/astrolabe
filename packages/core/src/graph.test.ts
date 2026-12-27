@@ -5,6 +5,8 @@ import {
   axisSquares,
   type DrawingAxes,
   type DrawingAxis,
+  type DrawingGraph,
+  type DrawingPoint,
   drawingBox,
   isAxis,
   readDrawing,
@@ -13,12 +15,16 @@ import type { MathNode } from './formula.js';
 import {
   axisInPi,
   axisNumbers,
+  type DrawingPlane,
   drawAxes,
   fittedAxes,
   functionOf,
   type GraphFunction,
   numberOf,
+  numbersAt,
+  placeOn,
   plot,
+  plotThrough,
   pulledAxis,
   rescaledAxis,
   typedAxis,
@@ -466,6 +472,9 @@ describe('axes for a graph', () => {
     [['-3x^{2}+12x+4'], '0.5: -2..6', '2: -8..24'],
     [['100x'], '0.5: -4..4', '10: -30..130'],
     [['5'], '0.5: -4..4', '0.5: -2..6'],
+    [['6{,}5'], '0.5: -4..4', '0.5: -1..7'],
+    // There are no two squares of a half past 7 any more.
+    [['7'], '1: -7..9', '1: -4..12'],
     [['120'], '0.5: -4..4', '10: -20..140'],
     [['\\sqrt{x-50}'], '5: -15..65', '0.5: -4..4'],
     // Nowhere to be seen: nothing to go by.
@@ -512,8 +521,44 @@ describe('axes for a graph', () => {
   });
 });
 
+describe('axes for points, and for a part of a graph', () => {
+  const fitted = (functions: Parameters<typeof fittedAxes>[2], points: readonly DrawingPoint[] = []) => {
+    const { x, y } = fittedAxes(START, START, functions, points);
+    return [said(x), said(y)];
+  };
+
+  it('show every point, with a square to spare', () => {
+    // They do already.
+    const near: readonly DrawingPoint[] = [
+      [-3, 1],
+      [2, -1],
+    ];
+    expect(fitted([], near)).toEqual(['0.5: -4..4', '0.5: -4..4']);
+    const far: readonly DrawingPoint[] = [
+      [-4, 1],
+      [-2, 30],
+      [8, -1],
+    ];
+    const { x, y } = fittedAxes(START, START, [], far);
+    for (const [a, b] of far) {
+      expect(a > x.from && a < x.to, String(a)).toBe(true);
+      expect(b > y.from && b < y.to, String(b)).toBe(true);
+    }
+  });
+
+  it('are those of the part alone', () => {
+    // All of it needs numbers up to 25; from 4 to 6 it goes no higher than 1.
+    const parabola = f('(x-5)^{2}');
+    const [whole, part] = [parabola, { ...parabola, from: 4, to: 6 }].map(
+      (one) => fittedAxes(START, START, [one]).y,
+    );
+    expect(whole?.to).toBeGreaterThan(10);
+    expect(part?.to).toBeLessThan(5);
+  });
+});
+
 describe('a graph on the axes', () => {
-  const axes = (x: DrawingAxis, y: DrawingAxis): DrawingAxes => ({ type: 'axes', at: [300, 300], x, y });
+  const axes = (x: DrawingAxis, y: DrawingAxis): DrawingPlane => ({ type: 'axes', at: [300, 300], x, y });
 
   it('is a line from edge to edge', () => {
     const [run, ...more] = plot(f('y=2x+1'), axes(START, START));
@@ -572,6 +617,31 @@ describe('a graph on the axes', () => {
       expect(looks).toBeLessThan(25_000);
     },
   );
+
+  it('goes from the number it is told to the number it is told', () => {
+    const item = axes(axis(-5, 5, 0.5), axis(-5, 5, 0.5)) as DrawingPlane;
+    const ends = (latex: string, part: { readonly from?: number; readonly to?: number }) =>
+      plot(f(latex), item, part).map((run) => [run[0], run.at(-1)]);
+    const at = (x: number, y: number): DrawingPoint => placeOn(item, [x, y]);
+    // Between two samples too, and with the axes on the side nothing is said of.
+    expect(ends('x', { from: -2.13, to: 1.5 })).toEqual([[at(-2.13, -2.13), at(1.5, 1.5)]]);
+    expect(ends('x', { from: 1 })).toEqual([[at(1, 1), at(5, 5)]]);
+    expect(ends('x', { to: -4 })).toEqual([[at(-5, -5), at(-4, -4)]]);
+    expect(ends('x', { from: -20, to: 20 })).toEqual([[at(-5, -5), at(5, 5)]]);
+    // Of its own pole no more than without it.
+    expect(ends('\\frac{1}{x}', { from: -1, to: 1 })).toHaveLength(2);
+    // A point alone, from right to left, and off the axes.
+    expect(plot(f('x'), item, { from: 2, to: 2 })).toEqual([[at(2, 2)]]);
+    expect(plot(f('x'), item, { from: 2, to: 1 })).toEqual([]);
+    expect(plot(f('x'), item, { from: 6, to: 8 })).toEqual([]);
+  });
+
+  it('counts its part in numbers on an axis in units of pi too', () => {
+    const wave = axes({ from: 0, to: 2, square: 1 / 6, pi: true }, axis(-1, 1, 0.5)) as DrawingPlane;
+    const [run] = plot(f('\\sin x'), wave, { from: Math.PI / 2, to: Math.PI });
+    // Three squares and six from the crossing.
+    expect([run?.[0], run?.at(-1)?.[0]]).toEqual([[360, 260], 420]);
+  });
 
   // Functions of every kind a school draws, with a number or two of their own.
   const kinds: readonly ((a: number, b: number) => (x: number) => number)[] = [
@@ -647,6 +717,102 @@ describe('a graph on the axes', () => {
       }),
       { numRuns: 500 },
     );
+  });
+});
+
+describe('a graph through points', () => {
+  const item: DrawingPlane = { type: 'axes', at: [300, 300], x: axis(-5, 5, 0.5), y: axis(-5, 5, 0.5) };
+  const through = (points: readonly DrawingPoint[], curve = false) => plotThrough(points, curve, item);
+  const at = (...points: DrawingPoint[]) => points.map((point) => placeOn(item, point));
+
+  it('is a straight line from each to the next', () => {
+    expect(through([])).toEqual([]);
+    expect(through([[1, 2]])).toEqual([at([1, 2])]);
+    const points: DrawingPoint[] = [
+      [-4, 1],
+      [-2, 3],
+      [2, -1],
+      [4, -1],
+    ];
+    expect(through(points)).toEqual([at(...points)]);
+  });
+
+  it('is cut where it leaves the axes, and comes back', () => {
+    const bent: DrawingPoint[] = [
+      [-4, 0],
+      [0, 8],
+      [4, 0],
+    ];
+    const whole = (runs: ReturnType<typeof through>) =>
+      runs.map((run) => run.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]));
+    expect(whole(through(bent))).toEqual([at([-4, 0], [-1.5, 5]), at([1.5, 5], [4, 0])]);
+    expect(through([[9, 9]])).toEqual([]);
+    expect(
+      through([
+        [6, -9],
+        [6, 9],
+      ]),
+    ).toEqual([]);
+  });
+
+  const number = fc.integer({ min: -50, max: 50 }).map((v) => v / 10);
+
+  it('turns, as a curve from left to right, at its points alone', () => {
+    const points = fc
+      .tuple(
+        fc.uniqueArray(number, { minLength: 3, maxLength: 12 }),
+        fc.array(number, { minLength: 12, maxLength: 12 }),
+      )
+      .map(([xs, ys]) => [...xs].sort((a, b) => a - b).map((x, i): DrawingPoint => [x, ys[i] as number]));
+    fc.assert(
+      fc.property(points, (list) => {
+        const run = through(list, true).flat();
+        const placed = at(...list);
+        for (const [x, y] of placed) expect(run.some(([a, b]) => Math.hypot(a - x, b - y) < 1e-6)).toBe(true);
+        placed.slice(1).forEach(([bx, by], i) => {
+          const [ax, ay] = placed[i] as DrawingPoint;
+          const part = run.filter(([x]) => x >= ax && x <= bx);
+          for (const [, y] of part) {
+            expect(y).toBeGreaterThanOrEqual(Math.min(ay, by) - 1e-6);
+            expect(y).toBeLessThanOrEqual(Math.max(ay, by) + 1e-6);
+          }
+          // Drawn as a line of points: none is far from the next.
+          part.slice(1).forEach((p, k) => {
+            expect(Math.abs(p[0] - (part[k] as DrawingPoint)[0])).toBeLessThanOrEqual(3.000001);
+          });
+        });
+      }),
+    );
+  });
+
+  it('goes, as a curve in any order, through each of them once', () => {
+    const list: DrawingPoint[] = [
+      [0, 2],
+      [2, 0],
+      [0, -2],
+      [-2, 0],
+    ];
+    const [run = [], ...more] = through(list, true);
+    expect(more).toEqual([]);
+    const places = at(...list).map(([x, y]) => run.findIndex(([a, b]) => Math.hypot(a - x, b - y) < 1e-6));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places[0]).toBe(0);
+    expect(places.at(-1)).toBe(run.length - 1);
+    // Round, not from corner to corner: from the second to the third there would be a line through 340, 340.
+    expect(run.some(([x, y]) => x > 348 && y > 348)).toBe(true);
+  });
+
+  it('is read off the paper to the nearest square, and nothing off the axes', () => {
+    for (const plane of [item, { ...item, x: axis(3, 9, 0.5), y: axis(-20, -5, 1) }]) {
+      const { x, y } = plane;
+      const point: DrawingPoint = [x.from + 2 * x.square, y.to - 3 * y.square];
+      const [px, py] = placeOn(plane, point);
+      expect(numbersAt(plane, [px + 8, py - 8])).toEqual(point);
+      expect(numbersAt(plane, [px, 2000])).toBeNull();
+      expect(numbersAt(plane, [-2000, py])).toBeNull();
+    }
+    const wave: DrawingPlane = { ...item, x: { from: -1, to: 1, square: 0.5, pi: true } };
+    expect(numbersAt(wave, [322, 301])).toEqual([Math.PI / 2, 0]);
   });
 });
 
@@ -789,5 +955,126 @@ describe('what axes look like', () => {
             other.y < y + height,
         ).toBe(false);
     });
+  });
+
+  const start = { type: 'axes', at: [200, 200], x: START, y: START } as const;
+  const circles = (graphs: readonly DrawingGraph[]) =>
+    all(drawAxes({ ...start, graphs }, inks, 'pl').node)
+      .filter(({ tag }) => tag === 'circle')
+      .map(({ attrs }) => [Number(attrs.cx), Number(attrs.cy), attrs.fill, attrs.stroke]);
+
+  it('puts a circle where a graph ends, over its line: full, empty or none', () => {
+    expect(
+      circles([
+        { latex: 'x', from: -1, to: 2, ends: ['full', 'empty'], color: 'blue' },
+        {
+          latex: '',
+          points: [
+            [-2, 1],
+            [3, 1],
+          ],
+          ends: ['none', 'full'],
+          color: 'red',
+        },
+      ]),
+    ).toEqual([
+      [160, 240, 'B', 'B'],
+      [280, 120, 'P', 'B'],
+      [320, 160, 'R', 'R'],
+    ]);
+    const { node } = drawAxes(
+      { ...start, graphs: [{ latex: 'x', from: 0, ends: ['full', 'none'] }] },
+      inks,
+      'pl',
+    );
+    expect(node).toMatchObject({ children: expect.arrayContaining([expect.anything()]) });
+    expect((node as Shape).children.at(-1)).toMatchObject({ tag: 'circle' });
+    // Off the axes, where the function has no value, and where it goes on with them: nothing.
+    expect(circles([{ latex: '10x', from: 1, to: 3, ends: ['full', 'full'] }])).toEqual([]);
+    expect(circles([{ latex: '\\frac{1}{x}', from: 0, ends: ['empty', 'none'] }])).toEqual([]);
+    expect(circles([{ latex: 'x', ends: ['full', 'full'] }])).toEqual([]);
+    expect(circles([{ latex: 'x', from: 3, to: 1, ends: ['full', 'full'] }])).toEqual([]);
+  });
+
+  it('names a graph through points as it is told, and hides a name it is told to', () => {
+    const names = (graphs: readonly DrawingGraph[]) =>
+      drawAxes({ ...start, graphs }, inks, 'pl').names.map(({ latex }) => latex);
+    const points: readonly DrawingPoint[] = [
+      [-2, 1],
+      [3, 1],
+    ];
+    expect(
+      names([
+        { latex: 'f', points },
+        { latex: '', points },
+        { latex: '2x', unnamed: true },
+      ]),
+    ).toEqual(['f']);
+    // Beside a straight line, not on it.
+    const [name] = drawAxes({ ...start, graphs: [{ latex: 'f', points }] }, inks, 'pl').names;
+    const { x, y, width, height } = drawingBox(name as Parameters<typeof drawingBox>[0]);
+    expect(x + width < 120 || x > 320 || y > 160 || y + height < 160).toBe(true);
+  });
+
+  it('has the lines, their letters and the 0 alone when plain, the 0 where no graph goes', () => {
+    const plain: DrawingAxes = { ...start, plain: true };
+    expect(words(plain).join(' ')).toBe('0 x y');
+    expect(all(drawAxes(plain, inks, 'pl').node)[1]?.attrs.d).not.toContain('v8');
+    const zero = (latex: string) => {
+      const [x, y] = [axis(-3, 3, 1), axis(-3, 3, 1)];
+      const item = { ...plain, x, y, graphs: [{ latex, unnamed: true }] };
+      const { attrs } = all(drawAxes(item, inks, 'pl').node).find(
+        ({ children }) => children[0] === '0',
+      ) as Shape;
+      return [attrs['text-anchor'], Number(attrs.y) > 200];
+    };
+    expect(zero('x+3')).toEqual(['end', true]);
+    // Left and below there is the parabola, as there is on the right: over the axis.
+    expect(zero('x^{2}-1')).toEqual(['end', false]);
+    expect(zero('x')).toEqual(['start', true]);
+  });
+
+  it('draws a number line with one axis: its numbers under it, its intervals over it', () => {
+    const line: DrawingAxes = {
+      type: 'axes',
+      at: [200, 200],
+      x: axis(-3, 5, 0.5),
+      graphs: [
+        { latex: '', from: -2, to: 3, ends: ['empty', 'full'], color: 'blue' },
+        { latex: '', from: 1, ends: ['full', 'none'], color: 'red' },
+        { latex: '', to: -9 },
+      ],
+    };
+    const shapes = all(drawAxes(line, inks, 'pl').node);
+    expect(words(line).join(' ')).toBe('−3 −2 −1 1 2 3 4 5 0 x');
+    const paths = shapes.filter(({ tag }) => tag === 'path').map(({ attrs }) => attrs);
+    expect(paths.map(({ d, stroke }) => [stroke ?? '', d]).slice(1)).toEqual([
+      ['B', 'M120 200L120 186L320 186L320 200'],
+      // On to the end of the line, past its last number.
+      ['R', 'M240 200L240 176L412 176'],
+    ]);
+    const dots = shapes.filter(({ tag }) => tag === 'circle').map(({ attrs }) => [attrs.cx, attrs.fill]);
+    expect(dots).toEqual([
+      ['120', 'P'],
+      ['320', 'B'],
+      ['240', 'R'],
+    ]);
+    const { x, y, width, height } = drawingBox(line);
+    expect([x <= 74, y <= 176 - 1.4, x + width >= 414, y + height >= 220]).toEqual([true, true, true, true]);
+  });
+
+  it('writes larger in a picture that shows smaller, with fewer numbers where they would meet', () => {
+    const wide = { ...start, graphs: [{ latex: 'x' }] };
+    const sizes = (grow: number) =>
+      all(drawAxes(wide, inks, 'pl', grow).node).flatMap(({ attrs }) => attrs['font-size'] ?? []);
+    expect([sizes(1), sizes(1.5)]).toEqual([
+      ['14', '17', '17'],
+      ['21', '25.5', '25.5'],
+    ]);
+    const count = (grow: number) =>
+      all(drawAxes(wide, inks, 'pl', grow).node).filter(({ tag }) => tag === 'text').length;
+    expect(count(2)).toBeLessThan(count(1));
+    const [once, twice] = [1, 2].map((grow) => drawAxes(wide, inks, 'pl', grow).names[0]?.size?.[1] ?? 0);
+    expect(twice).toBeCloseTo(2 * (once as number), 5);
   });
 });

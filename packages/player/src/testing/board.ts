@@ -180,7 +180,8 @@ export const drawn = (host: WithBoard): readonly DrawingItem[] => readDrawing(ho
 /** A button by its name. */
 export function button(host: WithBoard, name: string): HTMLButtonElement {
   const nameOf = (one: HTMLButtonElement): string =>
-    one.ariaLabel ?? (one.querySelector('.astl-vh') ?? one).textContent.trim();
+    // A long word says where it may break.
+    (one.ariaLabel ?? (one.querySelector('.astl-vh') ?? one).textContent.trim()).replaceAll('\u00AD', '');
   const found = all<HTMLButtonElement>(host, 'button').find(
     (one) => nameOf(one) === name && one.checkVisibility(),
   );

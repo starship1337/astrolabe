@@ -63,10 +63,12 @@ question and described by how much is on it, the tool in hand and what the keys 
 keys move a cursor over the squares, Space sets a point, a text or a formula there; each step is announced ("Square 5,
 4", "Added: line"). So everything can be drawn without a pointer, the pen going from point to point. The rows of buttons
 are toolbars with one stop each, and the whole window is a modal dialog: Escape closes it and the focus goes back to its
-button. Axes are set in a named group of fields and buttons under the sheet, which `Enter` opens and Escape closes; a
-graph that lies outside them, or a formula that has none, is announced too. A drawing is still something to look at: where that would leave a student out, ask for the same in words too
-([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to write on alone
-(`tools="text formula"`). A picture under the drawing must have an `alt`.
+button. Axes, and the labels of a figure, are set in a named group of fields and buttons under the sheet, which `Enter`
+opens and Escape closes; a graph that lies outside its axes, or a formula that has none, is announced too. Space takes the
+next corner of what is selected ("Point 1 of 3") for the arrow keys to move. Each figure to choose from is a button with
+its name, and Up and Down go from row to row. A drawing is still something to look at: where that would leave a student
+out, ask for the same in words too ([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to
+write on alone (`tools="text formula"`). A picture under the drawing must have an `alt`.
 
 **Formatted answers.** The text of a [formatted answer](/reference/formatted-answers/#the-editor) is a textbox named by
 its question and described by how much is written; where the author asks for a number of words, the count is announced

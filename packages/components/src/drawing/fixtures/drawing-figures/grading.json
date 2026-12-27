@@ -1,0 +1,55 @@
+[
+  {
+    "name": "a triangle with its labels, and an angle of its own",
+    "answers": {
+      "ladder": "{\"format\":\"drawing/3\",\"items\":[{\"type\":\"polygon\",\"points\":[[60,200],[180,200],[60,40]],\"names\":[\"A\",\"B\",\"C\"],\"angles\":[\"90°\",\"α\"],\"sides\":[\"3 m\",\"5 m\",\"?\"],\"fill\":true},{\"type\":\"polygon\",\"points\":[[420,60],[300,200],[440,200]],\"open\":true,\"angles\":[\"\",\"α\"],\"color\":\"red\"}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "the wall and the ground as a solid, with a number line under it",
+    "answers": {
+      "ladder": "{\"format\":\"drawing/3\",\"items\":[{\"type\":\"solid\",\"kind\":\"prism\",\"at\":[60,40],\"size\":[160,120],\"sides\":[\"\",\"3 m\",\"5 m\"]},{\"type\":\"axes\",\"at\":[200,240],\"x\":{\"from\":-3,\"to\":6,\"square\":0.5},\"graphs\":[{\"latex\":\"\",\"from\":3,\"to\":5,\"ends\":[\"full\",\"empty\"],\"color\":\"blue\"}]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: a figure in the second version of the format",
+    "answers": {
+      "ladder": "{\"format\":\"drawing/2\",\"items\":[{\"type\":\"polygon\",\"points\":[[80,220],[200,220],[80,60]],\"angles\":[\"90°\"],\"sides\":[\"3 m\",\"5 m\",\"h\"],\"fill\":true},{\"type\":\"formula\",\"at\":[280,100],\"latex\":\"h^{2}=5^{2}-3^{2}=16\",\"size\":[136,30],\"color\":\"blue\"},{\"type\":\"formula\",\"at\":[280,140],\"latex\":\"h=4\\\\text{ m}\",\"size\":[62,28],\"color\":\"blue\"}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: a figure of 13 points",
+    "answers": {
+      "ladder": "{\"format\":\"drawing/3\",\"items\":[{\"type\":\"polygon\",\"points\":[[0,0],[20,20],[40,0],[60,20],[80,0],[100,20],[120,0],[140,20],[160,0],[180,20],[200,0],[220,20],[240,0]]}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

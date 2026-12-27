@@ -111,6 +111,9 @@ const TAGS: Readonly<Record<DrawingItem['type'], string>> = {
   text: 'text',
   formula: 'foreignObject',
   axes: 'g',
+  polygon: 'g',
+  sector: 'g',
+  solid: 'g',
 };
 
 /** Input: what to draw, in order. */
@@ -187,8 +190,11 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
     const draws = component.tools.includes('draw');
     // What an empty board says it takes.
     const all = draws && component.tools.includes('text') && component.tools.includes('formula');
-    // The shapes are under one button where the bar has no room for each of them.
-    const folded = root.querySelector('.more') !== null;
+    const names = [...root.querySelectorAll<HTMLElement>('[data-row="tools"] .tool')].map(
+      (one) => one.ariaLabel,
+    );
+    // The shapes and the figures are under one button where the bar has no room for each of them.
+    const folded = names.includes(words['board.shapes'] as string);
     const tools = [
       words['board.tool.select'],
       ...(draws ? [words['board.tool.pen']] : []),
@@ -196,7 +202,7 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
       ...(draws
         ? folded
           ? [words['board.shapes']]
-          : SHAPES.map((shape) => words[`board.tool.${shape}`])
+          : ([...SHAPES, 'figures'] as const).map((shape) => words[`board.tool.${shape}`])
         : []),
       ...(['text', 'formula'] as const)
         .filter((tool) => component.tools.includes(tool))
@@ -208,9 +214,6 @@ export const driver: ComponentDriver<Model, readonly Stroke[]> = {
       words['controls.redo'],
       words['board.clear'],
     ];
-    const names = [...root.querySelectorAll<HTMLElement>('[data-row="tools"] .tool')].map(
-      (one) => one.ariaLabel,
-    );
     return [
       ...shownChildren(element, 'astl-prompt'),
       [
