@@ -1,5 +1,50 @@
 # @astl/server
 
+## 0.37.0
+
+### Minor Changes
+
+- 31f0dc8: Drawings between the lines of a formatted answer: `<astl-long-answer tools="format formula draw">`, as in an exercise
+  book, where a sketch stands in the middle of a solution. `draw` is off unless the question has it.
+  
+  - A pen beside the formulas puts a sheet of squared paper into the text at the caret, with the tools of `<astl-drawing>`
+    in the place of the text's own. "Done" leaves a picture of what is on it, and the text goes on under it. The picture
+    can be selected with the mouse or the arrow keys, drawn on again, removed, undone, copied and pasted. An answer
+    narrower than 35rem has a window of its own for the sheet.
+  - In the answer a drawing is a line that holds its JSON and nothing else. Every other string reads as it did, and every
+    string stays an answer. `readWriting` gives such a line a `drawing`, and `writingDrawings(answer)` gives all of them.
+  - The text of an answer still has 20,000 characters. Its drawings have 100,000 besides, all of them together, so
+    `maxAnswerLength('writing')` is 120,000 now: make sure that what stores answers takes as much.
+  - `writingHtml(answer, { lang })` shows them as SVG in their place, `drawingSvg` takes `cropped`, and `openBrief` puts a
+    number in the text for each, with what is on them as `drawings` (and `modelDrawings`).
+  - A model answer may hold drawings too, and `MODEL_ANSWER_INVALID` says when one cannot be read.
+  - Mended: in the window an editor opens for a model answer, a formula typed for axes draws its graph, as the reference
+    says. It did so only where students got that as well.
+- b95ee39: A scratchpad for every numbered task: with `<astl-player scratchpad>` each has a drawing board of its own, where an
+  exercise had one for all of it. An exercise without numbered tasks keeps that one, and an attempt begun with it keeps it
+  too.
+  
+  - Its button stands at the foot of the task, beside its Check, and is a small picture of the scratchpad once there is
+    something on it. The board opens beside the card, or over the whole window with what the task says above it.
+  - What is on them goes with the hand-in, as a photo of the paper would: `SubmitRequest.scratchpads`, a drawing by the
+    place of its task. No check has it and it gives no points. `@astl/server` stores it (`Submission.scratchpads`), and a
+    server that does not know the field leaves it aside. A hand-in stays within the size a server takes: a scratchpad that
+    would not fit stays out.
+  - After the hand-in and in a review it stands under its task, large, with nothing to change on it. A task with something
+    on its scratchpad does not count as empty.
+  - `Snapshot.scratchpads` and `persist` keep them, `getScratchpads(slot?)` gives them to a host, and `openBrief(view, key,
+    answers, slot, { scratchpads })` puts that of an open answer's task in its brief.
+  - New parts: `task-scratchpad`, `task-scratchpad-button` and `task-scratchpad-title`.
+
+### Patch Changes
+
+- Updated dependencies [31f0dc8]
+- Updated dependencies [4ed7025]
+- Updated dependencies [97e37bc]
+- Updated dependencies [b95ee39]
+  - @astl/core@0.37.0
+  - @astl/engine@0.37.0
+
 ## 0.36.0
 
 ### Patch Changes

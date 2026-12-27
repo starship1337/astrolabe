@@ -1,5 +1,93 @@
 # @astl/astrolabe
 
+## 0.37.0
+
+### Minor Changes
+
+- 31f0dc8: Drawings between the lines of a formatted answer: `<astl-long-answer tools="format formula draw">`, as in an exercise
+  book, where a sketch stands in the middle of a solution. `draw` is off unless the question has it.
+  
+  - A pen beside the formulas puts a sheet of squared paper into the text at the caret, with the tools of `<astl-drawing>`
+    in the place of the text's own. "Done" leaves a picture of what is on it, and the text goes on under it. The picture
+    can be selected with the mouse or the arrow keys, drawn on again, removed, undone, copied and pasted. An answer
+    narrower than 35rem has a window of its own for the sheet.
+  - In the answer a drawing is a line that holds its JSON and nothing else. Every other string reads as it did, and every
+    string stays an answer. `readWriting` gives such a line a `drawing`, and `writingDrawings(answer)` gives all of them.
+  - The text of an answer still has 20,000 characters. Its drawings have 100,000 besides, all of them together, so
+    `maxAnswerLength('writing')` is 120,000 now: make sure that what stores answers takes as much.
+  - `writingHtml(answer, { lang })` shows them as SVG in their place, `drawingSvg` takes `cropped`, and `openBrief` puts a
+    number in the text for each, with what is on them as `drawings` (and `modelDrawings`).
+  - A model answer may hold drawings too, and `MODEL_ANSWER_INVALID` says when one cannot be read.
+  - Mended: in the window an editor opens for a model answer, a formula typed for axes draws its graph, as the reference
+    says. It did so only where students got that as well.
+- 4ed7025: Figures and graphs that an author draws: `<astl-figure>` holds a drawing, the JSON of a board, and stands wherever a
+  picture does: in text, under a caption in a `<figure>`, in a prompt, an option, a card, a table's cell, a reference sheet
+  and help.
+  
+  - The player draws it in the colours of its place and the reader's theme, as large as what is on it. In a narrower column
+    it scales down while its letters and numbers stay large enough to read. `paper` puts squares, lines or dots under it.
+  - Whoever cannot see it hears what it shows. Without an `alt` the engine describes the drawing in the language of its
+    place: "Triangle ABC. Angle A: 45°, angle B: 61°, angle C: ?". English and Polish are in `engineMessages`; a catalog for
+    the namespace `astl.figure` adds a language. `openBrief` has the same words.
+  - In the editor, "Figure or graph" in "Elements" opens the board students draw on, over the whole window and with every
+    tool. A double-click on a figure, or "Change the drawing" in its card, opens it there again. The caption, the place and
+    the size are those of a picture.
+  - For a host's own menu: `loadFigureDialog()`, `<astl-figure-dialog>` and `insertFigure(adapter, drawing)`;
+    `authoring.figureText(drawing, lang)` gives the description. `EditorAdapter.insert` takes `{ inline }`, what goes in
+    instead where no block does.
+  - For components of your own: `PICTURES` in `@astl/core` selects pictures of both kinds, and `loadFigures(element)` of
+    `@astl/player/figure` draws the ones in it.
+  - New issue: `FIGURE_DRAWING_INVALID`, for a figure that holds no drawing that can be read.
+  - Mended: with the cursor in a prompt or an option, a picture or a formula from the insert menu goes in there; it went
+    after the question. An arrow key at the end of a table's cell goes on to the next cell; it could stop between the two,
+    and what was typed there made a cell of its own.
+- 97e37bc: Figures on drawing boards: a tool with triangles, polygons, angles, a sector, a number line and solids, wherever `draw`
+  is among the tools: `<astl-drawing>`, a sheet in a formatted answer, a scratchpad and the board of a model answer.
+  
+  - A press draws one of a usual size, a drag one as large as wanted. A figure is one thing to select, move and copy, with a
+    grip on each corner; from the keyboard Space takes a corner and the arrow keys move it.
+  - A panel has a field for the name of each corner, for each angle, each side and the measures of a solid. Every label
+    finds its own place and moves with the figure. `90°` draws the mark of a right angle: an arc with a dot in Polish, a
+    square in other languages.
+  - "Fill" tints figures, rectangles and ellipses in their colour.
+  - A graph may be drawn on a part of the axes, with a full circle, an empty one or none at each end, or go through points
+    joined with straight lines or a curve. Its formula need not stand beside it, and axes need not have numbers.
+  - A number line has intervals, up to four, whether the question has `graphs` or not.
+  - The answer is `drawing/3` once one of these is on the sheet; any other stays `drawing/1` or `drawing/2`, byte for byte.
+    A host that reads drawings with an older version should be upgraded first: to it a `drawing/3` is no drawing.
+  - `@astl/core/figure` draws a figure and says what a point meets of one; `drawingSvg` and `openBrief` take all of them.
+  - Mended: a tool that is off for now, "Undo" with nothing to undo, looks it in forced colours too.
+- b95ee39: A scratchpad for every numbered task: with `<astl-player scratchpad>` each has a drawing board of its own, where an
+  exercise had one for all of it. An exercise without numbered tasks keeps that one, and an attempt begun with it keeps it
+  too.
+  
+  - Its button stands at the foot of the task, beside its Check, and is a small picture of the scratchpad once there is
+    something on it. The board opens beside the card, or over the whole window with what the task says above it.
+  - What is on them goes with the hand-in, as a photo of the paper would: `SubmitRequest.scratchpads`, a drawing by the
+    place of its task. No check has it and it gives no points. `@astl/server` stores it (`Submission.scratchpads`), and a
+    server that does not know the field leaves it aside. A hand-in stays within the size a server takes: a scratchpad that
+    would not fit stays out.
+  - After the hand-in and in a review it stands under its task, large, with nothing to change on it. A task with something
+    on its scratchpad does not count as empty.
+  - `Snapshot.scratchpads` and `persist` keep them, `getScratchpads(slot?)` gives them to a host, and `openBrief(view, key,
+    answers, slot, { scratchpads })` puts that of an open answer's task in its brief.
+  - New parts: `task-scratchpad`, `task-scratchpad-button` and `task-scratchpad-title`.
+
+### Patch Changes
+
+- Updated dependencies [31f0dc8]
+- Updated dependencies [4ed7025]
+- Updated dependencies [97e37bc]
+- Updated dependencies [b95ee39]
+  - @astl/components@0.37.0
+  - @astl/core@0.37.0
+  - @astl/engine@0.37.0
+  - @astl/player@0.37.0
+  - @astl/server@0.37.0
+  - @astl/editor@0.37.0
+  - @astl/editor-tiptap@0.37.0
+  - @astl/tokens@0.37.0
+
 ## 0.36.0
 
 ### Minor Changes
