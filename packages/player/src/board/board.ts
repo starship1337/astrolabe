@@ -54,6 +54,7 @@ import { styles } from '../interaction/styles.js';
 import en from '../messages/board/en.json' with { type: 'json' };
 import pl from '../messages/board/pl.json' with { type: 'json' };
 import { FormulaDock } from './dock.js';
+import { INKS, PAPER } from './drawn.js';
 import type { Graphs } from './graphs.js';
 import { Leaving } from './leaving.js';
 import { build, SVG_NAMESPACE } from './nodes.js';
@@ -207,17 +208,6 @@ export interface BoardView {
   /** Nothing changes any more: the board shows what was drawn. */
   readonly locked: boolean;
 }
-
-/** The colours an item is drawn in: properties of the sheet, which follow the theme (styles.ts). */
-const INKS: Readonly<Record<DrawingColor, string>> = {
-  ink: 'var(--pen-ink)',
-  blue: 'var(--pen-blue)',
-  red: 'var(--pen-red)',
-  green: 'var(--pen-green)',
-};
-
-/** Behind the numbers of axes, which keeps them clear of the lines. */
-const PAPER = 'var(--astl-surface)';
 
 /** The focus a press gives, with no ring: right after a field a browser would show one. */
 const PRESSED = { preventScroll: true, focusVisible: false } as FocusOptions;
@@ -1583,7 +1573,7 @@ export class Board implements ReactiveController {
     }
     const { task } = view;
     if (!this.whole)
-      return html`<div class="mark"></div>${typeof task === 'string' ? nothing : task.content}${
+      return html`<div class="mark"></div>${typeof task !== 'string' && 'id' in task ? task.content : nothing}${
         this.#card ? this.#picturesque() : this.#board()
       }`;
     return html`<div class="mark"></div>${this.#window.render(task, this.#board())}`;
@@ -1627,11 +1617,13 @@ export class Board implements ReactiveController {
     const typing = this.#typing?.item;
     const axes = this.#panel ? this.#axes : null;
     const docked = typing?.type === 'formula' || axes !== null;
-    const tight = this.#place < TIGHT && !whole;
+    const tight = whole ? this.#window.narrow : this.#place < TIGHT;
     const tools = this.#t('controls.tools');
     const history = this.#history();
     const { frame } = this.#trace;
     const { ui } = this.#options;
+    const shapes =
+      tight && !phone && this.#unfolded ? html`<div class="under">${this.#shapes()}</div>` : nothing;
     return html`<div
       class=${!whole && this.#framed ? 'board fill' : 'board'}
       part="board"
@@ -1649,15 +1641,14 @@ export class Board implements ReactiveController {
           ? html`${this.#rows.render('tools', tools, 'bar top', [
               this.#window.task(task),
               'push',
-              ...(locked || phone ? [] : [...this.#tools(false), 'push' as const]),
+              ...(locked || phone ? [] : [...this.#tools(tight), 'push' as const]),
               ...(locked ? [] : history),
               this.#window.done(),
-            ])}${this.#window.strip(task, phone && (typing !== undefined || docked))}`
+            ])}${shapes}${this.#window.strip(task, phone && (typing !== undefined || docked))}`
           : locked
             ? nothing
-            : html`${this.#rows.render('tools', tools, 'bar', [...this.#tools(tight), 'push', ...history])}`
+            : html`${this.#rows.render('tools', tools, 'bar', [...this.#tools(tight), 'push', ...history])}${shapes}`
       }
-      ${!whole && tight && this.#unfolded ? html`<div class="under">${this.#shapes()}</div>` : nothing}
       <div class="view" @wheel=${this.#onWheel}>${this.#paper(!locked)}</div>
       <div class="corners"
         ><div

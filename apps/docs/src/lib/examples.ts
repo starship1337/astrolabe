@@ -30,20 +30,27 @@ export const notebookExercise: string = docOf(notebookPage);
 /** Three pages of algebra with two reference sheets: a dataset of the repository (`gap-reference-pages`). */
 export const referenceExercise: string = referencePages.trim();
 
-/** Three word problems to work out on a scratchpad. */
-export const scratchpadExercise = `<astl-doc lang="en">
-  <astl-page id="garden" label="The garden">
-    <p>A garden is a rectangle, 24 m long and 10 m wide. A straight path joins two opposite corners.</p>
-    <p>The path is <astl-gap id="path" type="number" answer="26"></astl-gap> m long.</p>
+/** Three word problems, each with a scratchpad to work it out on. */
+export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc">
+  <astl-page id="home" label="At home">
+    <astl-task id="garden">
+      <astl-instruction>Work out how long the path is.</astl-instruction>
+      <p>A garden is a rectangle, 24 m long and 10 m wide. A straight path joins two opposite corners.</p>
+      <p>The path is <astl-gap id="path" type="number" answer="26"></astl-gap> m long.</p>
+    </astl-task>
+    <astl-task id="wall" check>
+      <astl-instruction>Work out how much paint you need.</astl-instruction>
+      <p>A wall is 7.5 m long and 3.2 m high, and its door takes 2 m². One tin of paint is enough for 12 m².</p>
+      <p>There are <astl-gap id="area" type="number" answer="22"></astl-gap> m² to paint, so you need
+        <astl-gap id="tins" type="number" answer="2"></astl-gap> tins.</p>
+    </astl-task>
   </astl-page>
-  <astl-page id="wall" label="The wall">
-    <p>A wall is 7.5 m long and 3.2 m high, and its door takes 2 m². One tin of paint is enough for 12 m².</p>
-    <p>There are <astl-gap id="area" type="number" answer="22"></astl-gap> m² to paint, so you need
-      <astl-gap id="tins" type="number" answer="2"></astl-gap> tins.</p>
-  </astl-page>
-  <astl-page id="train" label="The train">
-    <p>A train leaves at 9:40 and goes 210 km at 84 km/h, without a stop.</p>
-    <p>It arrives at <astl-gap id="arrival" answer="12:10"><astl-alt>12.10</astl-alt></astl-gap>.</p>
+  <astl-page id="way" label="On the way">
+    <astl-task id="train">
+      <astl-instruction>Work out when the train arrives.</astl-instruction>
+      <p>It leaves at 9:40 and goes 210 km at 84 km/h, without a stop.</p>
+      <p>It arrives at <astl-gap id="arrival" answer="12:10"><astl-alt>12.10</astl-alt></astl-gap>.</p>
+    </astl-task>
   </astl-page>
 </astl-doc>`;
 

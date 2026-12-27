@@ -69,8 +69,8 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
   "rubrics": { "k5tq...": { "modelAnswer": "$5 \\cdot 4=20$", "criteria": [{ "id": "kn3v...", "html": "Gives the unit" }] } }
 }
 
-// SubmitRequest
-{ "answers": { "kd3f...": "Gray" } }
+// SubmitRequest: scratchpads is optional, a drawing by the place of its task in the view
+{ "answers": { "kd3f...": "Gray" }, "scratchpads": { "0": "{\"format\":\"drawing/1\",\"items\":[...]}" } }
 
 // SubmitResponse (feedback, explanations and rubrics as in CheckResponse, when the policy shows them at the hand-in)
 { "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
@@ -107,6 +107,12 @@ rules only (`isStorable` of `@astl/engine`), the ones for the teacher included: 
 
 A check needs the answers it grades. The player leaves out those of ungraded types (open answers, drawings) and sends
 them with the submit, so a check stays small however much a student has written or drawn.
+
+`scratchpads` is what the student worked out on [the boards beside the tasks](/reference/player/#scratchpads), for whoever
+reads the answers. It is part of a submit alone, and nothing in the response depends on it. The keys are places: `"0"` is
+the first `<astl-task>` of the view, `"1"` the second, tasks without a number counted too. The values are drawings, in the
+format and within the limit of a `drawing` slot's, and a server stores no others. One that does not know the field leaves
+it aside. The player keeps the request under 1 MiB: a scratchpad that would not fit beside the answers stays out.
 
 ## Errors
 

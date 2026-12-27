@@ -51,7 +51,7 @@ each item says why it matters.
 - **Deadlines on the server.** The player's countdown is a display. The handler closes checks at the deadline and
   accepts a submit up to 30 seconds after it (`DEADLINE_GRACE_MS`), because the player hands in when its countdown
   ends.
-- **What `persist` keeps is there for the next student.** The answers, drawings and scratchpad stay in the browser's
+- **What `persist` keeps is there for the next student.** The answers, drawings and scratchpads stay in the browser's
   `localStorage` when the tab closes, readable to whoever opens the same exercise there and to every script of your
   origin; never the key nor a result. "Start over" deletes them, and so does a view that loads 30 days after the last
   change. For shared computers with accounts, leave `persist` out and store the snapshots per student

@@ -216,16 +216,17 @@ test('Given the reference sheets example, When a visitor opens a sheet and enlar
   await expect(live.getByRole('heading', { name: 'Expand the brackets' })).toBeVisible();
 });
 
-test('Given the scratchpad example, When a visitor sketches on it, answers and reloads the page, Then the sketch and the answer are still there', async ({
+test('Given the scratchpads example, When a visitor sketches on that of the first task, answers and reloads the page, Then the sketch and the answer are still there', async ({
   page,
 }) => {
   await page.goto(docs('/examples/scratchpad/'));
   const live = page.locator('astl-player[data-docs-live]');
-  const open = live.getByRole('button', { name: 'Scratchpad', exact: true });
-  const board = live.getByRole('dialog', { name: 'Scratchpad' });
+  const open = live.getByRole('button', { name: 'Scratchpad for task 1' });
+  const board = live.getByRole('dialog', { name: 'Scratchpad for task 1' });
   const sketch = board.locator('svg.drawing rect');
   await open.click();
   await expect(board.locator('.sheet')).toBeFocused();
+  await expect(live.locator('astl-scratchpad')).toContainText('A straight path joins two opposite corners.');
   await page.keyboard.press('r');
   const sheet = await board.locator('.sheet').boundingBox();
   if (sheet === null) throw new Error('not laid out');

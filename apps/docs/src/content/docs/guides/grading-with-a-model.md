@@ -79,6 +79,7 @@ A student who writes `$5 \cdot 4=20$` and `The area is 20.` in the next line has
 | `answer` | what the student wrote, `""` when that is nothing; [of a drawing](#a-drawing), a list |
 | `modelAnswer`, `graderNote` | what the author wrote for whoever grades, `null` without it |
 | `criteria`, `points` | what the points are for, and what they add up to; an empty list and `0` without a rubric |
+| `scratchpad` | what the student [worked out beside it](#the-working-beside-it); absent when there is nothing |
 
 - **One way to write everything.** Each text has the signs of formatted answers, the author's texts too: `**bold**`, `*
   ` before an item, a formula in LaTeX between two `$`. A plain answer with a star in it has `\*`. MathML would say the
@@ -115,6 +116,26 @@ const svg = drawingSvg(submission.answers[slot], brief.drawing);
 
 Most models take a PNG and no SVG. A browser turns one into the other with its formulas drawn; other renderers show them
 as [lines of text](/reference/drawings/#show-a-drawing-without-the-player), which are in the brief anyway.
+
+### The working beside it
+
+A student may work a task out on its [scratchpad](/reference/player/#scratchpads) and write down the result alone. Give
+the brief what came with the hand-in, and it has the working of the question's task:
+
+```ts
+const { answers, scratchpads } = submission;
+const brief = openBrief(view, key, answers, slot, { scratchpads });
+```
+
+`brief.scratchpad.items` is a list like that of [a drawing](#a-drawing), and its picture comes from `drawingSvg` too:
+
+```ts
+const { task, drawing } = brief.scratchpad;
+const working = drawingSvg(scratchpads[task], drawing);
+```
+
+Say in the rules what it is: the way to the answer, where a line left unfinished is no mistake. A student who wrote
+nothing else has it as their only answer.
 
 ## The prompt
 

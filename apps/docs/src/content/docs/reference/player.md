@@ -53,7 +53,7 @@ The player loads the first of these that it finds:
 | `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit, and a host with its own switch sets it on every pick. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
 | `book-switch` | `header` or `none`: where the reader's switch between two pages and one shows (property `bookSwitch`). `header`, the default: above the card, while two pages fit. `none`: nowhere, for a host that shows its own ([two pages or one](#two-pages-or-one)). Another value is `header`. A change applies at once. |
 | `page-keys` | `focus`, `page` or `none`: what the arrow keys do (property `pageKeys`). `focus`, the default: ← and → turn the pages (a spread at a time; mirrored right to left) while the focus is in the player, except in a control that uses them itself (a field, a list of options, a slider, a grid, a box that scrolls sideways) or with a modifier key. `page`: also while nothing on the page has the focus, for a host with one player. `none`: the keys do nothing. |
-| `scratchpad` | Boolean: a [scratchpad](#scratchpad) for the student, one drawing board for the whole exercise, at hand on every page (property `scratchpad`). Off by default. Set `persist` with it, or store the snapshots yourself: else a reload empties it. A change applies at once. |
+| `scratchpad` | Boolean: [scratchpads](#scratchpads) for the student, a drawing board for every numbered task, or one for an exercise without any (property `scratchpad`). Off by default. Set `persist` with it, or store the snapshots yourself: else a reload empties them. A change applies at once. |
 
 ## Properties
 
@@ -77,10 +77,11 @@ The player loads the first of these that it finds:
 | `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
 | `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
 | `next(): boolean`, `previous(): boolean` | One page forward or back. |
-| `reset(): boolean` | Clears answers, results and the scratchpad and goes to the first page; not after a hand-in. |
+| `reset(): boolean` | Clears answers, results and the scratchpads and goes to the first page; not after a hand-in. |
 | `getAnswers(): Answers` | The current answers, by slot id. |
 | `setAnswers(answers): void` | Sets answers without change events (`''` clears). Only what the elements accept is kept. |
-| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later: the answers, the page, what the elements keep, the `seed` of the order the student sees and, in `scratchpad`, what is on the [scratchpad](#scratchpad). |
+| `getScratchpads(slot?): Scratchpads` | What is on the [scratchpads](#scratchpads) of the tasks, by the place of a task in the view (`"0"` is the first): drawings, of the tasks that have something on theirs. With the id of a slot, only that of the task its question stands in. |
+| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later: the answers, the page, what the elements keep, the `seed` of the order the student sees and, in `scratchpads` and `scratchpad`, what is on the [scratchpads](#scratchpads). |
 
 ## Events
 
@@ -127,7 +128,7 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Show the model answer" under [an open question that has one](#comparing-an-open-answer); "Start over" once every question has a result, which asks first where it would take a written or drawn answer or a [scratchpad](#scratchpad). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
+| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Show the model answer" under [an open question that has one](#comparing-an-open-answer); "Start over" once every question has a result, which asks first where it would take a written or drawn answer or a [scratchpad](#scratchpads). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty; shows what `reveal` allows |
 | `review` | none | read only |
 
@@ -407,34 +408,47 @@ panel. The sizes of the column and of the drawer's list are the table of content
 `--astl-contents-drawer-size`); an open sheet widens the drawer to 40rem. The sheets load as a module of their own, with
 the views that have any; without it (a chunk that fails to load), the exercise plays without them.
 
-## Scratchpad
+## Scratchpads
 
-With the `scratchpad` attribute the student has a [drawing board](/reference/drawings/#the-board) of their own to work
-things out on: one for the whole exercise, at hand on every page. [A live example](/examples/scratchpad/).
+With the `scratchpad` attribute students have [drawing boards](/reference/drawings/#the-board) of their own to work
+things out on, as on the sheet of paper beside a book: one for every [task](/reference/content-format/#tasks) with a
+number. [A live example](/examples/scratchpad/).
 
-- **Its button**, "Scratchpad", stands at the foot of the [table of contents](#table-of-contents) beside the card, else
-  in the row of buttons above the card, after those of the contents and of the [reference sheets](#reference-sheets):
-  under either `page-nav`, and with a view of one page too. The row stays at the top of the screen while the page
-  scrolls.
-- **Beside the card** in a player with room for both, from 972 px at 100% text: a panel as tall as the screen, which
-  stays in view while the page scrolls. The contents go into their drawer and a spread of two pages shows one of them
-  for that time, and what the student was reading stays where it was on the screen. "Full window" on the board makes
-  the most of the room.
-- **Over the whole window** in a narrower player, a phone say, as a drawing board opens there.
-- **What is on it is no answer.** It is never checked nor handed in, and it is in no request, in neither
-  `getAnswers()` nor `astl-change`. It is in the snapshot (`Snapshot.scratchpad`, a string like
-  [a drawing's answer](/reference/drawings/#the-answer) of up to 100,000 characters), beside the answers: `persist` keeps
-  it over a reload, and a host that stores snapshots stores it with them, or leaves that field out.
-- **Under every policy**, a test too, from the start to the review after the hand-in. "Start over" empties it, which
-  "Undo" on the board takes back.
+- **Its button**, "Scratchpad", stands at the foot of the task, in one row with the task's Check, or with that of its
+  only question. Once there is something on the scratchpad, the button is a small picture of it.
+- **Beside the card** in a player with room for both, from 972 px at 100% text: a panel as tall as the screen, named
+  "Scratchpad for task 1", which stays in view while the page scrolls. The contents go into their drawer and a spread of
+  two pages shows the task's page alone for that time, and what the student was reading stays where it was on the
+  screen. The button of another task turns the panel to its scratchpad; with another page the panel closes. "Full window"
+  on the board makes the most of the room.
+- **Over the whole window** in a narrower player, a phone say, as a drawing board opens there. What the task says stands
+  above the sheet with its pictures, "…" in the place of a field; "Question" hides it for more room.
+- **It is handed in, and it is no answer.** A submit has what is on the scratchpads beside the answers
+  ([`scratchpads`](/reference/protocol/#bodies)), for a teacher who wants to see how a student got there. No check has it
+  and it gives no points, and it is in neither `getAnswers()` nor `astl-change`: `getScratchpads()` has it. A task with
+  something on its scratchpad does not count as empty when the student hands in, and an open question in it can be
+  [compared with its model answer](#comparing-an-open-answer).
+- **After the hand-in** it stands under its task as "Your scratchpad", large, with nothing to change on it, and so in a
+  review.
+- **In the snapshot** they are `scratchpads`, by the place of their task among the tasks of the view (`"0"` is the
+  first): strings like [a drawing's answer](/reference/drawings/#the-answer) of up to 100,000 characters each. `persist`
+  keeps them over a reload, and a host that stores snapshots stores them with it, or leaves that field out. "Start over"
+  empties them, which "Undo" on the board takes back.
 
-It loads as a module of its own, and the board the first time it opens. When the module fails to load, the exercise plays
-without a scratchpad. When the board does, a message under the button says so and another press tries again; some
-browsers need a reload of the page for that.
+**An exercise without numbered tasks** has one scratchpad for all of it, at hand on every page. Its button stands at the
+foot of the [table of contents](#table-of-contents) beside the card, else in the row of buttons above the card, after
+those of the contents and of the [reference sheets](#reference-sheets): under either `page-nav`, and with a view of one
+page too. The row stays at the top of the screen while the page scrolls. This one is for the student alone: it is in the
+snapshot (`Snapshot.scratchpad`) and in no request, and they go on with it after the hand-in. An attempt that began with it
+keeps it beside those of the tasks, until "Start over".
 
-While it is open beside the card the player has the custom state `scratchpad`, already as it measures its room. So a host
-that keeps the player in a column gives it more there, and the scratchpad opens beside the card on a wide screen. The
-two take up to 1576px with the player's own space around them, which a host may change (`part="player"`):
+The scratchpads load as a module of their own, and the board the first time one opens. When the module fails to load,
+the exercise plays without them. When the board does, a message under the button says so and another press tries again;
+some browsers need a reload of the page for that.
+
+While one is open beside the card the player has the custom state `scratchpad`, already as it measures its room. So a
+host that keeps the player in a column gives it more there, and the scratchpad opens beside the card on a wide screen.
+The two take up to 1576px with the player's own space around them, which a host may change (`part="player"`):
 
 ```css
 .exercise {
@@ -516,7 +530,7 @@ document.querySelector('astl-player').append(comment);
 
 With `persist` the player keeps the attempt in this browser (`localStorage`), so a reload or a closed tab costs the
 student nothing. When the same view loads here again, they are where they were: the answers, the drawings, the page, the
-[scratchpad](#scratchpad), and the options, cards and rows in the order they saw. What was typed last is kept too: the
+[scratchpads](#scratchpads), and the options, cards and rows in the order they saw. What was typed last is kept too: the
 player saves as the page goes out of sight. Nothing is sent anywhere.
 
 - **A line above the card** says when the work was saved and offers "Start over", for the next student at a shared
@@ -572,8 +586,10 @@ buttons above the card), `contents-tab` (each tab), `reference-button` (with `co
 under [an open question with a rubric](#comparing-an-open-answer), `rubric` (all of it), `rubric-actions` (its button's
 row), `rubric-button`, `rubric-reason` (why the button waits), `rubric-box` (what came), `rubric-title` (its titles),
 `model-answer`, `criteria` (the group), `criterion` (each of them, with its checkbox) and `rubric-missing` (the line under
-them); with [`scratchpad`](#scratchpad), `contents-bar` too, `scratchpad-button` (with `contents-button`), `scratchpad` (its
-panel beside the card) and `scratchpad-title`; with [`persist`](#work-kept-in-the-browser), `saved` (the line about what came back); in a book,
+them); with [`scratchpad`](#scratchpads), in each numbered task `task-scratchpad` (what stands at its foot),
+`task-scratchpad-button` and `task-scratchpad-title` ("Your scratchpad", after a hand-in), `scratchpad` (the panel beside
+the card) and `scratchpad-title`, and where one is for the whole exercise `contents-bar` too and `scratchpad-button` (with
+`contents-button`); with [`persist`](#work-kept-in-the-browser), `saved` (the line about what came back); in a book,
 `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 
 ## Element contract

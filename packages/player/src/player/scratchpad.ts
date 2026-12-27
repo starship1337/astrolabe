@@ -1,21 +1,29 @@
 /**
- * The scratchpad of an exercise (`<astl-player scratchpad>`): one drawing board for all of its pages, to work things out
- * on, at hand as its reference sheets are. What is on it is no answer: it is never checked nor handed in, and the player
- * keeps it with the answers in the snapshot. In a module of its own: a player without the attribute never loads it, and
- * the board (board/scratchpad.ts) loads the first time the scratchpad opens.
+ * The scratchpads of an exercise (`<astl-player scratchpad>`): drawing boards to work things out on. Every numbered task
+ * has one of its own, whose button stands at the task's foot; an exercise without numbered tasks has one for all of its
+ * pages, at hand as its reference sheets are, whose button stands with the table of contents and the sheets
+ * (player/contents.ts). What is on a task's goes with the answers of a hand-in, as the working under a task on paper;
+ * what is on the exercise's is the student's alone. None is ever checked, and the player keeps them all with the answers
+ * in the snapshot. In a module of its own: a player without the attribute never loads it, and the board
+ * (board/scratchpad.ts) loads the first time a scratchpad opens.
  *
- * Its button stands with the table of contents and the sheets (player/contents.ts). Where the player has room for both,
- * the scratchpad opens beside the card, in a column that stays in view while the page scrolls: the contents go into
- * their drawer, a spread of two pages shows the one the student was at, and what they were reading stays where it was
- * on the screen. A narrower player opens it over the whole window. A player that gets too narrow for both closes it, or
- * gives it the whole window while the student is at work on it. It opens and works after a hand-in too.
+ * Where the player has room for both, a scratchpad opens beside the card, in a column that stays in view while the page
+ * scrolls: the contents go into their drawer, a spread of two pages shows the one the student was at, and what they were
+ * reading stays where it was on the screen. The button of another task turns to the board of that task. A narrower
+ * player opens it over the whole window, where a strip shows what the task says. A player that gets too narrow for both
+ * closes it, or gives it the whole window while the student is at work on it.
  *
- * The player has the state `scratchpad` while it is open beside the card, already as its room is measured, so a host
+ * With something on it the button of a task's is a small picture of it; after a hand-in it stands under its task, large
+ * and locked. The exercise's opens and works after a hand-in too.
+ *
+ * The player has the state `scratchpad` while one is open beside the card, already as its room is measured, so a host
  * that keeps the player in a column may widen it. Hosts style the parts `scratchpad`, `scratchpad-title` and
- * `scratchpad-button` (with `contents-button`).
+ * `scratchpad-button` (with `contents-button`), and at a task `task-scratchpad`, `task-scratchpad-button` and
+ * `task-scratchpad-title`.
  */
-import { createI18n, directionOf, type MessageCatalog, type Translate } from '@astl/core';
-import { css, html, nothing, type TemplateResult } from 'lit';
+import { createI18n, directionOf, type MessageCatalog, type Scratchpads, type Translate } from '@astl/core';
+import { css, html, nothing, render, type TemplateResult } from 'lit';
+import type { AttemptController } from '../attempt/controller.js';
 import type { AstlScratchpad } from '../board/scratchpad.js';
 import en from '../messages/scratchpad/en.json' with { type: 'json' };
 import pl from '../messages/scratchpad/pl.json' with { type: 'json' };
@@ -30,6 +38,7 @@ import {
   icon,
   mountContents as mountPages,
 } from './contents.js';
+import { FOOT, placeFoot, type ReadView, taskText } from './task-pad.js';
 
 /** The narrowest card beside the scratchpad (rem): a small phone's. */
 const CARD_MIN_REM = 20;
@@ -43,45 +52,77 @@ export const scratchpadMessages: readonly MessageCatalog[] = [
   { namespace: PLAYER_NAMESPACE, locale: 'pl', messages: pl },
 ];
 
-/** What the player gives the scratchpad when it mounts a view. */
+/** What the player gives the scratchpads when it mounts a view. */
 export interface ScratchpadHost {
-  /** The player: its width decides where the scratchpad opens, its shadow root takes its stylesheet. */
+  /** The player: its width decides where a scratchpad opens, its shadow root takes its stylesheet. */
   readonly player: HTMLElement;
   /** The page elements, in order. */
   readonly pages: readonly HTMLElement[];
+  /** The tasks of the view, in order: the place of a task among them names its scratchpad. */
+  readonly tasks: readonly HTMLElement[];
+  readonly view: ReadView;
+  readonly controller: AttemptController;
   /** The UI locale. */
   readonly locale: string;
   /** The language of the content: numbers in formulas are typed as it writes them. */
   readonly lang: string;
-  /** What is on the scratchpad, as `@astl/core/drawing` writes it. */
+  /** What is on the exercise's scratchpad, as `@astl/core/drawing` writes it. */
   readonly value: string;
-  /** The student changed what is on it. */
-  changed(value: string): void;
+  /** What is on those of the tasks. */
+  readonly values: Scratchpads;
+  /** The student changed what is on the scratchpad of the task at `place`, or on the exercise's (null). */
+  changed(value: string, place: string | null): void;
   /** What of the top of the screen the bar over the card covers, in px. */
   covered(): number;
   /** Of two pages side by side, the one that stays when one shows. */
   stay(index: number): void;
   /** `side` changed: the player's states follow at once. */
   states(): void;
-  /** It opened or closed, or its button changed: what else needs the room makes way, and the player renders again. */
+  /** One opened or closed, or its button changed: what else needs the room makes way, and the player renders again. */
   moved(): void;
   announce(message: string): void;
 }
 
 export interface Scratchpad {
-  /** Open beside the card. */
+  /** One is open beside the card. */
   readonly side: boolean;
-  /** The button that opens it, and beside the card closes it. */
-  button(): TemplateResult;
-  /** The scratchpad, from its first opening on: closed, it is hidden and keeps its steps back. */
+  /** The button of the exercise's, which opens it and beside the card closes it; null where the tasks have theirs. */
+  button(): TemplateResult | null;
+  /** The panel, from its first opening on: closed, it is hidden and the board in it keeps its steps back. */
   render(): TemplateResult | typeof nothing;
   /** Follows a render of the player. */
   rendered(): void;
-  /** Closes the whole window; beside the card it stays open. */
+  /**
+   * Closes the whole window, and puts what is being typed for a task on its board: what comes next hands it in. Beside
+   * the card a scratchpad stays open.
+   */
   leave(): void;
-  /** Empties it, a step the student can take back. */
+  /** Empties them, a step the student can take back; one left from before the tasks had theirs goes. */
   clear(): void;
   destroy(): void;
+}
+
+/** A scratchpad: the exercise's, or a task's. */
+interface Sheet {
+  /** What is on it. */
+  value: string;
+  /** Its board, once it has loaded: it keeps its steps back while another one is open. */
+  pad: AstlScratchpad | null;
+  /** The board loads; it did not. */
+  busy: boolean;
+  failed: boolean;
+  /** Null for the exercise's. */
+  readonly of: {
+    readonly task: HTMLElement;
+    readonly place: string;
+    /** The task's number. */
+    readonly n: string;
+    /** What stands at the task's foot. */
+    readonly foot: HTMLElement;
+    /** The picture on its button, and the drawing it is of. */
+    picture: Element | null;
+    pictured: string;
+  } | null;
 }
 
 const PAD_ICON = icon(
@@ -142,7 +183,7 @@ export function mountContents(host: ContentsHost): Contents {
 }
 
 export function mountScratchpad(host: ScratchpadHost): Scratchpad {
-  const { player, pages, locale } = host;
+  const { player, pages, controller, locale } = host;
   const root = player.shadowRoot as ShadowRoot;
   adoptScratchpadSheet(root);
   const t: Translate = createI18n({
@@ -151,11 +192,32 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
   const find = (selector: string) => root.querySelector<HTMLElement>(selector);
   const card = find('.root > .canvas') as HTMLElement;
 
-  let { value } = host;
-  let pad: AstlScratchpad | null = null;
-  /** The board while it loads; whether it did not. */
-  let loading: Promise<void> | null = null;
-  let failed = false;
+  const sheetOf = (value: string, of: Sheet['of']): Sheet => ({
+    value,
+    pad: null,
+    busy: false,
+    failed: false,
+    of,
+  });
+  /** Those of the numbered tasks. A task without a number has none: nothing would say whose it is. */
+  const sheets = host.tasks.flatMap((task, i) => {
+    const n = task.getAttribute('number');
+    if (n === null) return [];
+    const foot = document.createElement('div');
+    foot.className = FOOT;
+    foot.setAttribute('part', 'task-scratchpad');
+    foot.lang = locale;
+    foot.dir = directionOf(locale);
+    const place = `${i}`;
+    return [sheetOf(host.values[place] ?? '', { task, place, n, foot, picture: null, pictured: '' })];
+  });
+  /** The exercise's: where no task is numbered, and as long as there is something on it from before they had theirs. */
+  let common: Sheet | null = sheets.length === 0 || host.value !== '' ? sheetOf(host.value, null) : null;
+  const all = () => (common === null ? sheets : [...sheets, common]);
+
+  /** The one in the panel, from its opening on; the one asked for last, while its board loads. */
+  let current: Sheet | null = null;
+  let asked: Sheet | null = null;
   /** Where it is open. */
   let place: 'side' | 'window' | null = null;
   let side = false;
@@ -169,10 +231,17 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
   const { signal } = off;
   for (const type of ['pointerdown', 'focusin']) {
     const touch = ({ target }: Event) => {
-      if (target instanceof Element && target !== card) touched = target;
+      // A button stays while what is in it changes, as at a task's foot.
+      if (target instanceof Element && target !== card) touched = target.closest('button') ?? target;
     };
     card.addEventListener(type, touch, { signal });
   }
+
+  /** The button that opens a sheet. */
+  const buttonOf = (sheet: Sheet | null) =>
+    sheet?.of ? sheet.of.foot.querySelector('button') : find('.scratchpad-button');
+  /** A task's no longer changes once the answers are handed in; the exercise's is no part of them. */
+  const isOver = (sheet: Sheet) => sheet.of !== null && controller.readOnly;
 
   /** Whether the card and the scratchpad have room beside each other. */
   const fits = () => {
@@ -233,28 +302,53 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
 
   /** Over the whole window, once the board has drawn what is on it. */
   const expand = async () => {
+    const pad = current?.pad;
     await pad?.updateComplete;
     if (place === 'window') pad?.board.open();
   };
   const close = () => {
-    pad?.board.close();
+    const sheet = current;
+    sheet?.pad?.board.close();
     const back = hold();
     move(null, (now) => {
       back();
       // The button may have moved with the contents: the one there now takes the focus.
-      if (now || root.activeElement === null) find('.scratchpad-button')?.focus({ preventScroll: true });
+      if (now || root.activeElement === null) buttonOf(sheet)?.focus({ preventScroll: true });
     });
   };
+  /** Closes it where the student went on without it: the focus is where they are. */
+  const fold = () => {
+    current?.pad?.board.close();
+    if (place !== null) move(null, hold());
+  };
 
-  const load = async () => {
+  const nameOf = ({ of }: Sheet) => (of === null ? t('scratchpad.title') : t('scratchpad.task', { n: of.n }));
+
+  /** What a task says, for the window that covers it. */
+  const textOf = ({ place, n }: NonNullable<Sheet['of']>) => {
+    const name = document.createElement('p');
+    name.className = `${FOOT}-name`;
+    name.lang = locale;
+    name.dir = directionOf(locale);
+    name.textContent = t('task.name', { n });
+    return taskText(host.view, Number(place), name, (tag) => runtime.elements.get(tag)?.manifest);
+  };
+
+  /** The board of a sheet, loaded the first time; null where it did not. */
+  const load = async (sheet: Sheet): Promise<AstlScratchpad | null> => {
+    if (sheet.pad !== null) return sheet.pad;
+    sheet.failed = false;
+    sheet.busy = true;
     try {
       const { createScratchpad } = await import('../board/scratchpad.js');
-      pad = createScratchpad({
-        name: t('scratchpad.title'),
-        value,
+      const { of } = sheet;
+      sheet.pad = createScratchpad({
+        name: nameOf(sheet),
+        value: sheet.value,
+        question: of === null ? null : textOf(of),
         report: (now) => {
-          value = now;
-          host.changed(now);
+          sheet.value = now;
+          host.changed(now, of?.place ?? null);
         },
         announce: host.announce,
         t,
@@ -262,30 +356,35 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
         lang: host.lang,
         closed: () => {
           // Beside the card it goes on there.
-          if (place === 'window' && !signal.aborted) close();
+          if (place === 'window' && current === sheet && !signal.aborted) close();
         },
       });
     } catch (error) {
       console.error(error);
-      failed = true;
+      sheet.failed = true;
       host.announce(t('scratchpad.failed'));
     }
+    sheet.busy = false;
+    return sheet.pad;
   };
 
-  const open = async () => {
-    if (loading !== null) return;
-    if (pad === null) {
-      failed = false;
-      loading = load();
+  const open = async (sheet: Sheet) => {
+    asked = sheet;
+    if (sheet.busy) return;
+    const loading = load(sheet);
+    if (sheet.busy) host.moved();
+    const pad = await loading;
+    if (signal.aborted) return;
+    // It did not load, or the student went on meanwhile: to another task's, or to the hand-in.
+    if (pad === null || asked !== sheet || isOver(sheet)) {
       host.moved();
-      await loading;
-      loading = null;
-      if (signal.aborted) return;
-      if (pad === null) {
-        host.moved();
-        return;
-      }
+      return;
     }
+    // It was handed in before the student started over.
+    pad.locked = false;
+    // What was being typed on the one that stood here goes on its board.
+    if (current !== sheet) current?.pad?.board.close();
+    current = sheet;
     const back = hold();
     // The state before the player is measured: a host may give it more room for the scratchpad.
     side = true;
@@ -298,9 +397,13 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
     }
     move('side', (now) => {
       back();
-      if (now) pad?.board.focus();
+      if (now) pad.board.focus();
       find('.scratchpad')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     });
+  };
+  const press = (sheet: Sheet) => {
+    if (side && current === sheet) close();
+    else if (!isOver(sheet)) void open(sheet);
   };
 
   // A frame later, outside the observer's delivery: what moves changes the size it reports. A player hidden for a
@@ -311,37 +414,127 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
     resized = requestAnimationFrame(() => {
       if (place !== 'side' || player.clientWidth === 0 || fits()) return;
       // At work on it, or in the whole window already: it goes on there.
-      if (pad?.board.whole || find('.scratchpad')?.contains(root.activeElement)) {
+      if (current?.pad?.board.whole || find('.scratchpad')?.contains(root.activeElement)) {
         move('window', (now) => {
           if (now) void expand();
         });
-      } else {
-        const back = hold();
-        move(null, back);
-      }
+      } else move(null, hold());
     });
   });
   resize.observe(player);
+
+  // A task's closes when the answers are handed in, which takes it to its task, and when the task goes with its page.
+  const unsubscribe = controller.subscribe(() => {
+    if (!current?.of) return;
+    const { task } = current.of;
+    if (isOver(current)) {
+      fold();
+      current = null;
+    } else if (pages.some((page) => page.hidden && page.contains(task))) fold();
+  });
+
+  /** The small picture of a sheet, drawn once its button shows it. */
+  const picture = async (sheet: Sheet, of: NonNullable<Sheet['of']>) => {
+    const { value } = sheet;
+    if (of.pictured === value) return;
+    of.pictured = value;
+    try {
+      const { adoptPictureSheet, smallPicture } = await import('../board/picture.js');
+      const drawn = await smallPicture(value, host.lang);
+      if (signal.aborted || of.pictured !== value) return;
+      adoptPictureSheet(root);
+      of.picture = drawn;
+    } catch (error) {
+      // The button works without it.
+      console.error(error);
+    }
+    drawFoot(sheet, of);
+  };
+  /** The sheet itself under its task, once it no longer changes. */
+  const show = async (sheet: Sheet, of: NonNullable<Sheet['of']>) => {
+    if (sheet.busy || sheet.failed) return;
+    const pad = await load(sheet);
+    if (pad !== null) pad.locked = true;
+    if (!signal.aborted) drawFoot(sheet, of);
+  };
+
+  const drawFoot = (sheet: Sheet, of: NonNullable<Sheet['of']>) => {
+    const { state } = controller;
+    const { foot, task, n } = of;
+    const { value, pad, busy } = sheet;
+    const over = state === 'submitted' || state === 'review';
+    const failed = sheet.failed ? html`<p class="scratchpad-failed">${t('scratchpad.failed')}</p>` : nothing;
+    if (over && value === '') {
+      foot.remove();
+      return;
+    }
+    placeFoot(foot, task, over);
+    if (over) {
+      if (!pad?.locked) void show(sheet, of);
+      render(
+        html`<p class="pad-title" part="task-scratchpad-title">${t('scratchpad.yours')}</p>${pad?.locked ? pad : nothing}${failed}`,
+        foot,
+      );
+      return;
+    }
+    const opened = side && current === sheet;
+    const used = value !== '' && !opened;
+    if (used) void picture(sheet, of);
+    // Its name goes on from the word everybody sees.
+    const whose = html`<span class="astl-vh"> ${t('scratchpad.task.of', { n, used: `${used}` })} </span>`;
+    render(
+      html`<button
+          type="button"
+          class="pad-button"
+          part="task-scratchpad-button"
+          aria-expanded=${opened ? 'true' : 'false'}
+          aria-controls=${current === sheet ? 'scratchpad' : nothing}
+          aria-disabled=${controller.readOnly ? 'true' : nothing}
+          ?data-used=${used}
+          ?data-busy=${busy}
+          @click=${() => press(sheet)}
+        >
+          ${
+            used
+              ? html`<span class="pad-picture">${of.picture}</span
+                  ><span class="pad-words"
+                    ><strong>${t('scratchpad.title')}</strong>${whose}<span>${t('scratchpad.open')}</span></span
+                  >`
+              : html`${PAD_ICON}<span>${t('scratchpad.title')}${whose}</span>`
+          }</button
+        >${failed}`,
+      foot,
+    );
+  };
 
   return {
     get side() {
       return side;
     },
-    button: () => html`<button
+    button() {
+      const sheet = common;
+      if (sheet === null) return null;
+      const opened = side && current === sheet;
+      return html`<button
         type="button"
         class="contents-button scratchpad-button"
         part="contents-button scratchpad-button"
-        aria-expanded=${side ? 'true' : 'false'}
-        aria-controls=${pad === null ? nothing : 'scratchpad'}
-        ?data-busy=${loading !== null}
-        @click=${() => (side ? close() : void open())}
+        aria-expanded=${opened ? 'true' : 'false'}
+        aria-controls=${current === sheet ? 'scratchpad' : nothing}
+        ?data-busy=${sheet.busy}
+        @click=${() => press(sheet)}
       >
         ${PAD_ICON}<span>${t('scratchpad.title')}</span></button
-      >${failed ? html`<p class="scratchpad-failed">${t('scratchpad.failed')}</p>` : nothing}`,
-    render: () =>
-      pad === null
-        ? nothing
-        : html`<div class="scratchpad-place" data-place=${place ?? nothing} ?hidden=${place === null}>
+      >${sheet.failed ? html`<p class="scratchpad-failed">${t('scratchpad.failed')}</p>` : nothing}`;
+    },
+    render() {
+      if (current === null) return nothing;
+      const { of, pad } = current;
+      const about =
+        of === null
+          ? t('scratchpad.about')
+          : t('scratchpad.task.about', { handedIn: `${controller.policy.mode === 'test'}` });
+      return html`<div class="scratchpad-place" data-place=${place ?? nothing} ?hidden=${place === null}>
             <section
               class="scratchpad"
               part="scratchpad"
@@ -351,8 +544,8 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
             >
               <div class="scratchpad-head">
                 <div class="scratchpad-heading">
-                  <h2 class="scratchpad-title" part="scratchpad-title" id="scratchpad-title">${t('scratchpad.title')}</h2>
-                  <p>${t('scratchpad.about')}</p>
+                  <h2 class="scratchpad-title" part="scratchpad-title" id="scratchpad-title">${nameOf(current)}</h2>
+                  <p>${about}</p>
                 </div>
                 <button type="button" class="contents-close" aria-label=${t('scratchpad.close')} @click=${close}>
                   ${CLOSE_ICON}
@@ -360,25 +553,38 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
               </div>
               ${pad}
             </section>
-          </div>`,
+          </div>`;
+    },
     rendered() {
+      for (const sheet of sheets) if (sheet.of) drawFoot(sheet, sheet.of);
       const then = settle;
       const now = first;
       first = false;
       then?.(now);
     },
     leave() {
-      if (place === 'window' || pad?.board.whole) pad?.board.close();
+      const board = current?.pad?.board;
+      if (current?.of || place === 'window' || board?.whole) board?.close();
     },
     clear() {
-      if (pad === null) value = '';
-      else pad.board.clear();
+      for (const sheet of all()) {
+        if (sheet.pad === null) sheet.value = '';
+        else sheet.pad.board.clear();
+      }
+      if (sheets.length === 0 || common === null) return;
+      if (current === common) {
+        fold();
+        current = null;
+      }
+      common = null;
     },
     destroy() {
+      unsubscribe();
       resize.disconnect();
       cancelAnimationFrame(resized);
       cancelAnimationFrame(frame);
       off.abort();
+      for (const { of } of sheets) of?.foot.remove();
     },
   };
 }
@@ -428,7 +634,7 @@ const buttonStyles = css`
   .contents-foot > .scratchpad-button:hover {
     background: color-mix(in srgb, var(--astl-accent-soft) 40%, transparent);
   }
-  .scratchpad-button[data-busy] > * {
+  :is(.scratchpad-button, .pad-button)[data-busy] > * {
     animation: scratchpad-wait 0.8s 0.3s ease-in-out infinite alternate;
   }
   @keyframes scratchpad-wait {
@@ -448,9 +654,142 @@ const buttonStyles = css`
     flex-wrap: wrap;
   }
   @media (forced-colors: active) {
-    .scratchpad-button[aria-expanded='true'] {
+    :is(.scratchpad-button, .pad-button)[aria-expanded='true'] {
       forced-color-adjust: none;
     }
+  }
+`;
+
+// At a task's foot: in the row of its Check, closer to it than what stands there else is, or in a row of its own. The
+// button is quiet until something is on the sheet, then a small card with a picture of it, whose place has its size
+// before the picture comes. Handed in, the sheet stands there itself.
+const footStyles = css`
+  .canvas .astl-pad {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-ui);
+    line-height: 1.35;
+  }
+  .help-actions:has(> .astl-pad) {
+    column-gap: var(--astl-space-2);
+  }
+  .pad-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: var(--astl-target-min);
+    margin: 0;
+    padding: 0;
+    padding-inline: 11px 14px;
+    border: var(--astl-outline-width) solid transparent;
+    border-radius: var(--astl-radius-m);
+    background: none;
+    color: var(--astl-accent);
+    font: inherit;
+    font-weight: 700;
+    text-align: start;
+    cursor: pointer;
+  }
+  .pad-button[aria-expanded='true'] {
+    border-color: var(--astl-accent);
+    background: var(--astl-accent);
+    color: var(--astl-on-accent);
+  }
+  .pad-button[data-used] {
+    gap: 12px;
+    padding: 4px;
+    padding-inline-end: 16px;
+    border-color: var(--astl-line);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+  }
+  .pad-button[aria-disabled='true'] {
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .pad-button:hover:not([aria-expanded='true'], [aria-disabled='true']) {
+      background: color-mix(in srgb, var(--astl-accent-soft) 40%, var(--astl-surface));
+    }
+  }
+  .pad-picture {
+    flex: 0 1 5rem;
+    display: block;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--astl-line);
+    border-radius: calc(var(--astl-radius-m) - 4px);
+    background: var(--astl-surface);
+    overflow: clip;
+  }
+  .pad-words {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .pad-words > span {
+    color: var(--astl-accent);
+    font-size: 0.9375rem;
+  }
+  .canvas .pad-title {
+    margin-block: 0 var(--astl-space-2);
+    font-weight: 700;
+  }
+  .astl-pad > astl-scratchpad {
+    --astl-outline: var(--astl-line);
+  }
+`;
+
+// What a task says, in the strip of the window that covers it (board/window.ts): content with the card's look and none
+// of the card, its first pictures small at the side.
+const textStyles = css`
+  astl-scratchpad > .canvas {
+    display: flow-root;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  astl-scratchpad > .canvas astl-task {
+    display: block;
+    clear: none;
+    margin-block: 0;
+    padding-inline-start: 0;
+  }
+  .canvas .astl-pad-name {
+    margin-block: 0 var(--astl-space-1);
+    font-weight: 700;
+  }
+  .canvas .astl-pad-said {
+    margin-block-end: var(--astl-space-3);
+  }
+  astl-scratchpad > .canvas astl-task > .astl-task-head,
+  astl-scratchpad > .canvas astl-task > :last-child {
+    margin-block-end: 0;
+  }
+  astl-scratchpad > .canvas .astl-task-head + * {
+    margin-block-start: var(--astl-space-2);
+  }
+  astl-scratchpad > .canvas astl-chart {
+    max-inline-size: 26rem;
+  }
+  .canvas[data-tight] astl-task .astl-subtask-body > .astl-pad-said {
+    clear: none;
+  }
+  astl-scratchpad > .canvas .astl-pad-picture {
+    float: inline-end;
+    clear: inline-end;
+    max-inline-size: 38%;
+    margin-block: 0 var(--astl-space-1);
+    margin-inline: var(--astl-space-3) 0;
+  }
+  astl-scratchpad > .canvas :is(img.astl-pad-picture, .astl-pad-picture img) {
+    inline-size: auto;
+    max-block-size: 9rem;
   }
 `;
 
@@ -592,7 +931,7 @@ const placeStyles = css`
   }
 `;
 
-const scratchpadSheets = [barStyles, buttonStyles, threeStyles, placeStyles]
+const scratchpadSheets = [barStyles, buttonStyles, footStyles, textStyles, threeStyles, placeStyles]
   .map((part) => part.styleSheet)
   .filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
 

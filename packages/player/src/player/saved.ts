@@ -91,10 +91,14 @@ export function readSaved(viewHash: string | null, { mode, seed }: AttemptPolicy
   return null;
 }
 
+/** Whether there is anything of the student's in a snapshot, an answer or something on a scratchpad. */
+const hasWork = ({ answers, scratchpad, scratchpads }: Snapshot): boolean =>
+  Object.keys(answers).length > 0 || scratchpad !== undefined || scratchpads !== undefined;
+
 /** Keeps a snapshot of the attempt under this policy. False when work the student could lose is kept nowhere. */
 export function writeSaved(snapshot: Snapshot, { mode, seed }: AttemptPolicy): boolean {
-  const { viewHash, answers, page, submitted, scratchpad } = snapshot;
-  const work = Object.keys(answers).length > 0 || scratchpad !== undefined;
+  const { viewHash, page, submitted } = snapshot;
+  const work = hasWork(snapshot);
   try {
     if (viewHash !== null) {
       const own = PREFIX + viewHash;
@@ -143,8 +147,8 @@ export interface SavedLine {
 
 /** The line about what came back; null when that is nothing of the student's, only the page they were at. */
 export function savedLine(player: HTMLElement, { snapshot, other }: Saved): SavedLine | null {
-  const { answers, scratchpad, submitted } = snapshot;
-  if (Object.keys(answers).length === 0 && scratchpad === undefined) return null;
+  const { submitted } = snapshot;
+  if (!hasWork(snapshot)) return null;
   const root = player.shadowRoot as ShadowRoot;
   const { styleSheet } = savedStyles;
   if (styleSheet && !root.adoptedStyleSheets.includes(styleSheet)) {

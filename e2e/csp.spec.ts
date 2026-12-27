@@ -671,6 +671,40 @@ test('Given the strict CSP, When a student draws on the scratchpad beside the ca
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP and an exercise with numbered tasks, When a student draws on the scratchpad of a task, over the whole window and beside the card, Then the board, what the task says over it and the small picture of it come with no policy violation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await strictAttempt(page, 'gap/gap-task-parts', 'scratchpad');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const opener = player(page).getByRole('button', { name: 'Scratchpad for task 1' });
+  await opener.click();
+  const dialog = player(page).getByRole('dialog', { name: 'Scratchpad for task 1' });
+  await expect(dialog).toBeVisible();
+  await expect(player(page).locator('astl-scratchpad .astl-pad-name')).toHaveCSS('font-weight', '700');
+  const draw = async (by: number) => {
+    const box = await player(page).locator('astl-scratchpad .sheet').boundingBox();
+    const [x, y] = [box?.x ?? 0, (box?.y ?? 0) + by];
+    await page.mouse.move(x + 40, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 240, y + 60, { steps: 8 });
+    await page.mouse.up();
+  };
+  await draw(80);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(opener.locator('.pad-picture > svg')).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await opener.click();
+  await expect(player(page).getByRole('region', { name: 'Scratchpad for task 1' })).toHaveCSS(
+    'position',
+    'sticky',
+  );
+  await draw(160);
+  await expect(player(page).locator('astl-scratchpad svg.drawing path')).toHaveCount(2);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP and a player that keeps the work in the browser, When the student comes back to it, Then the line about it and its question show with no policy violation', async ({
   page,
 }) => {

@@ -1,8 +1,16 @@
 /**
  * The board of a scratchpad (player/scratchpad.ts), in a shadow root of its own: as large as the place it stands in, its
- * sheet scrolling in it, or over the whole window. Loaded the first time a scratchpad opens.
+ * sheet scrolling in it, or over the whole window. A task's shows there what the task says; handed in with it, it is
+ * locked and as high as what is drawn on it. Loaded the first time a scratchpad opens or shows.
  */
-import { type CSSResultGroup, css, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
+import {
+  type CSSResultGroup,
+  css,
+  html,
+  LitElement,
+  type PropertyDeclarations,
+  type TemplateResult,
+} from 'lit';
 import { visuallyHidden } from '../a11y.js';
 import { Board, type BoardOptions, boardStyles } from './board.js';
 
@@ -11,10 +19,15 @@ export interface PadOptions extends BoardOptions {
   readonly name: string;
   /** What is on it when it opens first. */
   readonly value: string;
+  /** What the task says that it is about, for the whole window, which covers the task; null for no task's. */
+  readonly question: HTMLElement | null;
 }
 
 export class AstlScratchpad extends LitElement {
-  static override properties: PropertyDeclarations = { value: { attribute: false } };
+  static override properties: PropertyDeclarations = {
+    value: { attribute: false },
+    locked: { type: Boolean, reflect: true },
+  };
   static override styles: CSSResultGroup = [
     visuallyHidden,
     ...boardStyles,
@@ -25,6 +38,9 @@ export class AstlScratchpad extends LitElement {
         flex-direction: column;
         min-block-size: 0;
       }
+      :host([locked]) {
+        display: block;
+      }
       :focus-visible {
         outline: var(--astl-focus-width) solid var(--astl-focus);
         outline-offset: var(--astl-focus-offset);
@@ -34,6 +50,8 @@ export class AstlScratchpad extends LitElement {
 
   /** What is on it, as `@astl/core/drawing` writes it. */
   declare value: string;
+  /** It only shows what is on it. */
+  declare locked: boolean;
   readonly #options: PadOptions;
   #board: Board | null = null;
 
@@ -41,6 +59,7 @@ export class AstlScratchpad extends LitElement {
     super();
     this.#options = options;
     this.value = options.value;
+    this.locked = false;
   }
 
   /** Once it is on the page: the board draws in the element's root. */
@@ -57,15 +76,16 @@ export class AstlScratchpad extends LitElement {
   }
 
   protected override render(): TemplateResult {
+    const { name, question } = this.#options;
     return this.board.render({
       value: this.value,
-      task: this.#options.name,
+      task: question === null ? name : { name, content: html`<slot name="question"></slot>` },
       paper: 'squares',
-      rows: 'fill',
+      rows: this.locked ? 0 : 'fill',
       picture: null,
       tools: ['draw', 'text', 'formula', 'axes'],
       graphs: false,
-      locked: false,
+      locked: this.locked,
     });
   }
 }
@@ -75,5 +95,12 @@ export function createScratchpad(options: PadOptions): AstlScratchpad {
   if (customElements.get('astl-scratchpad') === undefined) {
     customElements.define('astl-scratchpad', AstlScratchpad);
   }
-  return new AstlScratchpad(options);
+  const pad = new AstlScratchpad(options);
+  if (options.question !== null) {
+    options.question.slot = 'question';
+    pad.append(options.question);
+    // Its charts are drawn a moment after it shows: there may be more of it than the window's strip has room for.
+    new ResizeObserver(() => requestAnimationFrame(() => pad.requestUpdate())).observe(options.question);
+  }
+  return pad;
 }

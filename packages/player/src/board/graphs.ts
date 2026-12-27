@@ -15,7 +15,6 @@ import {
   type DrawingColor,
   type DrawingGraph,
   type DrawingPoint,
-  drawFormula,
 } from '@astl/core/drawing';
 import { mathNodes, readFormula } from '@astl/core/formula';
 import {
@@ -36,9 +35,10 @@ import { live } from 'lit/directives/live.js';
 import en from '../messages/graphs/en.json' with { type: 'json' };
 import pl from '../messages/graphs/pl.json' with { type: 'json' };
 import { mathText } from '../player/math-text.js';
+import { buildAxes } from './axes.js';
 import type { FormulaDock } from './dock.js';
 import type { OwnIcon } from './icons.js';
-import { build, SVG_NAMESPACE } from './nodes.js';
+import { build } from './nodes.js';
 import { endsOf } from './scene.js';
 import type { Button, Toolbars } from './toolbar.js';
 import { type Words, wordsOf } from './words.js';
@@ -142,11 +142,7 @@ export class Graphs {
 
   /** Axes with their graphs, drawn. */
   draw(axes: DrawingAxes, inks: Readonly<Record<DrawingColor | 'paper', string>>): Node {
-    const { node, names } = drawAxes(axes, inks, this.#lang);
-    const group = document.createElementNS(SVG_NAMESPACE, 'g');
-    const formulas = names.map((name) => drawFormula(name, inks[name.color ?? 'ink'], GRAPH_NAME_FONT));
-    group.append(build(node), ...formulas.map((formula) => build(formula)));
-    return group;
+    return buildAxes(drawAxes(axes, inks, this.#lang), inks, GRAPH_NAME_FONT);
   }
 
   /** Axes pulled by their grip `index` (`endsOf`) to a point of a sheet so wide, no further than they fit on it. */

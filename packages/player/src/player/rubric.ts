@@ -73,6 +73,8 @@ export interface RubricsHost {
   announce(message: string): void;
   /** The student ticked something: the snapshot is another one. */
   changed(): void;
+  /** Whether something is on the scratchpad of the task a question stands in: worked out there, it is answered. */
+  worked(element: Element): boolean;
 }
 
 export interface Rubrics {
@@ -84,6 +86,8 @@ export interface Rubrics {
   has(element: Element): boolean;
   /** What a result says of the rubrics that came with it: as it came, whatever the student writes after it. */
   told(response: CheckResponse | SubmitResponse): Told | null;
+  /** The host's `worked` says something else of a question. */
+  refresh(): void;
   /** Removes what it drew and stops listening. */
   destroy(): void;
 }
@@ -178,7 +182,7 @@ export function mountRubrics(host: RubricsHost): Rubrics {
     });
   }
 
-  const answered = (row: Row): boolean => row.element.units().answered > 0;
+  const answered = (row: Row): boolean => row.element.units().answered > 0 || host.worked(row.element);
 
   /** Content of the question's language among UI texts. */
   const inContent = <T extends HTMLElement>(row: Row, node: T): T => {
@@ -406,6 +410,7 @@ export function mountRubrics(host: RubricsHost): Rubrics {
       if (!said.has(response)) said.set(response, tell(response));
       return said.get(response) ?? null;
     },
+    refresh: updateAll,
     destroy() {
       unsubscribe();
       for (const { box } of rows) box.remove();

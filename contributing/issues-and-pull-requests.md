@@ -64,8 +64,8 @@ the wrong place comes back.
   presentation do not get it.
 - `accessibility`: only for an issue that designs an alternative to content shown by colour, pointer or picture alone;
   every issue meets WCAG 2.2 AA anyway.
-- `i18n`, `testing`, `release/ci` and `documentation` as their descriptions say. Maintainers set `good first issue`
-  and `help wanted`.
+- `i18n`, `testing`, `release/ci` and `documentation` as their descriptions say. Maintainers set `good first issue`,
+  `help wanted` and `priority: high` (to do before the others of its milestone).
 
 ## Pictures
 

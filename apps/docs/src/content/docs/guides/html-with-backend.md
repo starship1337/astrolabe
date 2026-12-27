@@ -96,7 +96,7 @@ every response is `no-store`. Store records that do not validate (policy, key, c
 or grading failures end in a generic `500 internal_error`; pass `onError(error, request)` to log them.
 
 Plug your own storage in by implementing `AttemptStore` (an `AttemptRecord` is `{ id, key, policy, checksUsed,
-submitted, createdAt, hintsUsed? }`):
+submitted, createdAt, hintsUsed? }`, a `Submission` `{ answers, scratchpads?, response }`):
 
 ```ts
 interface AttemptStore {
@@ -104,7 +104,7 @@ interface AttemptStore {
   /** Count one check and return the record after counting. */
   recordCheck(id: string): Promise<AttemptRecord | null>;
   /** Close the attempt; false when it was already submitted. */
-  recordSubmit(id: string, submission: { answers: Answers; response: SubmitResponse }): Promise<boolean>;
+  recordSubmit(id: string, submission: Submission): Promise<boolean>;
   /** Count one hint of a view element or page in `hintsUsed`. Without it, `hint` answers `403 hints_not_allowed`. */
   recordHint?(id: string, element: string): Promise<AttemptRecord | null>;
 }

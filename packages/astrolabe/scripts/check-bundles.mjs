@@ -170,8 +170,10 @@ const BUDGETS = {
   // comes with their views (`steps` below). 127.5 / 43.5 until 2026-12-24: rubrics (their names and five issue codes in
   // the format, when the policy shows them, the place for a model answer in an element's context, a checker's rubrics
   // handed on, what a result says of comparing, the import of their module) came to 129.3 / 44.1. The rest of them comes
-  // with their views (`rubric` below).
-  firstLoad: { raw: 129.5 * KIB, gzip: 44.25 * KIB },
+  // with their views (`rubric` below). 129.5 / 44.25 until 2026-12-27: a scratchpad for each numbered task (theirs in the
+  // snapshot and in what is handed in, a task worked on one counted as answered, `getScratchpads`, the text of a view as
+  // it came) came to 130.5 / 44.5.
+  firstLoad: { raw: 130.75 * KIB, gzip: 44.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -203,14 +205,18 @@ const BUDGETS = {
   // formula came to 101.9 / 39.2. 102 / 39.5 for the first use and 8.5 / 4.25 for its own until 2026-12-25: axes (their
   // place in the format of a drawing, the tool, moving and pulling them, their strings), with the line being typed kept
   // in sight, and the bars of absolute values (see `formulaField`) came to 111.1 / 42.6 and 10.6 / 4.9. How axes and
-  // graphs are drawn, and their panel, load with the first of them (`graphs` below).
+  // graphs are drawn, and their panel, load with the first of them (`graphs` below). 111.25 / 42.75 and 10.75 / 5 until
+  // 2026-12-27: the look of a drawing in a module of its own, which its small picture shares (`scratchpad` below), what a
+  // task says over a board that stands beside it, and a tablet's window with its tools in one row came to 112.5 / 43.3
+  // and 11.1 / 5.1.
   drawing: {
-    own: { raw: 10.75 * KIB, gzip: 5 * KIB },
-    firstUse: { raw: 111.25 * KIB, gzip: 42.75 * KIB },
+    own: { raw: 11.25 * KIB, gzip: 5.25 * KIB },
+    firstUse: { raw: 112.75 * KIB, gzip: 43.5 * KIB },
   },
   // What the first axes on a board download: how they and the graphs of formulas are worked out and drawn (core's
-  // graph.ts), their panel, its look and its words in en and pl. Measured 26.1 / 11.4 on 2026-12-25.
-  graphs: { raw: 26.25 * KIB, gzip: 11.5 * KIB },
+  // graph.ts), their panel, its look and its words in en and pl. Measured 26.1 / 11.4 on 2026-12-25. 26.25 / 11.5 until
+  // 2026-12-27: axes as an element in a module of their own, which a small picture shares, came to 26.8 / 12.1.
+  graphs: { raw: 27 * KIB, gzip: 12.25 * KIB },
   // Everything a formatted answer (a long answer with tools) downloads after the first load. `read`: one handed in, or a
   // worked example: its look, the reader of its format and that of formulas. `written`: one to write: its editor, with
   // ProseMirror (203 / 62 of it), the bars, the window and the formula dock it shares with the board. Measured 36.9 /
@@ -222,10 +228,11 @@ const BUDGETS = {
   // of a phone on its side and the bars of absolute values (see `formulaField`) came to 40.2 / 16.6 and 293.8 / 96.8.
   // 40.25 / 16.75 to read and 294 / 97 to write until 2026-12-25: the reader of its format in a file of its own, which
   // the kit shares (`setRubric`), came to 40.4 / 16.8 and 294.0 / 97.0. 40.5 / 17 to read until 2026-12-25: a bar after a
-  // script or a root (see `formulaField`) came to 40.5 / 16.8, a few bytes over.
+  // script or a root (see `formulaField`) came to 40.5 / 16.8, a few bytes over. 294.25 / 97.25 to write until
+  // 2026-12-27: the window it shares with the board (see `drawing`) came to 295.0 / 97.6.
   writing: {
     read: { raw: 40.75 * KIB, gzip: 17 * KIB },
-    written: { raw: 294.25 * KIB, gzip: 97.25 * KIB },
+    written: { raw: 295.25 * KIB, gzip: 97.75 * KIB },
   },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
@@ -398,8 +405,9 @@ const BUDGETS = {
   // loads with the card of an open question. 685.5 / 211.25 until 2026-12-25: axes in the answers a rubric's model answer
   // is read as (core's drawing.ts), their tool and the setting beside it, and the bars of absolute values (see
   // `formulaField`) came to 942.5 / 293.4. 213 gzip until 2026-12-25: a bar after a script or a root (see `formulaField`)
-  // came to 942.7 / 293.5, a few bytes over.
-  editorFirstLoad: (types) => ({ raw: (689.75 + 11 * types) * KIB, gzip: (213.25 + 3.5 * types) * KIB }),
+  // came to 942.7 / 293.5, a few bytes over. 689.75 / 213.25 until 2026-12-27: the player's part of the scratchpads (see
+  // `firstLoad`) and the local checker's came to 944.4 / 294.1.
+  editorFirstLoad: (types) => ({ raw: (691.75 + 11 * types) * KIB, gzip: (213.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -483,9 +491,15 @@ const BUDGETS = {
   // 37.5 until 2026-12-24: the whole window opened by a host and the space before a unit in a formula came to 98.2 / 37.6.
   // 98.25 / 37.75 for the board until 2026-12-25: axes and the bars of absolute values (see `drawing`) came to 107.2 /
   // 40.9. 107.25 / 41 until 2026-12-25: a bar after a script or a root (see `formulaField`) came to 107.4 / 40.9.
+  // 25.75 / 9.5 closed and 107.5 / 41 for the board until 2026-12-27: one for each numbered task (its button in the row
+  // of the task's Check, with its small picture; what the task says, read for the whole window; what was handed in,
+  // under its task; their words in en and pl) came to 33.9 / 12.0 and 109.1 / 41.8. The picture comes with the first
+  // scratchpad that has something on it, with the readers of a drawing and of its formulas, which the board has too:
+  // 38.1 / 15.4.
   scratchpad: {
-    closed: { raw: 25.75 * KIB, gzip: 9.5 * KIB },
-    opened: { raw: 107.5 * KIB, gzip: 41 * KIB },
+    closed: { raw: 34.25 * KIB, gzip: 12.25 * KIB },
+    opened: { raw: 109.25 * KIB, gzip: 42 * KIB },
+    pictured: { raw: 38.25 * KIB, gzip: 15.5 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
@@ -650,8 +664,9 @@ const BUDGETS = {
   // rubrics (the engine, the player's comparison, the card's form, their messages; see `editorFirstLoad` and `rubric`)
   // came to 2467.1 / 720.1. 2467.5 / 720.5 until 2026-12-25: axes and graphs (see `drawing` and `graphs`) and the bars of
   // absolute values (see `formulaField`) came to 2500.6 / 733.2. 2501 / 733.5 until 2026-12-25: a rubric that a host's
-  // own tool writes (`setRubric`) came to 2501.6 / 733.6.
-  standalone: { raw: 2502 * KIB, gzip: 734 * KIB },
+  // own tool writes (`setRubric`) came to 2501.6 / 733.6. 2502 / 734 until 2026-12-27: a scratchpad for each numbered
+  // task (see `scratchpad`; the server's part, the brief's) came to 2514.5 / 737.6.
+  standalone: { raw: 2515 * KIB, gzip: 738 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -680,6 +695,8 @@ const SCRATCHPAD_SOURCES = [['the scratchpad', /\/player\/src\/player\/scratchpa
 const SAVED_SOURCES = [['what the browser keeps', /\/player\/src\/player\/saved\.ts$/]];
 /** The board a drawing is made on: with the drawing element or an opened scratchpad, never up front. */
 const BOARD_SOURCES = [['the board', /\/player\/src\/board\/board\.ts$/]];
+/** The small picture of what is on a scratchpad: with the first that has something on it, never with the module. */
+const PICTURE_SOURCES = [['the small pictures', /\/player\/src\/board\/picture\.ts$/]];
 /** Axes and graphs on it: with the first of them, never with the board. */
 const GRAPH_SOURCES = [
   ['the panel of axes', /\/player\/src\/board\/graphs\.ts$/],
@@ -1031,10 +1048,11 @@ for (const key of reference) {
   line('  + reference sheets', adding.text);
   over('the reference sheets', adding, BUDGETS.reference);
 }
-// Its module in the player, then the board it loads when it opens.
+// Their module in the player, then the board one loads when it opens and the picture of what is on one.
 for (const [state, source] of [
   ['closed', '/player/scratchpad.ts'],
   ['opened', '/board/scratchpad.ts'],
+  ['pictured', '/board/picture.ts'],
 ]) {
   const pads = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith(source));
   if (pads.length === 0) problems.push(`astrolabe-player.js has no chunk of the scratchpad, ${state}`);
@@ -1042,8 +1060,12 @@ for (const [state, source] of [
     const adding = adds(key, player);
     line(`  + scratchpad, ${state}`, adding.text);
     over(`the scratchpad, ${state}`, adding, BUDGETS.scratchpad[state]);
-    if (state === 'closed' && markers(closure(key, false), BOARD_SOURCES).length > 0) {
-      problems.push('the scratchpad loads its board up front, not as it opens');
+    const early = markers(closure(key, false), [...BOARD_SOURCES, ...PICTURE_SOURCES]);
+    if (state === 'closed' && early.length > 0) {
+      problems.push(`the scratchpads load ${early.join(' and ')} up front, not once they need them`);
+    }
+    if (state === 'pictured' && markers(closure(key, false), BOARD_SOURCES).length > 0) {
+      problems.push('the small picture of a scratchpad brings the board');
     }
   }
 }

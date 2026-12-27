@@ -1,20 +1,20 @@
 ---
-title: Scratchpad
-description: Three word problems with a scratchpad at hand - one drawing board for the whole exercise, to sketch and work things out on, kept in the browser and never an answer.
+title: Scratchpads
+description: Three word problems with a scratchpad for each - a drawing board to sketch and work things out on, kept in the browser and never an answer.
 sidebar:
-  label: Scratchpad
+  label: Scratchpads
 ---
 
 import { Code } from '@astrojs/starlight/components';
 import LivePlayer from '../../../components/LivePlayer.astro';
 import { pageWith, scratchpadExercise } from '../../../lib/examples.ts';
 
-Three word problems, and one scratchpad for all of them. Press "Scratchpad" above the card, sketch the garden with
-"Rectangle" (`R`), work the path out with "Formula and calculations" (`F`), then go back and type the answer. What you
-drew is there on the next page too, and after a reload of this one.
+Three word problems, and a scratchpad for each of them. Press "Scratchpad" under the first task, sketch the garden with
+"Rectangle" (`R`), work the path out with "Formula and calculations" (`F`), then go back and type the answer. The button
+shows what you drew now, and it is still there after a reload of this page.
 
-The exercise has a column of this page to itself, so here the scratchpad takes the whole window, as on a phone. In a
-player at least 972px wide it opens beside the card and stays there while the student works.
+The exercise has a column of this page to itself, so here a scratchpad takes the whole window, as on a phone, with the
+task above it. In a player at least 972px wide it opens beside the card and stays there while the student works.
 
 <LivePlayer source={scratchpadExercise} scratchpad />
 
@@ -24,11 +24,13 @@ player at least 972px wide it opens beside the card and stays there while the st
 
 ## What it uses
 
-- **The player** with [`scratchpad`](/reference/player/#scratchpad): where it opens, what keeps it, and how a page gives it
-  more room. The exercise says nothing about it, so the same one plays with a scratchpad or without.
-- **`persist`**, which keeps the answers and the scratchpad in this browser. A host that stores
-  [snapshots](/reference/player/#methods) itself gets the scratchpad in them.
+- **The player** with [`scratchpad`](/reference/player/#scratchpads): where one opens, what keeps it, what a hand-in has
+  of it, and how a page gives it more room. The exercise says nothing about it, so the same one plays with scratchpads
+  or without.
+- **[Tasks](/reference/content-format/#tasks)**: each one with a number has a scratchpad. An exercise without numbered
+  tasks has one for all of it.
+- **`persist`**, which keeps the answers and the scratchpads in this browser. A host that stores
+  [snapshots](/reference/player/#methods) itself gets the scratchpads in them.
 - **[The board](/reference/drawings/#the-board)**: its tools and their letters, and the keys that draw without a mouse.
 
-To ask for a drawing as an answer, one the teacher gets, put an
-[`<astl-drawing>`](/reference/components/astl-drawing/) in the exercise.
+To ask for a drawing as an answer, put an [`<astl-drawing>`](/reference/components/astl-drawing/) in the exercise.

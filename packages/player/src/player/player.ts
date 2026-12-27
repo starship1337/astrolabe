@@ -47,6 +47,7 @@ import {
   REFERENCE_TAG,
   type ReadyDetail,
   roundScore,
+  type Scratchpads,
   type SlotVerdict,
   type Snapshot,
   STEP_TAG,
@@ -83,6 +84,7 @@ import type { Rubrics } from './rubric.js';
 import type { SavedLine } from './saved.js';
 import type { Scratchpad } from './scratchpad.js';
 import { playerStyles } from './styles.js';
+import type { ReadView } from './task-pad.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
 import {
   cleanView,
@@ -333,9 +335,11 @@ export class AstlPlayer extends LitElement {
    */
   declare pageKeys: string;
   /**
-   * A scratchpad for the student (`scratchpad`): one drawing board for the whole exercise, at hand on every page. It
-   * opens beside the card where the player has room for both, else over the whole window. What is on it is no answer: it
-   * is never checked nor handed in, only kept in the snapshot. A change applies at once.
+   * Scratchpads for the student (`scratchpad`): a drawing board for every numbered task, at its foot, or in a view
+   * without numbered tasks one for the whole exercise, at hand on every page. One opens beside the card where the player
+   * has room for both, else over the whole window. What is on a task's is handed in with the answers and shows under the
+   * task from then on; what is on the exercise's is the student's alone. No check has any of it, and the snapshot keeps
+   * it all. A change applies at once.
    */
   declare scratchpad: boolean;
 
@@ -381,9 +385,16 @@ export class AstlPlayer extends LitElement {
   #kept = true;
   /** The seed of the order a restored snapshot was taken in; undefined where the policy's counts. */
   #order: string | null | undefined;
-  /** The scratchpad (player/scratchpad.ts), with the attribute; and what is on it, kept with the module or without. */
+  /** The mounted view as it was read, and its tasks: the place of a task among them names its scratchpad. */
+  #read: ReadView | null = null;
+  #tasks: HTMLElement[] = [];
+  /**
+   * The scratchpads (player/scratchpad.ts), with the attribute; and what is on them, kept with the module or without:
+   * on the exercise's, and on those of the tasks that have something on theirs.
+   */
   #scratchpad: Scratchpad | null = null;
   #scratch = '';
+  #scratches: Scratchpads = {};
   #resize: ResizeObserver | null = null;
   /** How narrow the player is (`narrowStep`); its padding follows. */
   #narrow: 0 | 1 | 2 = 0;
@@ -627,8 +638,28 @@ export class AstlPlayer extends LitElement {
   getSnapshot(): Snapshot | null {
     const controller = this.#controller;
     if (controller === null) return null;
-    const snapshot = { ...controller.snapshot(this.#uiState()), seed: this.#seed(controller.policy) };
-    return this.#scratch === '' ? snapshot : { ...snapshot, scratchpad: this.#scratch };
+    return {
+      ...controller.snapshot(this.#uiState()),
+      seed: this.#seed(controller.policy),
+      ...(this.#scratch === '' ? {} : { scratchpad: this.#scratch }),
+      ...(Object.keys(this.#scratches).length === 0 ? {} : { scratchpads: this.#scratches }),
+    };
+  }
+
+  /**
+   * What is on the scratchpads of the tasks (`scratchpad`), by the place of a task among the tasks of the view (`"0"` is
+   * the first): drawings, as `@astl/core/drawing` reads them, of the tasks that have something on theirs. With a slot
+   * only that of the task its question stands in, for a tool beside an open answer.
+   */
+  getScratchpads(slot?: string): Scratchpads {
+    if (slot === undefined) return this.#scratches;
+    const place = this.#mounted.find(({ element }) => element.slotIds.includes(slot));
+    return place === undefined ? {} : pick(this.#scratches, [this.#placeOf(place.element)]);
+  }
+
+  /** The place of the task an element stands in among those of the view; -1 outside of any. */
+  #placeOf(element: Element): string {
+    return `${this.#tasks.findIndex((task) => task.contains(element))}`;
   }
 
   /** The seed of the order the student sees: the policy's, but for a restored attempt, which keeps its own. */
@@ -763,9 +794,9 @@ export class AstlPlayer extends LitElement {
     return this.pageNav === 'contents' && this.#contents !== null && (this.#controller?.pageCount ?? 0) > 1;
   }
 
-  /** Whether the table of contents shows: with the pages, or with what else is at hand (sheets, the scratchpad). */
+  /** Whether the table of contents shows: with the pages, or with what else is at hand (sheets, a scratchpad). */
   #contentsShown(): boolean {
-    return this.#listed() || this.#contents?.sheets === true || this.#scratchpad !== null;
+    return this.#listed() || this.#contents?.sheets === true || this.#scratchpad?.button() != null;
   }
 
   #renderContents(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
@@ -903,8 +934,8 @@ export class AstlPlayer extends LitElement {
 
   /**
    * Slots of ungraded components (open answers and drawings: optional, never graded), how many hold an answer the
-   * server keeps (one longer than its kind allows is never stored, so it never counts as sent), and how many a check
-   * brings nothing for.
+   * server keeps (one longer than its kind allows is never stored, so it never counts as sent) or were worked out on the
+   * scratchpad of their task, and how many a check brings nothing for.
    */
   #openAnswers(): { readonly slots: number; readonly answered: number; readonly unchecked: number } {
     const answers = this.#controller?.answers ?? {};
@@ -915,11 +946,12 @@ export class AstlPlayer extends LitElement {
       if (manifest.graded) continue;
       const kind = manifest.slotKinds[0] ?? OPEN_SLOT_KIND;
       const compared = this.#rubrics?.has(element) === true;
+      const worked = this.#worked(element);
       for (const id of element.slotIds) {
         slots++;
         if (!compared) unchecked++;
         const value = answers[id] ?? '';
-        if (value !== '' && fitsAnswer(value, kind)) answered++;
+        if (worked || (value !== '' && fitsAnswer(value, kind))) answered++;
       }
     }
     return { slots, answered, unchecked };
@@ -1025,8 +1057,13 @@ export class AstlPlayer extends LitElement {
 
   /** "Start over" at the foot asks first where it would take what nobody types again in a moment. */
   #onReset(): void {
-    if (this.#scratch !== '' || this.#openAnswers().answered > 0) this.#ask('reset');
+    if (this.#scratched || this.#openAnswers().answered > 0) this.#ask('reset');
     else this.reset();
+  }
+
+  /** Something is on a scratchpad. */
+  get #scratched(): boolean {
+    return this.#scratch !== '' || Object.keys(this.#scratches).length > 0;
   }
 
   #ask(asking: Asking): void {
@@ -1039,7 +1076,7 @@ export class AstlPlayer extends LitElement {
     const handIn = asking === 'submit';
     const question = handIn
       ? t('confirm.empty', { count: this.#emptyCount() })
-      : t('confirm.reset', { scratchpad: this.#scratch === '' ? 'empty' : 'used' });
+      : t('confirm.reset', { scratchpad: this.#scratched ? 'used' : 'empty' });
     const back = () => {
       this.#asking = null;
       this.requestUpdate();
@@ -1199,6 +1236,9 @@ export class AstlPlayer extends LitElement {
     this.#scratchpad?.destroy();
     this.#scratchpad = null;
     this.#scratch = '';
+    this.#scratches = {};
+    this.#read = null;
+    this.#tasks = [];
     this.#headings = [];
     this.#source = null;
     this.#viewHash = null;
@@ -1381,16 +1421,19 @@ export class AstlPlayer extends LitElement {
     const locale = this.#uiLocale();
     const i18n = this.#i18n();
     const t = i18n.translator(locale, PLAYER_NAMESPACE);
+    const dress = (content: ParentNode): void => {
+      styled?.markBoxes(content);
+      styled?.markTasks(content, t);
+      styled?.markTables(content, t);
+      styled?.markPaper(content);
+      ink?.markInk(content);
+      diagram?.markDiagrams(content, locale);
+      chart?.markCharts(content, locale);
+      steps?.markSteps(content, locale);
+    };
     const content = document.importNode(fragment, true);
     if (styles !== undefined) styled?.applyStyles(styles, fragment, content);
-    styled?.markBoxes(content);
-    styled?.markTasks(content, t);
-    styled?.markTables(content, t);
-    styled?.markPaper(content);
-    ink?.markInk(content);
-    diagram?.markDiagrams(content, locale);
-    chart?.markCharts(content, locale);
-    steps?.markSteps(content, locale);
+    dress(content);
     const giveEnds = words?.markWords(content, runtime.elements, this.renderRoot);
     customElements.upgrade(content);
     giveEnds?.();
@@ -1497,16 +1540,23 @@ export class AstlPlayer extends LitElement {
       }),
       snapshot,
       viewHash,
+      // Handed in as long as they are at hand; the exercise's never is.
+      scratchpads: () => (this.scratchpad ? this.#scratches : {}),
     });
     this.#controller = controller;
     this.#mounted = mounted;
     this.#pages = pages;
     this.#doc = doc;
+    this.#read = { fragment, styles, dress };
+    this.#tasks = [...doc.querySelectorAll<HTMLElement>(TASK_TAG)];
     this.#headings = headings;
     this.#viewHash = viewHash;
     this.#documentTemplate = doc.getAttribute(STYLE_TEMPLATE_ATTRIBUTE);
     this.#mountedLocale = locale;
-    if (controller.restored) this.#scratch = snapshot?.scratchpad ?? '';
+    if (controller.restored) {
+      this.#scratch = snapshot?.scratchpad ?? '';
+      this.#scratches = snapshot?.scratchpads ?? {};
+    }
 
     for (const { element } of mounted) {
       const ui = controller.restored ? snapshot?.ui[element.id] : undefined;
@@ -1551,6 +1601,7 @@ export class AstlPlayer extends LitElement {
         attach: (element, manifest, name) => attach({ element, manifest }, name),
         announce: (message) => this.#announce(message),
         changed: () => this.#scheduleSnapshot(),
+        worked: (element) => this.#worked(element),
       }) ?? null;
     const book = pages.length > 1 ? await booking : null;
     if (generation !== this.#generation) return;
@@ -1706,6 +1757,7 @@ export class AstlPlayer extends LitElement {
           element.solution = null;
         }
         this.#scratch = '';
+        this.#scratches = {};
         this.#scratchpad?.clear();
         this.#asking = null;
         this.#showPage(0, true);
@@ -1946,7 +1998,7 @@ export class AstlPlayer extends LitElement {
     contents.fold(!room || this.pageNav !== 'contents' || !(this.#listed() || contents.sheets));
   }
 
-  /** The scratchpad's module; null when its chunk fails, and the exercise plays without it. */
+  /** The scratchpads' module; null when its chunk fails, and the exercise plays without them. */
   #importScratchpad(): Promise<typeof import('./scratchpad.js') | null> {
     return import('./scratchpad.js').catch((error) => {
       console.error(error);
@@ -1954,7 +2006,7 @@ export class AstlPlayer extends LitElement {
     });
   }
 
-  /** Loads the scratchpad when the player gets it, or takes it away; what is on it stays in the snapshot. */
+  /** Loads the scratchpads when the player gets them, or takes them away; what is on them stays in the snapshot. */
   async #syncScratchpad(): Promise<void> {
     const generation = this.#generation;
     if (this.scratchpad) {
@@ -1969,17 +2021,28 @@ export class AstlPlayer extends LitElement {
     this.#makeRoom();
   }
 
-  /** Mounts the scratchpad, and the table of contents that holds its button: the reference sheets' does too. */
+  /** Mounts the scratchpads, and the table of contents that holds a button of one: the reference sheets' does too. */
   #mountScratchpad(module: typeof import('./scratchpad.js')): void {
+    const [controller, view] = [this.#controller, this.#read];
+    if (controller === null || view === null) return;
     if (!this.#contents?.sheets) this.#mountContents(module.mountContents);
     this.#scratchpad = module.mountScratchpad({
       player: this,
       pages: this.#pages,
+      tasks: this.#tasks,
+      view,
+      controller,
       locale: this.#mountedLocale ?? this.#uiLocale(),
       lang: this.#doc?.lang || (this.#mountedLocale ?? this.#uiLocale()),
       value: this.#scratch,
-      changed: (value) => {
-        this.#scratch = value;
+      values: this.#scratches,
+      changed: (value, place) => {
+        if (place === null) this.#scratch = value;
+        else {
+          const { [place]: before, ...others } = this.#scratches;
+          this.#scratches = value === '' ? others : { ...others, [place]: value };
+          if ((before === undefined) !== (value === '')) this.#rubrics?.refresh();
+        }
         this.#savedLine?.touch();
         this.#scheduleSnapshot();
       },
@@ -2167,11 +2230,19 @@ export class AstlPlayer extends LitElement {
     return checker;
   }
 
-  /** Units left empty before a hand-in; answers of ungraded components (open answers) and opinions are optional. */
+  /** Whether something is on the scratchpad of the task an element stands in, which goes with a hand-in. */
+  #worked(element: Element): boolean {
+    return this.scratchpad && this.#placeOf(element) in this.#scratches;
+  }
+
+  /**
+   * Units left empty before a hand-in; answers of ungraded components (open answers) and opinions are optional, and a
+   * task worked out on its scratchpad is not empty.
+   */
   #emptyCount(): number {
     let empty = 0;
     for (const { element, manifest } of this.#mounted) {
-      if (!manifest.graded || isUngradedElement(manifest, element)) continue;
+      if (!manifest.graded || isUngradedElement(manifest, element) || this.#worked(element)) continue;
       const units = element.units();
       empty += Math.max(0, units.total - units.answered);
     }
@@ -2218,16 +2289,16 @@ export class AstlPlayer extends LitElement {
   }
 
   /**
-   * The open dialogs: the player's (a drawer, a sheet's), then the scratchpad's and those of the elements, the model
+   * The open dialogs: the player's (a drawer, a sheet's), then those of the scratchpads and of the elements, the model
    * answers among them.
    */
   #dialogs(): HTMLElement[] {
     const inside = [
-      this.#query('astl-scratchpad'),
+      ...this.renderRoot.querySelectorAll('astl-scratchpad'),
       ...this.#mounted.map(({ element }) => element),
       ...(this.#rubrics?.models ?? []),
     ];
-    return [this.renderRoot, ...inside.map((element) => element?.shadowRoot)].flatMap((root) => [
+    return [this.renderRoot, ...inside.map((element) => element.shadowRoot)].flatMap((root) => [
       ...(root?.querySelectorAll<HTMLElement>('dialog[open]') ?? []),
     ]);
   }
@@ -2239,7 +2310,7 @@ export class AstlPlayer extends LitElement {
     if (region !== null) announce(region, message);
   }
 
-  /** Closes the drawer, the dialog of a reference sheet and the scratchpad's window: what comes next is on the page. */
+  /** Closes the drawer, the dialog of a reference sheet and a scratchpad's window: what comes next is on the page. */
   #closeDialogs(): void {
     for (const dialog of this.renderRoot.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
     this.#scratchpad?.leave();

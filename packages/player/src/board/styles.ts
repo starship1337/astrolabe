@@ -1,6 +1,7 @@
 /** The look of a board and of the controls it shares with other work in a frame, adopted by the element's root. */
 import { mathCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
+import { drawn } from './drawn.js';
 import { tipStyles } from './tip.js';
 
 /**
@@ -168,10 +169,8 @@ const buttons = css`
 
 /**
  * The sheet: its paper drawn in CSS a square is --square wide in, the picture and the drawing over it, laid out from
- * the left whatever the page reads in, and nothing of the text around it inherited: not its size either, which the
- * smallest scripts of a formula take from `--astl-size-small`. Its focus ring is inside: the view clips what is around
- * it. So is that of the button under a closed board; both are named by two classes, over the ring an element gives
- * everything in it.
+ * the left whatever the page reads in. Its focus ring is inside: the view clips what is around it. So is that of the
+ * button under a closed board; both are named by two classes, over the ring an element gives everything in it.
  */
 const sheet = css`
   .view {
@@ -186,21 +185,9 @@ const sheet = css`
     overscroll-behavior: contain;
   }
   .sheet {
-    --pen-ink: var(--astl-ink);
-    --pen-blue: var(--astl-pen-blue);
-    --pen-red: var(--astl-pen-red);
-    --pen-green: var(--astl-pen-green);
-    --rule: color-mix(in srgb, var(--astl-rule) 62%, transparent);
-    --astl-size-small: 14px;
+    ${drawn}
     position: relative;
     overflow: clip;
-    font: 600 20px / 1.3 var(--astl-font-body);
-    letter-spacing: normal;
-    text-align: start;
-    text-indent: 0;
-    text-transform: none;
-    word-spacing: normal;
-    print-color-adjust: exact;
   }
   .sheet[data-paper='squares'] {
     background-image:
@@ -485,6 +472,11 @@ const corners = css`
     inset-block-start: 6px;
     inset-inline-start: 96px;
   }
+  .window .under > .pill {
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
   .corners .shapes {
     margin-inline: auto;
   }
@@ -663,6 +655,9 @@ const whole = css`
   }
   .strip[hidden] {
     display: none;
+  }
+  .strip:focus-visible {
+    outline-offset: calc(-1 * var(--astl-focus-width));
   }
   .bar.bottom {
     justify-content: center;

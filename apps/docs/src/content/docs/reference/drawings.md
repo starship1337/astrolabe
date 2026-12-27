@@ -60,8 +60,9 @@ focus is in the board and nothing is being typed, and the tooltip of the button 
 
 After a hand-in the board shows the drawing with nothing to press but "Full window". It has no verdict and no points.
 
-The student's [scratchpad](/reference/player/#scratchpad) is the same board without a question: all of its tools, on
-squares, as large as it has room for. A formula draws no graph there: the task beside it may be to draw one.
+A student's [scratchpad](/reference/player/#scratchpads) is the same board without a question: all of its tools, on
+squares, as large as it has room for. A formula draws no graph there: the task beside it may be to draw one. What is on
+it has the format of the answer below.
 
 ### Axes and graphs
 

@@ -1,8 +1,9 @@
 /**
- * The scratchpad (`<astl-player scratchpad>`) as a student meets it on the backend example (HTML + backend): beside the
- * card on a wide page, over the whole window on a phone, and nobody is sent what is on it. Its module loads with the
- * player that has one, its board when it first opens; over a bad connection the exercise plays on, and another press
- * opens it. Its places and its button are in the player's own browser tests, the tools in the board's.
+ * The scratchpads (`<astl-player scratchpad>`) as a student meets them on the backend example (HTML + backend): beside
+ * the card on a wide page, over the whole window on a phone. One of a numbered task goes with the hand-in, and nobody is
+ * sent what is on the one for a whole exercise. Their module loads with the player that has them, the board when one
+ * first opens; over a bad connection the exercise plays on, and another press opens it. Their places and their buttons
+ * are in the player's own browser tests, the tools in the board's.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN } from './support/env.js';
@@ -103,6 +104,47 @@ test('Given an exercise of two pages, When a keyboard-only student works somethi
   await page.keyboard.press('Enter');
   await expect(panel(page)).toBeHidden();
   await expect(opener(page)).toBeFocused();
+});
+
+test('Given a test of three numbered tasks, When a student works the second one out on its scratchpad and hands in, Then the server gets it by the place of its task, and it stands under the task from then on', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const submits: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/submit')) submits.push(request.postData() ?? '');
+  });
+  const { scripts } = await open(page, 'gap/gap-task-parts', 'test');
+  await expect(player(page).getByRole('button', { name: /^Scratchpad for task \d$/ })).toHaveCount(3);
+  expect(scripts.some((script) => /\/chunks\/(board|picture)-/.test(script))).toBe(false);
+
+  await player(page).getByRole('button', { name: 'Scratchpad for task 2' }).click();
+  const beside = player(page).getByRole('region', { name: 'Scratchpad for task 2' });
+  await expect(beside.locator('.sheet')).toBeFocused();
+  for (const key of ['t', 'ArrowRight', 'Enter']) await page.keyboard.press(key);
+  await page.keyboard.type('rings: S...');
+  await page.keyboard.press('Escape');
+  await beside.getByRole('button', { name: 'Close the scratchpad' }).click();
+  await expect(
+    player(page).getByRole('button', { name: 'Scratchpad for task 2, with something on it. Open' }),
+  ).toBeFocused();
+  await expect(player(page).locator('.pad-picture > svg')).toHaveCount(1);
+  await expectNoSeriousViolations(page);
+  await expectNoSidewaysScroll(page);
+
+  await player(page).getByRole('button', { name: LABELS.submit, exact: true }).click();
+  // Its three fields have no answer, but its scratchpad has something: only the other tasks are empty.
+  await expect(player(page).locator('.confirm')).toContainText('3 ');
+  await player(page).getByRole('button', { name: LABELS.confirm, exact: true }).click();
+  await expect(player(page).locator('.result .score')).toBeVisible();
+  const { scratchpads } = JSON.parse(submits[0] ?? '{}') as { scratchpads?: Record<string, string> };
+  expect(Object.keys(scratchpads ?? {})).toEqual(['1']);
+  expect(scratchpads?.[1]).toContain('rings: S...');
+  const task = player(page).getByRole('region', { name: /^Task 2/ });
+  await expect(task.getByText('Your scratchpad')).toBeVisible();
+  await expect(task.locator('astl-scratchpad svg.drawing text')).toHaveText('rings: S...');
+  await expect(player(page).getByRole('button', { name: /^Scratchpad/ })).toHaveCount(0);
+  await expectNoSeriousViolations(page);
 });
 
 test('Given a bad connection, When the board of the scratchpad does not come, Then the player says so and the exercise plays on, and another press opens it as soon as it is there', async ({

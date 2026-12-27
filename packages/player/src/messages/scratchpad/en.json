@@ -1,6 +1,11 @@
 {
   "scratchpad.title": "Scratchpad",
   "scratchpad.about": "One for the whole exercise, only for you.",
+  "scratchpad.task": "Scratchpad for task {n}",
+  "scratchpad.task.about": "{handedIn, select, true {You hand it in with your answers.} other {It stays with this task.}}",
+  "scratchpad.task.of": "for task {n}{used, select, true {, with something on it.} other {}}",
+  "scratchpad.open": "Open",
+  "scratchpad.yours": "Your scratchpad",
   "scratchpad.close": "Close the scratchpad",
   "scratchpad.failed": "The scratchpad did not load. Check your internet connection and open it again. If that does not help, reload the page."
 }

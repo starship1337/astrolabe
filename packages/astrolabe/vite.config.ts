@@ -48,9 +48,9 @@ export function trimCss(): Plugin {
  * messages (a lazy module kept in the group would be resolved in place, with a helper that lands in another chunk: the
  * contents' module did so and drew the engine into the player's first load); nor what only views with reference sheets
  * need: their module (`player/reference.ts`) and its messages; nor what only players with a scratchpad need: its module
- * (`player/scratchpad.ts`) and its messages; nor the bar over the card these three stand their buttons in
- * (`player/bar.ts`); nor what only players that keep their snapshots in the browser need: the module that does
- * (`player/saved.ts`) and its messages; nor a native select's chevron (tokens'
+ * (`player/scratchpad.ts`, with what stands at the foot of a task in `player/task-pad.ts`) and its messages; nor the bar
+ * over the card these three stand their buttons in (`player/bar.ts`); nor what only players that keep their snapshots in
+ * the browser need: the module that does (`player/saved.ts`) and its messages; nor a native select's chevron (tokens'
  * `select.ts`), which only the kit and the elements with a native select take; nor the look of badges, frames,
  * tasks and tables (tokens' `badge.ts`, `box.ts`, `task.ts` and `table.ts`), which only the module of styles, a
  * passage's copy and the editor's surface take; nor paper (tokens' `paper.ts`), which only the module of styles and
@@ -76,7 +76,7 @@ export function trimCss(): Plugin {
  * their panel's strings, which come with the first axes on a board.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|saved|ink|pen|diagram|chart|steps|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|graphs|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|graphs|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

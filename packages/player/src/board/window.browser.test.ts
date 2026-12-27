@@ -245,6 +245,45 @@ describe('a place with little room', () => {
     expect(find(host, 'dialog')).not.toBeNull();
   });
 
+  it('on a tablet held upright has the tools of the whole window in one row, the shapes under their button', async () => {
+    for (const [width, every] of [
+      [720, false],
+      [768, false],
+      [959, false],
+      [960, true],
+    ] as const) {
+      await boardWindow(width, 1024);
+      const host = await inWindow({ items: [RECT] });
+      const bar = boxOf(host, '.bar.top');
+      const tools = all(host, '[data-row="tools"] .tool').map((tool) => tool.getBoundingClientRect());
+      const rows = new Set(tools.map(({ top, height }) => Math.round(top + height / 2)));
+      expect([width, rows.size, Math.max(...tools.map(({ right }) => right)) <= bar.right]).toEqual([
+        width,
+        1,
+        true,
+      ]);
+      expect([width, names(host, 'tools').includes('Prostokąt')]).toEqual([width, every]);
+      host.remove();
+    }
+    await boardWindow(768, 1024);
+    const host = await inWindow();
+    await press(host, 'Linie i figury');
+    const [opener, shapes] = [button(host, 'Linie i figury'), find(host, '[data-row="shapes"]')].map((one) =>
+      (one as HTMLElement).getBoundingClientRect(),
+    );
+    // Right under it, over the question.
+    expect((shapes?.top ?? 0) - (opener?.bottom ?? 0)).toBeLessThan(20);
+    expect([(shapes?.left ?? 0) < (opener?.left ?? 0), (shapes?.right ?? 0) > (opener?.right ?? 0)]).toEqual([
+      true,
+      true,
+    ]);
+    await expectNoSeriousViolations(host);
+    await press(host, 'Prostokąt');
+    expect(find(host, '[data-row="shapes"]')).toBeNull();
+    await drag(host, [100, 200], [220, 280]);
+    expect(drawn(host)).toMatchObject([{ type: 'rect', at: [100, 200], size: [120, 80] }]);
+  });
+
   it('on a phone keeps the tools under the thumb, and the drawing wholly in sight', async () => {
     const host = await onPhone({ items: [RECT, LINE] });
     // The card shows all of it.

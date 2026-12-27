@@ -46,7 +46,7 @@ flowchart TD
 | `ScoringRule`, `ScoringGroup`, `ScoringItem` (`scoring.ts`) | engine | all-correct / per-slot / proportional, and the slots that count together as one item |
 | `Engine`, `EngineOptions`, `CompileResult`, `ValidationReport` (`engine.ts`) | `@astl/engine` | validate, compile, grade, solution, describe |
 | `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs; the metadata lists the pages (`pages`) and, when there are any, the reference sheets (`references`) |
-| `Answers` (`answers.ts`) | everyone | strings keyed by slot id |
+| `Answers`, `Scratchpads` (`answers.ts`) | everyone | strings keyed by slot id; drawings by the place of their task |
 | `WritingLine`, `readWriting`, `writeWriting` (`writing.ts`, `@astl/core/writing`) | player, engine | the answer of a writing slot, [sign by sign](/reference/formatted-answers/) |
 | `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot, [field by field](/reference/drawings/) |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
@@ -55,7 +55,7 @@ flowchart TD
 | `AttemptPolicy`, `helpPolicy` (`policy.ts`) | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal, and help for students (hints, checks of one interaction, when feedback, explanations and rubrics come), with defaults by mode |
 | `ElementHelp`, `Feedback`, help tags (`help.ts`) | engine, player | what a view offers of help, what a checker sends of it |
 | `Rubric`, `Criterion`, rubric tags (`rubric.ts`) | engine, player | the [rubric](/reference/content-format/#rubrics-for-open-answers) of an open answer, as a checker sends it |
-| `Snapshot` (`snapshot.ts`) | player | restore an attempt after reload, with the student's scratchpad and the order they saw (`seed`) |
+| `Snapshot` (`snapshot.ts`) | player | restore an attempt after reload, with the student's scratchpads and the order they saw (`seed`) |
 | `PlayerElementApi`, `ElementContext`, `ElementFeedback`, `PlayerEvent` (`player.ts`) | each component element | how `<astl-player>` talks to elements |
 | `SourceCompiler` (`player.ts`) | `astrolabe.js`, yours | turns a light-DOM source with answers into a view and a checker (HTML with answers) |
 | `EditorDescriptor`, `InspectorField`, `EditorAdapter` (`authoring.ts`) | components; your WYSIWYG | editor-agnostic authoring |

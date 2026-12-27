@@ -73,8 +73,8 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 - Nothing else in `player` imports `src/interaction/` (`@astl/player/interaction`: the controllers) or `src/board/`
   (`@astl/player/board`: the board of a drawing, made with them; `@astl/player/controls`: what it is worked with): they
   load with the element chunks that use them, never with the first load (the umbrella's `RUNTIME` group leaves them
-  out). One exception: the scratchpad's module (`src/player/scratchpad.ts`) loads its board with `import()`, the first
-  time the scratchpad opens.
+  out). One exception: the scratchpads' module (`src/player/scratchpad.ts`) loads their board with `import()`, the first
+  time one opens, and the small pictures of what is on them with the first that has something on it.
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
