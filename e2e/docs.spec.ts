@@ -216,6 +216,29 @@ test('Given the reference sheets example, When a visitor opens a sheet and enlar
   await expect(live.getByRole('heading', { name: 'Expand the brackets' })).toBeVisible();
 });
 
+test('Given the figures example, When a visitor reads the figures and answers, Then each is drawn and named by what it shows, an option too, and all of it grades', async ({
+  page,
+}) => {
+  await page.goto(docs('/examples/figures/'));
+  const live = page.locator('astl-player[data-docs-live]');
+  const triangle = live.getByRole('img', { name: 'Triangle ABC. Angle A: 45°, angle B: 61°, angle C: ?' });
+  await expect(triangle.locator('svg text')).toHaveText(['45°', '61°', '?', 'A', 'B', 'C']);
+  const answers = live.locator('astl-gap input');
+  await answers.nth(0).fill('74');
+  await live.getByRole('radio', { name: 'Cylinder' }).check();
+  await live.getByRole('button', { name: LABELS.next }).click();
+  await expect(
+    live.getByRole('img', { name: /^Coordinate axes, x from −5 to 5, y from −3 to 5\./ }),
+  ).toBeVisible();
+  // A letter stands for the button of an option of a grid, so a student presses the graph itself.
+  await live.getByRole('img', { name: /through \(0, −1\), \(1, 1\)$/ }).click();
+  await expect(live.getByRole('radio', { name: /through \(0, −1\), \(1, 1\)$/ })).toBeChecked();
+  for (const [n, value] of ['4', '1', '3'].entries()) await answers.nth(1 + n).fill(value);
+  await live.getByRole('button', { name: 'Back', exact: true }).click();
+  await checkEach(live);
+  await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 6, max: 6 }));
+});
+
 test('Given the scratchpads example, When a visitor sketches on that of the first task, answers and reloads the page, Then the sketch and the answer are still there', async ({
   page,
 }) => {

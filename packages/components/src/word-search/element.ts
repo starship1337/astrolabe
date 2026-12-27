@@ -15,7 +15,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
-import { textOf } from '../text-of.js';
+import { picturesOf, textOf } from '../text-of.js';
 import { wordSearchManifest } from './manifest.js';
 import { type Cell, formatSpan, lineCells, parseSpan } from './span.js';
 import { wordSearchUiMessages } from './ui-messages.js';
@@ -48,12 +48,7 @@ interface Mark {
 }
 
 /** What an entry is called in messages: its text, else the alt text of its pictures. */
-const nameOf = (el: Element): string =>
-  textOf(el) ||
-  [...el.querySelectorAll('img')]
-    .map((img) => img.alt)
-    .join(' ')
-    .trim();
+const nameOf = (el: Element): string => textOf(el) || picturesOf(el);
 const same = (a: Cell, b: Cell): boolean => a[0] === b[0] && a[1] === b[1];
 /** Whether two spans cover the same line, either way. */
 function sameLine(a: string, b: string): boolean {

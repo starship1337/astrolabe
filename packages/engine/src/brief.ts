@@ -19,6 +19,7 @@ import {
   type JsonObject,
   type Node,
   type Paper,
+  PICTURE_TAGS,
   type Scratchpads,
   type SlotId,
   TABLE_CAPTION_TAG,
@@ -207,7 +208,8 @@ function linesOf(
       if (place.row) say(' ');
       else begin(tag === 'li' ? place.list : undefined);
     }
-    const description = attrs.src === undefined ? undefined : (attrs.alt ?? attrs.label);
+    const pictured = attrs.src !== undefined || PICTURE_TAGS.has(tag);
+    const description = pictured ? (attrs.alt ?? attrs.label) : undefined;
     if (description) say(`[${description}]`, place.marks);
     // Parts with an id are what a student picks from; what asks has none.
     const asks = (child: Node): boolean => isElement(child) && child.attrs.id === undefined && says(child);

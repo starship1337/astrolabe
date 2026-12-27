@@ -268,8 +268,11 @@ export const playerStyles: CSSResultGroup = [
       margin-block: 0 var(--astl-space-4);
       margin-inline: 0;
     }
-    .canvas figure img {
+    .canvas figure :is(img, astl-figure) {
       display: block;
+    }
+    .canvas astl-figure:not(:defined)::after {
+      content: attr(alt);
     }
     .canvas figcaption {
       margin-block-start: var(--astl-space-2);

@@ -51,6 +51,7 @@ import {
   DOC_KINDS,
   DOC_TAG,
   type DocKind,
+  DRAWN_FIGURE_TAG,
   directionOf,
   type ElementNode,
   ENGINE_NAMESPACE,
@@ -89,6 +90,7 @@ import {
   MAX_COLUMNS,
   MAX_DIAGRAM_DEPTH,
   MAX_DIAGRAM_NODES,
+  MAX_DRAWING_LENGTH,
   MAX_MINDMAP_TEXT,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
@@ -110,6 +112,7 @@ import {
   PAPER_ATTRIBUTE,
   PAPERS,
   type Paper,
+  PICTURE_TAGS,
   planChecks,
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
@@ -166,6 +169,7 @@ import {
   styleContrast,
   styleText,
 } from '@astl/core/declarations';
+import { type DrawingItem, readDrawing, writeDrawing } from '@astl/core/drawing';
 import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
 import { parseNumber } from '@astl/core/numbers';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
@@ -181,7 +185,7 @@ import { isModelAnswer } from './storable.js';
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
   ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol' && t !== RULE_TAG),
-  ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br' && t !== 'img'),
+  ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br' && !PICTURE_TAGS.has(t)),
   CAPTION_TAG,
   TABLE_CAPTION_TAG,
   TABLE_HEADER_CELL_TAG,
@@ -345,6 +349,8 @@ export interface AnalyseOptions {
    * for and did not load, LATEX_UNAVAILABLE.
    */
   readonly latexLoading?: 'unchecked' | 'unavailable';
+  /** What a figure without an `alt` shows, in words of `lang` (`drawingText`). */
+  readonly drawingText: (items: readonly DrawingItem[], lang: string) => string;
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -1178,7 +1184,7 @@ class Analyser {
     where: Where,
     around: Colours,
   ): void {
-    if (tag === 'img') return;
+    if (PICTURE_TAGS.has(tag)) return;
     if (!declarations.some(([name]) => name === 'color' || name === 'background-color')) return;
     const { ink, ground } = coloursOf(attrs, around);
     if (ink === null || ground === null) return;
@@ -1258,6 +1264,7 @@ class Analyser {
     }
     if (tag === MATH_TAG) return this.visitMath(el, scope, where);
     if (tag === LATEX_TAG) return this.visitLatex(el, scope, where);
+    if (tag === DRAWN_FIGURE_TAG) return this.visitDrawnFigure(el, scope, where);
     if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
     if (tag === INK_TAG) return this.visitInk(el, scope, place, where);
     // A mark holds text and formatting: a link or a picture in it goes, the link's text staying.
@@ -1436,8 +1443,8 @@ class Analyser {
     const read = (nodes: readonly Node[]): void => {
       for (const node of nodes) {
         if (node.type === 'text') text += node.value;
-        else if (node.tag === MATH_TAG || node.tag === LATEX_TAG) {
-          // A formula's text alone would read wrong (38 for three eighths): it goes whole.
+        else if (node.tag === MATH_TAG || node.tag === LATEX_TAG || node.tag === DRAWN_FIGURE_TAG) {
+          // A formula's text alone would read wrong (38 for three eighths), a drawing's is JSON: each goes whole.
           this.add(EngineIssue.PLACEMENT_INVALID, { tag: node.tag }, at);
         } else {
           this.add(EngineIssue.ELEMENT_REMOVED, { tag: node.tag }, at, 'warning');
@@ -1608,6 +1615,53 @@ class Analyser {
         children.push(this.cleanMath(node, where, inside, false));
     }
     return [element(MATH_TAG, attrs, children)];
+  }
+
+  /**
+   * A figure its author drew: where a formula may stand, and so wherever a picture does; out of place it goes whole,
+   * its text being JSON. The view holds the drawing read and written anew (`drawing`) and what it shows in words
+   * (`alt`): the author's own, else as the drawing tells it in the language of the place. A drawing that cannot be read
+   * is an error and goes. Its id is checked as any element's and no view holds it.
+   */
+  private visitDrawnFigure(el: ElementNode, scope: Scope, where: Where): Node[] {
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? null };
+    if (!this.formulaPlace(scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: DRAWN_FIGURE_TAG }, at);
+      return [];
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: DRAWN_FIGURE_TAG }, at);
+    else this.sourceId(id, DRAWN_FIGURE_TAG, at);
+    const { id: _, drawing: handwritten, ...written } = el.attrs;
+    if (handwritten !== undefined) {
+      const params = { tag: DRAWN_FIGURE_TAG, attribute: 'drawing' };
+      this.add(EngineIssue.ATTRIBUTE_REMOVED, params, at, 'warning');
+    }
+    const attrs = this.richAttributes(element(DRAWN_FIGURE_TAG, written, []), at, scope);
+    const paper = own(attrs, PAPER_ATTRIBUTE);
+    if (paper !== undefined && !(PAPERS as readonly string[]).includes(paper))
+      this.invalid(DRAWN_FIGURE_TAG, PAPER_ATTRIBUTE, paper, 'enum', PAPERS, at);
+    // Plain is the default, which a view never writes, as on a page.
+    if (paper === 'plain' || !(PAPERS as readonly string[]).includes(paper ?? ''))
+      delete attrs[PAPER_ATTRIBUTE];
+    let json = '';
+    const read = (nodes: readonly Node[]): void => {
+      for (const node of nodes) {
+        if (node.type === 'text') json += node.value;
+        else {
+          this.add(EngineIssue.ELEMENT_REMOVED, { tag: node.tag }, at, 'warning');
+          read(node.children);
+        }
+      }
+    };
+    read(el.children);
+    const items = json.length > MAX_DRAWING_LENGTH ? null : readDrawing(json);
+    if (items === null) {
+      this.add(EngineIssue.FIGURE_DRAWING_INVALID, { max: MAX_DRAWING_LENGTH }, at);
+      return [];
+    }
+    const alt = own(attrs, 'alt')?.trim() || this.options.drawingText(items, languageOf(attrs, scope).lang);
+    return [element(DRAWN_FIGURE_TAG, { ...attrs, drawing: writeDrawing(items), alt }, [])];
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
@@ -2383,7 +2437,7 @@ class Analyser {
     let captions = 0;
     let other = false;
     const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
-      if (child.tag === 'img') pictures++;
+      if (PICTURE_TAGS.has(child.tag)) pictures++;
       else if (child.tag === CAPTION_TAG) {
         captions++;
         const caption = this.richAttributes(child, this.where(inner, childPlace, child.tag), inner);

@@ -75,10 +75,12 @@ export function trimCss(): Plugin {
  * answer and with an opened scratchpad; nor graphs: how their formulas are worked out and drawn (core's `graph.ts`,
  * which the engine draws answers with too) and their panel's strings, which come with the first axes on a board; nor
  * figures: how they and their labels are drawn (core's `figure.ts`, with the `geometry.ts` it shares with graphs) and
- * the strings of their palette and panel, which come with the first figure.
+ * the strings of their palette and panel, which come with the first figure; nor the element that shows a figure its
+ * author drew (`player/figure.ts`), which comes with the views that hold one, nor what tells a function from its formula
+ * (core's `function.ts`), which the engine describes graphs with.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|figure|geometry)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|figure|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

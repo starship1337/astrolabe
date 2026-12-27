@@ -14,6 +14,7 @@ import {
   HINT_TAG,
   isElement,
   type Node,
+  PICTURE_TAGS,
   textContent,
 } from '@astl/core';
 import { parseHtml } from '@astl/engine';
@@ -73,9 +74,15 @@ export function writeHelp(html: string, help: HelpValue): string {
   return replaceChildren(html, HELP_TAGS, () => helpSource(help));
 }
 
-/** The text of a node with its line breaks, as a field shows them (`textHelp` writes them back as `<br>`). */
-const lines = (node: Node): string =>
-  !isElement(node) ? textContent(node) : node.tag === 'br' ? '\n' : node.children.map(lines).join('');
+/**
+ * The text of a node with its line breaks, as a field shows them (`textHelp` writes them back as `<br>`). Pictures are no
+ * text: what a drawn figure holds is its drawing.
+ */
+const lines = (node: Node): string => {
+  if (!isElement(node)) return textContent(node);
+  if (node.tag === 'br') return '\n';
+  return PICTURE_TAGS.has(node.tag) ? '' : node.children.map(lines).join('');
+};
 
 /** What a help text says, for a text field: its paragraphs apart by a blank line, its line breaks kept. */
 export function helpText(html: string): string {

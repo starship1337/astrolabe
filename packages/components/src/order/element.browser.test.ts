@@ -1,7 +1,9 @@
 import { compareCatalogs, type MessageCatalog, type Snapshot } from '@astl/core';
+import { loadFigures } from '@astl/player/figure';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
+import { DRAWINGS } from '../../../core/src/testing/drawings.js';
 import { describeElementMatrix } from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { mountPlayer, settle as settlePlayer } from '../matrix/testing/player.js';
@@ -326,6 +328,28 @@ describe('astl-order, vertical list', () => {
     order.feedback = { slots: {}, group: 'correct' };
     await order.updateComplete;
     expect(root(order).querySelector('[part~="solution"]')).toBeNull();
+  });
+
+  it('shows figures their author drew in the solution, as small as pictures there', async () => {
+    const drawn = (name: 'triangle' | 'sketch') =>
+      `<astl-figure drawing="${DRAWINGS[name].replaceAll('"', '&quot;')}" alt="A ${name}"></astl-figure>`;
+    const { order } = await mount(
+      view('', [
+        [IDS[0], drawn('triangle')],
+        [IDS[1], drawn('sketch')],
+        [IDS[2], 'Cut it out'],
+      ]),
+    );
+    await loadFigures(order);
+    order.solution = { [IDS[0]]: '2', [IDS[1]]: '1', [IDS[2]]: '3' };
+    await order.updateComplete;
+    const copies = [...root(order).querySelectorAll<HTMLElement>('.solution-item astl-figure')];
+    await expect.poll(() => copies.every((one) => one.shadowRoot?.querySelector('svg'))).toBeTruthy();
+    expect(copies.map((one) => one.ariaLabel)).toEqual(['A sketch', 'A triangle']);
+    for (const { offsetHeight } of copies) {
+      expect(offsetHeight).toBeGreaterThan(30);
+      expect(offsetHeight).toBeLessThanOrEqual(64);
+    }
   });
 
   it('copies rich item content into the solution, with its language', async () => {

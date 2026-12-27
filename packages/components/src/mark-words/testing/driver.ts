@@ -9,6 +9,7 @@ import {
   FLAG_SELECTED,
   INLINE_TAGS,
   type Node,
+  PICTURE_TAGS,
   type Solution,
   type Translate,
   textContent,
@@ -88,7 +89,7 @@ function aroundIn(el: ElementNode): ReadonlyMap<string, Around> {
     if (node.tag === 'astl-prompt' || node.tag === 'astl-mark-category') return;
     const from = plain.length;
     const apart = node.tag !== 'astl-mark-word' && (!INLINE_TAGS.has(node.tag) || node.tag === 'br');
-    if (apart || node.tag === 'img') plain += ' ';
+    if (apart || PICTURE_TAGS.has(node.tag)) plain += ' ';
     for (const child of node.children) walk(child);
     if (apart) plain += ' ';
     if (node.tag === 'astl-mark-word') spots.push({ id: node.attrs.id ?? '', from, to: plain.length });

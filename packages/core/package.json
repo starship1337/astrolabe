@@ -57,6 +57,11 @@
       "types": "./dist/formula.d.ts",
       "default": "./dist/formula.js"
     },
+    "./function": {
+      "@astl/source": "./src/function.ts",
+      "types": "./dist/function.d.ts",
+      "default": "./dist/function.js"
+    },
     "./graph": {
       "@astl/source": "./src/graph.ts",
       "types": "./dist/graph.d.ts",

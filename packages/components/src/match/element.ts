@@ -4,6 +4,7 @@ import {
   FLAG_SELECTED,
   type GroupVerdict,
   type MessageCatalog,
+  PICTURES,
   tokensOf,
   type Units,
 } from '@astl/core';
@@ -667,7 +668,7 @@ export class MatchElement extends AstlElement {
         const options = columns.map((column, j) => {
           const option = this.t('ui.option', { row: label, column: names[j] ?? '' });
           const name = html`<span class="name" lang=${ifDefined(content)} aria-hidden="true">${
-            column.querySelector('img') === null ? names[j] : this.#copyOf(column)
+            column.querySelector(PICTURES) === null ? names[j] : this.#copyOf(column)
           }</span>`;
           if (multiple)
             return this.#renderCell(row.id, cells[j] ?? '', i * columns.length + j, option, name, refs);

@@ -9,15 +9,16 @@
  * states, checks) and the shared code presses and asserts, so fixture models (and the gallery) can load them anywhere.
  * Test-only (excluded from the build).
  */
-import type {
-  Answers,
-  ElementFeedback,
-  ElementNode,
-  GroupVerdict,
-  Node,
-  PlayerElementApi,
-  Solution,
-  Translate,
+import {
+  type Answers,
+  type ElementFeedback,
+  type ElementNode,
+  type GroupVerdict,
+  type Node,
+  PICTURE_TAGS,
+  type PlayerElementApi,
+  type Solution,
+  type Translate,
 } from '@astl/core';
 
 export type PlayerElement = HTMLElement & PlayerElementApi;
@@ -176,7 +177,7 @@ export const text = (el: Element | null | undefined): string =>
 /** What the nodes of a view element say: their text with each picture's alt text, whitespace collapsed. */
 export function sayOf(nodes: readonly Node[]): string {
   const parts = nodes.map((n): string =>
-    n.type === 'text' ? n.value : n.tag === 'img' ? ` ${n.attrs.alt ?? ''} ` : sayOf(n.children),
+    n.type === 'text' ? n.value : PICTURE_TAGS.has(n.tag) ? ` ${n.attrs.alt ?? ''} ` : sayOf(n.children),
   );
   return parts.join('').replace(/\s+/g, ' ').trim();
 }
@@ -263,7 +264,8 @@ export function shownChildren(element: Element, ...tags: readonly string[]): Che
   const selector = tags.map((tag) => `:scope > ${tag}`).join(', ');
   return [...element.querySelectorAll(selector)].map((child) => [
     `${child.localName} ${child.id} visible`,
-    isVisible(child) && (text(child) !== '' || child.querySelector('img:not([alt=""])') !== null),
+    isVisible(child) &&
+      (text(child) !== '' || child.querySelector(':is(img, astl-figure):not([alt=""])') !== null),
     true,
   ]);
 }

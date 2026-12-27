@@ -2,9 +2,9 @@
  * What the player puts under a question (its help, what to compare an open answer with): where it goes, and how it reads
  * what a checker sends to show there. A checker's response is read as hostile, like a view.
  */
-import { inertStyles, type UrlPolicy } from '@astl/core';
+import { DRAWN_FIGURE_TAG, inertStyles, type UrlPolicy } from '@astl/core';
 import { cleanMath } from './math.js';
-import { cleanContent } from './view.js';
+import { cleanContent, loadFigures } from './view.js';
 
 /**
  * What holds blocks: a page, a column, a frame, a task, a sub-task, a step or what to get ready for steps, and the body
@@ -64,9 +64,9 @@ export const own = <T>(record: Readonly<Record<string, T>> | undefined, id: stri
 
 /**
  * Content from a checker (rich text of format 1) as clean live DOM in a `div`, or in the element `tag` names: cleaned
- * in an inert document like a view's content, without components or other custom elements, and without styles (the
- * engine writes none into help; a `style` from elsewhere is parsed under its inert name, so a strict CSP reports
- * nothing, and goes).
+ * in an inert document like a view's content, without components or other custom elements but figures, and without
+ * styles (the engine writes none into help; a `style` from elsewhere is parsed under its inert name, so a strict CSP
+ * reports nothing, and goes).
  */
 export function readContent(content: string, urlPolicy: UrlPolicy, tag: 'div' | 'span' = 'div'): HTMLElement {
   const template = document.createElement('template');
@@ -74,8 +74,11 @@ export function readContent(content: string, urlPolicy: UrlPolicy, tag: 'div' | 
   const holder = template.content.ownerDocument.createElement(tag);
   holder.append(template.content);
   cleanContent(holder, { manifests: new Map(), urlPolicy, math: cleanMath }, tag === 'span', false);
-  for (const el of Array.from(holder.querySelectorAll('*'))) if (el.localName.includes('-')) el.remove();
+  for (const el of Array.from(holder.querySelectorAll('*')))
+    if (el.localName.includes('-') && el.localName !== DRAWN_FIGURE_TAG) el.remove();
   const live = document.importNode(holder, true);
   live.className = 'help-content';
+  // A view may have no figure while its help has some.
+  void loadFigures(live);
   return live;
 }

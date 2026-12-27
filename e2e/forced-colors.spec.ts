@@ -133,6 +133,30 @@ test('Given forced colours, When a student works on a board, Then a tooltip, the
   await expectReadable(button('Done'), '"Done"');
 });
 
+test('Given forced colours, Then a figure an author drew shows its lines, its labels and its graph in the colours of the system', async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-figures&mode=practice`);
+  await waitReady(page);
+  const ink = await page.evaluate(() => {
+    const probe = document.createElement('p');
+    probe.style.color = 'CanvasText';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  const triangle = player(page).getByRole('img', { name: /^Triangle ABC\./ });
+  await expect(triangle.locator('svg text').first()).toHaveCSS('fill', ink);
+  await expect(triangle.locator('svg path[stroke-width]').first()).toHaveCSS('stroke', ink);
+  await expect(
+    player(page)
+      .getByRole('img', { name: /^A graph of a plant/ })
+      .locator('svg path[stroke-width="2.75"]'),
+  ).toHaveCSS('stroke', ink);
+});
+
 test("Given forced colours and help with the questions, When the pointer is on a hint's button, Then its tooltip shows its words", async ({
   page,
 }) => {

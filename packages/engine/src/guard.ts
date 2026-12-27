@@ -11,6 +11,7 @@ import {
   CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
+  DRAWN_FIGURE_TAG,
   type ElementNode,
   FIGURE_TAG,
   INK_TAG,
@@ -19,12 +20,14 @@ import {
   LANGUAGE_TAG_PATTERN,
   MATH_TAG,
   type Node,
+  PICTURE_TAGS,
   TABLE_TAGS,
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astl/core';
 import { cleanStyle } from '@astl/core/declarations';
+import { readDrawing } from '@astl/core/drawing';
 import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
 import { isHtmlWhitespace } from './html.js';
 
@@ -129,8 +132,8 @@ interface Flow {
 }
 
 /**
- * The rich-text allow-list as the sanitiser applies it (a picture keeps its `src` and `alt`): inline tags, and in a
- * rich block's content (`flow`) also its declared children and, outside inline tags, blocks and figures.
+ * The rich-text allow-list as the sanitiser applies it (a picture keeps its `src` or `drawing` and its `alt`): inline
+ * tags, and in a rich block's content (`flow`) also its declared children and, outside inline tags, blocks and figures.
  */
 function contentProblem(
   nodes: readonly Node[],
@@ -175,6 +178,11 @@ function contentProblem(
     if (node.tag === 'img' && !(Object.hasOwn(node.attrs, 'src') && Object.hasOwn(node.attrs, 'alt'))) {
       return 'writes <img> without src or alt';
     }
+    if (node.tag === DRAWN_FIGURE_TAG) {
+      if (readDrawing(node.attrs.drawing ?? '') === null || !Object.hasOwn(node.attrs, 'alt'))
+        return `writes <${DRAWN_FIGURE_TAG}> without a drawing or alt`;
+      if (node.children.length > 0) return `writes content in <${DRAWN_FIGURE_TAG}>`;
+    }
     const nested = contentProblem(node.children, urlPolicy, flow, blocks && !inline);
     if (nested !== null) return nested;
   }
@@ -216,7 +224,7 @@ function outOfMark(nodes: readonly Node[]): boolean {
     (node) =>
       node.type === 'element' &&
       (node.tag === 'a' ||
-        node.tag === 'img' ||
+        PICTURE_TAGS.has(node.tag) ||
         node.tag === BADGE_TAG ||
         node.tag === INK_TAG ||
         node.tag === MATH_TAG ||
@@ -313,7 +321,7 @@ export function wordsOf(nodes: readonly Node[]): string {
   for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
     if (node.type === 'text') parts.push(node.value);
     else {
-      if (node.tag === 'img' && Object.hasOwn(node.attrs, 'alt')) parts.push(node.attrs.alt ?? '');
+      if (PICTURE_TAGS.has(node.tag) && Object.hasOwn(node.attrs, 'alt')) parts.push(node.attrs.alt ?? '');
       const url = URL_ATTRIBUTES[node.tag];
       if (url !== undefined && Object.hasOwn(node.attrs, url))
         parts.push(...addressWords(node.attrs[url] ?? ''));

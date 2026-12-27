@@ -215,8 +215,8 @@ from the style menu to clear formatting, are one row that scrolls sideways, with
 lie; under it the inserts, the types' commands, the view switch and undo and redo wrap, so none of them is ever out of
 view.
 
-- "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
-  "Page break";
+- "Elements" opens a popover with every component, "Picture", "Figure or graph", "Formula", "Badge", the help for
+  students, "Check button" and "Page break";
   "Templates" one with every starter;
   "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Task", "Horizontal line",
   "Table" (a picker beside the list, in its place on a phone), the six diagrams and the four charts.
@@ -344,7 +344,7 @@ Escape closes the toolbar's open popup: from inside it, and the focus goes back 
 the editor, as the style panel stays open while the focus is elsewhere. That Escape stops inside the editor, so a keydown
 listener on `<astl-editor>` or above it hears only the Escapes no popup used; `defaultPrevented` cannot tell it, as
 ProseMirror cancels every Escape in the text. The picture dialog does the same, and so does the whole window in which a
-[model answer](#grading-an-open-answer) is drawn or written. `editor.toolbar.popupOpen` says whether one of the toolbar's
+[figure](#figures-and-graphs) is drawn or a [model answer](#grading-an-open-answer) drawn or written. `editor.toolbar.popupOpen` says whether one of the toolbar's
 popups is open, for code that runs before it (a listener in the capture phase).
 
 ```ts
@@ -803,6 +803,39 @@ defineEditor({
   while the text has the focus. A click on a figure's picture selects the figure.
 - Store the file where students can load it: the player shows only pictures its own URL policy allows, and your
   Content Security Policy needs the asset origin in `img-src` ([URLs](/guides/security/#urls-links-and-pictures)).
+
+## Figures and graphs
+
+"Figure or graph" in the toolbar's "Elements" opens the [board](/reference/drawings/#the-board) students draw on, over the
+whole window and with every tool: figures and solids with their labels, axes with graphs, number lines, the pen, texts
+and formulas. "Done" or Escape puts what is drawn at the cursor, as an
+[`<astl-figure>`](/reference/content-format/#figures-and-graphs): on a page in a `<figure>`, whose caption can be typed at
+once, and in the text of a prompt, an option or a table's cell alone. Nothing drawn inserts nothing.
+
+- The surface draws it as the page does, in the place and the size it has there. The bar over it has "Edit" and its
+  position and width, as [a picture's](#pictures) has.
+- To change it, double-click it, select it and press Enter, or press "Edit": the board opens with the drawing. What
+  changed on the board is one step to undo on the page, and the caption, the alt text, the place and the size stay.
+- Its card in the inspector has "Change the drawing", the paper under it and the alt text. While that is empty the field
+  shows the words the exercise describes the figure with; what the author types there takes their place.
+- The board loads with the first figure, outside the editor's first load. A host with a menu of its own calls
+  `loadFigureDialog()`, sets the `authoring` of an `<astl-figure-dialog>` and calls `ask({ current?, lang? })`. It
+  resolves with the drawing, which `insertFigure(adapter, drawing)` puts at the cursor, or with `null` when there is
+  nothing to insert.
+
+```ts
+import { type AstlFigureDialog, insertFigure, loadFigureDialog } from '@astl/astrolabe/editor';
+
+await loadFigureDialog(); // defines <astl-figure-dialog>
+const dialog = document.createElement('astl-figure-dialog') as AstlFigureDialog;
+dialog.authoring = editor.authoring;
+document.body.append(dialog);
+
+button.addEventListener('click', async () => {
+  const drawing = await dialog.ask({ lang: 'pl' }); // the exercise's language, for the numbers on axes
+  if (drawing !== null) insertFigure(editor.adapter, drawing);
+});
+```
 
 ## Formulas
 

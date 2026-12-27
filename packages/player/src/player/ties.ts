@@ -14,11 +14,11 @@
  *
  * Only the mounted copy changes: the view and what an editor saves keep their ties.
  */
-import { INK_TAG, INLINE_TAGS } from '@astl/core';
+import { INK_TAG, INLINE_TAGS, PICTURE_TAGS } from '@astl/core';
 
 /** What a line of text runs on through: formatting and hand-drawn marks, but no line break; a picture stands in it. */
 const FLOWS: ReadonlySet<string> = new Set(
-  [...INLINE_TAGS, INK_TAG].filter((tag) => tag !== 'br' && tag !== 'img'),
+  [...INLINE_TAGS, INK_TAG].filter((tag) => tag !== 'br' && !PICTURE_TAGS.has(tag)),
 );
 
 /** A tie: a no-break space, as wide as a digit or narrow too. */
@@ -36,7 +36,7 @@ const WORD = /\uFFFC|(?:[^\s\uFFFC]*\d[\u00A0\u2007\u202F](?=\d))*[^\s\uFFFC]+/g
 type DrawMark = (mark: HTMLElement) => void;
 
 /** A piece of a passage: some of its text, or a picture in it. */
-type Piece = Text | HTMLImageElement;
+type Piece = Text | Element;
 
 const isText = (piece: Piece): piece is Text => piece instanceof Text;
 
@@ -175,7 +175,8 @@ function collect(parent: Element, draw: DrawMark | undefined, out: Passage[] = [
   };
   const walk = (node: Element) => {
     for (const child of node.childNodes) {
-      if (child instanceof Text || child instanceof HTMLImageElement) pieces.push(child);
+      if (child instanceof Text || (child instanceof Element && PICTURE_TAGS.has(child.localName)))
+        pieces.push(child);
       else if (child instanceof HTMLElement && FLOWS.has(child.localName)) walk(child);
       else {
         close();

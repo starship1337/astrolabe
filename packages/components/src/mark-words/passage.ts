@@ -2,7 +2,7 @@
  * The passage as the element shows it: a copy of its rich text with an empty place for each word to select, and what
  * stands around each of them, which tells a word from a letter or a part of one.
  */
-import { INLINE_TAGS } from '@astl/core';
+import { INLINE_TAGS, PICTURE_TAGS } from '@astl/core';
 
 const WORD = 'astl-mark-word';
 
@@ -10,7 +10,9 @@ const WORD = 'astl-mark-word';
 const LEAD: ReadonlySet<string> = new Set(['astl-prompt', 'astl-mark-category']);
 
 /** Formatting, which a word may run through; any other element ends it. */
-const FORMATS: ReadonlySet<string> = new Set([...INLINE_TAGS].filter((tag) => tag !== 'br' && tag !== 'img'));
+const FORMATS: ReadonlySet<string> = new Set(
+  [...INLINE_TAGS].filter((tag) => tag !== 'br' && !PICTURE_TAGS.has(tag)),
+);
 
 /** White space a line may break at; the no-break spaces hold a word together. */
 const BREAKS = /((?:(?![\u00a0\u2007\u202f])[\s\u200b])+)/u;

@@ -12,6 +12,7 @@ import {
   type ElementNode,
   element,
   type Node,
+  PICTURE_TAGS,
   textContent,
 } from '@astl/core';
 import { parseDecimalValue, parseIntegerValue } from './attributes.js';
@@ -84,16 +85,16 @@ export function label(el: ElementNode): string {
   const parts: string[] = [];
   const visit = (node: Node): void => {
     if (node.type === 'text') parts.push(node.value);
-    else if (node.tag === 'img') parts.push(` ${node.attrs.alt ?? ''} `);
+    else if (PICTURE_TAGS.has(node.tag)) parts.push(` ${node.attrs.alt ?? ''} `);
     else for (const child of node.children) visit(child);
   };
   visit(el);
   return parts.join('').replace(/\s+/gu, ' ').trim();
 }
 
-/** Whether the element shows a picture (an `img` anywhere inside it). */
+/** Whether the element shows a picture (an `img` or a drawn figure anywhere inside it). */
 export function hasPicture(el: ElementNode): boolean {
-  return el.children.some((n) => n.type === 'element' && (n.tag === 'img' || hasPicture(n)));
+  return el.children.some((n) => n.type === 'element' && (PICTURE_TAGS.has(n.tag) || hasPicture(n)));
 }
 
 /**

@@ -99,7 +99,7 @@ describe('where a word ends', () => {
   });
 
   it('is not joined across a picture or a line break', () => {
-    for (const between of ['<img src="data:," alt="">', '<br>']) {
+    for (const between of ['<img src="data:," alt="">', '<astl-figure alt=""></astl-figure>', '<br>']) {
       const { words, plain } = read(`<p>${mark('a', 's')}ea${between}${mark('b', 't')}ea</p>`);
       expect(words.map(({ around }) => around && plain.slice(around.from, around.to))).toEqual([
         'sea',

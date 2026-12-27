@@ -103,6 +103,9 @@ each item says why it matters.
 - **Third-party components.** The engine checks every component's view against its manifest and fails the
   compile when a private value would reach the view. Review a definition before you register it all the same: it
   runs with your secret.
+- **Figures and graphs** ([`<astl-figure>`](/reference/content-format/#figures-and-graphs)) are data, not markup: the
+  engine reads the drawing and writes it anew, and the player builds the picture from it, shape by shape. An author's SVG
+  never gets into a page. All of a drawing is in the view, so keep an answer out of its labels.
 - **Open answers** are the student's own text: escape them where a teacher reads them, and in a CSV export put a `'`
   before a value that starts with `=`, `+`, `-` or `@`, so no spreadsheet runs it as a formula. Show
   [formatted ones](/reference/formatted-answers/#show-one-without-the-player) with `writingHtml`, which escapes them,

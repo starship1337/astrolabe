@@ -8,6 +8,7 @@ import {
   type AttributeSpec,
   allAttributes,
   type ComponentManifest,
+  DRAWN_FIGURE_TAG,
   type EditorDescriptor,
   type ElementNode,
   INLINE_TAGS,
@@ -54,6 +55,8 @@ export interface TextFieldModel extends FieldTexts {
   readonly formula?: FormulaNotation | null;
   /** The text keeps its line breaks: a text area. */
   readonly multiline?: boolean;
+  /** What stands for the text while there is none: a figure's description. */
+  readonly placeholder?: string;
 }
 
 export interface NumberFieldModel extends FieldTexts {
@@ -109,6 +112,19 @@ export interface ContentTextFieldModel extends FieldTexts {
   /** No attribute's: what the field is named by, as other fields are by theirs. */
   readonly name: 'text';
   readonly value: string;
+}
+
+/**
+ * A figure's drawing (`astl-figure`), the element's own content: made on a board over the whole window
+ * (`<astl-figure-dialog>`), which the field's button opens. A change replaces it whole (`kind: 'text'`).
+ */
+export interface DrawingFieldModel extends FieldTexts {
+  readonly kind: 'drawing';
+  /** No attribute's: what the field is named by, as other fields are by theirs. */
+  readonly name: 'drawing';
+  readonly value: string;
+  /** The language of the figure's place, which the numbers on its axes are written in. */
+  readonly lang: string;
 }
 
 export interface TextListFieldModel extends FieldTexts {
@@ -327,6 +343,7 @@ export interface CheckTargetsFieldModel extends FieldTexts {
 export type InspectorFieldModel =
   | TextFieldModel
   | ContentTextFieldModel
+  | DrawingFieldModel
   | NumberFieldModel
   | CheckboxFieldModel
   | CheckboxesFieldModel
@@ -376,6 +393,8 @@ export interface InspectTexts {
   readonly styleTemplate: string;
   /** The style template option that writes nothing: the look around the element. */
   readonly sameAsDocument: string;
+  /** What a figure its author drew shows, in words: its alt text, else the description of its drawing. */
+  readonly figure: (figure: ElementNode) => string;
 }
 
 const own = (el: ElementNode, name: string): string | null =>
@@ -729,7 +748,7 @@ function childTable(
       index,
       id: own(child, 'id'),
       label:
-        field.item === undefined || said(child).trim() !== ''
+        field.item === undefined || said(child, texts.figure).trim() !== ''
           ? labelOf(child, index, texts)
           : texts.message(field.item, texts.untitled(index + 1), { ...child.attrs, n: index + 1 }),
       values: columns.map((c) => own(child, c.attribute) ?? ''),
@@ -772,13 +791,13 @@ export function pointsOf(value: string | null): (readonly [number, number])[] {
     });
 }
 
-/** Text with the alt text of its pictures, as a screen reader reads it: a child may be only a picture (a card). */
-const said = (node: Node): string =>
-  node.type === 'text'
-    ? node.value
-    : node.tag === 'img'
-      ? ` ${node.attrs.alt ?? ''} `
-      : node.children.map(said).join('');
+/** Text with what its pictures say, as a screen reader reads it: a child may be only a picture (a card). */
+function said(node: Node, figure: InspectTexts['figure']): string {
+  if (node.type === 'text') return node.value;
+  if (node.tag === 'img') return ` ${node.attrs.alt ?? ''} `;
+  if (node.tag === DRAWN_FIGURE_TAG) return ` ${figure(node)} `;
+  return node.children.map((child) => said(child, figure)).join('');
+}
 
 /**
  * A child listed by what it says, or a numbered placeholder when it says nothing. A zone or a pin of a picture field
@@ -790,7 +809,7 @@ function labelOf(
   texts: InspectTexts,
   picture?: 'picture-regions' | 'picture-points',
 ): string {
-  const text = said(child).replace(/\s+/g, ' ').trim();
+  const text = said(child, texts.figure).replace(/\s+/g, ' ').trim();
   if (text !== '' || picture === undefined) return text || texts.untitled(index + 1);
   const label = (own(child, 'label') ?? '').replace(/\s+/g, ' ').trim();
   return label || (picture === 'picture-regions' ? texts.region(index + 1) : texts.point(index + 1));

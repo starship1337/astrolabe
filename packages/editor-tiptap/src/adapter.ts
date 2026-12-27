@@ -6,6 +6,7 @@ import {
   BADGE_TAG,
   CHECK_TAG,
   type ComponentManifest,
+  DRAWN_FIGURE_TAG,
   type EditorAdapter,
   type EditorFormat,
   type EditorFormatState,
@@ -44,7 +45,7 @@ import {
   stepsOf,
   TASK,
 } from './blocks.js';
-import { DIAGRAM_BLOCK_NODE, emptyDiagramNodeAt } from './diagrams.js';
+import { DIAGRAM, DIAGRAM_BLOCK_NODE, emptyDiagramNodeAt } from './diagrams.js';
 import { LATEX, MATH } from './formulas.js';
 import {
   addPageIn,
@@ -59,10 +60,11 @@ import {
   setPagePaperIn,
   splitPageIn,
 } from './nodes.js';
+import { drawnIn, elementAttributes, FIGURE, PICTURE } from './pictures.js';
 import { inert, sourceOf, toHtml } from './source.js';
 import { withWholeBoxes } from './spans.js';
 import { createStyles, forgetPageSelection } from './style.js';
-import { emptyDataCellAt, isQuestion, TABLE_BLOCK_CELL } from './tables.js';
+import { emptyDataCellAt, isQuestion, TABLE, TABLE_BLOCK_CELL } from './tables.js';
 
 const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
 const FORMATS: readonly EditorFormat[] = [
@@ -73,6 +75,9 @@ const FORMATS: readonly EditorFormat[] = [
   'bulleted',
   'numbered',
 ];
+
+/** What an inline snippet holds that the text of a component takes, besides text: no other component. */
+const IN_TEXT: ReadonlySet<string> = new Set([PICTURE, LATEX, MATH]);
 
 /** The command of a format on a chain; `active` says whether the format is on at the cursor. */
 function formatCommand(
@@ -151,7 +156,8 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
  * its schema, as given to `astrolabeExtensions`.
  */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
-  // The elements the kit selects, reads and replaces by id: the components, the Check elements, the badges, the tasks.
+  // The elements the kit selects, reads and replaces by id: the components, the Check elements, the badges, the tasks;
+  // and the figures authors draw, which stand in the nodes of pictures.
   const tags = new Map([
     ...manifests.map((m) => [nodeName(m.tag), m.tag] as const),
     [CHECK_NODE, CHECK_TAG],
@@ -167,13 +173,15 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   const parser = SchemaParser.fromSchema(editor.schema);
   /** A component: what takes formats and styles as one. */
   const isComponent = (node: PMNode): boolean => types.has(node.type.name);
-  /** A component or a Check element: what the kit selects, reads and replaces by id, never inserts into. */
-  const isElement = (node: PMNode): boolean => tags.has(node.type.name);
+  const tagOf = (node: PMNode): string | undefined =>
+    drawnIn(node) === null ? tags.get(node.type.name) : DRAWN_FIGURE_TAG;
+  /** What the kit selects, reads and replaces by id. */
+  const isElement = (node: PMNode): boolean => tagOf(node) !== undefined;
   /** A page or a reference sheet: what holds blocks at the top of the document. */
   const isTop = (node: PMNode): boolean => node.type.name === 'astlPage' || node.type.name === SHEET;
   const toSelection = (node: PMNode): EditorSelection | null => {
-    const id = node.attrs.attributes.id;
-    return typeof id === 'string' && id !== '' ? { id, tag: tags.get(node.type.name) ?? '' } : null;
+    const id = elementAttributes(node)?.id;
+    return id === undefined || id === '' ? null : { id, tag: tagOf(node) ?? '' };
   };
 
   /** A page, a reference sheet or a component by source id, with its position. */
@@ -181,7 +189,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     let found: { node: PMNode; pos: number } | null = null;
     editor.state.doc.descendants((node, pos) => {
       if (found !== null) return false;
-      if ((isElement(node) || isTop(node)) && node.attrs.attributes.id === id) {
+      if ((isElement(node) || isTop(node)) && elementAttributes(node)?.id === id) {
         found = { node, pos };
       }
       return found === null;
@@ -190,15 +198,16 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   };
 
   /**
-   * The component the cursor is on: a selected atom (a Check element too), a block around the cursor, or an atom next
-   * to it.
+   * The component the cursor is on: a selected atom (a Check element or a drawn figure too), a block around the cursor
+   * (that figure, with the cursor in its caption), or an atom next to it.
    */
   const selection = (): EditorSelection | null => {
     const current = editor.state.selection;
     if (current instanceof NodeSelection && isElement(current.node)) return toSelection(current.node);
     const { $from } = current;
     for (let depth = $from.depth; depth > 0; depth--) {
-      if (isComponent($from.node(depth))) return toSelection($from.node(depth));
+      const node = $from.node(depth);
+      if (isComponent(node) || drawnIn(node) !== null) return toSelection(node);
     }
     const near = [$from.nodeAfter, $from.nodeBefore].find((node) => node !== null && isComponent(node));
     if (near) return toSelection(near);
@@ -376,8 +385,16 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
         tr.setDocAttribute('rules', kept);
       editor.view.dispatch(tr.setDocAttribute('attributes', doc === null ? {} : attributesOf(doc)));
     },
-    insert(html, options = {}) {
+    insert(block, options = {}) {
       const { doc, selection: current } = editor.state;
+      const { $to } = current;
+      // In text where no block goes: a component's (a prompt, an option), a table's cell, a diagram's box.
+      let inner = false;
+      for (let depth = $to.parent.inlineContent ? $to.depth : 0; depth > 0; depth--) {
+        const node = $to.node(depth);
+        if (isComponent(node) || node.type.name === TABLE || node.type.name === DIAGRAM) inner = true;
+      }
+      const html = inner ? (options.inline ?? block) : block;
       const parsed = inertStyles(html);
       const box = inert.createElement('div');
       box.innerHTML = parsed;
@@ -386,12 +403,14 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const inline = first?.isInline ?? true;
       const outer =
         first == null ? undefined : [LAYOUT, BOX, TASK, STEPS].find((name) => name === first.type.name);
-      // Never replace or nest into the component at the cursor: insert after it. A selected component in text takes
-      // inline snippets after it; a block goes after its block, below.
+      // Never replace or nest into the component at the cursor: insert after it, all but what its text takes. A selected
+      // component in text takes inline snippets after it; a block goes after its block, below.
+      const text =
+        inner && inline && slice.content.content.every((node) => node.isText || IN_TEXT.has(node.type.name));
       const selected = current instanceof NodeSelection && isElement(current.node) ? current.node : null;
       let at: number | { from: number; to: number } | null =
         selected !== null && (inline || !selected.isInline) ? current.to : null;
-      for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
+      for (let depth = text ? 0 : current.$from.depth; at === null && depth > 0; depth--) {
         if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
       }
       // A layout never nests, nor a frame, a task or steps: from inside one, a new one goes after the outermost. So a
@@ -470,21 +489,29 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     },
     getElement(id) {
       const hit = find(id);
-      return hit !== null && isElement(hit.node)
-        ? toHtml(serializer.serializeNode(hit.node, { document: inert }))
-        : null;
+      if (hit === null || !isElement(hit.node)) return null;
+      const dom = serializer.serializeNode(hit.node, { document: inert });
+      // Of a `<figure>`, the drawn figure in it: its caption is text of the page.
+      const drawn = hit.node.type.name === FIGURE && dom instanceof Element ? dom : null;
+      return toHtml(drawn?.querySelector(DRAWN_FIGURE_TAG) ?? dom);
     },
     replaceElement(id, html) {
       const hit = find(id);
       if (hit === null || !isElement(hit.node)) return;
       const box = inert.createElement('div');
       box.innerHTML = inertStyles(html);
-      let next: PMNode | null = null;
+      const figure = hit.node.type.name === FIGURE;
+      const type = figure ? editor.schema.nodes[PICTURE] : hit.node.type;
+      let made: PMNode | undefined;
       withWholeBoxes(parser.parseSlice(box).content, editor.state.doc.attrs.rules).descendants((node) => {
-        if (next === null && node.type === hit.node.type) next = node;
-        return next === null;
+        if (made === undefined && node.type === type) made = node;
+        return made === undefined;
       });
-      if (next === null) return;
+      if (made === undefined) return;
+      const { attributes, drawing } = (made as PMNode).attrs;
+      const next = figure
+        ? hit.node.type.create({ ...hit.node.attrs, picture: attributes, drawing }, hit.node.content)
+        : made;
       const selected =
         editor.state.selection instanceof NodeSelection && editor.state.selection.from === hit.pos;
       const tr = editor.state.tr;

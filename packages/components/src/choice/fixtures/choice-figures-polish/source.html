@@ -1,0 +1,14 @@
+<astl-doc lang="pl">
+  <astl-choice id="prosta" variant="grid">
+    <astl-prompt>Bok kratki ma długość 1. Na którym rysunku jest wykres funkcji <astl-latex>y=x-1</astl-latex>?</astl-prompt>
+    <astl-option id="malejaca"><astl-figure id="rysunek-malejaca" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[60,60],"x":{"from":-2,"to":2,"square":1},"y":{"from":-2,"to":2,"square":1},"fixed":true,"plain":true,"graphs":[{"latex":"y=-x-1","unnamed":true,"color":"blue"}]}]}</astl-figure></astl-option>
+    <astl-option id="dobra" correct><astl-figure id="rysunek-dobra" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[60,60],"x":{"from":-2,"to":2,"square":1},"y":{"from":-2,"to":2,"square":1},"fixed":true,"plain":true,"graphs":[{"latex":"y=x-1","unnamed":true,"color":"blue"}]}]}</astl-figure></astl-option>
+    <astl-option id="wyzej"><astl-figure id="rysunek-wyzej" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[60,60],"x":{"from":-2,"to":2,"square":1},"y":{"from":-2,"to":2,"square":1},"fixed":true,"plain":true,"graphs":[{"latex":"y=x+1","unnamed":true,"color":"blue"}]}]}</astl-figure></astl-option>
+  </astl-choice>
+  <astl-choice id="bryla" variant="cards">
+    <astl-prompt>Która z tych brył nie ma <strong>żadnego</strong> wierzchołka?</astl-prompt>
+    <astl-option id="ostroslup"><astl-figure id="rysunek-ostroslup">{"format":"drawing/3","items":[{"type":"solid","kind":"pyramid","at":[20,20],"size":[100,100],"fill":true}]}</astl-figure></astl-option>
+    <astl-option id="walec" correct><astl-figure id="rysunek-walec">{"format":"drawing/3","items":[{"type":"solid","kind":"cylinder","at":[20,20],"size":[80,100],"fill":true}]}</astl-figure></astl-option>
+    <astl-option id="pudelko"><astl-figure id="rysunek-pudelko">{"format":"drawing/3","items":[{"type":"solid","kind":"cuboid","at":[20,20],"size":[100,80],"fill":true}]}</astl-figure></astl-option>
+  </astl-choice>
+</astl-doc>

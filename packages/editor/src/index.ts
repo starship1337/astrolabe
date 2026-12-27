@@ -24,6 +24,7 @@ export {
   insertChart,
   insertCheck,
   insertDiagram,
+  insertFigure,
   insertTask,
   pictureHtml,
   pictureSize,
@@ -32,6 +33,7 @@ export {
 } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
+export type { AstlFigureDialog, FigureRequest } from './elements/figure-dialog.js';
 export type { AstlFormulaDialog, AstlFormulaForm, FormulaRequest } from './elements/formula-dialog.js';
 export type { AstlHelpForm, HelpKind } from './elements/help-form.js';
 export type { InsertGroup } from './elements/insert-menu.js';
@@ -49,6 +51,7 @@ export type { AstlStyleForm } from './elements/style-form.js';
 export type { HelpOpen, HelpPart, StyleOpen } from './elements/style-load.js';
 export {
   HELP_OPEN,
+  loadFigureDialog,
   loadFormulaDialog,
   loadHelpForm,
   loadRubricForm,
@@ -78,6 +81,7 @@ export type {
   ChildTextFieldModel,
   ChildTextModel,
   ContentTextFieldModel,
+  DrawingFieldModel,
   InspectorFieldModel,
   InspectorModel,
   InspectorOption,

@@ -12,6 +12,7 @@ import {
   COLUMNS_TAG,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
+  DRAWN_FIGURE_TAG,
   HELP_TAGS,
   INSTRUCTION_TAG,
   MATERIALS_TAG,
@@ -307,9 +308,22 @@ export interface ScannedElementRange extends ScannedElement {
   readonly range: ElementRange;
 }
 
-/** Pages, reference sheets and components with their ranges (internal form of `scanElements`). */
+/**
+ * Pages, reference sheets and components with their ranges (internal form of `scanElements`), and the figures an author
+ * drew, which are in the text of a component too.
+ */
 export function scanRanges(source: string): ScannedElementRange[] {
   const out: ScannedElementRange[] = [];
+  const add = (range: ElementRange) => {
+    const { name, start, end } = range;
+    out.push({ tag: name, id: attributeValue(range.startTag, 'id'), start, end, range });
+  };
+  const figures = (ranges: readonly ElementRange[]) => {
+    for (const range of ranges) {
+      if (range.name === DRAWN_FIGURE_TAG) add(range);
+      else figures(range.children);
+    }
+  };
   const walk = (ranges: readonly ElementRange[]) => {
     for (const range of ranges) {
       const { name } = range;
@@ -343,11 +357,13 @@ export function scanRanges(source: string): ScannedElementRange[] {
         continue;
       }
       if (name === PAGE_TAG || (isCustom(name) && name !== DOC_TAG)) {
-        const id = attributeValue(range.startTag, 'id');
-        out.push({ tag: name, id, start: range.start, end: range.end, range });
-        // Components do not nest: custom elements inside one are its children (options, alternatives). A page, a
-        // reference sheet and a task hold components.
-        if (name !== PAGE_TAG && name !== REFERENCE_TAG && name !== TASK_TAG) continue;
+        add(range);
+        // Components do not nest: custom elements inside one are its children (options, alternatives), but for figures.
+        // A page, a reference sheet and a task hold components.
+        if (name !== PAGE_TAG && name !== REFERENCE_TAG && name !== TASK_TAG) {
+          figures(range.children);
+          continue;
+        }
       }
       walk(range.children);
     }
@@ -361,8 +377,9 @@ export function scanRanges(source: string): ScannedElementRange[] {
  * offsets into `source`, for text-based adapters. A component is any custom element outside another component (so a
  * misspelt tag is found too), but for the tags of the format: a layout, a frame, a diagram and its boxes, a task's head
  * and sub-tasks, steps and what is in them are looked through, named styles are skipped; custom elements inside a
- * component are its children, and inside a page, a sheet or a task what they hold. Tolerant of messy input: comments,
- * quoted `>` in attributes, any case, unclosed or self-closed elements.
+ * component are its children, and inside a page, a sheet or a task what they hold. A figure (`astl-figure`) is found
+ * wherever it stands, in the text of a component too. Tolerant of messy input: comments, quoted `>` in attributes, any
+ * case, unclosed or self-closed elements.
  */
 export function scanElements(source: string): ScannedElement[] {
   return scanRanges(source).map(({ tag, id, start, end }) => ({ tag, id, start, end }));

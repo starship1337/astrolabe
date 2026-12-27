@@ -4,7 +4,8 @@
  * alone through the toolbar, its insert menus, a question's correct markers and the inspector's actions; under the strict CSP of the security
  * checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to
  * load is reported in place; a table goes in from "Layout", Tab goes through its cells and its card merges them; a
- * formula goes in from "Elements", typed as students type it, and a double-click changes it.
+ * formula goes in from "Elements", typed as students type it, and a double-click changes it; a figure goes in from the
+ * board students draw on, and a double-click opens it there again.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -448,6 +449,61 @@ test('Given the strict CSP, When an author inserts a formula from "Elements", ty
   await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
   const player = editor(page).locator('astl-preview astl-player');
   await expect(player.locator('math mfrac')).toBeVisible();
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
+    [],
+  );
+});
+
+test('Given the strict CSP, When an author draws a triangle with "Figure or graph" from "Elements" and writes its caption, Then the source holds the drawing, a double-click opens the board with it, the student view draws and names it and nothing breaks the policy', async ({
+  page,
+}) => {
+  await strictPolicy(page);
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  await caretAtEnd(page, 'A mole lives underground');
+  await editor(page).getByRole('button', { name: 'Elements', exact: true }).click();
+  await editor(page)
+    .getByRole('button', { name: /^Figure or graph\b/ })
+    .click();
+  const board = editor(page).getByRole('dialog', { name: 'Figure', exact: true });
+  // The board's own: the panel of labels has one too, which closes only the panel.
+  const done = board.locator('.done');
+  await expect(board.locator('.sheet')).toBeFocused();
+  await board.getByRole('button', { name: 'Figures', exact: true }).click();
+  await board.getByRole('button', { name: 'Triangle', exact: true }).click();
+  const sheet = await board.locator('.sheet').boundingBox();
+  if (sheet === null) throw new Error('not laid out');
+  await page.mouse.click(sheet.x + 300, sheet.y + 200);
+  await board.getByRole('textbox', { name: 'Angle A' }).fill('40');
+  // A bare number is one of degrees, once it is written.
+  await page.keyboard.press('Tab');
+  await expect(board.locator('svg.drawing text')).toHaveText(['40°', 'A', 'B', 'C']);
+  await done.click();
+  await expect(board).toBeHidden();
+  // Under the paragraph, the caret in its caption.
+  await page.keyboard.type('The triangle');
+  const source = page.locator('#source-out');
+  await expect(source).toContainText('<figcaption>The triangle</figcaption></figure>');
+  await expect(source).toContainText('<figure><astl-figure id="figure-1">{"format":"drawing/3","items":[');
+  const figure = surface(page).getByRole('img', { name: 'Triangle ABC. Angle A: 40°' });
+  await expect(figure.locator('svg')).toBeVisible();
+  // A double-click opens it again on the board, with what is on it to be changed.
+  await figure.dblclick();
+  await expect(board.locator('svg.drawing text')).toHaveText(['40°', 'A', 'B', 'C']);
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Enter');
+  await board.getByRole('textbox', { name: 'Angle B' }).fill('?');
+  await done.click();
+  await expect(
+    surface(page).getByRole('img', { name: 'Triangle ABC. Angle A: 40°, angle B: ?' }),
+  ).toBeVisible();
+  await expect(source).toContainText('<figcaption>The triangle</figcaption></figure>');
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(
+    player.getByRole('img', { name: 'Triangle ABC. Angle A: 40°, angle B: ?' }).locator('svg'),
+  ).toBeVisible();
   expect(await page.locator('style').count()).toBe(0);
   expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
     [],

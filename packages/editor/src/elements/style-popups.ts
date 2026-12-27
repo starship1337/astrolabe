@@ -24,7 +24,7 @@ import {
 import type { Authoring } from '../authoring.js';
 import { type EditorFont, styleMapOf } from '../style-model.js';
 import { colorControl, colorStyles } from './color-control.js';
-import type { StyleOpen } from './style-load.js';
+import { type StyleOpen, targetMessage } from './style-load.js';
 
 /** The popups of the style controls: menus of values, and the colours. */
 export type StylePopup = 'font' | 'size' | 'color' | 'highlight' | 'ink' | 'align' | 'spacing';
@@ -213,8 +213,8 @@ function colors(context: StylePopupContext, popup: 'color' | 'highlight'): Templ
 
 /** The default of `astl-style-open`: the form or the rules in a popup. */
 function panel(context: StylePopupContext, target: StyleOpen['target']): TemplateResult {
-  const { t, authoring, adapter } = context;
-  const title = t(target === 'rules' ? 'style.rules.title' : `style.target.${target}`);
+  const { t, authoring, adapter, styles } = context;
+  const title = t(target === 'rules' ? 'style.rules.title' : targetMessage(target, styles.targets));
   return html`<div
     id="panel"
     class="panel"

@@ -48,7 +48,7 @@ flowchart TD
 | `AnswerKey`, `Metadata`, `Compilation` (`compiled.ts`) | engine | compile outputs; the metadata lists the pages (`pages`) and, when there are any, the reference sheets (`references`) |
 | `Answers`, `Scratchpads` (`answers.ts`) | everyone | strings keyed by slot id; drawings by the place of their task |
 | `WritingLine`, `readWriting`, `writeWriting`, `writingDrawings` (`writing.ts`, `@astl/core/writing`) | player, engine | the answer of a writing slot, [sign by sign](/reference/formatted-answers/) |
-| `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot, [field by field](/reference/drawings/) |
+| `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot and an author's [figure](/reference/content-format/#figures-and-graphs), [field by field](/reference/drawings/) |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
 | `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts, explanations and rubrics |
 | `ProblemDetails`, `ProblemCode`, `ProtocolPath` (`protocol.ts`) | `@astl/server`, yours | HTTP binding of the checker (protocol 1) |

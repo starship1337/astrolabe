@@ -19,7 +19,8 @@
  *   a page's (`addReferenceIn`, `removeReferenceIn`). The page commands and keys stop at the first.
  *
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
- * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
+ * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them), but for
+ * the figures authors draw (`<astl-figure>`), which the player's own element draws there too.
  */
 import {
   BADGE_ATTRIBUTES,
@@ -45,6 +46,7 @@ import {
   childTagConflict,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
+  DRAWN_FIGURE_TAG,
   directionOf,
   EDITOR_CHART_ATTRIBUTES,
   type EditorDescriptor,
@@ -73,6 +75,7 @@ import {
   PAPER_ATTRIBUTE,
   PAPERS,
   type Paper,
+  PICTURE_TAGS,
   planChecks,
   REFERENCE_TAG,
   RUBRIC_TAG,
@@ -93,9 +96,11 @@ import {
   TASK_TAG,
 } from '@astl/core';
 import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
+import { readDrawing } from '@astl/core/drawing';
 import {
   type Authoring,
   EDITOR_NAMESPACE,
+  type FigureRequest,
   type FormulaRequest,
   type HelpPart,
   type PictureFields,
@@ -181,7 +186,11 @@ import { BOX_EMPTY, BOX_ICON, framesExtension, isEmptyFrame, specIn } from './fr
 import { currentLayoutExtension, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import {
+  drawnIn,
+  elementAttributes,
   FIGURE,
+  figureAlt,
+  languageAt,
   PICTURE,
   type PictureAt,
   pictureAt,
@@ -838,7 +847,13 @@ function moveHelpIn(editor: Editor, pos: number, target: number, change: Surface
     [...dom.children].forEach((block, i) => {
       if (i > 0) inline.append(inert.createElement('br'));
       if (block.localName === 'p') inline.append(...block.childNodes);
-      else inline.append(block.textContent ?? '');
+      // A figure is its picture and its caption's words: what a drawn one holds is its drawing.
+      else if (block.localName === FIGURE_TAG) {
+        [...block.children].forEach((part, j) => {
+          if (j > 0) inline.append(' ');
+          inline.append(...(part.localName === CAPTION_TAG ? part.childNodes : [part]));
+        });
+      } else inline.append(block.textContent ?? '');
     });
     tr.setNodeAttribute(target, 'children', [
       ...((owner.attrs.children as readonly Kept[] | undefined) ?? []),
@@ -1874,6 +1889,15 @@ const PICTURE_ATTRIBUTES: ReadonlySet<string> = new Set([
   CLASS_ATTRIBUTE,
 ]);
 
+/** What a figure its author drew keeps besides its drawing: its id, and what the format allows on it. */
+const DRAWN_ATTRIBUTES: ReadonlySet<string> = new Set([
+  'id',
+  'alt',
+  PAPER_ATTRIBUTE,
+  ...CONTENT_ATTRIBUTES,
+  CLASS_ATTRIBUTE,
+]);
+
 const only =
   (names: ReadonlySet<string>) =>
   (el: Element | null): Attributes =>
@@ -1881,7 +1905,10 @@ const only =
       ? {}
       : Object.fromEntries(Object.entries(attributesOf(el)).filter(([name]) => names.has(name)));
 
-const pictureAttributesOf = only(PICTURE_ATTRIBUTES);
+const ofPicture = only(PICTURE_ATTRIBUTES);
+const ofDrawn = only(DRAWN_ATTRIBUTES);
+const pictureAttributesOf = (el: Element | null): Attributes =>
+  el?.localName === DRAWN_FIGURE_TAG ? ofDrawn(el) : ofPicture(el);
 const languageOf = only(new Set([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
 
 /** A picture, a figure or a component whose width a handle changes. */
@@ -2064,6 +2091,54 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div') {
   return { dom, render };
 }
 
+/** The drawing of a figure its author drew, as written in it; null for a picture. */
+const drawingOf = (el: Element | null | undefined): string | null =>
+  el?.localName === DRAWN_FIGURE_TAG ? (el.textContent ?? '') : null;
+
+/** The source of what a picture's node shows: an image, or a drawn figure with its drawing. */
+const pictureSpec = (attributes: Attributes, drawing: string | null): DOMOutputSpec =>
+  drawing === null ? ['img', { ...attributes }] : [DRAWN_FIGURE_TAG, { ...attributes }, drawing];
+
+/**
+ * A figure its author drew, as the page has it: the player's element, which loads the first time one shows. Named by
+ * what students hear of it. A drawing that cannot be read says so in its place, as a picture that cannot show does.
+ */
+function drawnView(authoring: Authoring, tag: 'span' | 'div') {
+  const dom = document.createElement(tag);
+  dom.className = 'astl-picture';
+  dom.contentEditable = 'false';
+  const figure = document.createElement(DRAWN_FIGURE_TAG);
+  const label = document.createElement('span');
+  label.className = 'astl-picture-alt';
+  const paint = painter(dom, DRAWN_FIGURE_TAG);
+  const render = (attributes: Attributes, drawing: string) => {
+    paint(attributes);
+    if (readDrawing(drawing) === null) {
+      label.textContent = authoring.t(EDITOR_NAMESPACE, 'surface.figure.broken');
+      figure.remove();
+      dom.prepend(label);
+      return;
+    }
+    label.remove();
+    mirror(figure, attributes, [PAPER_ATTRIBUTE, 'lang']);
+    dom.prepend(figure);
+    // In a moment: the view is on the page then, in the language of its place.
+    queueMicrotask(() => {
+      figure.setAttribute('alt', figureAlt(authoring, attributes, drawing, languageAt(dom)));
+      figure.setAttribute('drawing', drawing);
+      void import('@astl/player/figure').then(({ loadFigures }) => loadFigures(dom));
+    });
+  };
+  return { dom, render };
+}
+
+/** The view of a picture's node: of the image, or of the drawn figure, in it. */
+function shownIn(authoring: Authoring, tag: 'span' | 'div', drawing: unknown) {
+  if (typeof drawing !== 'string') return pictureView(authoring, tag);
+  const { dom, render } = drawnView(authoring, tag);
+  return { dom, render: (attributes: Attributes, now: unknown) => render(attributes, now as string) };
+}
+
 /**
  * How the surface asks the author about pictures (`<astl-editor>` answers with its picture dialog). Without it,
  * picture files that are pasted or dropped are left to the browser's default and Enter on a picture does nothing new.
@@ -2088,6 +2163,11 @@ export interface PictureHooks {
    * selected): its new source, or null when the author cancels (`<astl-editor>`: its formula dialog).
    */
   formula?(request: FormulaRequest): Promise<string | null>;
+  /**
+   * Opens the board on the figure its author drew at the cursor (a double-click on it, Enter while it is selected, its
+   * "Edit"): the new drawing, or null when it is to stay as it is (`<astl-editor>`: its figure dialog).
+   */
+  figure?(request: FigureRequest): Promise<string | null>;
 }
 
 /** A width from the corner handle on the node at `pos`, one undo step; a figure's picture follows. */
@@ -2139,7 +2219,55 @@ async function editPicture(editor: Editor, hooks: PictureHooks, { pos, node, hol
   editor.view.focus();
 }
 
-/** A picture in text, a prompt or an option: an inline atom keeping the picture's attributes as data. */
+/**
+ * Opens the board on the drawn figure at the cursor and writes what is on it then, one undo step; the cursor stays. The
+ * work of a while: it goes into the figure with that id, wherever a host has moved it meanwhile.
+ */
+async function editFigure(editor: Editor, hooks: PictureHooks, { pos, node, holder }: PictureAt) {
+  const { id, lang } = node.attrs[holder] as Attributes;
+  const dom = editor.view.nodeDOM(pos);
+  const cursor = editor.state.selection.getBookmark();
+  const drawing = await hooks.figure?.({
+    current: node.attrs.drawing as string,
+    lang: lang ?? languageAt(dom instanceof Element ? dom : editor.view.dom),
+  });
+  if (editor.isDestroyed) return;
+  const { doc, tr } = editor.state;
+  let at = doc.nodeAt(pos) === node ? pos : -1;
+  doc.descendants((one, place) => {
+    const held = drawnIn(one);
+    if (at === -1 && held !== null && id !== undefined && (one.attrs[held] as Attributes).id === id)
+      at = place;
+    return at === -1;
+  });
+  if (at === -1) return;
+  if (typeof drawing === 'string') closeHistory(tr.setNodeAttribute(at, 'drawing', drawing));
+  if (at === pos) tr.setSelection(cursor.resolve(tr.doc));
+  editor.view.dispatch(tr);
+  editor.view.focus();
+}
+
+/** What changes the picture at `at`: its dialog, or the board for a drawn figure. Null where there is none. */
+function editing(editor: Editor, hooks: PictureHooks | undefined, at: PictureAt): (() => void) | null {
+  if (hooks === undefined) return null;
+  if (drawnIn(at.node) === null) return () => void editPicture(editor, hooks, at);
+  return hooks.figure === undefined ? null : () => void editFigure(editor, hooks, at);
+}
+
+/** A new line of text after the figure at `at`, the cursor in it. */
+function lineAfter(editor: Editor, { pos, node }: PictureAt): boolean {
+  const paragraph = editor.schema.nodes.paragraph;
+  if (paragraph === undefined) return false;
+  const after = pos + node.nodeSize;
+  const tr = editor.state.tr.insert(after, paragraph.create());
+  editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView());
+  return true;
+}
+
+/**
+ * A picture in text, a prompt or an option, or a figure its author drew there: an inline atom keeping the attributes,
+ * and the drawing, as data.
+ */
 function pictureNode(authoring: Authoring): Node {
   return Node.create({
     name: PICTURE,
@@ -2148,36 +2276,50 @@ function pictureNode(authoring: Authoring): Node {
     atom: true,
     selectable: true,
     draggable: true,
-    addAttributes: () => ({ attributes: { default: {}, rendered: false, parseHTML: pictureAttributesOf } }),
-    parseHTML: () => [{ tag: 'img' }],
-    renderHTML: ({ node }) => ['img', { ...node.attrs.attributes }],
+    addAttributes: () => ({
+      attributes: { default: {}, rendered: false, parseHTML: pictureAttributesOf },
+      drawing: { default: null, rendered: false, parseHTML: drawingOf },
+    }),
+    parseHTML: () => [...PICTURE_TAGS].map((tag) => ({ tag })),
+    renderHTML: ({ node }) => pictureSpec(node.attrs.attributes, node.attrs.drawing),
     addNodeView:
       () =>
       ({ node, getPos, editor }) => {
-        const view = pictureView(authoring, 'span');
+        const view = shownIn(authoring, 'span', node.attrs.drawing);
         const line = () => pictureLine(editor);
         const place = placeTools(authoring, view.dom, { editor, getPos, box: view.dom, line });
-        const render = (attributes: Attributes) => {
-          view.render(attributes);
-          place(attributes.style);
+        const render = ({ attributes, drawing }: Record<string, unknown>) => {
+          view.render(attributes as Attributes, drawing);
+          place((attributes as Attributes).style);
         };
-        render(node.attrs.attributes as Attributes);
+        render(node.attrs);
         return {
           dom: view.dom,
-          update: updater(PICTURE, (attrs) => render(attrs.attributes as Attributes)),
+          update: sameKind(node, (next) => render(next.attrs)),
           stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') !== null,
         };
       },
   });
 }
 
+/** The update of a picture's view, which keeps to what it was made for: an image, or a drawn figure. */
+const sameKind =
+  (made: PMNode, render: (next: PMNode) => void) =>
+  (next: PMNode): boolean => {
+    if (next.type !== made.type || (drawnIn(next) === null) !== (drawnIn(made) === null)) return false;
+    render(next);
+    return true;
+  };
+
 /**
- * A figure: a block whose editable content is its caption, with its picture's attributes as data (`picture`), the
- * attributes of the figure and of the caption as written, and whether the caption comes first. An empty caption is
- * left out of the source.
+ * A figure: a block whose editable content is its caption, with its picture's attributes as data (`picture`; and
+ * `drawing`, for one its author drew), the attributes of the figure and of the caption as written, and whether the
+ * caption comes first. An empty caption is left out of the source.
  */
 function figureNode(authoring: Authoring): Node {
   const caption = (el: HTMLElement) => el.querySelector<HTMLElement>(`:scope > ${CAPTION_TAG}`);
+  const pictureIn = (el: HTMLElement) =>
+    [...el.children].find((one) => PICTURE_TAGS.has(one.localName)) ?? null;
   return Node.create({
     name: FIGURE,
     group: 'block',
@@ -2189,8 +2331,9 @@ function figureNode(authoring: Authoring): Node {
       picture: {
         default: {},
         rendered: false,
-        parseHTML: (el: HTMLElement) => pictureAttributesOf(el.querySelector(':scope > img')),
+        parseHTML: (el: HTMLElement) => pictureAttributesOf(pictureIn(el)),
       },
+      drawing: { default: null, rendered: false, parseHTML: (el: HTMLElement) => drawingOf(pictureIn(el)) },
       caption: { default: {}, rendered: false, parseHTML: (el: HTMLElement) => languageOf(caption(el)) },
       captionFirst: {
         default: false,
@@ -2205,13 +2348,13 @@ function figureNode(authoring: Authoring): Node {
       },
     ],
     renderHTML: ({ node }) => {
-      const img: DOMOutputSpec = ['img', { ...node.attrs.picture }];
-      if (node.content.size === 0) return [FIGURE_TAG, { ...node.attrs.attributes }, img];
+      const picture = pictureSpec(node.attrs.picture, node.attrs.drawing);
+      if (node.content.size === 0) return [FIGURE_TAG, { ...node.attrs.attributes }, picture];
       const text: DOMOutputSpec = [CAPTION_TAG, { ...node.attrs.caption }, 0];
       return [
         FIGURE_TAG,
         { ...node.attrs.attributes },
-        ...(node.attrs.captionFirst ? [text, img] : [img, text]),
+        ...(node.attrs.captionFirst ? [text, picture] : [picture, text]),
       ];
     },
     addNodeView:
@@ -2219,23 +2362,29 @@ function figureNode(authoring: Authoring): Node {
       ({ node, getPos, editor }) => {
         const dom = document.createElement(FIGURE_TAG);
         dom.className = 'astl-figure';
-        const picture = pictureView(authoring, 'div');
+        const picture = shownIn(authoring, 'div', node.attrs.drawing);
         const line = () => pictureLine(editor);
         const place = placeTools(authoring, picture.dom, { editor, getPos, box: dom, line });
         const contentDOM = document.createElement(CAPTION_TAG);
         dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
         const [paintFigure, paintCaption] = [painter(dom, FIGURE_TAG), painter(contentDOM, CAPTION_TAG)];
         const render = (attrs: Record<string, unknown>) => {
-          picture.render(attrs.picture as Attributes);
+          picture.render(attrs.picture as Attributes, attrs.drawing);
           place((attrs.attributes as Attributes).style);
           paintFigure(attrs.attributes as Attributes);
           paintCaption(attrs.caption as Attributes);
         };
-        render(node.attrs);
+        // An empty caption says what goes there.
+        contentDOM.dataset.placeholder = authoring.t(EDITOR_NAMESPACE, 'surface.caption');
+        const show = (next: PMNode) => {
+          render(next.attrs);
+          contentDOM.toggleAttribute('data-empty', next.content.size === 0);
+        };
+        show(node);
         return {
           dom,
           contentDOM,
-          update: updater(FIGURE, render),
+          update: sameKind(node, show),
           stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') !== null,
           // A drag of the handle writes the figure's width as it goes.
           ignoreMutation: (m) =>
@@ -2306,16 +2455,20 @@ function tableNodes(blockTags: ReadonlySet<string>): Node[] {
   // A data cell with a block in it (a question, a paragraph) holds blocks: its loose text then goes in a paragraph.
   const holdsBlocks = (el: HTMLElement) =>
     [...el.children].some((child) => blockTags.has(child.localName) || CELL_BLOCK_TAGS.has(child.localName));
+  // No gap cursor between two cells or two rows: an arrow at a cell's end goes on to the next one, and typing never
+  // makes a cell.
+  const joined = { allowGapCursor: false };
   return [
     tablePart(TABLE, TABLE_TAG, `${TABLE_CAPTION}? ${TABLE_HEAD}? ${TABLE_BODY}+`, {
+      ...joined,
       group: 'block',
       isolating: true,
       addNodeView: tableView,
     }),
     tablePart(TABLE_CAPTION, TABLE_CAPTION_TAG, 'inline*', { isolating: true }),
-    tablePart(TABLE_HEAD, TABLE_HEAD_TAG, `${TABLE_ROW}+`),
-    tablePart(TABLE_BODY, TABLE_BODY_TAG, `${TABLE_ROW}+`),
-    tablePart(TABLE_ROW, TABLE_ROW_TAG, `(${TABLE_HEADER} | ${TABLE_CELL} | ${TABLE_BLOCK_CELL})+`),
+    tablePart(TABLE_HEAD, TABLE_HEAD_TAG, `${TABLE_ROW}+`, joined),
+    tablePart(TABLE_BODY, TABLE_BODY_TAG, `${TABLE_ROW}+`, joined),
+    tablePart(TABLE_ROW, TABLE_ROW_TAG, `(${TABLE_HEADER} | ${TABLE_CELL} | ${TABLE_BLOCK_CELL})+`, joined),
     tablePart(TABLE_HEADER, TABLE_HEADER_CELL_TAG, 'inline*', { isolating: true }),
     tablePart(TABLE_CELL, TABLE_CELL_TAG, 'inline*', { isolating: true }),
     // One question at most, the engine's rule; none where no block type is registered (no node is in the group then).
@@ -4662,7 +4815,7 @@ function idsIn(doc: PMNode): Set<string> {
     }
   };
   doc.descendants((node) => {
-    const id = (node.attrs.attributes as Attributes | undefined)?.id;
+    const id = elementAttributes(node)?.id;
     if (id !== undefined) ids.add(id);
     if (Array.isArray(node.attrs.children)) kept(node.attrs.children as Kept[]);
     return true;
@@ -4671,15 +4824,16 @@ function idsIn(doc: PMNode): Set<string> {
 }
 
 /**
- * A pasted or dropped page, reference sheet or component whose id another one has gets a fresh one, made as the insert
- * menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. They all share one id namespace;
+ * A pasted or dropped page, reference sheet, component or drawn figure whose id another one has gets a fresh one, made
+ * as the insert menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. They all share one id
+ * namespace;
  * the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a drag) keeps
  * its id: the original is gone when it lands. A page that a pasted page splits keeps its id in its first half.
  *
  * Picture files pasted or dropped go through the host's upload and the picture dialog (`hooks`), which asks for the
  * alt text; without an upload nothing is inserted and `hooks.refuse` says why. Pasted with text (a word processor's
  * copy), they paste as rich text. Enter on a picture, or in a figure's caption, edits the picture's address and alt
- * text.
+ * text; on a figure its author drew it opens the board, and in its caption goes on to a new line under it.
  */
 function pastedIdsExtension(
   authoring: Authoring,
@@ -4688,9 +4842,10 @@ function pastedIdsExtension(
 ): Extension {
   // Check elements share the namespace: a pasted one whose id is taken gets `check-<n>`.
   const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
-  const prefixOf = (name: string): string => {
-    const tag = tags.get(name);
-    if (tag === undefined) return name === SHEET ? 'reference' : 'page';
+  const tagOf = (node: PMNode) => (drawnIn(node) === null ? tags.get(node.type.name) : DRAWN_FIGURE_TAG);
+  const prefixOf = (node: PMNode): string => {
+    const tag = tagOf(node);
+    if (tag === undefined) return node.type.name === SHEET ? 'reference' : 'page';
     const prefix = authoring.descriptor(tag)?.idPrefix ?? tag.replace(/^astl-/, '');
     return isSourceId(`${prefix}-1`) ? prefix : 'item';
   };
@@ -4698,14 +4853,14 @@ function pastedIdsExtension(
     const owners: { readonly node: PMNode; readonly pos: number; readonly pasted: boolean }[] = [];
     state.doc.descendants((node, pos) => {
       const page = node.type.name === PAGE || node.type.name === SHEET;
-      if (!page && !tags.has(node.type.name)) return true;
+      if (!page && tagOf(node) === undefined) return true;
       // Starting in a pasted range: pasted, or the second half of a page the paste split (it has the page's id).
       const pasted = ranges.some(([from, to]) => pos >= from && pos < to);
       owners.push({ node, pos, pasted });
-      // Components do not nest: only a page holds more of them.
-      return page;
+      // Components do not nest, but a prompt or an option holds figures.
+      return true;
     });
-    const idOf = (node: PMNode) => (node.attrs.attributes as Attributes).id ?? '';
+    const idOf = (node: PMNode) => elementAttributes(node)?.id ?? '';
     const taken = new Set(owners.filter((o) => !o.pasted).map((o) => idOf(o.node)));
     const used = idsIn(state.doc);
     const tr = state.tr;
@@ -4716,13 +4871,13 @@ function pastedIdsExtension(
         taken.add(id);
         continue;
       }
-      const prefix = prefixOf(node.type.name);
+      const prefix = prefixOf(node);
       let n = 1;
       while (used.has(`${prefix}-${n}`)) n++;
       const next = `${prefix}-${n}`;
       used.add(next);
       taken.add(next);
-      tr.setNodeAttribute(pos, 'attributes', { ...(node.attrs.attributes as Attributes), id: next });
+      tr.setNodeAttribute(pos, drawnIn(node) ?? 'attributes', { ...elementAttributes(node), id: next });
     }
     return tr.docChanged ? tr : null;
   };
@@ -4754,9 +4909,13 @@ function pastedIdsExtension(
         // A caption is one line: Enter in it edits its picture instead of splitting the figure.
         Enter: ({ editor }) => {
           const at = pictureAt(editor.state);
-          if (hooks === undefined || at === null) return false;
-          void editPicture(editor, hooks, at);
-          return true;
+          if (at === null) return false;
+          // That of a drawn figure is written right after the figure was drawn, and then the text goes on.
+          const whole = editor.state.selection instanceof NodeSelection;
+          if (!whole && drawnIn(at.node) !== null) return lineAfter(editor, at);
+          const change = editing(editor, hooks, at);
+          change?.();
+          return change !== null;
         },
       };
     },
@@ -4986,7 +5145,7 @@ function rulesCss(rules: readonly Attributes[], id: string): string {
     if (target === undefined || !RULE_TARGET.test(target)) return null;
     if (target === 'astl-doc') return scope;
     // A picture's node view holds the image: only the view takes the rule, or a width would count twice.
-    if (target === 'img') return `${scope} ${named(target)}`;
+    if (PICTURE_TAGS.has(target)) return `${scope} ${named(target)}`;
     // A document without pages is its own page, as for the engine.
     const implicit = target === 'astl-page' ? `, ${scope}:not(:has(${named(target)}))` : '';
     return `${scope} :is(${target}, ${named(target)})${implicit}`;
@@ -5200,7 +5359,7 @@ export function astrolabeExtensions(
     figureNode(authoring),
     picturesExtension(
       authoring,
-      hooks && ((editor, at) => void editPicture(editor, hooks, at)),
+      (editor, at) => editing(editor, hooks, at),
       hooks?.style && ((kind) => hooks.style?.(kind)),
     ),
     ruleNode,

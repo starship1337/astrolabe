@@ -1,4 +1,4 @@
-import type { EditorStyleTargetKind } from '@astl/core';
+import { DRAWN_FIGURE_TAG, type EditorStyleTarget, type EditorStyleTargetKind } from '@astl/core';
 
 /**
  * The event of a request for a style form or the rules (`detail.target`: the target at the cursor, or `rules`). It
@@ -10,6 +10,13 @@ export const STYLE_OPEN = 'astl-style-open';
 /** What `astl-style-open` asks for. */
 export interface StyleOpen {
   readonly target: EditorStyleTargetKind | 'rules';
+}
+
+/** The message that names a target among those at the cursor: a figure its author drew takes a picture's styles, not its name. */
+export function targetMessage(kind: EditorStyleTargetKind, targets: readonly EditorStyleTarget[]): string {
+  const drawn =
+    (kind === 'picture' || kind === 'figure') && targets.some(({ tag }) => tag === DRAWN_FIGURE_TAG);
+  return `style.target.${kind}${drawn ? '.drawn' : ''}`;
 }
 
 /**
@@ -121,6 +128,29 @@ export function loadFormulaInput(): Promise<void> {
     },
   );
   return formulaInput;
+}
+
+let figures: Promise<void> | null = null;
+
+/**
+ * Defines `<astl-figure-dialog>` (the board a figure is drawn on) where the kit is defined, and resolves once it is: a
+ * module of its own, outside the editor's first load, with the students' board. The insert menu calls this before it asks
+ * for a figure, the inspector and `<astl-editor>` before one is changed; a host that places the dialog itself calls it
+ * first.
+ */
+export function loadFigureDialog(): Promise<void> {
+  figures ??= import('./figure-dialog.js').then(
+    ({ AstlFigureDialog }) => {
+      const target = registry ?? customElements;
+      if (target.get('astl-figure-dialog') === undefined)
+        target.define('astl-figure-dialog', AstlFigureDialog);
+    },
+    (error: unknown) => {
+      figures = null;
+      throw error;
+    },
+  );
+  return figures;
 }
 
 let formulas: Promise<void> | null = null;

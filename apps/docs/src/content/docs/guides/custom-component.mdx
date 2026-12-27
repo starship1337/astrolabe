@@ -113,6 +113,10 @@ In `slots` and `toView`, `ctx.opaqueOf(id, localId)` gives the opaque ids that c
 `this.disabled`. Elements must never import the engine or the definition: the student bundle carries no answer
 logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-components).
 
+A picture in a child is an `<img>` or an [`<astl-figure>`](/reference/content-format/#figures-and-graphs), which its
+author drew. `PICTURES` of `@astl/core` selects both, and both say what they show in `alt`. A copy of a figure draws
+itself. Where it has to be small, `--astl-picture-height` on the element around it says how high it may be.
+
 ## 5. Editor descriptor
 
 <Code code={editor} lang="ts" title="yes-no/editor.ts" />

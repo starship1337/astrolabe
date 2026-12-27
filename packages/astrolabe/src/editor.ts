@@ -21,7 +21,9 @@ import {
   insertChart,
   insertCheck,
   insertDiagram,
+  insertFigure,
   insertTask,
+  loadFigureDialog,
   loadFormulaDialog,
   loadHelpForm,
   loadRubricForm,
@@ -40,6 +42,7 @@ import { builtInStyleTemplates, tokens, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
 export type {
+  AstlFigureDialog,
   AstlFormulaDialog,
   AstlFormulaForm,
   AstlHelpForm,
@@ -54,6 +57,7 @@ export type {
   DescribeOptions,
   EditorFont,
   EditorStylePreset,
+  FigureRequest,
   FormulaRequest,
   HelpOpen,
   HelpPart,
@@ -85,10 +89,11 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
 // that places `<astl-help-form>` itself; `loadRubricForm`: for a host that places `<astl-rubric-form>` itself, or whose
 // own tool writes a question's rubric (`setRubric`, which it resolves with);
-// `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` or `<astl-formula-form>` itself.
+// `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` or `<astl-formula-form>` itself;
+// `loadFigureDialog`: the same for `<astl-figure-dialog>`, whose drawing `insertFigure` puts in.
 // `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
-// `insertCheck`, `insertBadge`, `insertTask`, `insertDiagram` and `insertChart`: the insert menu's "Check button",
-// "Badge", "Task", diagrams and charts, for a host's own menu.
+// `insertCheck`, `insertBadge`, `insertTask`, `insertDiagram`, `insertChart` and `insertFigure`: the insert menu's
+// "Check button", "Badge", "Task", diagrams, charts and figures, for a host's own menu.
 // `TOOLBAR_ITEMS` and `DEFAULT_TOOLBAR_LAYOUT`: the names and the default of `toolbarLayout`, to extend or restrict;
 // `PAGE_ACTIONS`: the default of `pageActions`. `AstlToolbar`: the type of `<astl-editor>`'s `toolbar`.
 // The types of the kit elements a host may place itself (`<astl-inspector>`, `<astl-issues>`, the forms) come along;
@@ -109,7 +114,9 @@ export {
   insertChart,
   insertCheck,
   insertDiagram,
+  insertFigure,
   insertTask,
+  loadFigureDialog,
   loadFormulaDialog,
   loadHelpForm,
   loadRubricForm,

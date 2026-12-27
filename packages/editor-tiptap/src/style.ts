@@ -22,6 +22,7 @@ import {
   COLUMNS_TAG,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
+  DRAWN_FIGURE_TAG,
   FIGURE_TAG,
   INSTRUCTION_TAG,
   type InkShape,
@@ -65,7 +66,7 @@ import { CHART, chartAt, chartState, editChartIn } from './charts.js';
 import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
-import { editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
+import { drawnIn, editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
 import { isBox, isSameSpan, reaches, replaceSpans, SPANS, spansOf } from './spans.js';
 import { editStepsIn, stepsAt, stepsState } from './steps.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
@@ -383,6 +384,8 @@ export function createStyles(
     };
   };
 
+  const pictureTag = (node: PMNode) => (drawnIn(node) === null ? 'img' : DRAWN_FIGURE_TAG);
+
   /** What the cursor is in, from the inside out. */
   const places = (state: EditorState): Place[] => {
     const { selection } = state;
@@ -391,13 +394,19 @@ export function createStyles(
     const figure = (node: PMNode, pos: number) => {
       out.push(
         { kind: 'figure', tag: FIGURE_TAG, pos, node, holder: 'attributes' },
-        { kind: 'picture', tag: 'img', pos, node, holder: 'picture' },
+        { kind: 'picture', tag: pictureTag(node), pos, node, holder: 'picture' },
       );
     };
     const selected = selection instanceof NodeSelection ? selection.node : null;
     if (selected !== null) {
       if (selected.type.name === PICTURE)
-        out.push({ kind: 'picture', tag: 'img', pos: selection.from, node: selected, holder: 'attributes' });
+        out.push({
+          kind: 'picture',
+          tag: pictureTag(selected),
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
       else if (selected.type.name === FIGURE) {
         out.push(blockPlace(selected, selection.from));
         figure(selected, selection.from);

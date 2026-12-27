@@ -7,6 +7,7 @@ import {
   type ComponentManifest,
   DOC_TAG,
   fitsReference,
+  PICTURES,
   TASK_LABEL_TAG,
   TASK_TAG,
 } from '@astl/core';
@@ -104,7 +105,7 @@ export function taskText(
 
 /** The pictures of a text that stand on a line of their own: each with its caption, or the paragraph it is all of. */
 function picturesOf(text: HTMLElement): HTMLElement[] {
-  const pictures = [...text.querySelectorAll('img')].flatMap((img) => {
+  const pictures = [...text.querySelectorAll<HTMLElement>(PICTURES)].flatMap((img) => {
     if (img.closest('table, li') !== null) return [];
     const figure = img.closest('figure');
     if (figure !== null) return [figure];

@@ -72,6 +72,8 @@ export const EngineIssue = {
   URL_BLOCKED: 'URL_BLOCKED',
   IMG_ALT_MISSING: 'IMG_ALT_MISSING',
   FIGURE_INVALID: 'FIGURE_INVALID',
+  /** A drawn figure (`astl-figure`) that holds no drawing, or one that cannot be read. It goes. */
+  FIGURE_DRAWING_INVALID: 'FIGURE_DRAWING_INVALID',
   SCORING_MODE_INVALID: 'SCORING_MODE_INVALID',
   POINTS_INVALID: 'POINTS_INVALID',
   VERSION_UNSUPPORTED: 'VERSION_UNSUPPORTED',

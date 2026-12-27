@@ -1,4 +1,4 @@
-import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
+import { type Answers, type ComponentManifest, type MessageCatalog, PICTURES, type Units } from '@astl/core';
 import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
 import { RovingFocus } from '@astl/player/interaction';
 import {
@@ -13,6 +13,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { altOf } from '../text-of.js';
 import { memoryManifest } from './manifest.js';
 import { memoryUiMessages } from './ui-messages.js';
 
@@ -28,12 +29,13 @@ type Open = Readonly<Record<Side, string | null>>;
 const CLOSED: Open = { a: null, b: null };
 
 const sideOf = (card: Element): Side => (card.localName === 'astl-card-a' ? 'a' : 'b');
-const words = (node: Node): string =>
-  node instanceof HTMLImageElement
-    ? ` ${node.alt} `
-    : node.nodeType === Node.TEXT_NODE
-      ? (node.textContent ?? '')
-      : [...node.childNodes].map(words).join('');
+const words = (node: Node): string => {
+  const alt = altOf(node);
+  if (alt !== null) return ` ${alt} `;
+  return node.nodeType === Node.TEXT_NODE
+    ? (node.textContent ?? '')
+    : [...node.childNodes].map(words).join('');
+};
 /** What a face says: its text and the alt text of its pictures. */
 const labelOf = (card: Element | undefined): string => (card ? words(card) : '').replace(/\s+/g, ' ').trim();
 
@@ -410,7 +412,7 @@ export class MemoryElement extends AstlElement {
   /** Every face is short (a number, a word or two, no picture): the game takes narrower columns. */
   #short(): boolean {
     return this.cards.every(
-      (card) => card.querySelector('img') === null && (card.textContent ?? '').trim().length <= SHORT_FACE,
+      (card) => card.querySelector(PICTURES) === null && (card.textContent ?? '').trim().length <= SHORT_FACE,
     );
   }
 

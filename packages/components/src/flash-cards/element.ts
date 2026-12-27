@@ -11,16 +11,18 @@ import {
   type TemplateResult,
 } from 'lit';
 import { blockStyles } from '../block-styles.js';
+import { altOf } from '../text-of.js';
 import { flashCardsManifest } from './manifest.js';
 import { flashCardsUiMessages } from './ui-messages.js';
 
 /** What a screen reader reads for light-DOM content: its text, pictures by their alt text. */
-const spoken = (node: Node): string =>
-  node instanceof HTMLImageElement
-    ? ` ${node.alt} `
-    : node.nodeType === Node.TEXT_NODE
-      ? (node.textContent ?? '')
-      : [...node.childNodes].map(spoken).join('');
+const spoken = (node: Node): string => {
+  const alt = altOf(node);
+  if (alt !== null) return ` ${alt} `;
+  return node.nodeType === Node.TEXT_NODE
+    ? (node.textContent ?? '')
+    : [...node.childNodes].map(spoken).join('');
+};
 
 /**
  * `<astl-flash-cards>`: one card at a time, a button that turns it over; previous and next (or the arrow keys) move

@@ -262,6 +262,8 @@ const attrValue = fc.oneof(
 const attribute = fc
   .tuple(attrName, attrValue, fc.constantFrom('"', "'", '', 'bare'))
   .map(([name, value, quote]) => (quote === 'bare' ? ` ${name}` : ` ${name}=${quote}${value}${quote}`));
+const DRAWN =
+  '{"format":"drawing/1","items":[{"type":"text","at":[0,0],"text":"&lt;img src=x onerror=alert(1)> &lt;/astl-figure>"}]}';
 const textPiece = fc.oneof(
   fc.string({ maxLength: 8 }),
   fc.constantFrom(
@@ -292,6 +294,10 @@ const textPiece = fc.oneof(
     '__proto__',
     '<constructor>x</constructor>',
     '<x-pick id="p1"><constructor>x</constructor><x-item id="toString">y</x-item></x-pick>',
+    // A drawing holds texts of its own: signs of HTML in them stay words, in a figure and outside one.
+    `<astl-figure id="f1" onclick="alert(1)">${DRAWN}</astl-figure>`,
+    `<astl-figure id="f2" drawing="x" alt="a &lt; b" paper="lines">${DRAWN}</astl-figure>`,
+    DRAWN,
   ),
 );
 const { node: htmlNode } = fc.letrec<{ node: string; element: string; broken: string }>((tie) => ({
@@ -375,6 +381,7 @@ function violations(root: ElementNode, view: boolean): string[] {
         ...(el.tag === 'a' ? ['href'] : []),
         ...(el.tag === 'ol' ? ['start'] : []),
         ...(el.tag === 'img' ? ['src', 'alt', 'width', 'height'] : []),
+        ...(el.tag === 'astl-figure' ? ['drawing', 'alt', 'paper'] : []),
       ]);
     } else if (el.tag === MATH_TAG) {
       // A formula holds MathML only, read with the subset's rules below.
@@ -392,6 +399,7 @@ function violations(root: ElementNode, view: boolean): string[] {
     } else {
       out.push(`tag ${el.tag}`);
     }
+    if (el.tag === 'astl-figure' && el.children.length > 0) out.push('content in a figure');
     for (const child of el.children) {
       if (child.type !== 'element') continue;
       if (def !== undefined && parent === null) {
@@ -414,7 +422,12 @@ const elementsOf = (nodes: readonly Node[]) => nodes.filter((n): n is ElementNod
 
 describe('sanitiser', () => {
   it('never keeps a disallowed tag, attribute, event handler or script URL, even after a re-parse', async () => {
-    const options = { definitions: byTag, urlPolicy, profile: DEFAULT_PROFILE };
+    const options = {
+      definitions: byTag,
+      urlPolicy,
+      profile: DEFAULT_PROFILE,
+      drawingText: () => 'A drawing',
+    };
     await fc.assert(
       fc.asyncProperty(sourceDoc, async (source) => {
         const analysis = analyse(source, options);

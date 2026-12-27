@@ -24,11 +24,13 @@
  *
  * Only the mounted copy changes: the view, the answers and what an editor saves stay as they are.
  */
-import { type ComponentManifest, INLINE_TAGS } from '@astl/core';
+import { type ComponentManifest, INLINE_TAGS, PICTURE_TAGS } from '@astl/core';
 import { css } from 'lit';
 
 /** Formatting a word may cross: the format's inline elements but a line break and a picture. */
-const FORMATS: ReadonlySet<string> = new Set([...INLINE_TAGS].filter((tag) => tag !== 'br' && tag !== 'img'));
+const FORMATS: ReadonlySet<string> = new Set(
+  [...INLINE_TAGS].filter((tag) => tag !== 'br' && !PICTURE_TAGS.has(tag)),
+);
 
 /** White space a line may break at; the no-break spaces glue as letters do. */
 const BREAK = /(?![   ])[\s​]/u;

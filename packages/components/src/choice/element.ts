@@ -20,16 +20,10 @@ import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { optionStyles } from '../option-styles.js';
+import { picturesOf } from '../text-of.js';
 import { rems, WidthWatch } from '../width-watch.js';
 import { choiceManifest } from './manifest.js';
 import { choiceUiMessages } from './ui-messages.js';
-
-/** The alt texts of an element's pictures. */
-const pictureName = (el: Element): string =>
-  [...el.querySelectorAll('img')]
-    .map((img) => img.alt)
-    .join(' ')
-    .trim();
 
 /** The variants that letter their options (A, B, C...), as printed tests do. */
 const LETTERED: ReadonlySet<string> = new Set(['row', 'grid']);
@@ -388,7 +382,7 @@ export class ChoiceElement extends AstlElement {
     // An option that shows only a picture is named by its alt text, as its label names it for screen readers:
     // checks that count only visible text in a label (axe's label-title-only) would miss it. Its letter leads it.
     const letter = lettered ? letterOf(index) : '';
-    const picture = (option.textContent ?? '').trim() === '' ? pictureName(option) : '';
+    const picture = (option.textContent ?? '').trim() === '' ? picturesOf(option) : '';
     const name = picture === '' ? '' : `${letter} ${picture}`.trim();
     return html`<div
       class="option astl-box astl-ring"

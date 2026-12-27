@@ -1,9 +1,7 @@
 /**
- * The axes of a drawing and the graphs on them (`@astl/core/drawing`): the function a student's formula says, its line on
- * the axes, a line through points, the axes that show what they are about, the numbers on them, a number line with its
- * intervals, and what all of it looks like.
- * Pure functions. A formula is read as a tree and worked out node by node: nothing is compiled from text, so a strict
- * CSP runs it.
+ * The axes of a drawing and the graphs on them (`@astl/core/drawing`): the line of a function (`@astl/core/function`), a
+ * line through points, the axes that show what they are about, the numbers on them, a number line with its intervals,
+ * and what all of it looks like. Pure functions.
  *
  * `@astl/core/graph`, not in the main entry: a board loads it with its first axes, and the engine draws with it.
  */
@@ -19,251 +17,26 @@ import {
   type DrawingEnd,
   type DrawingFormula,
   type DrawingPoint,
+  drawingBounds,
   drawingBox,
   intervalRise,
   isAxis,
   MAX_AXIS_SQUARES,
-  piText,
 } from './drawing.js';
 import { type FormulaNode, type MathNode, readFormula } from './formula.js';
+import { axisNumber, functionOf, type GraphFunction } from './function.js';
 import { between, inBox, overlap } from './geometry.js';
-import { formatNumber } from './numbers.js';
+
+export { axisNumber, functionOf, type GraphFunction, numberOf } from './function.js';
 
 const G = DRAWING_SQUARE;
 
-// --------------------------------------------------------------------------------------------- the function of a formula
-
-type Fn = (x: number) => number;
-
-/** A function of x. */
-export interface GraphFunction {
-  /** Its value at a number: NaN or an infinity where it has none. */
-  readonly at: Fn;
-  /** It has a sine, a cosine, a tangent or a cotangent of x in it: its graph reads best in units of pi. */
-  readonly trig: boolean;
-}
+type Fn = GraphFunction['at'];
 
 /** The numbers of x a graph goes from and to; left out where it goes on with the axis. */
 export interface GraphPart {
   readonly from?: number;
   readonly to?: number;
-}
-
-const cot: Fn = (v) => 1 / Math.tan(v);
-const TRIG: Readonly<Record<string, Fn>> = {
-  sin: Math.sin,
-  cos: Math.cos,
-  tan: Math.tan,
-  tg: Math.tan,
-  cot,
-  ctg: cot,
-};
-const NAMED: Readonly<Record<string, Fn>> = { ...TRIG, log: Math.log10, ln: Math.log, exp: Math.exp };
-
-const itemsOf = (node: FormulaNode): readonly FormulaNode[] => (node.type === 'row' ? node.items : [node]);
-const isNamed = (node: FormulaNode): node is FormulaNode & { readonly type: 'name' } =>
-  node.type === 'name' && Object.hasOwn(NAMED, node.text);
-const isWhole = (node: FormulaNode): node is FormulaNode & { readonly type: 'number' } =>
-  node.type === 'number' && !node.digits.includes('.');
-
-/** Thrown where a formula is no function of x, and caught by `functionOf`. */
-const NONE = new Error('not a function of x');
-const none = (): never => {
-  throw NONE;
-};
-
-/** What a formula was found to hold. */
-interface Seen {
-  x: boolean;
-  trig: boolean;
-}
-
-/** Parts side by side, as a function: a sum of products of what stands beside each other. */
-function compile(nodes: readonly FormulaNode[], seen: Seen): Fn {
-  let i = 0;
-  const read = (node: FormulaNode): Fn => compile(itemsOf(node), seen);
-
-  /** The next part, if it is one of these signs. */
-  const sign = (signs: string): string | null => {
-    const node = nodes[i];
-    if (node?.type !== 'op' || !signs.includes(node.text)) return null;
-    i++;
-    return node.text;
-  };
-
-  /** A number without x in it: a power, the index of a root, the base of a logarithm. */
-  const constant = (node: FormulaNode): number => {
-    const own: Seen = { x: false, trig: false };
-    const f = compile(itemsOf(node), own);
-    return own.x ? none() : f(0);
-  };
-
-  const sum = (): Fn => {
-    let f = product();
-    for (let op = sign('+−'); op !== null; op = sign('+−')) {
-      const [left, right] = [f, product()];
-      f = op === '+' ? (x) => left(x) + right(x) : (x) => left(x) - right(x);
-    }
-    return f;
-  };
-
-  const product = (): Fn => {
-    let f = signed();
-    for (let op = sign('·×:÷'); op !== null; op = sign('·×:÷')) {
-      const [left, right] = [f, signed()];
-      f = op === '·' || op === '×' ? (x) => left(x) * right(x) : (x) => left(x) / right(x);
-    }
-    return f;
-  };
-
-  const signed = (): Fn => {
-    const op = sign('+−');
-    if (op === null) return beside(false);
-    const f = signed();
-    return op === '−' ? (x) => -f(x) : f;
-  };
-
-  /** Parts with no sign between them, multiplied: `2x`, `x(x-1)`. What a function is of ends at the next function. */
-  const beside = (argument: boolean): Fn => {
-    const factors: Fn[] = [];
-    for (let node = nodes[i]; node !== undefined && node.type !== 'op'; node = nodes[i]) {
-      if (argument && factors.length > 0 && isNamed(node.type === 'scripts' ? node.base : node)) break;
-      factors.push(part(node));
-    }
-    return factors.length === 0 ? none() : (x) => factors.reduce((product, f) => product * f(x), 1);
-  };
-
-  const part = (node: FormulaNode): Fn => {
-    i++;
-    switch (node.type) {
-      case 'number':
-        return number(node.digits);
-      case 'name':
-        if (node.text === 'x') {
-          seen.x = true;
-          return (x) => x;
-        }
-        if (node.text === 'π') return () => Math.PI;
-        if (node.text === 'e') return () => Math.E;
-        return named(node.text, null, null);
-      case 'fence': {
-        const f = read(node.body);
-        return node.open === '|' ? (x) => Math.abs(f(x)) : f;
-      }
-      case 'frac': {
-        const [top, under] = [read(node.num), read(node.den)];
-        return (x) => top(x) / under(x);
-      }
-      case 'root': {
-        const f = read(node.body);
-        const n = node.index === null ? 2 : constant(node.index);
-        return (x) => {
-          const v = f(x);
-          // An odd root has a value below 0 too: the third root of -8 is -2.
-          return n === 2 ? Math.sqrt(v) : n % 2 === 1 && v < 0 ? -((-v) ** (1 / n)) : v ** (1 / n);
-        };
-      }
-      case 'scripts': {
-        const { base, sub, sup } = node;
-        if (isNamed(base)) return named(base.text, sub, sup);
-        if (sub !== null || sup === null) return none();
-        const [f, power] = [read(base), read(sup)];
-        return (x) => f(x) ** power(x);
-      }
-      case 'row':
-        return read(node);
-      default:
-        return none();
-    }
-  };
-
-  /** A number with what belongs to it: thousands after a space (`10 000`), the fraction of a mixed number (`1½`). */
-  const number = (digits: string): Fn => {
-    let whole = digits;
-    for (let next = nodes[i]; next?.type === 'number'; next = nodes[i]) {
-      if (whole.includes('.') || !/^\d{3}(?:\.|$)/.test(next.digits)) return none();
-      whole += next.digits;
-      i++;
-    }
-    let value = Number(whole);
-    const next = nodes[i];
-    if (next?.type === 'frac' && !whole.includes('.') && isWhole(next.num) && isWhole(next.den)) {
-      value += Number(next.num.digits) / Number(next.den.digits);
-      i++;
-    }
-    return () => value;
-  };
-
-  /** A function by its name: of the bracket after it (`sin(2x)`), else of all that stands beside it (`sin 2x`). */
-  const named = (name: string, base: FormulaNode | null, power: FormulaNode | null): Fn => {
-    const plain = Object.hasOwn(NAMED, name) ? (NAMED[name] as Fn) : none();
-    if (base !== null && name !== 'log') return none();
-    const by = base === null ? 1 : Math.log10(constant(base));
-    // The -1 of an inverse function (`sin^{-1}`) is no power.
-    const n = power === null ? 1 : constant(power);
-    if (n < 0) return none();
-
-    const before = seen.x;
-    seen.x = false;
-    const next = nodes[i];
-    let of: Fn;
-    let after: Fn | null = null;
-    if (next?.type === 'fence') of = part(next);
-    else if (
-      next?.type === 'scripts' &&
-      next.base.type === 'fence' &&
-      next.sub === null &&
-      next.sup !== null
-    ) {
-      // `sin(x)^2` is the square of the sine, as `sin^2 x` is.
-      i++;
-      [of, after] = [compile([next.base], seen), read(next.sup)];
-    } else of = beside(true);
-    if (seen.x && Object.hasOwn(TRIG, name)) seen.trig = true;
-    seen.x ||= before;
-
-    const f: Fn = (x) => (plain(of(x)) / by) ** n;
-    return after === null ? f : (x) => f(x) ** (after as Fn)(x);
-  };
-
-  const f = sum();
-  return i < nodes.length ? none() : f;
-}
-
-/** Whether what stands before the `=` names a function's value: `y`, `f(x)`. */
-function isValue(nodes: readonly FormulaNode[]): boolean {
-  const [name, of, ...more] = nodes;
-  if (name?.type !== 'name' || name.upright || more.length > 0) return false;
-  if (of === undefined) return name.text === 'y';
-  return of.type === 'fence' && of.body.type === 'name' && of.body.text === 'x' && name.text !== 'x';
-}
-
-/** A formula read as a function, and what it holds; null where it is none. */
-function understood(latex: string): { readonly at: Fn; readonly seen: Readonly<Seen> } | null {
-  const { tree, problems } = readFormula(latex, { notation: 'maths', decimalComma: true });
-  const nodes = itemsOf(tree);
-  const equals = nodes.findIndex((node) => node.type === 'op' && node.text === '=');
-  if (problems.length > 0 || (equals >= 0 && !isValue(nodes.slice(0, equals)))) return null;
-  const seen: Seen = { x: false, trig: false };
-  try {
-    return { at: compile(nodes.slice(equals + 1), seen), seen };
-  } catch (error) {
-    if (error !== NONE) throw error;
-    return null;
-  }
-}
-
-/** The function a formula says (`y=2x+1`, `f(x)=x^{2}`, `\sin 2x`), or null where it says none. */
-export function functionOf(latex: string): GraphFunction | null {
-  const read = understood(latex);
-  return read === null ? null : { at: read.at, trig: read.seen.trig };
-}
-
-/** The number a formula without x says (`\frac{3\pi}{2}`, `-0{,}5`), or null. */
-export function numberOf(latex: string): number | null {
-  const read = understood(latex);
-  const value = read === null || read.seen.x ? Number.NaN : read.at(0);
-  return Number.isFinite(value) ? value : null;
 }
 
 // ------------------------------------------------------------------------------------------------------------- an axis
@@ -368,10 +141,6 @@ export function typedAxis(from: number, to: number, pi = false): DrawingAxis | n
   const axis = axisOf(...across(a, b), square, pi);
   return isAxis(axis) ? axis : null;
 }
-
-/** A number as an axis shows it: with the language's decimals and a minus sign, or as a multiple of pi (`−3π/2`). */
-export const axisNumber = (value: number, pi: boolean, lang: string): string =>
-  (pi ? piText(value) : formatNumber(value, lang)).replace('pi', 'π').replace('-', '−');
 
 /** About how wide a number is on an axis, in units. */
 const widthOf = (text: string): number =>
@@ -809,6 +578,8 @@ export interface DrawnAxes {
   readonly node: MathNode;
   /** Formulas of `GRAPH_NAME_FONT`, for `drawFormula`. */
   readonly names: readonly DrawingFormula[];
+  /** What all of it takes, as closely as is known without measuring; the width of the lines aside. */
+  readonly box: DrawingBox;
 }
 
 /** The size of a graph's name: smaller than what a student writes on the sheet. */
@@ -996,6 +767,20 @@ interface Digits {
   readonly anchor: string;
 }
 
+/** About the box of a number, `grow` times as large. */
+function boxOfDigits({ text, at, anchor }: Digits, grow: number): DrawingBox {
+  const width = widthOf(text) * grow;
+  const start = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
+  return { x: at[0] - start, y: at[1] - 12 * grow, width, height: 14 * grow };
+}
+/** The same for the letter of an axis. */
+const boxOfLetter = ({ at }: Digits, grow: number): DrawingBox => ({
+  x: at[0] - 1,
+  y: at[1] - 10 * grow,
+  width: 11 * grow,
+  height: 14 * grow,
+});
+
 /** The numbers and the letters of axes, clear of the lines behind them. */
 const writing = (digits: readonly Digits[], letters: readonly Digits[], inks: Inks, grow: number): MathNode =>
   element(
@@ -1096,15 +881,22 @@ function drawLine(item: DrawingAxes, inks: Inks, lang: string, grow: number): Dr
     });
     return [{ name: '', color, runs: [run], along: run, tips }];
   });
+  const letter: Digits = { text: 'x', at: [ox + right * G + 18, oy + 5 * grow], anchor: '' };
+  const over = Math.max(4.5, ...intervals.map((_, i) => intervalRise(i)));
+  const box = drawingBounds([
+    { x: ox - left * G - 6, y: oy - over, width: (left + right) * G + 20, height: over + 4.5 },
+    ...digits.map((number) => boxOfDigits(number, grow)),
+    boxOfLetter(letter, grow),
+  ]);
   const node = element('g', strokes(inks), [
     element('path', { d: `${lying(x, item.at)}${ticks.join('')}` }),
     ...intervals.map(({ color, runs }) =>
       element('path', { d: runs.map(pathOf).join(''), stroke: inks[color], 'stroke-width': '2.75' }),
     ),
-    writing(digits, [{ text: 'x', at: [ox + right * G + 18, oy + 5 * grow], anchor: '' }], inks, grow),
+    writing(digits, [letter], inks, grow),
     ...circles(intervals, inks),
   ]);
-  return { node, names: [] };
+  return { node, names: [], box };
 }
 
 /**
@@ -1116,7 +908,7 @@ export function drawAxes(item: DrawingAxes, inks: Inks, lang: string, grow = 1):
   if (!isPlane(item)) return drawLine(item, inks, lang, grow);
   const { x, y, plain = false } = item;
   const [ox, oy] = item.at;
-  const [, right] = axisSides(x);
+  const [left, right] = axisSides(x);
   const [below, above] = axisSides(y);
   const x2 = ox + right * G + 14;
   const [y1, y2] = [oy - above * G - 14, oy + below * G + 6];
@@ -1172,13 +964,12 @@ export function drawAxes(item: DrawingAxes, inks: Inks, lang: string, grow = 1):
 
   // A name stands clear of every number, and well clear of the upright axis' own: on their line, on whichever side of
   // the axis, it would read as one of them.
-  const boxes = digits.map(({ text, at, anchor }): DrawingBox => {
-    const width = widthOf(text) * grow;
-    const start = anchor === 'middle' ? width / 2 : anchor === 'end' ? width : 0;
-    const box = { x: at[0] - start, y: at[1] - 12 * grow, width, height: 14 * grow };
+  const numbers = digits.map((number) => boxOfDigits(number, grow));
+  const boxes = digits.map(({ text, anchor }, i): DrawingBox => {
+    const box = numbers[i] as DrawingBox;
     if (anchor !== beside || text === '0') return box;
     const past = (3 * G) / 2;
-    return { ...box, x: box.x - (side < 0 ? 12 : past), width: width + 12 + past };
+    return { ...box, x: box.x - (side < 0 ? 12 : past), width: box.width + 12 + past };
   });
   const letters: readonly DrawingBox[] = [
     { x: x2, y: oy - 9, width: 16, height: 18 },
@@ -1188,35 +979,53 @@ export function drawAxes(item: DrawingAxes, inks: Inks, lang: string, grow = 1):
     line.tips.map(({ at }) => ({ x: at[0] - TIP, y: at[1] - TIP, width: 2 * TIP, height: 2 * TIP })),
   );
   const names = namesOf(item, lines, [...boxes, ...letters, ...tips], GRAPH_NAME_FONT * grow);
+  const behind: readonly Run[] = [
+    ...lines.flatMap(({ runs }) => runs),
+    [
+      [ox - left * G - 6, oy],
+      [x2, oy],
+    ],
+    [
+      [ox, y1],
+      [ox, y2],
+    ],
+  ];
+  const isIn = (box: DrawingBox) => (run: Run) =>
+    run.some((at, i) => inBox(run[i - 1] ?? at, at, box) !== null);
+  const ends: readonly Digits[] = [
+    { text: 'x', at: [x2 + 4, oy + 5 * grow], anchor: '' },
+    { text: 'y', at: [ox + 10, y1 + 8], anchor: '' },
+  ];
+  const box = drawingBounds([
+    { x: ox - left * G - 6, y: y1, width: x2 - ox + left * G + 6, height: y2 - y1 },
+    ...numbers,
+    ...ends.map((letter) => boxOfLetter(letter, grow)),
+    ...names.map(({ plate }) => plate),
+  ]);
 
   const node = element('g', strokes(inks), [
     element('path', { d: `${lying(x, item.at)}${upright}${head}${ticks}` }),
     ...lines.map(({ color, runs }) =>
       element('path', { d: runs.map(pathOf).join(''), stroke: inks[color], 'stroke-width': '2.75' }),
     ),
-    // What goes on behind a name fades there: with several graphs one of them often has to.
-    ...names.map(({ plate: { x, y, width, height } }) =>
-      element('rect', {
-        x: n(x),
-        y: n(y),
-        width: n(width),
-        height: n(height),
-        rx: '4',
-        stroke: 'none',
-        fill: inks.paper,
-        'fill-opacity': '0.85',
-      }),
-    ),
-    writing(
-      digits,
-      [
-        { text: 'x', at: [x2 + 4, oy + 5 * grow], anchor: '' },
-        { text: 'y', at: [ox + 10, y1 + 8], anchor: '' },
-      ],
-      inks,
-      grow,
-    ),
+    // What goes on behind a name fades there: with several graphs one of them often has to. One that stands clear has
+    // nothing around it, which would show on any ground but the paper's.
+    ...names
+      .filter(({ plate }) => behind.some(isIn(plate)))
+      .map(({ plate: { x, y, width, height } }) =>
+        element('rect', {
+          x: n(x),
+          y: n(y),
+          width: n(width),
+          height: n(height),
+          rx: '4',
+          stroke: 'none',
+          fill: inks.paper,
+          'fill-opacity': '0.85',
+        }),
+      ),
+    writing(digits, ends, inks, grow),
     ...circles(lines, inks),
   ]);
-  return { node, names: names.map(({ formula }) => formula) };
+  return { node, names: names.map(({ formula }) => formula), box };
 }

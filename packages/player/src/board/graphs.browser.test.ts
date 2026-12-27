@@ -505,18 +505,16 @@ describe('graphs', () => {
     const graphs = ['y=x^{2}-4', 'y=||x|-2|', 'y=-\\frac{1}{2}x+1'].map((latex) => ({ latex }));
     const host = await board({ items: [{ ...AXES, graphs }] });
     const boxes = (selector: string) => all(host, selector).map((one) => one.getBoundingClientRect());
-    const names = boxes('svg.drawing math');
-    const plates = boxes('svg.drawing rect[fill-opacity]');
-    expect([names.length, plates.length]).toEqual([3, 3]);
-    names.forEach((name, k) => {
-      const plate = plates[k] as DOMRect;
-      expect(plate.left).toBeLessThan(name.left);
-      expect(plate.top).toBeLessThan(name.top + 3);
-      expect(plate.bottom).toBeGreaterThan(name.bottom - 3);
-      // Nobody measures a name. How wide it is, is a guess that holds for wide letters: with narrow ones there is room.
-      expect(plate.right).toBeGreaterThan(name.right - name.width / 10);
-      expect(plate.right).toBeLessThan(name.right + name.width / 2);
-    });
+    // The parabola goes on behind the second name; the others stand clear, with nothing behind them.
+    const [, name, last] = boxes('svg.drawing math') as [DOMRect, DOMRect, DOMRect];
+    const [plate, ...others] = boxes('svg.drawing rect[fill-opacity]') as [DOMRect];
+    expect([last.width > 0, others]).toEqual([true, []]);
+    expect(plate.left).toBeLessThan(name.left);
+    expect(plate.top).toBeLessThan(name.top + 3);
+    expect(plate.bottom).toBeGreaterThan(name.bottom - 3);
+    // Nobody measures a name. How wide it is, is a guess that holds for wide letters: with narrow ones there is room.
+    expect(plate.right).toBeGreaterThan(name.right - name.width / 10);
+    expect(plate.right).toBeLessThan(name.right + name.width / 2);
   });
 
   it('outside axes the student has set stay outside, say so, and offer to fit them', async () => {

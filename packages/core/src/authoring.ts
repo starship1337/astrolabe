@@ -363,6 +363,11 @@ export interface EditorInsertOptions {
    * Default false: it goes after the cursor and the selection stays.
    */
   readonly replaceSelection?: boolean;
+  /**
+   * What goes in instead where no block does: in the text of a component (a prompt, an option), a table's cell or a
+   * diagram's box. Default: the snippet itself, a block of it after what the cursor is in.
+   */
+  readonly inline?: string;
 }
 
 /**
@@ -499,8 +504,9 @@ export interface EditorStyles {
   editLayout?(edit: EditorLayoutEdit): boolean;
   /**
    * The picture at the cursor, or null: the selected one, or that of the figure selected or with the cursor in its
-   * caption. For a host that shows a picture's alt text beside the page, where the surface does not. Absent: the editor
-   * does not tell.
+   * caption. For a host that shows a picture's alt text beside the page, where the surface does not. Null for a figure
+   * its author drew (`astl-figure`), an element with an id and a card of its own (`EditorAdapter.getSelection`). Absent:
+   * the editor does not tell.
    */
   picture?(): EditorPictureState | null;
   /**
@@ -742,12 +748,13 @@ export interface EditorAdapter {
   /** Replaces the whole document. */
   setSource(source: string): void;
   /**
-   * Inserts a source snippet (an instantiated template) at the cursor, never into a component: after the component the
-   * cursor is in. With `replaceSelection`, an inline snippet takes the place of the selected text. A rich-text editor
-   * keeps the text whole: a snippet of blocks (a block component, a paragraph) goes after the element the cursor is in
-   * directly on its page or column (a paragraph, a heading, a list), or in the place of that element when it is an
+   * Inserts a source snippet (an instantiated template) at the cursor. Components do not nest: a component goes after
+   * the one the cursor is in, as blocks do. With `replaceSelection`, an inline snippet takes the place of the selected
+   * text. A rich-text editor puts text, pictures and formulas into the text of a component too (a prompt, an option),
+   * and keeps the text whole: a snippet of blocks (a block component, a paragraph) goes after the element the cursor is
+   * in directly on its page or column (a paragraph, a heading, a list), or in the place of that element when it is an
    * empty paragraph; a layout goes after the layout the cursor is in, as layouts do not nest. A source editor (the
-   * textarea adapter) puts any snippet at the caret, as the author would type it.
+   * textarea adapter) puts any snippet at the caret, as the author would type it, or after the component it is in.
    */
   insert(html: string, options?: EditorInsertOptions): void;
   /** Source HTML of one component element, or null when the id is not in the document. */

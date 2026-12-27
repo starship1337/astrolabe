@@ -2,6 +2,7 @@ export type { LocalChecker } from './checker.js';
 export { localChecker } from './checker.js';
 export type { Leak, RefResolver } from './conformance.js';
 export { leakProbe, refResolver } from './conformance.js';
+export { drawingText, FIGURE_NAMESPACE } from './drawing-text.js';
 export { createEngine } from './engine.js';
 export type { HelpShown } from './help.js';
 export { helpShown, hintCount, mayCheck, nextHint, resultHelp } from './help.js';

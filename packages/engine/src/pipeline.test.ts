@@ -380,6 +380,11 @@ describe('generic issues', () => {
       { tag: 'figure', path: 'astl-doc > figure[1]' },
     ],
     [
+      EngineIssue.FIGURE_DRAWING_INVALID,
+      doc(`<p><astl-figure id="f1"></astl-figure>${GAP}</p>`),
+      { tag: 'astl-figure', element: 'f1', path: 'astl-doc > p[1] > astl-figure#f1' },
+    ],
+    [
       EngineIssue.SCORING_MODE_INVALID,
       doc('<p><x-blank id="b1" answer="c" scoring="most"></x-blank></p>'),
       {},

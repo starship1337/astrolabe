@@ -142,6 +142,7 @@ export default defineConfig({
           items: [
             'examples/player',
             'examples/notebook',
+            'examples/figures',
             'examples/reference-sheets',
             'examples/open-answers',
             'examples/scratchpad',

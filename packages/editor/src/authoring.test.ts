@@ -53,10 +53,7 @@ const pl = authoring('pl');
 const en = authoring('en');
 
 const field = (model: InspectorModel | null, key: string): InspectorFieldModel => {
-  const found = model?.fields.find(
-    (f) =>
-      (f.kind === 'attribute' || f.kind === 'check-targets' || f.kind === 'text' ? f.name : f.tag) === key,
-  );
+  const found = model?.fields.find((f) => ('name' in f ? f.name : f.tag) === key);
   if (found === undefined) throw new Error(`no field ${key}`);
   return found;
 };

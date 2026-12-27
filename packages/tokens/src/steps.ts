@@ -92,7 +92,7 @@ export function stepsCss(scope: string, hc: string | null): string {
     `${step}>${WIDE}+astl-check${inner},${step}>${WIDE}+.astl-help+astl-check${inner}`;
   /** The picture of a step: the paragraph or the image itself, or a figure's image (on the surface, in its box). */
   const image = (step: string) =>
-    `${step}>.astl-step-picture,${step}>figure.astl-step-picture>:is(img,.astl-picture)`;
+    `${step}>.astl-step-picture,${step}>figure.astl-step-picture>:is(img,astl-figure,.astl-picture)`;
   const numbered = "content:counter(astl-step);content:counter(astl-step) / ''";
   const circle =
     `${numbered};box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:999px;` +
@@ -157,7 +157,12 @@ export function stepsCss(scope: string, hc: string | null): string {
     `${picture}>img.astl-step-picture,${picture}>.astl-step-picture img{box-sizing:border-box;display:block;flex:none;` +
     'inline-size:var(--astl-step-pic)!important;block-size:var(--astl-step-pic)!important;max-inline-size:none;' +
     'float:none!important;border-radius:50%;background:var(--astl-accent-soft);object-fit:cover}' +
-    `${picture}>.astl-step-picture img{margin:0!important}` +
+    // A figure is whole in the ring: as large as the square in it.
+    `${picture}>astl-figure.astl-step-picture,${picture}>.astl-step-picture astl-figure{--astl-picture-height:100%;` +
+    'box-sizing:border-box;display:flex;flex:none;align-items:center;justify-content:center;' +
+    'inline-size:var(--astl-step-pic)!important;block-size:var(--astl-step-pic)!important;' +
+    'padding:calc(.15*var(--astl-step-pic));float:none!important;border-radius:50%;background:var(--astl-accent-soft)}' +
+    `${picture}>.astl-step-picture :is(img,astl-figure){margin:0!important}` +
     `${picture}>:is(p,ul,ol,blockquote){font-size:var(--astl-size-ui);line-height:1.5}` +
     // Side by side: the picture over the words, which are centred under it; a question starts at its start.
     `${pictures}[data-row]{--astl-step-pic:8rem}` +
@@ -199,6 +204,7 @@ export function stepsCss(scope: string, hc: string | null): string {
     'color:var(--astl-surface);line-height:1.3}' +
     `${card}>astl-step-title::before{${numbered};margin-inline-end:.45em;unicode-bidi:isolate}` +
     `${card}>astl-step-title a[href]{color:inherit}` +
+    `${card}>astl-step-title astl-figure{background:var(--astl-surface)}` +
     // A bar over its card, a notch pointing from it into the card.
     `${cardColumn}{padding-block-start:0}` +
     `${cardColumn}>astl-step-title{position:relative;margin-block:-1px 1.3rem;margin-inline:calc(-.85rem - 1px);` +

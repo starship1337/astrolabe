@@ -8,6 +8,7 @@ import {
   drawItem,
   drawingBox,
   drawingPictureBox,
+  drawnBox,
   drawPaper,
   isFigure,
   piText,
@@ -256,6 +257,29 @@ describe('axes in a value', () => {
     expect(items(value)).toHaveLength(10);
     const { format, items: ten } = JSON.parse(value) as { format: string; items: unknown[] };
     expect(readDrawing(JSON.stringify({ format, items: [...ten, ten[0]] }))).toBeNull();
+  });
+});
+
+describe('the box of what is drawn', () => {
+  it('has the head of an arrow and the round of a line through few points in it', () => {
+    const [from, to] = [
+      [100, 100],
+      [200, 100],
+    ] as const;
+    expect(drawnBox({ type: 'line', from, to })).toEqual({ x: 100, y: 100, width: 100, height: 0 });
+    const thin = drawnBox({ type: 'arrow', from, to });
+    const thick = drawnBox({ type: 'arrow', from, to, thick: true });
+    expect([thin.x, thin.width, Math.round(thin.y), Math.round(thin.height)]).toEqual([100, 100, 94, 11]);
+    expect([thick.x, thick.width, Math.round(thick.y), Math.round(thick.height)]).toEqual([100, 100, 92, 16]);
+    // Down one side of a cup, across its bottom and up the other: the line goes on past the corners.
+    const cup = [
+      [0, 0],
+      [0, 60],
+      [60, 60],
+      [60, 0],
+    ] as const;
+    expect(drawnBox({ type: 'pen', points: cup })).toEqual({ x: -10, y: 0, width: 80, height: 70 });
+    expect(drawnBox({ type: 'pen', points: [[5, 7]] })).toEqual({ x: 5, y: 7, width: 0, height: 0 });
   });
 });
 

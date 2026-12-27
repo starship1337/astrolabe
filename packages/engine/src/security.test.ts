@@ -230,6 +230,7 @@ describe('view guard for third-party definitions', () => {
     };
   };
   const answerOf = (el: ElementNode) => kit.stringAttr(el, 'answer') ?? '';
+  const DRAWN = '{"format":"drawing/3","items":[{"type":"polygon","open":true,"points":[[0,0]]}]}';
 
   it.each([
     [
@@ -254,6 +255,31 @@ describe('view guard for third-party definitions', () => {
       'a picture without alt in the prompt',
       withPrompt(element('img', { src: 'https://x.org/a.png' })),
       /writes <img> without src or alt/,
+    ],
+    [
+      'a drawn figure without its drawing in the prompt',
+      withPrompt(element('astl-figure', { alt: 'A triangle' })),
+      /writes <astl-figure> without a drawing or alt inside <x-prompt>/,
+    ],
+    [
+      'a drawn figure without words in the prompt',
+      withPrompt(element('astl-figure', { drawing: DRAWN })),
+      /writes <astl-figure> without a drawing or alt inside <x-prompt>/,
+    ],
+    [
+      'a drawn figure with the source still in it in the prompt',
+      withPrompt(element('astl-figure', { drawing: DRAWN, alt: 'A' }, [text(DRAWN)])),
+      /writes content in <astl-figure> inside <x-prompt>/,
+    ],
+    [
+      'an event handler on a drawn figure',
+      withPrompt(element('astl-figure', { drawing: DRAWN, alt: 'A', onclick: 'alert(1)' })),
+      /writes the event handler onclick on <astl-figure>/,
+    ],
+    [
+      'the answer in the words of a drawn figure',
+      withPrompt(element('astl-figure', { drawing: DRAWN, alt: 'a cat' })),
+      /private data \(@answer\)/,
     ],
     [
       'a figure in the prompt',

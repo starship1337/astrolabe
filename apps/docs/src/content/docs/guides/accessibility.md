@@ -70,6 +70,11 @@ its name, and Up and Down go from row to row. A drawing is still something to lo
 out, ask for the same in words too ([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to
 write on alone (`tools="text formula"`). A picture under the drawing must have an `alt`.
 
+**Figures and graphs.** A [figure](/reference/content-format/#figures-and-graphs) an author draws is an image, and its
+name says what is in it: the author's own words or, without them, a description made from the drawing, with its corners,
+angles and sides, the ranges of its axes and the points a graph goes through ("Triangle ABC. Angle A: 45°, angle B: 61°,
+angle C: ?"). In a narrow column its letters and numbers shrink less than its lines do, so they stay readable.
+
 **Formatted answers.** The text of a [formatted answer](/reference/formatted-answers/#the-editor) is a textbox named by
 its question and described by how much is written; where the author asks for a number of words, the count is announced
 once typing pauses. The tools are a toolbar with one stop, and each has a key. A formula is one letter to the arrow

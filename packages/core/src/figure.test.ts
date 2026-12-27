@@ -136,6 +136,33 @@ describe('the labels of a figure', () => {
     expect(sizes).toEqual(['18', '18', '18', '18', '18', '18', '20', '20', '20']);
   });
 
+  it('never stand nearer to another angle than to their own, in a small figure or with large letters', () => {
+    const unit = fc.integer({ min: 0, max: 24 }).map((k) => k * 20);
+    const point = fc.tuple(unit, unit);
+    const far = (a: DrawingPoint, b: DrawingPoint) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const middles = (item: DrawingFigure, grow: number) =>
+      figureLabels(item, 'en', grow).map(
+        ({ box }): DrawingPoint => [box.x + box.width / 2, box.y + box.height / 2],
+      );
+    fc.assert(
+      fc.property(
+        fc.tuple(point, point, point),
+        fc.double({ min: 1, max: 2.5, noNaN: true }),
+        (points, grow) => {
+          const sides = points.map((p, i) => far(p, points[(i + 1) % 3] as DrawingPoint));
+          const [a, b, c] = points;
+          const area = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+          fc.pre(Math.min(...sides) >= 100 && (2 * area) / Math.max(...sides) >= 20);
+          const angles = ['40°', '120°', '?'];
+          middles({ type: 'polygon', points, angles }, grow).forEach((middle, i) => {
+            const distances = points.map((corner) => far(middle, corner));
+            expect(distances.indexOf(Math.min(...distances))).toBe(i);
+          });
+        },
+      ),
+    );
+  });
+
   it('write a quantity slanted, a number and a unit upright, a Greek letter with serifs', () => {
     const letters = (text: string) => {
       const [label] = parts({ ...triangle, names: [text], angles: [], sides: [] }, 'text');

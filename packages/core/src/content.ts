@@ -22,7 +22,18 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set([
   RULE_TAG,
 ]);
 
-/** `img` is a picture: inline, so it can sit in text, prompts, options and cards. */
+/**
+ * A figure or a graph drawn by the author: a picture as `img` is, wherever one may stand (text, captions, cells, a
+ * frame's or a task's head, help, the inline children of components such as prompts and options), never in a text-only
+ * child, a badge or a hand-drawn mark (`PLACEMENT_INVALID`: it goes whole, as what it holds is nothing to read). A
+ * source has the drawing (`@astl/core/drawing`) in it as text, a view in its attribute `drawing`; one that cannot be
+ * read, or none, is `FIGURE_DRAWING_INVALID`, and the figure goes. Its `id` (required) is for editors: no view holds
+ * it. `alt` describes it: without one, or with a blank one, the view has a description put together from what is drawn,
+ * in the language of its place, so that a view always has one. `paper` puts it on lines, squares or dots (PAPERS).
+ */
+export const DRAWN_FIGURE_TAG = 'astl-figure';
+
+/** A picture (`img`, `astl-figure`) is inline, so it can sit in text, prompts, options and cards. */
 export const INLINE_TAGS: ReadonlySet<string> = new Set([
   'strong',
   'em',
@@ -38,11 +49,17 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
   'a',
   'br',
   'img',
+  DRAWN_FIGURE_TAG,
 ]);
 
+/** The pictures of rich text. What they show is said by their `alt`; they hold nothing. */
+export const PICTURE_TAGS: ReadonlySet<string> = new Set(['img', DRAWN_FIGURE_TAG]);
+/** Selects them in content. */
+export const PICTURES: string = [...PICTURE_TAGS].join();
+
 /**
- * A picture with a caption: a block directly in a page (or the document), holding exactly one `img` and at most one
- * `figcaption` (rich inline text), nothing else. A `figcaption` anywhere else is unwrapped.
+ * A picture with a caption: a block directly in a page (or the document), holding exactly one picture (PICTURE_TAGS)
+ * and at most one `figcaption` (rich inline text), nothing else. A `figcaption` anywhere else is unwrapped.
  */
 export const FIGURE_TAG = 'figure';
 export const CAPTION_TAG = 'figcaption';
@@ -164,6 +181,9 @@ export const BOX_ICONS = ['info', 'tip', 'warning', 'book', 'pencil', 'checklist
 export const PAPERS = ['plain', 'lines', 'squares', 'dots'] as const;
 export type Paper = (typeof PAPERS)[number];
 export const PAPER_ATTRIBUTE = 'paper';
+
+/** What a drawn figure has in a view besides `lang`, `dir` and `style`; a source writes `id`, `alt` and `paper`. */
+export const DRAWN_FIGURE_ATTRIBUTES: readonly string[] = ['drawing', 'alt', PAPER_ATTRIBUTE];
 
 /** The look of a frame in a view; besides them it keeps `lang`, `dir` and `style`, as any element of rich text. */
 export const BOX_ATTRIBUTES: readonly string[] = [
@@ -385,6 +405,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   a: ['href'],
   ol: ['start'],
   img: ['src', 'alt', 'width', 'height'],
+  [DRAWN_FIGURE_TAG]: DRAWN_FIGURE_ATTRIBUTES,
   [BADGE_TAG]: BADGE_ATTRIBUTES,
   [INK_TAG]: INK_ATTRIBUTES,
   [DIAGRAM_TAG]: DIAGRAM_ATTRIBUTES,

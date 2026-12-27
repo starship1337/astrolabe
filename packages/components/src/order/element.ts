@@ -1,11 +1,12 @@
-import type {
-  Answers,
-  ComponentManifest,
-  GroupVerdict,
-  JsonValue,
-  MessageCatalog,
-  SlotVerdict,
-  Units,
+import {
+  type Answers,
+  type ComponentManifest,
+  type GroupVerdict,
+  type JsonValue,
+  type MessageCatalog,
+  PICTURES,
+  type SlotVerdict,
+  type Units,
 } from '@astl/core';
 import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
 import { PickAndPlace, type PickMoment, RovingFocus, styles } from '@astl/player/interaction';
@@ -285,6 +286,7 @@ export class OrderElement extends AstlElement {
         column-gap: var(--astl-space-2);
       }
       .solution-item {
+        --astl-picture-height: 4rem;
         display: flex;
         gap: var(--astl-space-2);
       }
@@ -550,7 +552,7 @@ export class OrderElement extends AstlElement {
         inline-size: auto;
         block-size: auto;
         max-inline-size: 100%;
-        max-block-size: 4rem;
+        max-block-size: var(--astl-picture-height);
         vertical-align: middle;
       }
       .solution-list[data-pictures] {
@@ -1113,11 +1115,11 @@ export class OrderElement extends AstlElement {
 
   /** Whether some item has a picture, and whether every item is a picture alone. */
   get #pictured(): boolean {
-    return this.items.some((item) => item.querySelector('img') !== null);
+    return this.items.some((item) => item.querySelector(PICTURES) !== null);
   }
 
   get #pictures(): boolean {
-    return this.items.every((item) => item.querySelector('img') !== null && textOf(item) === '');
+    return this.items.every((item) => item.querySelector(PICTURES) !== null && textOf(item) === '');
   }
 
   /** Takes `positions` as the student's and reports what changed in the answers (`''`: no longer one). */
@@ -1344,7 +1346,7 @@ export class OrderElement extends AstlElement {
     let least = LEAST_BOX;
     if (text !== null) text.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
     for (const item of this.items) {
-      if (item.querySelector('img, math') !== null) least = Math.max(least, PICTURE_BOX);
+      if (item.querySelector(`${PICTURES}, math`) !== null) least = Math.max(least, PICTURE_BOX);
       for (const word of textOf(item).split(' '))
         least = Math.max(least, (text?.measureText(word).width ?? 0) + BOX_ROOM);
     }

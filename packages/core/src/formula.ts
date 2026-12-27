@@ -1370,6 +1370,8 @@ function readsAsFunction(out: string, text: string): boolean {
 /** Operators shown with a space on each side when they stand between two parts. */
 const SPACED = new Set(['+', '−', '±', '∓', '=', '<', '>', '≤', '≥', '≠', '≈', '→', '⇒', '⇔', '∈', '∉', '⊂']);
 
+const isSpaced = (node: FormulaNode): boolean => node.type === 'op' && SPACED.has(node.text);
+
 /** A part the slash or a script takes as it is: one number, letter, bracket, root or a run without operators. */
 function isSimple(node: FormulaNode): boolean {
   if (node.type === 'number' || node.type === 'name' || node.type === 'root' || node.type === 'text')
@@ -1629,8 +1631,10 @@ function spoken(node: FormulaNode): string {
       return node.items
         .map((item, k) => {
           const text = spoken(item);
-          if (item.type === 'op' && SPACED.has(item.text) && k > 0) return ` ${text} `;
-          return apartForFunction(node.items[k - 1], item) ? ` ${text}` : text;
+          const before = node.items[k - 1];
+          // A minus after another sign is the number's own: `y = −x`.
+          if (isSpaced(item) && before !== undefined && !isSpaced(before)) return ` ${text} `;
+          return apartForFunction(before, item) ? ` ${text}` : text;
         })
         .join('')
         .replace(/\s+/g, ' ')

@@ -23,6 +23,7 @@ import {
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
   DOC_TAG,
+  DRAWN_FIGURE_TAG,
   ELEMENT_TAG_PATTERN,
   type Engine,
   type EngineOptions,
@@ -52,8 +53,10 @@ import {
   TASK_TAG,
 } from '@astl/core';
 import { parseStyleColor } from '@astl/core/declarations';
+import type { DrawingItem } from '@astl/core/drawing';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
+import { drawingText, FIGURE_NAMESPACE } from './drawing-text.js';
 import { gradeKey, solutionOf } from './grade.js';
 import { createHmac, secretBytes } from './ids.js';
 import { engineMessages } from './messages.js';
@@ -86,6 +89,7 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   STEP_TITLE_TAG,
   DIAGRAM_NODE_TAG,
   CHART_TAG,
+  DRAWN_FIGURE_TAG,
   ...HELP_TAGS,
   ...RUBRIC_TAGS,
 ]);
@@ -305,6 +309,8 @@ export function createEngine(options: EngineOptions): Engine {
     styleTemplates,
     ...(groundColors === undefined ? {} : { groundColors }),
     ...(latex === undefined ? {} : { latex }),
+    drawingText: (items: readonly DrawingItem[], lang: string) =>
+      drawingText(items, lang, i18n.translator(lang, FIGURE_NAMESPACE)),
   };
 
   return {

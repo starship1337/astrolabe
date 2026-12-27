@@ -24,6 +24,8 @@ import {
   DIAGRAM_TAG,
   DOC_ATTRIBUTES,
   DOC_TAG,
+  DRAWN_FIGURE_ATTRIBUTES,
+  DRAWN_FIGURE_TAG,
   FIGURE_TAG,
   HELP_ATTRIBUTES,
   INERT_STYLE,
@@ -39,6 +41,7 @@ import {
   PAGE_ATTRIBUTES,
   PAGE_TAG,
   PAPER_ATTRIBUTE,
+  PICTURE_TAGS,
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
@@ -130,23 +133,27 @@ function keepAttributes(
 /**
  * A picture keeps `src` (when the policy allows it), `alt`, and `width` and `height` when they are positive integers;
  * one without `src` or `alt` is removed. The player adds lazy loading, asynchronous decoding and no referrer (the
- * picture's host learns nothing of the page, an attempt id in its address say): they are never authored. Returns
- * false when the picture is gone.
+ * picture's host learns nothing of the page, an attempt id in its address say): they are never authored. A figure its
+ * author drew keeps its drawing, what it shows in words and its paper, and goes without either of the first two.
  */
-function cleanPicture(el: Element, policy: UrlPolicy): boolean {
+function cleanPicture(el: Element, policy: UrlPolicy): void {
+  el.replaceChildren();
+  if (el.localName === DRAWN_FIGURE_TAG) {
+    keepAttributes(el, [...CONTENT_ATTRIBUTES, ...DRAWN_FIGURE_ATTRIBUTES]);
+    if (!el.getAttribute('drawing') || !el.getAttribute('alt')) el.remove();
+    return;
+  }
   keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES.img ?? [])], policy, new Set(['src']));
   for (const name of ['width', 'height']) {
     if (!POSITIVE_INTEGER.test(el.getAttribute(name) ?? '1')) el.removeAttribute(name);
   }
   if (!el.getAttribute('src') || !el.hasAttribute('alt')) {
     el.remove();
-    return false;
+    return;
   }
-  el.replaceChildren();
   el.setAttribute('loading', 'lazy');
   el.setAttribute('decoding', 'async');
   el.setAttribute('referrerpolicy', 'no-referrer');
-  return true;
 }
 
 /**
@@ -159,7 +166,7 @@ function cleanFigure(el: Element, cleaning: Cleaning, components: boolean): void
     if (node.nodeType === Node.TEXT_NODE) continue;
     const child = node as Element;
     if (node.nodeType !== Node.ELEMENT_NODE) node.remove();
-    else if (child.localName === 'img') cleanPicture(child, cleaning.urlPolicy);
+    else if (PICTURE_TAGS.has(child.localName)) cleanPicture(child, cleaning.urlPolicy);
     else if (child.localName === CAPTION_TAG) {
       keepAttributes(child, CONTENT_ATTRIBUTES);
       cleanContent(child, cleaning, true, components);
@@ -282,7 +289,7 @@ export function cleanContent(
       // where practice checks a question at a time, and a task's help in any mode.
       keepAttributes(el, [...CHECK_ATTRIBUTES, 'lang', 'dir', ...HELP_ATTRIBUTES]);
       el.replaceChildren();
-    } else if (tag === 'img') {
+    } else if (PICTURE_TAGS.has(tag)) {
       cleanPicture(el, urlPolicy);
     } else if (tag === BADGE_TAG) {
       // A badge: its look and its text, nothing else in it.
@@ -293,7 +300,7 @@ export function cleanContent(
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...INK_ATTRIBUTES]);
       cleanContent(el, cleaning, true, false);
       for (const out of el.querySelectorAll(MATH_TAG)) out.remove();
-      for (const out of el.querySelectorAll(`a, img, ${BADGE_TAG}, ${INK_TAG}`))
+      for (const out of el.querySelectorAll(['a', ...PICTURE_TAGS, BADGE_TAG, INK_TAG].join()))
         out.replaceWith(...out.childNodes);
     } else if (tag === FIGURE_TAG && !inline) {
       cleanFigure(el, cleaning, components);
@@ -418,6 +425,7 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   STEP_TAG,
   STEP_TITLE_TAG,
   REFERENCE_TAG,
+  DRAWN_FIGURE_TAG,
 ]);
 
 /** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
@@ -447,6 +455,19 @@ export function isBook(fragment: DocumentFragment): boolean {
 /** Whether a read view has reference sheets: then their module loads with it. */
 export function hasReferences(fragment: DocumentFragment): boolean {
   return fragment.querySelector(REFERENCE_TAG) !== null;
+}
+
+/**
+ * Loads what draws the figures of `content`, if it has some: mounted after that, they show at once. Until then, and
+ * without it, each is its description, as a picture that did not load.
+ */
+export async function loadFigures(content: ParentNode): Promise<void> {
+  if (content.querySelector(DRAWN_FIGURE_TAG) === null) return;
+  try {
+    await (await import('./figure.js')).loadFigures(content);
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 /** Whether a read view needs the module of styles and layouts (which draws badges, frames, tasks and paper too). */

@@ -802,15 +802,26 @@ export function drawingBox(item: DrawingItem): DrawingBox {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/** The box around boxes. */
+export function drawingBounds(boxes: readonly DrawingBox[]): DrawingBox {
+  const [x, y] = [Math.min(...boxes.map((box) => box.x)), Math.min(...boxes.map((box) => box.y))];
+  return {
+    x,
+    y,
+    width: Math.max(...boxes.map((box) => box.x + box.width)) - x,
+    height: Math.max(...boxes.map((box) => box.y + box.height)) - y,
+  };
+}
+
 /** The squares of the sheet these boxes are on, and one more around them: what shows of a drawing in a text. */
 export function drawingPatch(boxes: readonly DrawingBox[]): DrawingBox {
   const G = DRAWING_SQUARE;
-  const [x, y] = (['x', 'y'] as const).map(
-    (side) => (Math.floor(Math.min(...boxes.map((box) => box[side])) / G) - 1) * G,
+  const all = drawingBounds(boxes);
+  const [x, y] = [all.x, all.y].map((start) => (Math.floor(start / G) - 1) * G) as [number, number];
+  const [right, bottom] = [all.x + all.width, all.y + all.height].map(
+    (end) => (Math.ceil(end / G) + 1) * G,
   ) as [number, number];
-  const end = (side: 'x' | 'y', size: 'width' | 'height'): number =>
-    (Math.ceil(Math.max(...boxes.map((box) => box[side] + box[size])) / G) + 1) * G;
-  return { x, y, width: end('x', 'width') - x, height: end('y', 'height') - y };
+  return { x, y, width: right - x, height: bottom - y };
 }
 
 /** Where a picture under a drawing lies: a square from the corner, at its own size or as large as 35 squares by 28. */
@@ -821,32 +832,48 @@ export function drawingPictureBox(width: number, height: number): DrawingBox {
 
 const n = (v: number): string => String(Math.round(v * 10) / 10);
 
-/** A smooth line through points: Catmull-Rom segments as cubic curves. */
+/** A smooth line through points: Catmull-Rom segments as cubic curves, each by its two handles and its end. */
+function curvesOf(points: readonly DrawingPoint[]): readonly (readonly DrawingPoint[])[] {
+  return points.slice(1).map((p2, i) => {
+    const p1 = points[i] as DrawingPoint;
+    const [p0, p3] = [points[i - 1] ?? p1, points[i + 2] ?? p2];
+    return [
+      [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6],
+      [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6],
+      p2,
+    ];
+  });
+}
+
 function smooth(points: readonly DrawingPoint[]): string {
   const [first] = points;
   if (first === undefined) return '';
+  const at = ([x, y]: DrawingPoint): string => `${n(x)} ${n(y)}`;
   // A dot: a line of no length shows with its round ends only once it has one.
-  if (points.length === 1) return `M${n(first[0])} ${n(first[1])}h.01`;
-  let d = `M${n(first[0])} ${n(first[1])}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p1 = points[i] as DrawingPoint;
-    const p2 = points[i + 1] as DrawingPoint;
-    const p0 = points[i - 1] ?? p1;
-    const p3 = points[i + 2] ?? p2;
-    d +=
-      `C${n(p1[0] + (p2[0] - p0[0]) / 6)} ${n(p1[1] + (p2[1] - p0[1]) / 6)}` +
-      ` ${n(p2[0] - (p3[0] - p1[0]) / 6)} ${n(p2[1] - (p3[1] - p1[1]) / 6)} ${n(p2[0])} ${n(p2[1])}`;
-  }
-  return d;
+  if (points.length === 1) return `M${at(first)}h.01`;
+  return `M${at(first)}${curvesOf(points)
+    .map((curve) => `C${curve.map(at).join(' ')}`)
+    .join('')}`;
 }
 
-/** An arrow's head: two strokes back from its point. */
-function headPath({ from, to, thick }: DrawingLine): string {
+/** The two ends of an arrow's head: strokes back from its point. */
+function headOf({ from, to, thick }: DrawingLine): readonly [DrawingPoint, DrawingPoint] {
   const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
   const long = thick ? 19 : 13;
-  const side = (turn: number): string =>
-    `${n(to[0] - long * Math.cos(angle + turn))} ${n(to[1] - long * Math.sin(angle + turn))}`;
-  return `M${side(0.44)}L${n(to[0])} ${n(to[1])}L${side(-0.44)}`;
+  const side = (turn: number): DrawingPoint => [
+    to[0] - long * Math.cos(angle + turn),
+    to[1] - long * Math.sin(angle + turn),
+  ];
+  return [side(0.44), side(-0.44)];
+}
+
+/**
+ * The box of an item as it is drawn, its line's width aside: with the head of an arrow, and with a pen's line where that
+ * goes round between points far apart.
+ */
+export function drawnBox(item: DrawingPen | DrawingLine | DrawingShape): DrawingBox {
+  const more = item.type === 'pen' ? curvesOf(item.points).flat() : item.type === 'arrow' ? headOf(item) : [];
+  return drawingBounds([drawingBox(item), ...more.map(([x, y]) => ({ x, y, width: 0, height: 0 }))]);
 }
 
 type Attributes = Readonly<Record<string, string>>;
@@ -935,7 +962,9 @@ export function drawItem(
       const d = `M${n(item.from[0])} ${n(item.from[1])}L${n(item.to[0])} ${n(item.to[1])}`;
       if (item.type === 'line') return node('path', { d, ...line, ...dashes });
       // The head is never dashed: its strokes are as short as a dash.
-      return node('g', line, [node('path', { d, ...dashes }), node('path', { d: headPath(item) })]);
+      const [left, right] = headOf(item).map(([x, y]) => `${n(x)} ${n(y)}`);
+      const head = `M${left}L${n(item.to[0])} ${n(item.to[1])}L${right}`;
+      return node('g', line, [node('path', { d, ...dashes }), node('path', { d: head })]);
     }
     case 'rect':
       return node('rect', {

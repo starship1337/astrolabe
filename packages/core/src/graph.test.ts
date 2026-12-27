@@ -5,6 +5,7 @@ import {
   axisSquares,
   type DrawingAxes,
   type DrawingAxis,
+  type DrawingFormula,
   type DrawingGraph,
   type DrawingPoint,
   drawingBox,
@@ -830,7 +831,8 @@ describe('what axes look like', () => {
   it('draws lines, numbers and letters with attributes alone', () => {
     const { node, names } = drawAxes(first(DRAWINGS.lines), inks, 'pl');
     const shapes = all(node);
-    expect(new Set(shapes.map(({ tag }) => tag))).toEqual(new Set(['g', 'path', 'rect', 'text']));
+    // Both names stand clear of every line: nothing is behind them, which a page of another colour would show.
+    expect(new Set(shapes.map(({ tag }) => tag))).toEqual(new Set(['g', 'path', 'text']));
     expect(
       shapes.flatMap(({ attrs }) => Object.keys(attrs)).filter((name) => /^(?:style|on)/.test(name)),
     ).toEqual([]);
@@ -909,7 +911,7 @@ describe('what axes look like', () => {
     }
   });
 
-  it('fades the lines that go on behind a name, not the numbers', () => {
+  it('fades the lines that go on behind a name, not the numbers; nothing is behind a name that stands clear', () => {
     const graphs = ['y=x^{2}-4', 'y=||x|-2|', 'y=\\frac{1}{2}x'].map((latex) => ({ latex }));
     const { node, names } = drawAxes(
       { type: 'axes', at: [200, 200], x: START, y: START, graphs },
@@ -917,23 +919,29 @@ describe('what axes look like', () => {
       'pl',
     );
     const shapes = all(node);
+    // The parabola runs through the second name; the others stand clear.
+    expect(names.map(({ latex }) => latex)[1]).toBe('y=||x|-2|');
+    const box = drawingBox(names[1] as DrawingFormula);
+    const curve = shapes.find(({ attrs }) => attrs['stroke-width'] === '2.75')?.attrs.d ?? '';
+    const behind = [...curve.matchAll(/([\d.-]+) ([\d.-]+)/g)].filter(
+      ([, x, y]) => Number(x) > box.x && Number(y) > box.y && Number(y) < box.y + box.height,
+    );
+    expect(behind.length).toBeGreaterThan(0);
     const plates = shapes.filter(({ tag }) => tag === 'rect');
-    expect(plates.map(({ attrs }) => attrs.fill)).toEqual(['P', 'P', 'P']);
+    expect(plates.map(({ attrs }) => attrs.fill)).toEqual(['P']);
     const order = shapes.map(({ tag, attrs }) => (tag === 'path' ? attrs['stroke-width'] : tag));
     expect(order.lastIndexOf('2.75')).toBeLessThan(order.indexOf('rect'));
     expect(order.lastIndexOf('rect')).toBeLessThan(order.indexOf('text'));
-    names.forEach((name, k) => {
-      const [box, attrs] = [drawingBox(name), plates[k]?.attrs ?? {}];
-      const [x, y, width, height] = [attrs.x, attrs.y, attrs.width, attrs.height].map(Number) as [
-        number,
-        number,
-        number,
-        number,
-      ];
-      // A name stands on the bottom of its box, over which there may be nothing.
-      expect(x < box.x && x + width > box.x + box.width && y + height > box.y + box.height).toBe(true);
-      expect(height).toBeGreaterThan(k === 2 ? 36 : 18);
-    });
+    const { attrs } = plates[0] as Shape;
+    const [x, y, width, height] = [attrs.x, attrs.y, attrs.width, attrs.height].map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    // A name stands on the bottom of its box, over which there may be nothing.
+    expect(x < box.x && x + width > box.x + box.width && y + height > box.y + box.height).toBe(true);
+    expect(height).toBeGreaterThan(18);
   });
 
   it('names each graph that shows, beside it and within the axes', () => {
@@ -1076,5 +1084,38 @@ describe('what axes look like', () => {
     expect(count(2)).toBeLessThan(count(1));
     const [once, twice] = [1, 2].map((grow) => drawAxes(wide, inks, 'pl', grow).names[0]?.size?.[1] ?? 0);
     expect(twice).toBeCloseTo(2 * (once as number), 5);
+  });
+
+  it('says what it takes: the lines with their heads, the numbers, the letters and the names', () => {
+    const at = [200, 200] as const;
+    const x = { from: -4, to: 5, square: 1 };
+    const y = { from: -3, to: 3, square: 1 };
+    const box = (more: object, grow = 1) =>
+      drawAxes({ type: 'axes', at, x, y, ...more }, inks, 'pl', grow).box;
+    // Four squares and the line's end to the left, five with the head and the letter to the right; the other letter on top.
+    expect(box({ plain: true })).toEqual({ x: 114, y: 124, width: 214, height: 142 });
+    // The numbers of x under the crossing are the lowest thing where y has no part below it.
+    const above = { from: 0, to: 3, square: 1 };
+    expect(box({ y: above }).height).toBeGreaterThan(box({ y: above, plain: true }).height - 1);
+    const [once, twice] = [box({ y: above }), box({ y: above }, 2)];
+    expect(twice.y + twice.height).toBeGreaterThan(once.y + once.height + 10);
+    // A name takes room of its own.
+    const steep = { y: above, graphs: [{ latex: 'y=\\frac{x}{2}' }] };
+    for (const grow of [1, 2]) {
+      const { box: all, names } = drawAxes({ type: 'axes', at, x, ...steep }, inks, 'pl', grow);
+      for (const { at: place, size } of names) {
+        expect(place[0]).toBeGreaterThanOrEqual(all.x);
+        expect(place[0] + (size?.[0] ?? 0)).toBeLessThanOrEqual(all.x + all.width);
+        expect(place[1] + (size?.[1] ?? 0)).toBeLessThanOrEqual(all.y + all.height);
+      }
+    }
+    // A number line: its intervals over it, its numbers under it.
+    const line = { type: 'axes', at, x } as const;
+    const interval = { latex: '', from: 1, to: 2 };
+    const [bare, one, two] = [[], [interval], [interval, interval]].map(
+      (graphs) => drawAxes({ ...line, graphs }, inks, 'pl').box,
+    );
+    expect(bare).toMatchObject({ x: 109, y: 195 });
+    expect([one?.y, two?.y]).toEqual([186, 176]);
   });
 });

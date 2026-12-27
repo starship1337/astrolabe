@@ -487,9 +487,11 @@ export class Board implements ReactiveController {
     return this.#window.open;
   }
 
-  /** Opens the whole window, the focus on the sheet. */
-  open(): void {
-    if (!this.whole) this.#expand();
+  /** Opens the whole window, the focus on the sheet and `tool` in hand; without one, the tool it was left with. */
+  open(tool: Tool = this.#tool): void {
+    if (this.whole) return;
+    this.#tool = tool;
+    this.#expand();
   }
 
   /** Closes the whole window, or ends the work in a text; what is being typed goes on the board, wherever it is. */

@@ -25,6 +25,7 @@ import {
   type UrlPolicy,
 } from '@astl/core';
 import {
+  type AstlFigureDialog,
   type AstlFormulaDialog,
   type AstlInspector,
   type AstlIssues,
@@ -40,10 +41,12 @@ import {
   type EditorFont,
   type EditorStylePreset,
   editorMessages,
+  type FigureRequest,
   type FormulaRequest,
   HELP_OPEN,
   type HelpOpen,
   type HelpPart,
+  loadFigureDialog,
   loadFormulaDialog,
   type MathNotation,
   type Outline,
@@ -93,7 +96,7 @@ const editorStyles: CSSResultGroup = [
   // Tokens sit on :host so host pages can override any --astl-* property on <astl-editor> itself.
   unsafeCSS(tokensCss(':host')),
   inheritTokens(
-    'astl-toolbar, astl-inspector, astl-issues, astl-preview, astl-picture-dialog, astl-formula-dialog',
+    'astl-toolbar, astl-inspector, astl-issues, astl-preview, astl-picture-dialog, astl-formula-dialog, astl-figure-dialog',
   ),
   css`
     :host {
@@ -697,6 +700,11 @@ export class AstlEditor extends LitElement {
       await loadFormulaDialog();
       return this.renderRoot.querySelector<AstlFormulaDialog>('astl-formula-dialog')?.ask(request) ?? null;
     },
+    // A figure on the surface to draw on: the board of this element's figure dialog, likewise.
+    figure: async (request: FigureRequest): Promise<string | null> => {
+      await loadFigureDialog();
+      return this.renderRoot.querySelector<AstlFigureDialog>('astl-figure-dialog')?.ask(request) ?? null;
+    },
   };
 
   /** What the surface tells of pages and blocks: a page added, joined or deleted, a block moved or deleted. */
@@ -1153,6 +1161,7 @@ export class AstlEditor extends LitElement {
           >${keyed(this.#notices, waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params))}</p>
           <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
           <astl-formula-dialog data-theme=${theme} .authoring=${authoring}></astl-formula-dialog>
+          <astl-figure-dialog data-theme=${theme} .authoring=${authoring}></astl-figure-dialog>
         </div>
         ${panels.length === 0 ? nothing : html`<div class="side" part="side" ?hidden=${away}>${panels.map(panel)}</div>`}
         <div class="end" part="end" ?hidden=${away || !this.#slotted.end}>

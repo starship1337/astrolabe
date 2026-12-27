@@ -781,6 +781,7 @@ const textStyles = css`
     clear: none;
   }
   astl-scratchpad > .canvas .astl-pad-picture {
+    --astl-picture-height: 9rem;
     float: inline-end;
     clear: inline-end;
     max-inline-size: 38%;
@@ -789,7 +790,7 @@ const textStyles = css`
   }
   astl-scratchpad > .canvas :is(img.astl-pad-picture, .astl-pad-picture img) {
     inline-size: auto;
-    max-block-size: 9rem;
+    max-block-size: var(--astl-picture-height);
   }
 `;
 

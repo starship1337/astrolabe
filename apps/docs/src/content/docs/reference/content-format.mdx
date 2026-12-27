@@ -153,9 +153,10 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - Besides `style` and `class`, as on any element, nothing else stays: `srcset`, `loading`, `title` and event handlers
   are removed (`ATTRIBUTE_REMOVED`). The player adds `loading="lazy"` and `decoding="async"`.
 - `<figure>` is a block for a picture with a caption: directly on a page (or in the document, or in a column of a
-  layout), like a block component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>` and at most one `<figcaption>`, before or
-  after it, and nothing else (`FIGURE_INVALID`). In a prompt, an option or a card a figure is unwrapped
-  (`ELEMENT_REMOVED`): use an `<img>` there, the option's text is its caption.
+  layout), like a block component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>` or
+  [`<astl-figure>`](#figures-and-graphs) and at most one `<figcaption>`, before or after it, and nothing else
+  (`FIGURE_INVALID`). In a prompt, an option or a card a figure is unwrapped (`ELEMENT_REMOVED`): use the picture alone
+  there, the option's text is its caption.
 - `<figcaption>` holds rich inline text, inline components included (a gap in a caption). Outside a figure it is
   unwrapped.
 - The player shows a picture in text as `display: var(--astl-picture-display, inline)`, never wider than its column;
@@ -164,6 +165,55 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   `--astl-picture-display: block` on that child from its shadow root: its own CSS cannot reach the pictures inside.
 - In HTML with answers the browser may fetch the pictures of the source as the page loads, before the engine checks
   them: the source is part of the page.
+
+### Figures and graphs
+
+```html
+<figure>
+  <astl-figure id="triangle">{"format":"drawing/3","items":[
+    {"type":"polygon","points":[[60,240],[340,240],[240,60]],"names":["A","B","C"],
+     "angles":["45°","61°","?"],"fill":true}
+  ]}</astl-figure>
+  <figcaption>The triangle <em>ABC</em></figcaption>
+</figure>
+<p>The angle at <em>C</em> has <astl-gap id="third" type="number" answer="74"></astl-gap> degrees.</p>
+
+<p><astl-figure id="growth" paper="squares"
+  alt="A graph of a plant's height over eight weeks. It starts at 1 cm and grows fast at first, then more slowly.">{
+  "format":"drawing/3","items":[
+    {"type":"axes","at":[60,260],"fixed":true,
+     "x":{"from":0,"to":8,"square":1},"y":{"from":0,"to":10,"square":1},
+     "graphs":[{"latex":"h","points":[[0,1],[2,5],[5,8],[8,9]],"curve":true,"color":"green"}]}
+  ]}</astl-figure></p>
+<p>After two weeks the plant is <astl-gap id="plant" type="number" answer="5"></astl-gap> cm high.</p>
+```
+
+- `<astl-figure>` is a figure or a graph the author draws: a triangle with its labels, a solid, axes with the graphs of
+  functions, a number line with intervals, anything the [board](/reference/drawings/#the-board) of a drawing can hold.
+  Authors draw it [in the editor](/reference/editor/#figures-and-graphs); a program writes it. There is
+  [a live example](/examples/figures/).
+- It holds the drawing alone, as text: the JSON a student's drawing is kept in, [field by field](/reference/drawings/#items).
+  In a text of it `<` is written `&lt;` and `&` is `&amp;`, as anywhere in HTML. An element that holds no drawing, one
+  that cannot be read or one over 100,000 characters is `FIGURE_DRAWING_INVALID`.
+- It is inline and stands wherever a [picture](#pictures) does: in text, headings, list items, captions, table cells and
+  links, in the rich children of components (prompts, options, cards), in reference sheets and in help. In a `<figure>` it
+  takes the place of the `<img>`. Where only plain text stands (accepted alternatives, the options of a select) it is
+  `PLACEMENT_INVALID`.
+- `id` is required, as on any element an editor selects (`ID_MISSING`, `ID_DUPLICATE`); no view holds it.
+- `alt` says what the figure shows, for whoever cannot see it. Without it, the engine describes the drawing: "Triangle
+  ABC. Angle A: 45°, angle B: 61°, angle C: ?". Write your own where that would give an answer away, or where the point is
+  not in the numbers, as with the plant above. An option or a card may be a figure alone: these words are then its name.
+- The description is in the language of its place (`lang`), in English or Polish. In any other language it is in English,
+  until the host adds a [catalog](/guides/i18n/#catalogs) for it.
+- `paper` lays squares, lines or dots under the drawing (`squares`, `lines`, `dots`), to count along an axis or a side.
+  `plain`, the default, leaves what is around it.
+- It is as large as what is drawn: a unit of the drawing is a CSS pixel, and the empty sheet around it goes. In a narrower
+  column it scales down, while its letters and numbers stay large enough to read. `width` in its `style` sizes it as it
+  does a picture.
+- It takes the colours of its place: the text's ink, and in the light, the dark and the high-contrast theme that theme's
+  blue, red and green. Under forced colours it is drawn in the system's.
+- **It is public, all of it.** The view holds the whole drawing. The formula of an `unnamed` graph is not shown or
+  described, but whoever reads the page's source finds it: where that is the answer, draw the graph through points.
 
 ### Horizontal rules
 
@@ -293,7 +343,8 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   `2H₂ + O₂ → 2H₂O`), as browsers name a button or a label from text and never from MathML; elements say a formula
   that way in what they announce.
 - The editor keeps formulas as they are written and draws them as the player does (a LaTeX formula once its converter
-  has loaded; its LaTeX until then, and where it does not convert). It does not insert or edit them yet.
+  has loaded; its LaTeX until then, and where it does not convert). Authors insert and change them there too:
+  [Formulas](/reference/editor/#formulas).
 
 ### Formulas as answers
 

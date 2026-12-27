@@ -107,6 +107,21 @@ describe('openBrief', () => {
     expect(maths.question).toBe('Is $\\frac{1}{2}>x^{2}$?');
   });
 
+  it('says a drawn figure as a picture, by its words, among others and on its own', async () => {
+    const figure = (id: string, alt = '') =>
+      `<astl-figure id="${id}"${alt}>${DRAWINGS.triangle}</astl-figure>`;
+    const words = '[Triangle ABC. Angle A: 40°, angle B: 75°, angle C: ? Line segment CD: h]';
+    const { before, question } = await briefOf(
+      doc(
+        `<p>Look.</p>${figure('f1')}<figure>${figure('f2', ' alt="A sketch"')}<figcaption>Figure 1</figcaption></figure>` +
+          `<astl-long-answer id="q"><astl-prompt>What is h in ${figure('f3')}?</astl-prompt></astl-long-answer>`,
+      ),
+      'q',
+    );
+    expect(before).toBe(`Look.\n${words}\n[A sketch]\nFigure 1`);
+    expect(question).toBe(`What is h in ${words}?`);
+  });
+
   it('has a note and a plain model answer with their signs kept as signs', async () => {
     const rubric =
       '<astl-rubric><astl-criterion id="k">It says <strong>why</strong></astl-criterion>' +

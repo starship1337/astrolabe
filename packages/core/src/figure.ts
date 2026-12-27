@@ -12,6 +12,7 @@ import {
   type DrawingPoint,
   type DrawingSolid,
   type DrawingSolidKind,
+  drawingBounds,
   drawingDashes,
   drawingStroke,
   drawingTint,
@@ -461,8 +462,8 @@ function lay({ lines: own, corners, angles, sides }: Shape, lang: string, grow: 
     width: width + 2 * room,
     height: height + 2 * room,
   });
-  /** Stands a label in the first of its spots that is free, or in the one with the least in its way. */
-  const settle = (text: string, font: number, spots: readonly DrawingPoint[]): void => {
+  /** Stands a label in the first of its spots that is free, or in the one with the least in its way: which one. */
+  const settle = (text: string, font: number, spots: readonly DrawingPoint[]): number => {
     const size = sizeOf(text, font);
     let [best, least] = [spots[0] as DrawingPoint, Infinity];
     spots.forEach((spot, i) => {
@@ -474,9 +475,11 @@ function lay({ lines: own, corners, angles, sides }: Shape, lang: string, grow: 
       if (100 * met + i < least) [best, least] = [spot, 100 * met + i];
     });
     labels.push({ text, font, box: boxAt(best, size) });
+    return spots.indexOf(best);
   };
 
-  for (const { at, from, turn, reach, text } of angles) {
+  for (const angle of angles) {
+    const { at, from, turn, reach, text } = angle;
     if (text === '' || turn === 0) continue;
     const half = from + turn / 2;
     const out = turned([0, 0], half, 1);
@@ -513,18 +516,28 @@ function lay({ lines: own, corners, angles, sides }: Shape, lang: string, grow: 
     const own = support(size, out);
     const arc = Math.max(20, Math.min(38, 0.24 * reach, 26 / turn + 8)) * grow;
     const place = Math.max(narrow, arc + own + 4 * grow);
-    const radius = Math.max(8, Math.min(Math.max(arc, place - own - 4 * grow), reach * 0.75));
+    // As near to another corner, it would be read as the angle there.
+    const inside = [0, 4, 8, 14, 20, 28]
+      .map((more) => turned(at, half, place + more * grow))
+      .filter((spot) =>
+        angles.every((other) => other === angle || far(spot, at) < 0.8 * far(spot, other.at)),
+      );
+    // Without room between the sides it stands out of the figure, by its corner and beside the name there.
+    const outside = [2, -2, 3, -3, 1, -1, 0].map((turns) => {
+      const back = half + Math.PI + (turns * Math.PI) / 8;
+      return turned(at, back, BESIDE * grow + support(size, turned([0, 0], back, 1)));
+    });
+    const isInside = settle(text, VALUE * grow, [...inside, ...outside]) < inside.length;
+    const radius = Math.max(
+      8,
+      isInside ? Math.min(Math.max(arc, place - own - 4 * grow), reach * 0.75) : Math.min(arc, reach * 0.4),
+    );
     const [start, end] = [from, from + turn].map((angle) => turned(at, angle, radius)) as [
       DrawingPoint,
       DrawingPoint,
     ];
     marks += `M${to(start)}A${n(radius)} ${n(radius)} 0 ${turn > Math.PI ? 1 : 0} 0 ${to(end)}`;
     lines.push(...linesOf(arcOf(at, [radius, radius], from, turn)));
-    settle(
-      text,
-      VALUE * grow,
-      [0, 4, 8, 14, 20, 28].map((more) => turned(at, half, place + more * grow)),
-    );
   }
 
   for (const { line, out, text } of sides) {
@@ -700,11 +713,5 @@ export function figureBox(item: DrawingFigure | DrawingSolid, lang: string, grow
     ...ends.map(([x, y]) => ({ x, y, width: 0, height: 0 })),
     ...lay(shape, lang, grow, 'dots' in bare && bare.dots === true).labels.map(({ box }) => box),
   ];
-  const [x, y] = [Math.min(...boxes.map((box) => box.x)), Math.min(...boxes.map((box) => box.y))];
-  return {
-    x,
-    y,
-    width: Math.max(...boxes.map((box) => box.x + box.width)) - x,
-    height: Math.max(...boxes.map((box) => box.y + box.height)) - y,
-  };
+  return drawingBounds(boxes);
 }

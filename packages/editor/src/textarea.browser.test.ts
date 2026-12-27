@@ -194,6 +194,26 @@ describe('createTextareaAdapter', () => {
     expect(insertAt(SOURCE.length)).toBe(offset('</astl-page>'));
   });
 
+  it('selects and replaces a figure in an option, and inserts after the question the caret is in with it', () => {
+    const figure = '<astl-figure id="f1">{"format":"drawing/3","items":[]}</astl-figure>';
+    const source = SOURCE.replace('Wydra', `Wydra ${figure}`);
+    adapter.setSource(source);
+    const at = source.indexOf('drawing/3');
+    textarea.setSelectionRange(at, at);
+    expect(adapter.getSelection()).toEqual({ id: 'f1', tag: 'astl-figure' });
+    expect(adapter.getElement('f1')).toBe(figure);
+    const next = figure.replace('id="f1"', 'id="f1" alt="An otter"');
+    adapter.replaceElement('f1', next);
+    expect(textarea.value).toBe(source.replace(figure, next));
+    expect(adapter.getSelection()).toEqual({ id: 'f1', tag: 'astl-figure' });
+    // Beside it the caret is in the question.
+    textarea.setSelectionRange(source.indexOf('Wydra'), source.indexOf('Wydra'));
+    expect(adapter.getSelection()).toEqual({ id: 'q1', tag: 'astl-choice' });
+    adapter.select('f1');
+    adapter.insert('<X>');
+    expect(textarea.value).toBe(source.replace(figure, next).replace('</astl-choice>', '</astl-choice><X>'));
+  });
+
   it('splits, adds and joins pages in the source: the caret where each puts it, one change each', () => {
     const seen = record();
     textarea.setSelectionRange(offset('<astl-choice'), offset('<astl-choice'));
@@ -293,10 +313,14 @@ describe.each(fixtures)('$id through the textarea adapter', (fixture) => {
 
   it('finds the element at every caret position inside it', () => {
     adapter.setSource(fixture.source);
-    for (const el of scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null)) {
+    const elements = scanElements(fixture.source);
+    // A figure in an option is an element of its own there.
+    const figures = elements.filter((e) => e.tag === 'astl-figure');
+    for (const el of elements.filter((e) => registered.has(e.tag) && e.id !== null)) {
       for (const position of [el.start, Math.floor((el.start + el.end) / 2), el.end - 1]) {
         textarea.setSelectionRange(position, position);
-        expect(adapter.getSelection(), `${el.id} at ${position}`).toEqual({ id: el.id, tag: el.tag });
+        const { id, tag } = figures.find((one) => one.start < position && position < one.end) ?? el;
+        expect(adapter.getSelection(), `${el.id} at ${position}`).toEqual({ id, tag });
       }
     }
   });

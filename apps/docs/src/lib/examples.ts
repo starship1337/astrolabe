@@ -30,6 +30,39 @@ export const notebookExercise: string = docOf(notebookPage);
 /** Three pages of algebra with two reference sheets: a dataset of the repository (`gap-reference-pages`). */
 export const referenceExercise: string = referencePages.trim();
 
+/** Figures and graphs its author drew: under a caption, as the options of two questions and in a sentence. */
+export const figuresExercise = `<astl-doc lang="en">
+  <astl-page id="geometry" label="Geometry">
+    <figure>
+      <astl-figure id="triangle">{"format":"drawing/3","items":[{"type":"polygon","points":[[60,240],[340,240],[240,60]],"names":["A","B","C"],"angles":["45°","61°","?"],"fill":true}]}</astl-figure>
+      <figcaption>Figure 1. The triangle <em>ABC</em></figcaption>
+    </figure>
+    <p>The angle at <em>C</em> has <astl-gap id="third" type="number" answer="74"></astl-gap> degrees.</p>
+    <astl-choice id="solids" variant="cards">
+      <astl-prompt>Which solid has no corner at all?</astl-prompt>
+      <astl-option id="cuboid"><astl-figure id="a-cuboid">{"format":"drawing/3","items":[{"type":"solid","kind":"cuboid","at":[20,20],"size":[120,90],"fill":true}]}</astl-figure></astl-option>
+      <astl-option id="cone"><astl-figure id="a-cone">{"format":"drawing/3","items":[{"type":"solid","kind":"cone","at":[20,20],"size":[90,110],"fill":true}]}</astl-figure></astl-option>
+      <astl-option id="cylinder" correct><astl-figure id="a-cylinder">{"format":"drawing/3","items":[{"type":"solid","kind":"cylinder","at":[20,20],"size":[90,110],"fill":true}]}</astl-figure></astl-option>
+    </astl-choice>
+  </astl-page>
+  <astl-page id="graphs" label="Graphs">
+    <figure>
+      <astl-figure id="function" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[220,220],"x":{"from":-5,"to":5,"square":0.5},"y":{"from":-3,"to":5,"square":0.5},"fixed":true,"graphs":[{"latex":"y=f(x)","points":[[-4,1],[-1,4],[2,-2],[4,0]],"ends":["full","full"],"color":"blue"}]}]}</astl-figure>
+      <figcaption>Figure 2. The graph of the function <em>f</em></figcaption>
+    </figure>
+    <p>The largest value of <em>f</em> is <astl-gap id="largest" type="number" answer="4"></astl-gap>, and the smaller of
+      its two zeros is <astl-gap id="zero" type="number" answer="1"></astl-gap>.</p>
+    <astl-choice id="line" variant="grid">
+      <astl-prompt>One square is 1. Which is the graph of <astl-latex>y=2x-1</astl-latex>?</astl-prompt>
+      <astl-option id="falling"><astl-figure id="a-falling-line" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[60,60],"x":{"from":-3,"to":3,"square":1},"y":{"from":-3,"to":3,"square":1},"fixed":true,"plain":true,"graphs":[{"latex":"y=-2x-1","unnamed":true,"color":"blue"}]}]}</astl-figure></astl-option>
+      <astl-option id="higher"><astl-figure id="a-higher-line" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[60,60],"x":{"from":-3,"to":3,"square":1},"y":{"from":-3,"to":3,"square":1},"fixed":true,"plain":true,"graphs":[{"latex":"y=2x+1","unnamed":true,"color":"blue"}]}]}</astl-figure></astl-option>
+      <astl-option id="right" correct><astl-figure id="the-line" paper="squares">{"format":"drawing/3","items":[{"type":"axes","at":[60,60],"x":{"from":-3,"to":3,"square":1},"y":{"from":-3,"to":3,"square":1},"fixed":true,"plain":true,"graphs":[{"latex":"y=2x-1","unnamed":true,"color":"blue"}]}]}</astl-figure></astl-option>
+    </astl-choice>
+    <p><astl-figure id="less">{"format":"drawing/3","items":[{"type":"axes","at":[140,40],"x":{"from":-3,"to":4,"square":0.5},"graphs":[{"to":3,"ends":["none","empty"],"color":"blue"}]}]}</astl-figure>
+      These are all the numbers less than <astl-gap id="end" type="number" answer="3"></astl-gap>.</p>
+  </astl-page>
+</astl-doc>`;
+
 /** Three word problems, each with a scratchpad to work it out on. */
 export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc">
   <astl-page id="home" label="At home">

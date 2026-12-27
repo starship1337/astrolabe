@@ -112,7 +112,7 @@ export class MarkWordsElement extends AstlElement {
         margin-inline: 0;
         line-height: var(--astl-line-height-content);
       }
-      .text figure img {
+      .text figure :is(img, astl-figure) {
         display: block;
       }
       .text figcaption {

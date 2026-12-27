@@ -1,0 +1,34 @@
+---
+title: Figures and graphs
+description: Two pages with figures their author drew - a triangle with its angles, solids to choose from, the graph of a function to read, three lines to tell apart and a number line.
+sidebar:
+  label: Figures and graphs
+---
+
+import { Code } from '@astrojs/starlight/components';
+import LivePlayer from '../../../components/LivePlayer.astro';
+import { figuresExercise } from '../../../lib/examples.ts';
+
+Two pages of maths in which nothing is a picture file: every figure and every graph is drawn from a few lines of the
+source. Work out the third angle, pick a solid, press "Next" and read the graph. Then make the window narrow: the figures
+shrink to the column, and their letters and numbers stay large enough to read.
+
+<LivePlayer source={figuresExercise} />
+
+## The source
+
+<Code code={figuresExercise} lang="html" title="A triangle, solids and graphs" />
+
+## What it uses
+
+- **Figures**: `<astl-figure>` holds what is drawn, as text, and stands where a picture does: in a `<figure>` with a
+  caption, alone in an option, in the middle of a sentence. [Figures and graphs](/reference/content-format/#figures-and-graphs)
+  has the rules, and [Drawings](/reference/drawings/#items) every field of a drawing.
+- **Labels** find their places by themselves: names at the corners, `45°` inside its angle, `?` where the question is.
+- **A graph through points** (figure 2) for a function with no formula, and graphs of formulas for the three lines.
+  `unnamed` keeps the formula off the picture, `plain` the numbers off the axes, and `paper="squares"` is there to count on.
+- **Descriptions** for whoever cannot see them, made from the drawings: "Coordinate axes without numbers. Graph: a straight
+  line through (0, −1), (1, 1)". An `alt` of your own takes their place.
+
+Authors draw all of this in the editor, on the board their students have: [Figures and graphs in the
+editor](/reference/editor/#figures-and-graphs).

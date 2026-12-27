@@ -1,0 +1,18 @@
+<astl-doc lang="en">
+  <h2>Read the figures</h2>
+  <figure>
+    <astl-figure id="triangle">{"format":"drawing/3","items":[{"type":"polygon","points":[[60,240],[340,240],[240,60]],"names":["A","B","C"],"angles":["40°","75°","?"],"fill":true}]}</astl-figure>
+    <figcaption>Figure 1. Two angles of a triangle are given.</figcaption>
+  </figure>
+  <p>The third angle of the triangle in figure 1 has <astl-gap id="angle" answer="65" type="number"></astl-gap> degrees.</p>
+  <p><astl-figure id="interval">{"format":"drawing/3","items":[{"type":"axes","at":[140,40],"x":{"from":-3,"to":4,"square":0.5},"graphs":[{"from":-2,"to":3,"ends":["full","empty"],"color":"blue"}]}]}</astl-figure> Here <astl-gap id="whole" answer="5" type="number"></astl-gap> whole numbers are marked.</p>
+  <table>
+    <thead><tr><th>Figure</th><th>Look for</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td><astl-figure id="right">{"format":"drawing/3","items":[{"type":"polygon","points":[[20,20],[20,100],[140,100]],"angles":["","90°"],"sides":["3","4","?"]}]}</astl-figure></td><td>the longest side</td><td><astl-gap id="side" answer="5" type="number"></astl-gap></td></tr>
+      <tr><td><astl-figure id="ball">{"format":"drawing/3","items":[{"type":"solid","kind":"sphere","at":[20,20],"size":[100,100],"sides":["r = 2"]}]}</astl-figure></td><td>how wide the ball is</td><td><astl-gap id="ball-width" answer="4" type="number"></astl-gap></td></tr>
+    </tbody>
+  </table>
+  <p><astl-figure id="height" paper="squares" alt="A graph of a plant’s height over eight weeks. It starts at 1 cm and grows fast at first, then more slowly.">{"format":"drawing/3","items":[{"type":"axes","at":[60,260],"x":{"from":0,"to":8,"square":1},"y":{"from":0,"to":10,"square":1},"fixed":true,"graphs":[{"latex":"h","points":[[0,1],[2,5],[5,8],[8,9]],"curve":true,"color":"green"}]}]}</astl-figure></p>
+  <p>After two weeks the plant is <astl-gap id="plant" answer="5" type="number"></astl-gap> cm high.</p>
+</astl-doc>

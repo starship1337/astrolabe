@@ -24,6 +24,7 @@ import {
   createI18n,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
+  DRAWN_FIGURE_TAG,
   directionOf,
   type ErrorDetail,
   fitsAnswer,
@@ -95,6 +96,7 @@ import {
   isStyled,
   isView,
   LoadError,
+  loadFigures,
   readView,
   sha256Hex,
   viewTags,
@@ -1338,6 +1340,7 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    const figuring = loadFigures(fragment);
     // And for formulas, their cleaning and their look: without their module they go, as markup the player cannot check.
     const mathing =
       fragment.querySelector(MATH_TAG) !== null
@@ -1387,6 +1390,7 @@ export class AstlPlayer extends LitElement {
     const diagram = await diagramming;
     const steps = await stepping;
     const chart = await charting;
+    await figuring;
     const math = await mathing;
     const words = await wording;
     const ties = await tying;
@@ -1684,10 +1688,11 @@ export class AstlPlayer extends LitElement {
         continue;
       }
       // A Check element is no component: the help module draws it. A badge holds text, a frame's head, a task's and a
-      // step's inline text, drawn by the modules of styles and of steps; a mark holds text and formatting, drawn by its
-      // own module.
+      // step's inline text, drawn by the modules of styles and of steps; a mark holds text and formatting, and a figure
+      // is a drawing: each draws in its own module.
       if (
         tag === CHECK_TAG ||
+        tag === DRAWN_FIGURE_TAG ||
         tag === BADGE_TAG ||
         tag === INK_TAG ||
         tag === BOX_TITLE_TAG ||

@@ -3,6 +3,7 @@ import {
   type ComponentDefinition,
   type ElementNode,
   isElement,
+  PICTURE_TAGS,
   type SlotSpec,
   text,
   type ValidateContext,
@@ -75,7 +76,7 @@ const shows = (node: ElementNode): boolean =>
   node.children.some((n) =>
     n.type === 'text'
       ? n.value.trim() !== ''
-      : n.tag === 'img'
+      : PICTURE_TAGS.has(n.tag)
         ? (n.attrs.alt ?? '').trim() !== ''
         : shows(n),
   );

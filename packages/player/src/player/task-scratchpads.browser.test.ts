@@ -449,6 +449,23 @@ describe('the scratchpad of a task beside the card', () => {
 });
 
 describe('the scratchpad of a task over the whole window', () => {
+  it('shows a figure its author drew above the board, no larger than a picture there', async () => {
+    await page.viewport(390, 844);
+    const source = TASKS.replace(IMG, `<astl-figure id="abc">${DRAWINGS.triangle}</astl-figure>`);
+    const player = await mount({ source });
+    const card = task(player, 2).querySelector('astl-figure') as HTMLElement;
+    await open(player, 2);
+    const figure = strip(player).querySelector('astl-figure') as HTMLElement;
+    const [picture, text, large] = [figure, strip(player), card].map((el) => el.getBoundingClientRect());
+    expect(figure.ariaLabel).toMatch(/^Trójkąt ABC\. /);
+    expect(picture?.right).toBeCloseTo(text?.right ?? 0, 0);
+    expect((picture?.top ?? 0) - (text?.top ?? 0)).toBeLessThan(4);
+    expect(picture?.height).toBeGreaterThan(60);
+    expect(picture?.height).toBeLessThanOrEqual(144.5);
+    expect(picture?.width).toBeLessThanOrEqual((text?.width ?? 0) * 0.38 + 1);
+    expect(large?.width).toBeGreaterThan((picture?.width ?? 0) * 1.5);
+  });
+
   it('shows what the task says and its picture above the board, and none of what it asks with', async () => {
     await page.viewport(390, 844);
     const player = await mount();

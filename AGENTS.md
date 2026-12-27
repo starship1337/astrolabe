@@ -73,8 +73,9 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 - Nothing else in `player` imports `src/interaction/` (`@astl/player/interaction`: the controllers) or `src/board/`
   (`@astl/player/board`: the board of a drawing, made with them; `@astl/player/controls`: what it is worked with): they
   load with the element chunks that use them, never with the first load (the umbrella's `RUNTIME` group leaves them
-  out). One exception: the scratchpads' module (`src/player/scratchpad.ts`) loads their board with `import()`, the first
-  time one opens, and the small pictures of what is on them with the first that has something on it.
+  out). Two exceptions: the scratchpads' module (`src/player/scratchpad.ts`) loads their board with `import()`, the
+  first time one opens, and the small pictures of what is on them with the first that has something on it; the module of
+  the figures authors draw (`src/player/figure.ts`), itself lazy, makes them with the same `src/board/picture.ts`.
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
@@ -124,7 +125,10 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 ## Content format and grading, in short
 
 - Content format 1 (`@astl/core` content.ts): rich text, pictures (inline `img` with `src` and a required
-  `alt`, `alt=""` for decoration; block `figure` directly on a page or in a column) and components. A block with
+  `alt`, `alt=""` for decoration; block `figure` directly on a page or in a column), figures and graphs their author
+  drew (`astl-figure`, holding a drawing of core's `drawing` subpath, wherever an `img` stands: code that looks for
+  pictures takes `PICTURES`; the engine writes the `alt` it lacks, `drawing-text.ts`; the player's `player/figure.ts` is
+  lazy) and components. A block with
   `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
   children in that text. One `UrlPolicy` for the engine, the player and the editor.
 - Authors' styles: `style` on any element, checked by `cleanStyle` (`@astl/core/declarations`, never in the player's

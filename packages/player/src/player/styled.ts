@@ -30,6 +30,7 @@ import {
   type MessageParams,
   PAGE_TAG,
   PAPER_ATTRIBUTE,
+  PICTURE_TAGS,
   REFERENCE_TAG,
   RULE_TAG,
   SUBTASK_TAG,
@@ -169,8 +170,8 @@ function painted(name: string, value: string, context: DarkContext, tag: string)
   if (name === 'font-size') return LENGTH.test(value) ? `clamp(0.625rem, ${value}, 6rem)` : value;
   if (MEASURES.has(name)) {
     // A picture's width stays within its cap, so its cap may not be lifted.
-    if (tag === 'img' && !name.startsWith('max')) return value;
-    if (tag === 'img' && value === 'none') return '100%';
+    if (PICTURE_TAGS.has(tag) && !name.startsWith('max')) return value;
+    if (PICTURE_TAGS.has(tag) && value === 'none') return '100%';
     return LENGTH.test(value) && !value.endsWith('%') ? `min(${value}, 100%)` : value;
   }
   if (SIDE_PADDING.test(name)) {
@@ -218,7 +219,7 @@ export function takeStyles(fragment: DocumentFragment): TakenStyles {
     const styles = declarations.map(
       ([name, value]): StyleDeclaration => [name, painted(name, value, context, el.localName)],
     );
-    taken.set(el, el.localName === 'img' && styles.length > 0 ? [PICTURE_CAP, ...styles] : styles);
+    taken.set(el, PICTURE_TAGS.has(el.localName) && styles.length > 0 ? [PICTURE_CAP, ...styles] : styles);
   }
   return taken;
 }
@@ -248,7 +249,8 @@ export function markBoxes(content: ParentNode): void {
     text.append(...title.childNodes);
     title.append(text);
     // An empty title names nothing: no landmark then.
-    if ((text.textContent ?? '').trim() !== '' || text.querySelector('img[alt]:not([alt=""])') !== null) {
+    const named = [...PICTURE_TAGS].map((tag) => `${tag}[alt]:not([alt=""])`).join();
+    if ((text.textContent ?? '').trim() !== '' || text.querySelector(named) !== null) {
       text.id = `astl-box-title-${++n}`;
       box.setAttribute('role', 'region');
       box.setAttribute('aria-labelledby', text.id);
@@ -528,7 +530,7 @@ const styledSheet = css`
   .canvas[data-tight] [style*='margin']:not([style*='auto']) {
     margin-inline: 0 !important;
   }
-  .canvas[data-tight] img[style*='float'] {
+  .canvas[data-tight] :is(img, astl-figure)[style*='float'] {
     display: block;
   }
 `.styleSheet;

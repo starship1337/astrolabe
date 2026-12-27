@@ -20,10 +20,12 @@ interface Props {
 }
 
 const { source, locale = 'en', pageNav, scratchpad = false, libraryLook = false } = Astro.props;
+// Astro writes `false` out on a custom element, where the attribute alone turns a scratchpad on.
+const kept = scratchpad || undefined;
 ---
 
 <div class="docs-live not-content" data-pagefind-ignore data-docs-look={libraryLook ? 'library' : undefined}>
-  <astl-player locale={locale} page-nav={pageNav} scratchpad={scratchpad} persist={scratchpad} data-docs-live
+  <astl-player locale={locale} page-nav={pageNav} scratchpad={kept} persist={kept} data-docs-live
     ><Fragment set:html={source} /></astl-player
   >
 </div>

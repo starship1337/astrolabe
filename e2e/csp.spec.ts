@@ -136,12 +136,14 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
   // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams, charts,
-  // drawing boards or formatted answers for theirs, nor a player that keeps nothing in the browser for what does.
+  // figures, drawing boards or formatted answers for theirs, nor a player that keeps nothing in the browser for what
+  // does.
   // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/figure-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/drawing-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/writing-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/saved-'))).toBe(false);
@@ -621,6 +623,33 @@ test('Given the strict CSP, When a view has diagrams, Then the player lays each 
   // Diagrams bring their own look: a view with nothing else styled never asks for the module of styles.
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a view has figures its author drew, Then their module comes with it, each is drawn at its size and named, in the text and in a table, with no policy violation', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-figures');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const figure = (name: string | RegExp) => player(page).getByRole('img', { name });
+  const triangle = figure('Triangle ABC. Angle A: 40°, angle B: 75°, angle C: ?');
+  await expect(triangle.locator('svg text')).toHaveText(['40°', '75°', '?', 'A', 'B', 'C']);
+  // 280 px of triangle, and room for its names on both sides.
+  const box = await triangle.locator('svg').boundingBox();
+  expect(box?.width).toBeGreaterThan(300);
+  expect(box?.width).toBeLessThan(350);
+  await expect(triangle.locator('svg text').last()).toHaveCSS('paint-order', 'stroke');
+  await expect(figure(/^Number line from −3 to 4\./)).toBeVisible();
+  await expect(
+    player(page).locator('table').getByRole('img', { name: 'Sphere. Radius: r = 2' }),
+  ).toBeVisible();
+  // The curve through the points, its module with it: both colours of a graph are the theme's.
+  await expect(figure(/^A graph of a plant/).locator('svg path[stroke-width="2.75"]')).toHaveCount(1);
+  expect(scripts.some((script) => script.includes('/chunks/figure-'))).toBe(true);
+  // No board comes with them.
+  expect(scripts.some((script) => script.includes('/chunks/board-'))).toBe(false);
+  await player(page).locator('astl-gap input').first().fill('65');
+  expect(await violations(page)).toEqual([]);
 });
 
 test('Given the strict CSP, When a view has frames, Then each title place, look and icon is drawn with no policy violation, each frame a named region, and a gap in one works', async ({

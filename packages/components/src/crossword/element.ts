@@ -21,6 +21,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
 import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
+import { picturesOf } from '../text-of.js';
 import { type Direction, squaresOf } from './grid.js';
 import { crosswordManifest } from './manifest.js';
 import { crosswordUiMessages } from './ui-messages.js';
@@ -56,11 +57,7 @@ const LETTER = /^\p{L}$/u;
 const other = (d: Direction): Direction => (d === 'across' ? 'down' : 'across');
 const ids = (value: string | null): string[] => (value ?? '').split(' ').filter(Boolean);
 /** What a clue says: its text, with the alt text of its pictures. */
-const said = (el: Element): string =>
-  [el.textContent ?? '', ...[...el.querySelectorAll('img')].map((img) => img.alt)]
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const said = (el: Element): string => `${el.textContent ?? ''} ${picturesOf(el)}`.replace(/\s+/g, ' ').trim();
 
 /**
  * `<astl-crossword>`: a grid of squares, every open one an `<input>` (one `letter` slot, the view's `cells` in reading

@@ -32,7 +32,7 @@ import {
   inReference,
   TYPE_GLYPHS,
 } from './insert-menu.js';
-import { loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
+import { loadStyleElements, STYLE_OPEN, type StyleOpen, targetMessage } from './style-load.js';
 import type { StylePopup } from './style-popups.js';
 import { fitViewport, inheritTokens, kitStyles, VIEWPORT_MARGIN } from './styles.js';
 
@@ -583,7 +583,7 @@ export class AstlToolbar extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
     inheritTokens(
-      'astl-insert-menu, astl-picture-dialog, astl-formula-dialog, astl-style-form, astl-style-rules',
+      'astl-insert-menu, astl-picture-dialog, astl-formula-dialog, astl-figure-dialog, astl-style-form, astl-style-rules',
     ),
     barStyles,
     buttonStyles,
@@ -774,8 +774,8 @@ export class AstlToolbar extends AuthoringElement {
     const popup = this.renderRoot.querySelector(`#${popoverOf(this.#popup)}`);
     const opener = this.renderRoot.querySelector(`[data-popup="${openerOf(this.#popup)}"]`);
     if ((popup !== null && path.includes(popup)) || (opener !== null && path.includes(opener))) return;
-    // The picture and formula dialogs of an insert menu sit outside the popover in the top layer, above it.
-    const dialogs = ['astl-picture-dialog', 'astl-formula-dialog'];
+    // The dialogs an insert menu asks with sit outside the popover in the top layer, above it.
+    const dialogs = ['astl-picture-dialog', 'astl-formula-dialog', 'astl-figure-dialog'];
     if (path.some((node) => node instanceof Element && dialogs.includes(node.localName))) return;
     this.#close(false);
   };
@@ -1459,7 +1459,7 @@ export class AstlToolbar extends AuthoringElement {
           data-style-target=${target.kind}
           @click=${() => void this.openStyle(target.kind)}
         >
-          ${this.t('style.target.more', { target: this.t(`style.target.${target.kind}`) })}
+          ${this.t('style.target.more', { target: this.t(targetMessage(target.kind, targets)) })}
         </button>`,
       )}
       <button
@@ -1707,7 +1707,8 @@ export class AstlToolbar extends AuthoringElement {
         ${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()} ${this.#stylePopup()}
       </div>
       <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>
-      <astl-formula-dialog .authoring=${this.authoring}></astl-formula-dialog>`;
+      <astl-formula-dialog .authoring=${this.authoring}></astl-formula-dialog>
+      <astl-figure-dialog .authoring=${this.authoring}></astl-figure-dialog>`;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1716,6 +1717,7 @@ export class AstlToolbar extends AuthoringElement {
     if (menu !== null) {
       menu.dialog = this.renderRoot.querySelector('astl-picture-dialog');
       menu.formulaDialog = this.renderRoot.querySelector('astl-formula-dialog');
+      menu.figureDialog = this.renderRoot.querySelector('astl-figure-dialog');
     }
     // Through the CSSOM: a strict Content Security Policy blocks a style attribute, which Lit's styleMap writes on its
     // first render.

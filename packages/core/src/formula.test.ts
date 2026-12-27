@@ -360,6 +360,14 @@ describe('maths: MathML', () => {
     expect(formulaText(readFormula('2tg α', pl))).toBe('2 tg α');
   });
 
+  it('says a minus that begins a side of an equation with its number, not as a sign between two', () => {
+    const said = (source: string) => formulaText(readFormula(source, pl));
+    expect(said('y=-x+5')).toBe('y = −x + 5');
+    expect(said('-2<x<=-1')).toBe('−2 < x ≤ −1');
+    expect(said('x=\\pm 3')).toBe('x = ±3');
+    expect(said('a-b')).toBe('a − b');
+  });
+
   it('draws brackets the size of the line they hold, as LaTeX draws typed ones, and grows them around a fraction', () => {
     const line = (ch: string) => `<mo fence="true" stretchy="false">${ch}</mo>`;
     const grows = (ch: string) => `<mo fence="true">${ch}</mo>`;

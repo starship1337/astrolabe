@@ -1,0 +1,84 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "angle": "empty",
+        "whole": "empty",
+        "side": "empty",
+        "ball-width": "empty",
+        "plant": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "angle": "65",
+      "whole": "5",
+      "side": "5",
+      "ball-width": "4",
+      "plant": "5"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "angle": "correct",
+        "whole": "correct",
+        "side": "correct",
+        "ball-width": "correct",
+        "plant": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "angle": "75",
+      "whole": "6",
+      "side": "7",
+      "ball-width": "2",
+      "plant": "2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "angle": "incorrect",
+        "whole": "incorrect",
+        "side": "incorrect",
+        "ball-width": "incorrect",
+        "plant": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "angle": 65,
+      "whole": null,
+      "side": false,
+      "ball-width": ["4"],
+      "plant": {}
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "angle": "empty",
+        "whole": "empty",
+        "side": "empty",
+        "ball-width": "empty",
+        "plant": "empty"
+      }
+    }
+  }
+]

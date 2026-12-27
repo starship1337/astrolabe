@@ -626,7 +626,8 @@
         if (behind === null) continue;
         const marks = new Map();
         for (const shape of svgEl.querySelectorAll('line, path, polyline, rect, circle, ellipse, polygon')) {
-          if (shape.getClientRects().length === 0) continue;
+          // The squares under a figure are its ground, as those of a page are.
+          if (shape.getClientRects().length === 0 || shape.closest('.astl-picture-paper') !== null) continue;
           const s = getComputedStyle(shape);
           if (s.visibility !== 'visible' || (s.pointerEvents === 'stroke' && rgba(s.stroke)[3] === 0))
             continue;

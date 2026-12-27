@@ -819,7 +819,8 @@ function contentFormatPartials(slugOf) {
       .map((tag) => `${codes(core.TAG_ATTRIBUTES[tag])} on ${code(tag)}`)
       .join('; ') || 'none';
   const blocks = [...core.BLOCK_TAGS];
-  const inline = [...core.INLINE_TAGS];
+  // A drawn figure has a row of its own: what an author writes of it is not what a view holds.
+  const inline = [...core.INLINE_TAGS].filter((tag) => tag !== core.DRAWN_FIGURE_TAG);
   write(
     join(outDir, '_rich-text.md'),
     [
@@ -830,7 +831,7 @@ function contentFormatPartials(slugOf) {
           ['Blocks', codes(blocks), attributesOf(blocks)],
           [
             'Picture with a caption (a block)',
-            `${code(core.FIGURE_TAG)}: one ${code('img')} and at most one ${code(core.CAPTION_TAG)}`,
+            `${code(core.FIGURE_TAG)}: one ${code('img')} or ${code(core.DRAWN_FIGURE_TAG)} and at most one ${code(core.CAPTION_TAG)}`,
             'none',
           ],
           [
@@ -839,6 +840,11 @@ function contentFormatPartials(slugOf) {
             attributesOf([core.TABLE_HEADER_CELL_TAG, core.TABLE_CELL_TAG]),
           ],
           ['Inline', codes(inline), attributesOf(inline)],
+          [
+            'Figure or graph (inline)',
+            `${code(core.DRAWN_FIGURE_TAG)} holding a drawing; see [Figures and graphs](/reference/content-format/#figures-and-graphs)`,
+            `${codes(['id', 'alt', core.PAPER_ATTRIBUTE])}`,
+          ],
           [
             'Formula (inline)',
             `${code(core.MATH_TAG)} holding ${codes([...mathml.MATH_TAGS].filter((tag) => tag !== core.MATH_TAG))}; ${code(core.LATEX_TAG)} holding LaTeX; see [Formulas](/reference/content-format/#formulas)`,

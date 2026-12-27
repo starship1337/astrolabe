@@ -27,6 +27,7 @@ import {
   DIAGRAM_TAG,
   type DiagramShape,
   DOC_TAG,
+  DRAWN_FIGURE_TAG,
   type EditorAdapter,
   type EditorDescriptor,
   type EditorTemplate,
@@ -34,6 +35,7 @@ import {
   ENGINE_NAMESPACE,
   type Engine,
   element,
+  FIGURE_TAG,
   INSTRUCTION_TAG,
   type Issue,
   isCheckable,
@@ -77,7 +79,15 @@ import {
   type ValidationReport,
 } from '@astl/core';
 import { cleanStyle, isStyleName } from '@astl/core/declarations';
-import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astl/engine';
+import { readDrawing } from '@astl/core/drawing';
+import {
+  drawingText,
+  engineMessages,
+  FIGURE_NAMESPACE,
+  type LocalChecker,
+  localChecker,
+  parseHtml,
+} from '@astl/engine';
 import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import {
@@ -98,6 +108,7 @@ import {
   type ElementRange,
   elementTree,
   escapeHtml,
+  escapeText,
   freshId,
   scanElements,
   scanRanges,
@@ -301,8 +312,14 @@ const HEADS: ReadonlySet<string> = new Set([
   STEP_TITLE_TAG,
 ]);
 
-/** The elements of the format that carry an id (`page-1`): a page, a reference sheet, a Check element, a task. */
-const FORMAT_IDS: ReadonlySet<string> = new Set([PAGE_TAG, REFERENCE_TAG, CHECK_TAG, TASK_TAG]);
+/** The elements of the format that carry an id (`page-1`): a page, a reference sheet, a Check element, a task, a figure. */
+const FORMAT_IDS: ReadonlySet<string> = new Set([
+  PAGE_TAG,
+  REFERENCE_TAG,
+  CHECK_TAG,
+  TASK_TAG,
+  DRAWN_FIGURE_TAG,
+]);
 
 /**
  * What holds blocks the outline lists in reading order, being no block itself: a frame, a task, a sub-task, steps, what
@@ -438,6 +455,19 @@ export function insertBadge(adapter: EditorAdapter): string {
   while (used.has(`badge-${n}`)) n++;
   const html = `<${BADGE_TAG} id="badge-${n}">1</${BADGE_TAG}>`;
   adapter.insert(html);
+  return html;
+}
+
+/**
+ * Inserts a figure (`astl-figure`) of this `drawing` at the cursor, as the insert menu's "Figure or graph" does once its
+ * board closes (`<astl-figure-dialog>` asks for the drawing), for a host's own menu (its label and line: the kit's
+ * messages `insert.figure` and `insert.figure.description`): with a fresh id (`figure-<n>`), on a page as a block with
+ * room for a caption, in the text of a prompt, an option or a table's cell. Returns its source HTML.
+ */
+export function insertFigure(adapter: EditorAdapter, drawing: string): string {
+  const id = freshId('figure', usedIds(adapter.getSource()));
+  const html = `<${DRAWN_FIGURE_TAG} id="${id}">${escapeText(drawing)}</${DRAWN_FIGURE_TAG}>`;
+  adapter.insert(`<${FIGURE_TAG}>${html}</${FIGURE_TAG}>`, { inline: html });
   return html;
 }
 
@@ -640,6 +670,11 @@ export interface Authoring {
   /** A message in the authoring locale: kit (`astl.editor`), descriptor, engine and extra catalogs. */
   t(namespace: string, key: string, params?: MessageParams): string;
   /**
+   * What a drawing shows, in words, in the language `lang` (of the content, which students read): what they hear of a
+   * figure (`astl-figure`) without an alt text of its own. `''` for a drawing that cannot be read.
+   */
+  figureText(drawing: string, lang: string): string;
+  /**
    * Loads the `menuMessages` option's catalogs (what only insert menus show) once; `t` has them when it resolves. A
    * failed load resolves too, and the next call tries again.
    */
@@ -667,10 +702,11 @@ export interface Authoring {
    */
   withCompanion(tag: string, source: string, id?: string): string | null;
   /**
-   * The inspector model of one component element (source HTML), or of a Check element (`astl-check`: its button's text
-   * and a `check-targets` field), or null for elements it does not know. With the whole document (`source`), fields
-   * offer what other elements hold (the words of the bank a drop takes its words from, the questions of a check's page)
-   * and a question a Check element checks says which (`checkedBy`); without it they show the attribute's own control.
+   * The inspector model of one component element (source HTML), of a Check element (`astl-check`: its button's text
+   * and a `check-targets` field), a badge, a task or a figure, or null for elements it does not know. With the whole
+   * document (`source`), fields offer what other elements hold (the words of the bank a drop takes its words from, the
+   * questions of a check's page), a figure is described in the language of its place and a question a Check element
+   * checks says which (`checkedBy`); without it they show the attribute's own control.
    */
   inspect(elementHtml: string, source?: string): InspectorModel | null;
   /**
@@ -690,7 +726,7 @@ export interface Authoring {
    * reference sheet by its sheet ("Gap 1 in reference sheet 2"); with `page: false`, without its page or sheet ("Question 2").
    */
   describe(issue: Issue, source?: string, options?: DescribeOptions): string;
-  /** `source` with fresh ids on pages, components and Check elements that lack one (or have an empty one). */
+  /** `source` with fresh ids on pages, components, Check elements and figures that lack one (or have an empty one). */
   assignIds(source: string): string;
   /** Pages, their blocks and components, points and issue counts. */
   outline(source: string): Outline;
@@ -809,7 +845,28 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     byTag.get(tag)?.manifest ?? registered.get(tag) ?? null;
   const salt = sessionSalt();
 
-  const textsFor = (manifest: ComponentManifest) => ({
+  const figureText = (drawing: string, lang: string): string => {
+    const items = readDrawing(drawing);
+    return items === null ? '' : drawingText(items, lang, i18n.translator(lang, FIGURE_NAMESPACE));
+  };
+
+  /**
+   * The language around the element `id` of a document: what the elements it is in say last; the author's without a
+   * document, or where none says it.
+   */
+  const languageAround = (source: string | undefined, id: string | null): string => {
+    let found = '';
+    const walk = (ranges: readonly ElementRange[], around: string): void => {
+      for (const { startTag, children } of ranges) {
+        if (id !== null && attributeValue(startTag, 'id') === id) found ||= around;
+        walk(children, attributeValue(startTag, 'lang') || around);
+      }
+    };
+    if (source !== undefined) walk(elementTree(source), '');
+    return found || locale;
+  };
+
+  const textsFor = (manifest: ComponentManifest, lang: () => string) => ({
     message: (key: string, fallback: string, params?: MessageParams) => {
       const message = t(manifest.messages, key, params);
       return message === key ? fallback : message;
@@ -821,6 +878,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     variant: t(EDITOR_NAMESPACE, 'inspector.variant'),
     styleTemplate: t(EDITOR_NAMESPACE, 'inspector.styleTemplate'),
     sameAsDocument: t(EDITOR_NAMESPACE, 'inspector.styleTemplate.inherit'),
+    figure: ({ attrs, children }: ElementNode) =>
+      attrs.alt?.trim() || figureText(children.map(textContent).join(''), attrs.lang || lang()),
   });
 
   /** Templates usable at `scope` (and for `tag` at the component scope), labelled in the authoring locale. */
@@ -1344,6 +1403,61 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   };
 
   /**
+   * A figure's card: its drawing, its alt text (empty: the description made from the drawing, which the field shows then)
+   * and the paper it stands on. Its caption is written on the page.
+   */
+  const inspectFigure = (el: ElementNode, source: string | undefined): InspectorModel => {
+    const text = (key: string) => t(EDITOR_NAMESPACE, key);
+    const id = ownId(el);
+    const { alt = '', paper = '', lang } = el.attrs;
+    const drawing = textContent(el);
+    const place = lang || languageAround(source, id);
+    return {
+      tag: DRAWN_FIGURE_TAG,
+      id,
+      label: text('block.figure'),
+      icon: 'figure',
+      fields: [
+        {
+          kind: 'drawing',
+          name: 'drawing',
+          label: text('figure.change'),
+          help: text('figure.changeHelp'),
+          value: drawing,
+          lang: place,
+        },
+        {
+          kind: 'attribute',
+          control: 'text',
+          name: 'alt',
+          label: text('picture.alt'),
+          help: text('figure.altHelp'),
+          value: alt,
+          required: false,
+          accept: null,
+          multiline: true,
+          placeholder: figureText(drawing, place),
+        },
+        paperField(text('paper.label'), paper),
+      ],
+    };
+  };
+
+  /** What a figure or a page stands on; plain, the first, writes none. */
+  const paperField = (label: string, written: string): SelectFieldModel => ({
+    kind: 'attribute',
+    control: 'select',
+    name: PAPER_ATTRIBUTE,
+    label,
+    help: null,
+    value: written !== 'plain' && (PAPERS as readonly string[]).includes(written) ? written : '',
+    options: PAPERS.map((value, i) => ({
+      value: i === 0 ? '' : value,
+      label: t(EDITOR_NAMESPACE, `paper.${value}`),
+    })),
+  });
+
+  /**
    * A task's card: its own number (empty: the next one), its difficulty, its own Check, its colour, its tags (a list of
    * texts, at most MAX_TASK_LABELS) and each tag's icon. Its instruction is written on the page.
    */
@@ -1466,6 +1580,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
+    figureText,
     loadMenuMessages: () =>
       (menus ??= Promise.resolve(options.menuMessages?.() ?? []).then(addMessages, (error: unknown) => {
         menus = null;
@@ -1519,6 +1634,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       if (el.tag === CHECK_TAG) return inspectCheck(el, source);
       if (el.tag === BADGE_TAG) return inspectBadge(el);
       if (el.tag === TASK_TAG) return inspectTask(el);
+      if (el.tag === DRAWN_FIGURE_TAG) return inspectFigure(el, source);
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
       const templates = templateOptions('component', el.tag);
@@ -1532,7 +1648,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         el,
         manifest,
         byTag.get(el.tag) ?? null,
-        textsFor(manifest),
+        textsFor(manifest, () => el.attrs.lang || languageAround(source, ownId(el))),
         templates,
         find,
       );
@@ -1561,20 +1677,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         const unset = t(EDITOR_NAMESPACE, 'inspector.styleTemplate.default');
         fields.push(styleTemplateField(root, label, unset, templates));
       }
-      // The paper of every page without one of its own; plain, the first, writes none.
-      fields.push({
-        kind: 'attribute',
-        control: 'select',
-        name: PAPER_ATTRIBUTE,
-        label: t(EDITOR_NAMESPACE, 'paper.pages'),
-        help: null,
-        value:
-          paper !== null && paper !== 'plain' && (PAPERS as readonly string[]).includes(paper) ? paper : '',
-        options: PAPERS.map((value, i) => ({
-          value: i === 0 ? '' : value,
-          label: t(EDITOR_NAMESPACE, `paper.${value}`),
-        })),
-      });
+      // The paper of every page without one of its own.
+      fields.push(paperField(t(EDITOR_NAMESPACE, 'paper.pages'), paper ?? ''));
       if (tasks) {
         fields.push({
           kind: 'attribute',

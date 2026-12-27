@@ -47,7 +47,7 @@ function same(a: EditorSelection | null, b: EditorSelection | null): boolean {
   return a?.id === b?.id && a?.tag === b?.tag;
 }
 
-/** What a caret can be on, for the inspector: a component, a Check element, a badge, a task. */
+/** What a caret can be on, for the inspector: a component, a Check element, a badge, a figure, a task. */
 const isComponent = (el: ScannedElement) => el.tag !== PAGE_TAG && el.tag !== REFERENCE_TAG;
 /** What a snippet goes after, never into: what holds no blocks (a task holds them, as a page and a sheet do). */
 const isClosed = (el: ScannedElement) => isComponent(el) && el.tag !== TASK_TAG;
@@ -63,8 +63,11 @@ function insertionRange(source: string, start: number, end: number): [number, nu
   const hit = elements.filter(
     (el) => isClosed(el) && (start === end ? el.start < start : el.start < end) && start < el.end,
   );
-  const last = hit[hit.length - 1];
-  if (last !== undefined) return [last.end, last.end];
+  if (hit.length > 0) {
+    // The furthest end: a figure touched may be in the text of a component.
+    const after = Math.max(...hit.map((el) => el.end));
+    return [after, after];
+  }
   const tags = tokenize(source);
   const inside = (offset: number) => tags.find((tag) => tag.start < offset && offset < tag.end);
   const cut = inside(start);

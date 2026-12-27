@@ -76,6 +76,25 @@ describe('a table on the surface', () => {
     expect(surface(editor)?.querySelectorAll('table tr')).toHaveLength(3);
   });
 
+  it('goes from cell to cell with the arrows, and out past the last one: typing never makes a cell', async () => {
+    const source =
+      '<table><tbody><tr><td>One</td><td>Two</td></tr><tr><td>Three</td><td>Four</td></tr></tbody></table><p>After</p>';
+    const { editor } = await mountEditor({ value: doc(source) });
+    for (const [end, before] of [
+      ['One', 'Two'],
+      ['Two', 'Three'],
+      ['Four', 'After'],
+    ] as const) {
+      await caretAfter(editor, end);
+      await userEvent.keyboard('{ArrowRight}');
+      await userEvent.keyboard('x');
+      await settled(editor);
+      expect(body(editor)).toBe(source.replace(before, `x${before}`));
+      editor.adapter?.undo?.();
+      await settled(editor);
+    }
+  });
+
   it('Given a wide table in a narrow column, Then it scrolls in its box and nothing else does', async () => {
     const wide = `<table><tbody><tr>${Array.from({ length: 10 }, (_, i) => `<td>Column number ${i + 1}</td>`).join('')}</tr></tbody></table>`;
     const mounted = await mountEditor({ value: doc(wide), width: 320 });

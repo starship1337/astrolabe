@@ -1035,15 +1035,16 @@ const baseSurfaceStyles: CSSResult = css`
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
-  .astl-surface .astl-picture[style*='width'] img,
-  .astl-surface .astl-figure[style*='width'] .astl-picture img {
+  .astl-surface .astl-picture[style*='width'] :is(img, astl-figure),
+  .astl-surface .astl-figure[style*='width'] .astl-picture :is(img, astl-figure) {
+    --astl-picture-width: 100%;
     inline-size: 100%;
   }
   .astl-surface .astl-picture[data-astl-position='center'],
   .astl-surface .astl-picture[data-astl-position='full'] {
     inline-size: fit-content;
   }
-  .astl-surface .astl-picture[style*='display'] img {
+  .astl-surface .astl-picture[style*='display'] :is(img, astl-figure) {
     display: block;
   }
   .astl-surface .astl-figure > .astl-picture {
@@ -1095,6 +1096,13 @@ const baseSurfaceStyles: CSSResult = css`
     padding-inline-start: var(--astl-space-2);
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
     font-size: var(--astl-size-small);
+  }
+  .astl-surface .astl-figure figcaption[data-empty]::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    block-size: 0;
+    color: var(--astl-ink-muted);
+    pointer-events: none;
   }
 `;
 

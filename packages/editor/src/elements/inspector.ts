@@ -1,5 +1,6 @@
 import {
   CHECK_TAG,
+  DRAWN_FIGURE_TAG,
   type EditorBlockPlace,
   type EditorStyleTargetKind,
   type InspectorField,
@@ -30,6 +31,7 @@ import type {
   ChildTableFieldModel,
   ChildTextFieldModel,
   ContentTextFieldModel,
+  DrawingFieldModel,
   InspectorFieldModel,
   InspectorModel,
   NumberFieldModel,
@@ -38,11 +40,13 @@ import type {
   TextListFieldModel,
 } from '../inspect.js';
 import { AuthoringElement } from './base.js';
+import type { AstlFigureDialog } from './figure-dialog.js';
 import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import {
   type HelpPart,
+  loadFigureDialog,
   loadFormulaDialog,
   loadFormulaInput,
   loadHelpForm,
@@ -50,6 +54,7 @@ import {
   loadStyleElements,
   STYLE_OPEN,
   type StyleOpen,
+  targetMessage,
 } from './style-load.js';
 import {
   addIcon,
@@ -74,6 +79,9 @@ const ACTION_ICONS = {
   moveDown: svg`<path d="M10 4v12M5 11l5 5 5-5"/>`,
   delete: binShape,
 } satisfies Readonly<Record<string, SVGTemplateResult>>;
+
+/** A pencil, for what opens to be drawn. */
+const PENCIL = svg`<path d="M3.4 16.6l.8-3.4 9.5-9.5a1.6 1.6 0 0 1 2.2 0l.4.4a1.6 1.6 0 0 1 0 2.2l-9.5 9.5z"/>`;
 
 /** The parts of the help for students (`<astl-help-form>`), forwarded so hosts can restyle its disclosure and buttons. */
 const HELP_PARTS = 'help, help-toggle, help-summary, help-body, help-add, help-move, help-remove';
@@ -207,7 +215,9 @@ export class AstlInspector extends AuthoringElement {
     narrowCard,
     compactButtons,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
-    inheritTokens('astl-picture-field, astl-style-form, astl-help-form, astl-rubric-form, astl-formula-form'),
+    inheritTokens(
+      'astl-picture-field, astl-style-form, astl-help-form, astl-rubric-form, astl-formula-form, astl-figure-dialog',
+    ),
     // A host's element in the form shows with it, not before the form's module is there.
     css`
       astl-rubric-form:not(:defined) {
@@ -451,6 +461,13 @@ export class AstlInspector extends AuthoringElement {
         min-block-size: 5lh;
         resize: vertical;
       }
+      textarea[placeholder] {
+        min-block-size: 3lh;
+      }
+      textarea::placeholder {
+        color: var(--astl-ink-muted);
+        opacity: 1;
+      }
       .upload {
         display: flex;
         flex-direction: column;
@@ -609,7 +626,8 @@ export class AstlInspector extends AuthoringElement {
       ${
         field.multiline
           ? html`<textarea id="field-${i}" dir="auto" data-name=${field.name} .value=${live(field.value)}
-              ?required=${field.required} aria-describedby=${described} @input=${commit}></textarea>`
+              placeholder=${ifDefined(field.placeholder)} ?required=${field.required} aria-describedby=${described}
+              @input=${commit}></textarea>`
           : html`<input id="field-${i}" type="text" dir="auto" autocomplete="off" data-name=${field.name}
               .value=${live(field.value)} ?required=${field.required} aria-describedby=${described} @input=${commit} />`
       }
@@ -754,6 +772,32 @@ export class AstlInspector extends AuthoringElement {
         aria-describedby=${ifDefined(this.#describedBy(field, i))}
         @input=${(event: Event) => this.#apply({ kind: 'text', value: inputValue(event) })}
       />
+      ${this.#help(field, i)}
+    </div>`;
+  }
+
+  /** Whether the figure dialog is drawn here: its module loads with the first figure to change. */
+  #figures = false;
+
+  /** A figure's drawing: the board opens on it over the whole window, and what is on it then is the figure's. */
+  #drawing(field: DrawingFieldModel, i: number): TemplateResult {
+    const change = async (element: string | null) => {
+      await loadFigureDialog();
+      this.#figures = true;
+      this.requestUpdate();
+      await this.updateComplete;
+      const dialog = this.renderRoot.querySelector<AstlFigureDialog>('astl-figure-dialog');
+      const drawing = await dialog?.ask({ current: field.value, lang: field.lang });
+      if (typeof drawing === 'string') this.#apply({ kind: 'text', value: drawing }, element);
+    };
+    return html`<div class="field" part="field">
+      <div>
+        <button type="button" id="field-${i}" data-name=${field.name}
+          aria-describedby=${ifDefined(this.#describedBy(field, i))} @click=${() => void change(this.#shown)}>
+          <svg class="icon glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${PENCIL}</svg>
+          ${field.label}
+        </button>
+      </div>
       ${this.#help(field, i)}
     </div>`;
   }
@@ -1159,6 +1203,8 @@ export class AstlInspector extends AuthoringElement {
         return this.#checkTargets(field, i);
       case 'text':
         return this.#contentText(field, i);
+      case 'drawing':
+        return this.#drawing(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':
@@ -1251,7 +1297,7 @@ export class AstlInspector extends AuthoringElement {
     </div>`;
   }
 
-  /** The kinds at the cursor: when they change, so does the style section. */
+  /** The kinds at the cursor, a drawn figure's apart from a picture's: when they change, so does the style section. */
   #styleKinds = '';
   /** The target whose form is open here, while it is at the cursor. */
   #styleOpen: EditorStyleTargetKind | null = null;
@@ -1267,12 +1313,13 @@ export class AstlInspector extends AuthoringElement {
       this.requestUpdate();
     }
     const targets = this.adapter?.style?.state().targets ?? [];
-    const kinds = targets.map((target) => target.kind).join(' ');
+    const kinds = targets.map(({ kind, tag }) => (tag === DRAWN_FIGURE_TAG ? tag : kind)).join(' ');
     if (kinds === this.#styleKinds) return;
     this.#styleKinds = kinds;
-    // A picture or a rule has nothing else to set here, and its look is why it was selected.
-    const first = targets[0]?.kind;
-    this.#styleOpen = first === 'picture' || first === 'rule' ? first : null;
+    // A picture or a rule has nothing else to set here, and its look is why it was selected. A drawn figure has a card.
+    const first = targets[0];
+    const only = first?.kind === 'rule' || (first?.kind === 'picture' && first.tag !== DRAWN_FIGURE_TAG);
+    this.#styleOpen = only ? (first?.kind ?? null) : null;
     if (this.#styleOpen !== null) void this.#showStyle(this.#styleOpen);
     this.requestUpdate();
   }
@@ -1325,7 +1372,7 @@ export class AstlInspector extends AuthoringElement {
             aria-expanded=${String(open === target.kind)}
             @click=${() => this.#askStyle(target.kind)}
           >
-            ${this.t(`style.target.${target.kind}`)}
+            ${this.t(targetMessage(target.kind, targets))}
           </button>`,
         )}
       </div>
@@ -1420,6 +1467,7 @@ export class AstlInspector extends AuthoringElement {
       dir=${dir}
       aria-labelledby="title"
       data-narrow=${this.#narrow.step || nothing}
-    >${body}${this.#formula ? nothing : this.#styleSection()}</section>`;
+    >${body}${this.#formula ? nothing : this.#styleSection()}</section>
+    ${this.#figures ? html`<astl-figure-dialog .authoring=${authoring}></astl-figure-dialog>` : nothing}`;
   }
 }

@@ -13,6 +13,9 @@ is about the board and about the answer it gives.
 </astl-drawing>
 ```
 
+Authors draw on the same board: a [figure or a graph](/reference/content-format/#figures-and-graphs) in the text of an
+exercise (`<astl-figure>`) has the same format.
+
 ## The board
 
 The tools stand in a bar above the sheet; colours, thick and dashed lines, a fill, larger and bold writing in one below
