@@ -173,6 +173,10 @@ describe('guards', () => {
     expect(isSnapshot({ ...snap, scratchpad: 'a drawing' })).toBe(true);
     expect(isSnapshot({ ...snap, scratchpad: 7 })).toBe(false);
     expect(isSnapshot({ ...snap, scratchpad: null })).toBe(false);
+    expect(isSnapshot({ ...snap, scratchpads: { 0: 'a drawing', 12: 'another' } })).toBe(true);
+    for (const scratchpads of [null, 'a drawing', ['a drawing'], { 0: 7 }]) {
+      expect(isSnapshot({ ...snap, scratchpads })).toBe(false);
+    }
     expect([isSnapshot({ ...snap, seed: 'one' }), isSnapshot({ ...snap, seed: null })]).toEqual([true, true]);
     expect(isSnapshot({ ...snap, seed: 7 })).toBe(false);
   });

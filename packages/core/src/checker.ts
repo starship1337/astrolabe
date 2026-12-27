@@ -3,7 +3,7 @@
  * The HTTP binding of these bodies is the grading protocol (see protocol.ts and
  * apps/docs/src/content/docs/reference/protocol.md).
  */
-import type { Answers } from './answers.js';
+import type { Answers, Scratchpads } from './answers.js';
 import type { Feedback } from './help.js';
 import type { ProblemDetails } from './protocol.js';
 import type { GradeResult, Solution } from './result.js';
@@ -49,6 +49,11 @@ export interface CheckResponse extends ResultHelp {
 export interface SubmitRequest {
   /** Every answer, those for a teacher included. */
   readonly answers: Answers;
+  /**
+   * What the student worked out on the scratchpads of the tasks: those with something on them, and only as many as fit
+   * into a request beside the answers (`MAX_REQUEST_BYTES`). Absent when there are none.
+   */
+  readonly scratchpads?: Scratchpads;
 }
 
 export interface SubmitResponse extends ResultHelp {

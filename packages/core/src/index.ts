@@ -1,4 +1,4 @@
-export type { Answers, SlotId } from './answers.js';
+export type { Answers, Scratchpads, SlotId } from './answers.js';
 export {
   countWords,
   DRAWING_SLOT_KIND,

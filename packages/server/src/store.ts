@@ -9,6 +9,7 @@ import {
   type AttemptPolicy,
   isAnswerKey,
   isAttemptPolicy,
+  type Scratchpads,
   type SubmitResponse,
 } from '@astl/core';
 
@@ -36,6 +37,11 @@ export interface AttemptRecord {
  */
 export interface Submission {
   readonly answers: Answers;
+  /**
+   * What the student worked out beside them, for the teacher too: the drawings on the scratchpads of the tasks, by the
+   * place of the task among those of the view. Absent when there are none.
+   */
+  readonly scratchpads?: Scratchpads;
   readonly response: SubmitResponse;
 }
 

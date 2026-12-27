@@ -13,11 +13,14 @@ import {
   helpPolicy,
   isSnapshot,
   type JsonValue,
+  MAX_REQUEST_BYTES,
   ProblemCode,
   type ProblemCodeValue,
+  type Scratchpads,
   SNAPSHOT_FORMAT,
   type Snapshot,
   type Solution,
+  type SubmitRequest,
   type SubmitResponse,
 } from '@astl/core';
 
@@ -38,6 +41,8 @@ export interface AttemptControllerOptions {
   readonly snapshot?: Snapshot | null;
   /** Hash of the view the attempt runs on; written into snapshots. */
   readonly viewHash?: string | null;
+  /** What is on the scratchpads of the tasks, asked for as the answers are handed in. */
+  readonly scratchpads?: () => Scratchpads;
   /** Clock in milliseconds, for deadlines and `savedAt`. Default `Date.now`. */
   readonly now?: () => number;
 }
@@ -74,6 +79,24 @@ function asCheckerError(error: unknown): CheckerError {
   return refusal(ProblemCode.internal, 500, error instanceof Error ? error.message : String(error));
 }
 
+const jsonBytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
+
+/**
+ * A hand-in with as many scratchpads as fit into the largest request beside the answers, those of the first tasks
+ * first: a full page of handwriting on every task must never keep the answers from arriving.
+ */
+function handIn(answers: Answers, scratchpads: Scratchpads = {}): SubmitRequest {
+  // Each takes what it has between its own braces and a comma, but for the last one, which has none after it.
+  let room = MAX_REQUEST_BYTES - jsonBytes({ answers, scratchpads: {} }) + 1;
+  const kept = Object.entries(scratchpads).filter(([place, value]) => {
+    const size = jsonBytes({ [place]: value }) - 1;
+    if (size > room) return false;
+    room -= size;
+    return true;
+  });
+  return kept.length === 0 ? { answers } : { answers, scratchpads: Object.fromEntries(kept) };
+}
+
 export class AttemptController {
   readonly policy: AttemptPolicy;
   readonly pages: readonly AttemptPage[];
@@ -96,6 +119,7 @@ export class AttemptController {
   #listeners = new Set<AttemptListener>();
   #slots: ReadonlySet<string>;
   #ungraded: ReadonlySet<string>;
+  #scratchpads: (() => Scratchpads) | undefined;
 
   constructor(options: AttemptControllerOptions) {
     this.policy = options.policy;
@@ -103,6 +127,7 @@ export class AttemptController {
     this.pages = options.pages;
     this.viewHash = options.viewHash ?? null;
     this.#now = options.now ?? Date.now;
+    this.#scratchpads = options.scratchpads;
     this.#slots = new Set(this.pages.flatMap((p) => p.slotIds));
     this.#ungraded = new Set(this.pages.flatMap((p) => p.ungraded ?? []));
     const snapshot = this.#restorable(options.snapshot ?? null);
@@ -393,7 +418,7 @@ export class AttemptController {
     this.start();
     this.#setState('submitting');
     try {
-      const response = await this.checker.submit({ answers: this.answers });
+      const response = await this.checker.submit(handIn(this.answers, this.#scratchpads?.()));
       this.#response = response;
       this.#result = response.result;
       this.#solution = response.solution;

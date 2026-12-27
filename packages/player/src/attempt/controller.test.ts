@@ -4,7 +4,9 @@ import {
   CheckerError,
   type CheckRequest,
   type GradeResult,
+  MAX_REQUEST_BYTES,
   PRACTICE_POLICY,
+  type Scratchpads,
   type Snapshot,
   type SubmitRequest,
   type SubmitResponse,
@@ -74,6 +76,7 @@ function controller(
     snapshot?: Snapshot | null;
     viewHash?: string | null;
     now?: () => number;
+    scratchpads?: () => Scratchpads;
   } = {},
 ): { attempt: AttemptController; changes: AttemptChange[] } {
   const attempt = new AttemptController({
@@ -83,6 +86,7 @@ function controller(
     snapshot: options.snapshot ?? null,
     viewHash: options.viewHash ?? 'hash-1',
     now: options.now ?? (() => Date.parse('2026-10-29T08:00:00.000Z')),
+    ...(options.scratchpads === undefined ? {} : { scratchpads: options.scratchpads }),
   });
   const changes: AttemptChange[] = [];
   attempt.subscribe((change) => changes.push(change));
@@ -317,6 +321,55 @@ describe('AttemptController: submit', () => {
     const late = controller({ policy: TEST_POLICY, checker: fakeChecker({ failSubmit: closed }) });
     await expect(late.attempt.submit()).rejects.toBe(closed);
     expect(late.attempt.state).toBe('submitted');
+  });
+
+  it('hands in what is on the scratchpads with the answers, as it is then, and sends none with a check', async () => {
+    const pads: Record<string, string> = { 2: 'an old sheet' };
+    const checker = fakeChecker();
+    const { attempt } = controller({ checker, scratchpads: () => pads });
+    attempt.setAnswers({ kgap0000000000001: 'ssak' });
+    await attempt.check();
+    pads[2] = 'the sheet of the third task';
+    pads[10] = 'another';
+    await attempt.submit();
+    const answers = { kgap0000000000001: 'ssak' };
+    expect(checker.checks).toEqual([{ answers }]);
+    expect(checker.submits).toEqual([
+      { answers, scratchpads: { 2: 'the sheet of the third task', 10: 'another' } },
+    ]);
+  });
+
+  it('names no scratchpads when nothing is on them', async () => {
+    const checker = fakeChecker();
+    await controller({ policy: TEST_POLICY, checker, scratchpads: () => ({}) }).attempt.submit();
+    expect(checker.submits).toEqual([{ answers: {} }]);
+  });
+
+  it('leaves out the scratchpads that would make the request too large, never an answer', async () => {
+    const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+    const handedIn = async (scratchpads: Scratchpads) => {
+      const checker = fakeChecker();
+      const { attempt } = controller({ policy: TEST_POLICY, checker, scratchpads: () => scratchpads });
+      attempt.setAnswers({ kgap0000000000001: 'żółw '.repeat(4000) });
+      await attempt.submit();
+      const [request] = checker.submits;
+      expect(request?.answers).toEqual({ kgap0000000000001: 'żółw '.repeat(4000) });
+      expect(bytes(request)).toBeLessThanOrEqual(MAX_REQUEST_BYTES);
+      return Object.keys(request?.scratchpads ?? {});
+    };
+    // Letters of two bytes and quotes that JSON escapes: what counts is what is sent, not how long the strings are.
+    const sheet = (letters: number) => `"${'ą'.repeat(letters)}"`;
+    expect(await handedIn({ 0: sheet(200_000), 1: sheet(200_000), 2: sheet(200_000), 3: 'small' })).toEqual([
+      '0',
+      '1',
+      '3',
+    ]);
+    // To the byte: one that just fits, and the same with one letter more.
+    const rest =
+      MAX_REQUEST_BYTES -
+      bytes({ answers: { kgap0000000000001: 'żółw '.repeat(4000) }, scratchpads: { 0: '' } });
+    expect(await handedIn({ 0: 'a'.repeat(rest) })).toEqual(['0']);
+    expect(await handedIn({ 0: 'a'.repeat(rest + 1) })).toEqual([]);
   });
 
   it('keeps review read-only', async () => {

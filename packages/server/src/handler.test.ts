@@ -651,6 +651,54 @@ describe('answers for a teacher (the built-in long answer, a drawing)', () => {
   });
 });
 
+describe('the scratchpads of the tasks', () => {
+  const submission = async (body: unknown) => {
+    const { post, attempt, memory } = await setup(TEST_POLICY);
+    const response = await post('submit', body);
+    return { response, stored: await memory.submission(attempt.id) };
+  };
+
+  it('are stored with the submission, by the place of their task, and change nothing in the result', async () => {
+    const sent = await answers();
+    const scratchpads = { 0: DRAWINGS.garden, 12: DRAWINGS.lines };
+    const plain = await submission({ answers: sent });
+    const { response, stored } = await submission({ answers: sent, scratchpads });
+    expect(await expectJson(response)).toEqual(await expectJson(plain.response));
+    expect(stored).toEqual({ answers: sent, scratchpads, response: plain.stored?.response });
+    // An attempt without any is stored as before.
+    expect(Object.keys(plain.stored ?? {})).toEqual(['answers', 'response']);
+  });
+
+  it('are drawings only, each by the place of a task', async () => {
+    const broken = Object.fromEntries(BROKEN.map(([, value], index) => [index + 1, value]));
+    const places = Object.fromEntries(
+      ['', '-1', '01', '1.5', '10000', 'q', '__proto__'].map((place) => [place, DRAWINGS.garden]),
+    );
+    const { stored } = await submission({
+      answers: {},
+      scratchpads: { ...broken, 0: DRAWINGS.forces },
+    });
+    expect(stored?.scratchpads).toEqual({ 0: DRAWINGS.forces });
+    const { '': _, ...named } = places;
+    const other = await submission({ answers: {}, scratchpads: { ...named, 9999: DRAWINGS.forces } });
+    expect(other.stored?.scratchpads).toEqual({ 9999: DRAWINGS.forces });
+    const none = await submission({ answers: {}, scratchpads: { 0: '', 1: 'no drawing' } });
+    expect(Object.keys(none.stored ?? {})).toEqual(['answers', 'response']);
+  });
+
+  it.each([
+    ['null', null],
+    ['a list', [DRAWINGS.garden]],
+    ['a string', DRAWINGS.garden],
+    ['a sheet that is no string', { 0: JSON.parse(DRAWINGS.garden) }],
+    ['a sheet of no task', { '': DRAWINGS.garden }],
+  ])('of another shape are refused: %s', async (_, scratchpads) => {
+    const { post, attempt, memory } = await setup(TEST_POLICY);
+    await expectProblem(await post('submit', { answers: {}, scratchpads }), 'invalid_request', 400);
+    expect((await memory.get(attempt.id))?.submitted).toBe(false);
+  });
+});
+
 describe('help: checks of one interaction, hints, feedback and explanations', () => {
   const helpFixture = getFixture('gap/gap-help-polish');
   const refs = async () => ({

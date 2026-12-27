@@ -19,11 +19,13 @@ import {
   type JsonObject,
   type Node,
   type Paper,
+  type Scratchpads,
   type SlotId,
   TABLE_CAPTION_TAG,
   TABLE_CELL_TAG,
   TABLE_HEADER_CELL_TAG,
   TABLE_ROW_TAG,
+  TASK_TAG,
   text,
   textContent,
   WRITING_SLOT_KIND,
@@ -58,6 +60,16 @@ export interface BriefCriterion {
   readonly points: number;
 }
 
+/** What the student worked out on the scratchpad of the question's task. */
+export interface BriefScratchpad {
+  /** The place of the task among those of the view: its key among the scratchpads. */
+  readonly task: string;
+  /** What is on it, as a drawing answer has its items. */
+  readonly items: readonly JsonObject[];
+  /** The options that show it: `drawingSvg(scratchpads[scratchpad.task], scratchpad.drawing)`. */
+  readonly drawing: DrawingSvgOptions;
+}
+
 /** What a grader needs, as JSON. Every text has the signs of formatted answers: `**bold**`, `* ` and `$\frac{1}{2}$`. */
 export interface OpenBrief {
   /** The language of the question. */
@@ -78,11 +90,18 @@ export interface OpenBrief {
   readonly graderNote: string | null;
   /** Of a drawing, the options that show it as its question does: `drawingSvg(answers[slot], brief.drawing)`. */
   readonly drawing?: DrawingSvgOptions;
+  /**
+   * The working on the scratchpad of its task, the student's own like the answer; absent when nothing is on it, or when
+   * the options have no scratchpads.
+   */
+  readonly scratchpad?: BriefScratchpad;
 }
 
 export interface OpenBriefOptions {
   /** How many characters `before` may have: whole paragraphs, the nearest ones. Default 4000; 0 for none. */
   readonly before?: number;
+  /** The scratchpads handed in with the answers (`SubmitRequest.scratchpads`). Default none. */
+  readonly scratchpads?: Scratchpads;
 }
 
 // ----------------------------------------------------------------------------------------------- the page as text
@@ -312,6 +331,27 @@ function drawingOf({ attrs }: ElementNode, lang: string): DrawingSvgOptions {
   return { paper: paper as Paper, ...picture, lang };
 }
 
+/** The tasks of a view, in its order: none stands in another. */
+const tasksIn = (node: ElementNode): readonly ElementNode[] =>
+  node.tag === TASK_TAG ? [node] : childElements(node).flatMap(tasksIn);
+
+/** What is on the scratchpad of the task the question at the end of `path` stands in; null when that is nothing. */
+function scratchpadOf(
+  path: readonly ElementNode[],
+  scratchpads: Scratchpads,
+  lang: string,
+  rtl: boolean,
+): BriefScratchpad | null {
+  const [root] = path;
+  const own = path.find(({ tag }) => tag === TASK_TAG);
+  if (root === undefined || own === undefined) return null;
+  const task = String(tasksIn(root).indexOf(own));
+  const value = Object.hasOwn(scratchpads, task) ? scratchpads[task] : undefined;
+  if (typeof value !== 'string' || !isStorable(value, DRAWING_SLOT_KIND)) return null;
+  const items = itemsOf(value, rtl);
+  return items.length === 0 ? null : { task, items, drawing: { paper: 'squares', lang } };
+}
+
 // ---------------------------------------------------------------------------------------------------- the brief
 
 /**
@@ -347,6 +387,7 @@ export function openBrief(
   const answer = Object.hasOwn(answers, slot) ? answers[slot] : undefined;
   const given = typeof answer === 'string' && isStorable(answer, kind) ? answer : '';
   const { criteria = [], points = 0, modelAnswer = null, graderNote = null } = key.rubrics?.[group] ?? {};
+  const scratchpad = scratchpadOf(path, options.scratchpads ?? {}, lang, rtl);
   return {
     lang,
     kind,
@@ -362,5 +403,6 @@ export function openBrief(
     points,
     graderNote: graderNote === null ? null : plain(graderNote),
     ...(kind === DRAWING_SLOT_KIND ? { drawing: drawingOf(question, lang) } : {}),
+    ...(scratchpad === null ? {} : { scratchpad }),
   };
 }

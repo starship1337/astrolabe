@@ -16,6 +16,7 @@ import {
   resolveCaseIn,
   resolveRef,
 } from '../../components/src/testing/fixtures.js';
+import { BROKEN, DRAWINGS } from '../../core/src/testing/drawings.js';
 import { type OpenBrief, type OpenBriefOptions, openBrief, readOpenReply } from './brief.js';
 import { drawingSvg } from './drawing.js';
 
@@ -363,6 +364,45 @@ describe('a drawing', () => {
     expect((await briefOf('drawing/drawing-basic', 'garden', answer)).answer).toEqual([
       { type: 'pen', strokes: 2, at: [10, 10], size: [90, 60] },
     ]);
+  });
+});
+
+describe('the scratchpad of its task', () => {
+  const task = (id: string, body = QUESTION.replace('id="q"', `id="${id}"`)) =>
+    `<astl-task id="task-${id}">${body}</astl-task>`;
+  const source = doc(
+    `<astl-page id="p1">${task('a')}${task('b')}</astl-page><astl-page id="p2"><astl-box>` +
+      `${task('c', `<astl-subtask>${QUESTION.replace('id="q"', 'id="c"')}</astl-subtask>`)}</astl-box>${QUESTION}</astl-page>`,
+  );
+  const scratchpads = { 0: DRAWINGS.garden, 2: DRAWINGS.handwriting, 3: DRAWINGS.lines };
+
+  it('has its items and the options that show it, by the place of the task in the whole view', async () => {
+    const first = await briefOf(source, 'a', 'It is 26 m.', { scratchpads });
+    expect(first.answer).toBe('It is 26 m.');
+    expect(first.scratchpad).toEqual({
+      task: '0',
+      // As a drawing answer has them.
+      items: (await briefOf('drawing/drawing-graphs', 'lines', DRAWINGS.garden)).answer,
+      drawing: { paper: 'squares', lang: 'en' },
+    });
+    const third = (await briefOf(source, 'c', undefined, { scratchpads })).scratchpad;
+    expect([third?.task, third?.items.map(({ type }) => type)]).toEqual(['2', ['pen']]);
+    expect(drawingSvg(scratchpads[2], third?.drawing)).toContain('<svg');
+  });
+
+  it('is left out where nothing is on it, where it is no drawing, and for a question in no task', async () => {
+    const pads = async (ref: string, value?: Record<string, string>) =>
+      'scratchpad' in (await briefOf(source, ref, undefined, value && { scratchpads: value }));
+    expect(await pads('a')).toBe(false);
+    expect(await pads('b', scratchpads)).toBe(false);
+    expect(await pads('q', scratchpads)).toBe(false);
+    for (const [name, value] of BROKEN) expect(await pads('a', { 0: value }), name).toBe(false);
+    expect(await pads('a', { 0: writeDrawing([]) })).toBe(false);
+  });
+
+  it('changes nothing else in the brief', async () => {
+    const { scratchpad, ...rest } = await briefOf(source, 'a', 'So', { scratchpads });
+    expect(rest).toEqual(await briefOf(source, 'a', 'So'));
   });
 });
 

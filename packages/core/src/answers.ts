@@ -14,6 +14,13 @@ export type SlotId = string;
 export type Answers = Readonly<Record<SlotId, string>>;
 
 /**
+ * The working beside the answers: what is on the scratchpad of each task, a drawing (`@astl/core/drawing`), by the place
+ * of its task among the tasks of the view (`"0"` is the first). Handed in with the answers and none itself: no check has
+ * it, and it gives no points.
+ */
+export type Scratchpads = Readonly<Record<string, string>>;
+
+/**
  * Longest accepted answer per slot, in Unicode code points, for every slot kind but `open`, `writing` and `drawing`.
  * Longer values count as unanswered (engine, servers, protocol 1).
  */

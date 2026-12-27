@@ -8,6 +8,7 @@ import {
   type Answers,
   type AttemptPolicy,
   type CheckRequest,
+  DRAWING_SLOT_KIND,
   type Engine,
   type GradeOptions,
   type GradeResult,
@@ -23,10 +24,12 @@ import {
   type ProblemCodeValue,
   type ProblemDetails,
   ProtocolPath,
+  type Scratchpads,
+  type SubmitRequest,
   type SubmitResponse,
 } from '@astl/core';
 import { helpShown, hintCount, isStorable, mayCheck, nextHint, resultHelp } from '@astl/engine';
-import type { AttemptRecord, AttemptStore } from './store.js';
+import type { AttemptRecord, AttemptStore, Submission } from './store.js';
 
 export interface GradingHandlerOptions {
   readonly engine: Engine;
@@ -162,7 +165,7 @@ async function readBody(request: Request): Promise<string> {
 
 type Parsed =
   | { readonly action: typeof ProtocolPath.check; readonly request: CheckRequest }
-  | { readonly action: typeof ProtocolPath.submit; readonly answers: Answers }
+  | { readonly action: typeof ProtocolPath.submit; readonly request: SubmitRequest }
   | { readonly action: typeof ProtocolPath.hint; readonly request: HintRequest };
 
 /** The most ids a check of a Check element's questions may name: more than any exercise has graded elements. */
@@ -174,18 +177,22 @@ const MAX_CHECK_ELEMENTS = 1000;
  */
 function parseRequest(action: Action, value: unknown): Parsed | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const { answers, page, element, elements } = value as {
+  const { answers, page, element, elements, scratchpads } = value as {
     answers?: unknown;
     page?: unknown;
     element?: unknown;
     elements?: unknown;
+    scratchpads?: unknown;
   };
   const optional = (v: unknown) => v === undefined || typeof v === 'string';
   if (action === ProtocolPath.hint) {
     return typeof element === 'string' ? { action, request: { element } } : null;
   }
   if (!isAnswers(answers)) return null;
-  if (action === ProtocolPath.submit) return { action, answers };
+  if (action === ProtocolPath.submit) {
+    if (scratchpads === undefined) return { action, request: { answers } };
+    return isAnswers(scratchpads) ? { action, request: { answers, scratchpads } } : null;
+  }
   const list =
     elements === undefined ||
     (Array.isArray(elements) &&
@@ -213,6 +220,17 @@ function storable(key: AnswerKey, answers: Answers): Answers {
       isStorable(value, Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined),
     ),
   );
+}
+
+/** The place of a task among those of the view. */
+const TASK_PLACE = /^(0|[1-9]\d{0,3})$/;
+
+/** The scratchpads a submission stores: drawings a drawing slot could keep, each by the place of a task. */
+function storableScratchpads(scratchpads: Scratchpads = {}): Scratchpads | null {
+  const kept = Object.entries(scratchpads).filter(
+    ([place, value]) => value !== '' && TASK_PLACE.test(place) && isStorable(value, DRAWING_SLOT_KIND),
+  );
+  return kept.length === 0 ? null : Object.fromEntries(kept);
 }
 
 /** The hints used of a record as grading options: nothing when there are none, so old records grade as before. */
@@ -304,14 +322,15 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     return next === null ? problem(ProblemCode.hintsExhausted) : json(next);
   }
 
-  async function submit(id: string, sent: Answers): Promise<Response> {
+  async function submit(id: string, sent: SubmitRequest): Promise<Response> {
     const record = trusted(await attempts.get(id), id, 'get');
     if (record === null) return problem(ProblemCode.notFound);
     const { policy, key } = record;
     if (record.submitted || policy.mode === 'review' || pastDeadline(policy, now(), DEADLINE_GRACE_MS)) {
       return problem(ProblemCode.attemptClosed);
     }
-    const answers = storable(key, sent);
+    const answers = storable(key, sent.answers);
+    const scratchpads = storableScratchpads(sent.scratchpads);
     const result = engine.grade(key, answers, hintsOf(record));
     const revealed = policy.reveal !== 'nothing';
     const response: SubmitResponse = {
@@ -321,9 +340,9 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
       submittedAt: new Date(now()).toISOString(),
       ...(revealed ? resultHelp(key, result, helpShown(policy, 'submit')) : {}),
     };
+    const submission: Submission = { answers, ...(scratchpads === null ? {} : { scratchpads }), response };
     // Only an explicit `true` closes the attempt for this request: anything else is treated as "already submitted".
-    if ((await attempts.recordSubmit(id, { answers, response })) !== true)
-      return problem(ProblemCode.attemptClosed);
+    if ((await attempts.recordSubmit(id, submission)) !== true) return problem(ProblemCode.attemptClosed);
     return json(response);
   }
 
@@ -348,7 +367,7 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     const parsed = parseRequest(action, body);
     if (parsed === null) return problem(ProblemCode.invalidRequest);
     if (parsed.action === ProtocolPath.check) return check(id, parsed.request);
-    return parsed.action === ProtocolPath.hint ? hint(id, parsed.request) : submit(id, parsed.answers);
+    return parsed.action === ProtocolPath.hint ? hint(id, parsed.request) : submit(id, parsed.request);
   }
 
   return async (request, context) => {
