@@ -74,13 +74,14 @@ export const openExercise = `<astl-doc lang="en">
     </astl-long-answer>
   </astl-page>
   <astl-page id="solve" label="Work it out">
-    <astl-long-answer id="pool" tools="formula" rows="6">
-      <astl-prompt>A pool is 25 m long, 10 m wide and 1.6 m deep. A pump fills it with 20 m³ of water an hour. How long does that take? Write every step.</astl-prompt>
+    <astl-long-answer id="pool" tools="formula draw" rows="6">
+      <astl-prompt>A pool is 25 m long, 10 m wide and 1.6 m deep. A pump fills it with 20 m³ of water an hour. How long does that take? Draw the pool and write every step.</astl-prompt>
       <astl-rubric points="4">
         <astl-criterion id="pool-volume" points="2">Works out how much water the pool holds</astl-criterion>
         <astl-criterion id="division">Divides it by what the pump gives in an hour</astl-criterion>
         <astl-criterion id="hours">Gives the time with its unit</astl-criterion>
         <astl-model-answer>
+          {"format":"drawing/1","items":[{"type":"rect","at":[40,40],"size":[240,100]},{"type":"text","at":[136,12],"text":"25 m","size":[48,26]},{"type":"text","at":[292,77],"text":"10 m","size":[48,26]},{"type":"text","at":[110,77],"text":"1.6 m deep","size":[102,26]}]}
           $25\\cdot 10\\cdot 1.6=400\\text{ m}^3$
           $\\frac{400}{20}=20\\text{ h}$
         </astl-model-answer>

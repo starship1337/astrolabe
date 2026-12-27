@@ -192,7 +192,7 @@ units of the sheet like all the others: the axes say what they mean.
 
 | What | At most |
 |---|---|
-| a drawing | 100,000 characters (`MAX_DRAWING_LENGTH`, Unicode code points): a full page of handwriting, over a thousand letters |
+| a drawing | 100,000 characters (`MAX_DRAWING_LENGTH`, Unicode code points): a full page of handwriting, over a thousand letters. All the drawings in one [formatted answer](/reference/formatted-answers/#limits) have as much together |
 | a coordinate or a side | 20,000 units; a side is never below 0 |
 | a text | 2000 characters |
 | a formula, a graph's too | 500 characters |
@@ -227,6 +227,8 @@ const svg = drawingSvg(answers[slotId], { paper: 'squares', lang: 'pl' }); // nu
 - `paper` and `picture` (`href` with its `width` and `height` in pixels) come from the question, as its view has them;
   a picture the question gives no size has its own. The document holds the picture's address as it is given, and an
   `<img>` loads nothing from inside an SVG: embed the picture as a `data:` URL where the document is shown that way.
+- `cropped: true` leaves the squares something is on and one more around them, as the player shows a drawing
+  [in a text](/reference/formatted-answers/#drawings); else the document begins at the sheet's own corner.
 - `lang` is the language of the question, for the decimals on axes (`0.5` or `0,5`); English when it is left out.
 - The colours are the light theme's, on white paper. The document ends a square or two past the last thing on it.
 - It holds shapes, texts and MathML only: no script, no handler and no `style`, whatever the answer holds.

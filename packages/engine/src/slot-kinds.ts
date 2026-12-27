@@ -326,7 +326,10 @@ export const openSlot: SlotKind<OpenKey> = {
   solution: () => '',
 };
 
-/** A formatted answer (`@astl/core/writing`, at most 20,000 code points): stored and never graded, like an open one. */
+/**
+ * A formatted answer (`@astl/core/writing`, at most 20,000 code points of text and 100,000 of drawings): stored and never
+ * graded, like an open one.
+ */
 export const writingSlot: SlotKind<OpenKey> = { ...openSlot, kind: WRITING_SLOT_KIND };
 
 /** A drawing (`@astl/core/drawing`, at most 100,000 code points): stored and never graded, like an open answer. */

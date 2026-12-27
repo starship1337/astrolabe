@@ -8,6 +8,7 @@
   "editor.toolsHelp": "Z którymkolwiek z nich uczeń pisze w edytorze, na stronie albo na całym ekranie. Bez nich odpowiedź to zwykły tekst.",
   "editor.value.tools.format": "Pogrubienie, kursywa, podkreślenie i listy",
   "editor.value.tools.formula": "Wzory i obliczenia",
+  "editor.value.tools.draw": "Rysunki",
   "editor.lines": "Linie",
   "editor.linesHelp": "Ile linii pokazuje pole; przy dłuższej odpowiedzi rośnie o całe linie.",
   "editor.paper": "Kartka",

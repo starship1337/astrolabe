@@ -1,11 +1,14 @@
 /**
- * The document the text editor (writing.ts) works on, as flat as an answer is (`@astl/core/writing`): paragraphs, and
- * lists whose items are a paragraph each, with a formula as one letter among the others. Here are its schema, the way
- * between it and an answer's lines, and what the keys and the buttons do to it.
+ * The document the text editor (writing.ts) works on, as flat as an answer is (`@astl/core/writing`): paragraphs,
+ * drawings between them, and lists whose items are a paragraph each, with a formula as one letter among the others.
+ * Here are its schema, the way between it and an answer's lines, and what the keys and the buttons do to it.
  *
  * A formula is typed in a dock beside the text, not in it, so one of them at a time is open: the state says which
  * (`openFormula`), and everything typed in it is one step to undo. With nothing typed in it, it is a place in the text
  * that a box marks and no part of the document yet: closed so, it leaves nothing behind.
+ *
+ * A drawing is one thing, drawn on a board that takes the text's place (`Sheet`): each change on it is made to the text
+ * as it was before, so all of them are one step to undo too.
  */
 import { fitsAnswer, INERT_STYLE, WRITING_SLOT_KIND } from '@astl/core';
 import { type FormulaNotation, readFormula } from '@astl/core/formula';
@@ -44,9 +47,10 @@ import {
   TextSelection,
   type Transaction,
 } from '@tiptap/pm/state';
+import { Transform } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-/** What an author can give a text (the attribute `tools`): `format`, its marks and lists, and `formula`. */
+/** What an author can give a text (the attribute `tools`): `format`, its marks and lists, `formula`, and `draw`. */
 export type Tools = readonly string[];
 export type TextMark = keyof WritingMarks;
 export type List = NonNullable<WritingLine['list']>;
@@ -78,84 +82,104 @@ const styled = (style: RegExp): TagParseRule => ({
   getAttrs: (el) => (style.test(styleOf(el)) ? null : false),
 });
 
-/** Only a formula is selected as a thing; what holds text is selected as its text. */
+/** Only a formula and a drawing are selected as a thing; what holds text is selected as its text. */
 const whole = { selectable: false } as const;
 
-export const schema: Schema<'doc' | 'paragraph' | List | 'item' | 'text' | 'formula', TextMark> = new Schema({
-  nodes: {
-    doc: { content: 'block+' },
-    paragraph: {
-      group: 'block',
-      content: 'inline*',
-      ...whole,
-      parseDOM: [
-        { tag: 'p' },
-        { tag: 'pre', preserveWhitespace: 'full' },
-        // A table's next cell is the next line.
-        { tag: 'td, th', context: 'paragraph/', closeParent: true },
-      ],
-      toDOM: () => ['p', 0],
+export const schema: Schema<'doc' | 'paragraph' | List | 'item' | 'text' | 'formula' | 'drawing', TextMark> =
+  new Schema({
+    nodes: {
+      doc: { content: 'block+' },
+      paragraph: {
+        group: 'block',
+        content: 'inline*',
+        ...whole,
+        parseDOM: [
+          { tag: 'p' },
+          { tag: 'pre', preserveWhitespace: 'full' },
+          // A table's next cell is the next line.
+          { tag: 'td, th', context: 'paragraph/', closeParent: true },
+        ],
+        toDOM: () => ['p', 0],
+      },
+      bullets: {
+        group: 'block',
+        content: 'item+',
+        ...whole,
+        parseDOM: [{ tag: 'ul' }],
+        toDOM: () => ['ul', 0],
+      },
+      numbers: {
+        group: 'block',
+        content: 'item+',
+        ...whole,
+        parseDOM: [{ tag: 'ol' }],
+        toDOM: () => ['ol', 0],
+      },
+      // Pasted into a line, items stay items.
+      item: {
+        content: 'paragraph',
+        defining: true,
+        ...whole,
+        parseDOM: [{ tag: 'li' }],
+        toDOM: () => ['li', 0],
+      },
+      text: { group: 'inline' },
+      formula: {
+        group: 'inline',
+        inline: true,
+        atom: true,
+        attrs: { latex: { validate: 'string' } },
+        leafText: (node) => typed(node.attrs.latex),
+        parseDOM: [
+          { tag: 'span[data-latex]', getAttrs: (el) => ({ latex: el.dataset.latex ?? '' }) },
+          // From a question or another page: as if its line of text was typed here.
+          { tag: 'math', getAttrs: (el) => ({ latex: read(mathText(el), 'maths') }) },
+        ],
+        toDOM: (node) => drawFormula(node.attrs.latex),
+      },
+      drawing: {
+        group: 'block',
+        atom: true,
+        attrs: { value: { validate: 'string' } },
+        parseDOM: [
+          {
+            tag: '[data-drawing]',
+            // From a page nobody knows: only what an answer could hold.
+            getAttrs: (el) => {
+              const value = writeWriting([{ parts: [], drawing: el.dataset.drawing ?? '' }]);
+              return value === '' ? false : { value };
+            },
+          },
+        ],
+        toDOM: (node) => ['div', { 'data-drawing': node.attrs.value }],
+      },
     },
-    bullets: {
-      group: 'block',
-      content: 'item+',
-      ...whole,
-      parseDOM: [{ tag: 'ul' }],
-      toDOM: () => ['ul', 0],
+    // The first is outermost, as `writingNodes` nests them.
+    marks: {
+      bold: {
+        parseDOM: [
+          { tag: 'strong' },
+          // Google Docs wraps all it copies in a `b` that is not bold.
+          { tag: 'b', getAttrs: (el) => (/font-weight:\s*(normal|400)/.test(styleOf(el)) ? false : null) },
+          styled(/font-weight:\s*(bold|[6-9]00)/),
+        ],
+        toDOM: () => ['strong', 0],
+      },
+      italic: {
+        parseDOM: [{ tag: 'em' }, { tag: 'i' }, styled(/font-style:\s*italic/)],
+        toDOM: () => ['em', 0],
+      },
+      underline: {
+        parseDOM: [{ tag: 'u' }, styled(/text-decoration[a-z-]*:[^;]*underline/)],
+        toDOM: () => ['u', 0],
+      },
     },
-    numbers: {
-      group: 'block',
-      content: 'item+',
-      ...whole,
-      parseDOM: [{ tag: 'ol' }],
-      toDOM: () => ['ol', 0],
-    },
-    // Pasted into a line, items stay items.
-    item: {
-      content: 'paragraph',
-      defining: true,
-      ...whole,
-      parseDOM: [{ tag: 'li' }],
-      toDOM: () => ['li', 0],
-    },
-    text: { group: 'inline' },
-    formula: {
-      group: 'inline',
-      inline: true,
-      atom: true,
-      attrs: { latex: { validate: 'string' } },
-      leafText: (node) => typed(node.attrs.latex),
-      parseDOM: [
-        { tag: 'span[data-latex]', getAttrs: (el) => ({ latex: el.dataset.latex ?? '' }) },
-        // From a question or another page: as if its line of text was typed here.
-        { tag: 'math', getAttrs: (el) => ({ latex: read(mathText(el), 'maths') }) },
-      ],
-      toDOM: (node) => drawFormula(node.attrs.latex),
-    },
-  },
-  // The first is outermost, as `writingNodes` nests them.
-  marks: {
-    bold: {
-      parseDOM: [
-        { tag: 'strong' },
-        // Google Docs wraps all it copies in a `b` that is not bold.
-        { tag: 'b', getAttrs: (el) => (/font-weight:\s*(normal|400)/.test(styleOf(el)) ? false : null) },
-        styled(/font-weight:\s*(bold|[6-9]00)/),
-      ],
-      toDOM: () => ['strong', 0],
-    },
-    italic: {
-      parseDOM: [{ tag: 'em' }, { tag: 'i' }, styled(/font-style:\s*italic/)],
-      toDOM: () => ['em', 0],
-    },
-    underline: {
-      parseDOM: [{ tag: 'u' }, styled(/text-decoration[a-z-]*:[^;]*underline/)],
-      toDOM: () => ['u', 0],
-    },
-  },
-});
+  });
 
-const { doc: page, paragraph, item, formula } = schema.nodes;
+const { doc: page, paragraph, item, formula, drawing } = schema.nodes;
+
+/** The tool that makes each node; of all others it is `format`. */
+const TOOLS: Readonly<Record<string, string>> = { formula: 'formula', drawing: 'draw' };
 
 /** Reads what a browser itself does to the text: only what the tools could have made. */
 export const parserFor = (tools: Tools): DOMParser =>
@@ -163,7 +187,7 @@ export const parserFor = (tools: Tools): DOMParser =>
     schema,
     DOMParser.fromSchema(schema).rules.filter((rule) => {
       const node = 'node' in rule ? rule.node : undefined;
-      return node === 'paragraph' || tools.includes(node === 'formula' ? node : 'format');
+      return node === 'paragraph' || tools.includes(TOOLS[node ?? ''] ?? 'format');
     }),
   );
 
@@ -172,7 +196,11 @@ export const parserFor = (tools: Tools): DOMParser =>
 export function docOf(lines: readonly WritingLine[]): Node {
   const blocks: Node[] = [];
   let items: Node[] = [];
-  for (const { list, parts } of lines) {
+  for (const { list, parts, drawing: value } of lines) {
+    if (value !== undefined) {
+      blocks.push(drawing.create({ value }));
+      continue;
+    }
     const line = paragraph.create(
       null,
       parts.map((part) =>
@@ -205,21 +233,52 @@ const partsOf = (line: Node): readonly WritingPart[] =>
   );
 
 export const linesOf = (doc: Node): readonly WritingLine[] =>
-  doc.children.flatMap((block): readonly WritingLine[] =>
-    block.type === paragraph
-      ? [{ parts: partsOf(block) }]
-      : block.children.map((one) => ({ list: block.type.name as List, parts: partsOf(one.child(0)) })),
-  );
+  doc.children.flatMap((block): readonly WritingLine[] => {
+    if (block.type === paragraph) return [{ parts: partsOf(block) }];
+    if (block.type === drawing) return [{ parts: [], drawing: block.attrs.value as string }];
+    return block.children.map((one) => ({ list: block.type.name as List, parts: partsOf(one.child(0)) }));
+  });
 
-/** What the tools could have made of the lines: without `format` plain text, without `formula` formulas as typed. */
+/**
+ * What the tools could have made of the lines: without `format` plain text, without `formula` formulas as typed, without
+ * `draw` no drawing.
+ */
 const madeWith = (tools: Tools, lines: readonly WritingLine[]): readonly WritingLine[] =>
-  lines.map(({ list, parts }) => ({
-    ...(list !== undefined && tools.includes('format') ? { list } : {}),
-    parts: parts.map((part) => {
-      if ('latex' in part) return tools.includes('formula') ? part : { text: typed(part.latex) };
-      return tools.includes('format') ? part : { text: part.text };
-    }),
-  }));
+  lines
+    .filter((line) => line.drawing === undefined || tools.includes('draw'))
+    .map((line) => {
+      const { list, parts } = line;
+      if (line.drawing !== undefined) return line;
+      return {
+        ...(list !== undefined && tools.includes('format') ? { list } : {}),
+        parts: parts.map((part) => {
+          if ('latex' in part) return tools.includes('formula') ? part : { text: typed(part.latex) };
+          return tools.includes('format') ? part : { text: part.text };
+        }),
+      };
+    });
+
+/** Nothing one can write in: a drawing, or the text's edge. */
+const bare = (block: Node | null): boolean => block === null || block.type === drawing;
+
+/**
+ * Puts a line before a drawing that is first, after one that is last and between two: the caret has a place there. While
+ * nothing is written in it, such a line is no part of the answer (`writeWriting`).
+ */
+function makeRoom<T extends Transform>(tr: T): T {
+  const { doc } = tr;
+  let at = doc.content.size;
+  for (let i = doc.childCount; i >= 0; i--) {
+    const before = doc.maybeChild(i - 1);
+    if (bare(before) && bare(doc.maybeChild(i))) tr.insert(at, paragraph.create());
+    at -= before?.nodeSize ?? 0;
+  }
+  return tr;
+}
+
+/** The document of an editor that opens with these lines. */
+const begun = (tools: Tools, lines: readonly WritingLine[]): Node =>
+  makeRoom(new Transform(docOf(madeWith(tools, lines)))).doc;
 
 const values = new WeakMap<Node, string>();
 
@@ -238,13 +297,13 @@ export function answerOf(doc: Node): string {
 const listAt = ($at: ResolvedPos): List | null => ($at.depth > 1 ? ($at.node(1).type.name as List) : null);
 
 /**
- * Lines to put into a text at a place: the first goes on with the line there, the last with what comes after. In a list
- * all of them are items; one line alone is only its text, wherever it was copied.
+ * Lines to put into a text at a place: the first goes on with the line there, the last with what comes after; a drawing
+ * parts the line. In a list all of them are items; one line alone is only its text, wherever it was copied.
  */
 function sliceOf(lines: readonly WritingLine[], $at?: ResolvedPos): Slice {
   const list = $at === undefined ? null : listAt($at);
-  const [{ parts } = { parts: [] }, ...others] = lines;
-  if (others.length === 0) return Slice.maxOpen(docOf([{ parts }]).content);
+  const [{ list: _, ...line } = { parts: [] }, ...others] = lines;
+  if (others.length === 0) return Slice.maxOpen(docOf([line]).content);
   return Slice.maxOpen(docOf(list === null ? lines : lines.map((line) => ({ list, ...line }))).content);
 }
 
@@ -353,9 +412,10 @@ function split(state: EditorState): Transaction {
   return marks === null ? tr : tr.ensureMarks(marks);
 }
 
-/** Enter: the next line; in an item with nothing in it, out of the list. */
+/** Enter: the next line; in an item with nothing in it, out of the list. On a drawing it is the editor's (writing.ts). */
 const enter: Command = (state, dispatch) => {
   const { $from, empty } = state.selection;
+  if (pickedDrawing(state) !== null) return true;
   if (empty && listAt($from) !== null && $from.parent.childCount === 0) {
     const { tr } = state;
     takeOut(tr, $from.before());
@@ -364,33 +424,42 @@ const enter: Command = (state, dispatch) => {
   return true;
 };
 
-/** Backspace before a line's first letter: an item becomes a paragraph, a paragraph goes on from the line before it. */
+/**
+ * Backspace before a line's first letter: an item becomes a paragraph, a paragraph goes on from the line before it. A
+ * drawing there is picked: once more takes it away.
+ */
 const joinBefore: Command = (state, dispatch) => {
   const { $from, empty } = state.selection;
   if (!empty || $from.parentOffset > 0) return false;
   const { tr } = state;
   if (listAt($from) !== null) takeOut(tr, $from.before());
   else {
-    const before = Selection.findFrom(state.doc.resolve($from.before()), -1, true);
+    const before = Selection.findFrom(state.doc.resolve($from.before()), -1);
     if (before === null) return false;
-    tr.delete(before.to, $from.pos);
+    if (before instanceof NodeSelection) tr.setSelection(before);
+    else tr.delete(before.to, $from.pos);
   }
   dispatch?.(tr.scrollIntoView());
   return true;
 };
 
-/** Delete after a line's last letter: it goes on with the next line; a paragraph with nothing in it goes. */
+/**
+ * Delete after a line's last letter: it goes on with the next line; a paragraph with nothing in it goes. A drawing there
+ * is picked.
+ */
 const joinAfter: Command = (state, dispatch) => {
   const { $from, empty } = state.selection;
   if (!empty || $from.parentOffset < $from.parent.content.size) return false;
-  const after = Selection.findFrom(state.doc.resolve($from.after()), 1, true)?.$from;
-  if (after === undefined) return false;
+  const next = Selection.findFrom(state.doc.resolve($from.after()), 1);
+  if (next === null) return false;
   const { tr } = state;
-  if ($from.parent.childCount === 0 && listAt($from) === null) tr.delete($from.before(), $from.after());
+  const after = next.$from;
+  if (next instanceof NodeSelection) tr.setSelection(next);
+  else if ($from.parent.childCount === 0 && listAt($from) === null) tr.delete($from.before(), $from.after());
   else {
     // The items after it stay what they are, whatever list this line is in.
-    const next = listAt(after) === null ? after.before() : takeOut(tr, after.before());
-    tr.delete($from.pos, next + 1);
+    const line = listAt(after) === null ? after.before() : takeOut(tr, after.before());
+    tr.delete($from.pos, line + 1);
   }
   dispatch?.(tr.scrollIntoView());
   return true;
@@ -472,7 +541,9 @@ export const addFormula =
     const { from, to, $from, $to } = selection;
     const text = $from.parent.type === paragraph && $from.sameParent($to) ? doc.textBetween(from, to) : '';
     if (text.trim() === '') {
-      if (!selection.empty) tr.setSelection(Selection.near($to, -1));
+      // After what is selected; under a drawing, on the next line.
+      if (pickedDrawing(state) !== null) tr.setSelection(lineAfter(doc, to));
+      else if (!selection.empty) tr.setSelection(Selection.near($to, -1));
       dispatch?.(open(tr, tr.selection.from, ''));
     } else {
       const latex = read(text, notation);
@@ -553,7 +624,139 @@ export const stepBack: Command = (state, dispatch, view) => {
 };
 export { redo as stepOn };
 
+// ----------------------------------------------------------------------------------------------------------- drawings
+
+interface Picked {
+  readonly pos: number;
+  readonly value: string;
+}
+
+/** The drawing that is selected. */
+export const pickedDrawing = ({ selection }: EditorState): Picked | null =>
+  selection instanceof NodeSelection && selection.node.type === drawing
+    ? { pos: selection.from, value: selection.node.attrs.value }
+    : null;
+
+/** The beginning of the line after a place between two blocks: `makeRoom` sees to it that a drawing has one. */
+const lineAfter = (doc: Node, pos: number): Selection =>
+  Selection.findFrom(doc.resolve(pos), 1, true) ?? Selection.atEnd(doc);
+
+/** Takes away the drawing at `pos`, and a line with nothing in it that would be left between two others. */
+function takeAway(tr: Transaction, pos: number): Transaction {
+  const $at = tr.doc.resolve(pos);
+  const [before, after] = [$at.nodeBefore, tr.doc.resolve(pos + 1).nodeAfter];
+  const empty = (block: Node | null): boolean => block?.type === paragraph && block.childCount === 0;
+  if (!bare(before) && empty(after)) tr.delete(pos, pos + 3);
+  else if (!bare(after) && empty(before)) tr.delete(pos - 2, pos + 1);
+  else tr.delete(pos, pos + 1);
+  return tr.setSelection(Selection.near(tr.doc.resolve(tr.mapping.map(pos)), -1));
+}
+
+export const removeDrawing: Command = (state, dispatch) => {
+  const picked = pickedDrawing(state);
+  if (picked === null) return false;
+  dispatch?.(takeAway(closeHistory(state.tr), picked.pos).scrollIntoView());
+  return true;
+};
+
+/** What is typed with a drawing picked goes on the line after it: a letter too many would take the drawing away. */
+export const typeAfterDrawing =
+  (text: string): Command =>
+  (state, dispatch) => {
+    const picked = pickedDrawing(state);
+    if (picked === null) return false;
+    const { tr } = state;
+    dispatch?.(
+      tr
+        .setSelection(lineAfter(tr.doc, picked.pos + 1))
+        .insertText(text)
+        .scrollIntoView(),
+    );
+    return true;
+  };
+
+/** Puts a drawing where the caret is, and says where that is: the line parts there, an empty one gives its place. */
+function putDrawing(tr: Transaction, value: string): number {
+  const node = drawing.create({ value });
+  let $at = tr.selection.$to;
+  if ($at.parent.type === paragraph && $at.parent.childCount === 0) {
+    const line = listAt($at) === null ? $at.before() : takeOut(tr, $at.before());
+    tr.replaceWith(line, line + 2, node);
+    return line;
+  }
+  // At the edge of a line, of an item or of a list, all of it stays whole.
+  while ($at.depth > 0 && ($at.parentOffset === 0 || $at.parentOffset === $at.parent.content.size))
+    $at = tr.doc.resolve($at.parentOffset === 0 ? $at.before() : $at.after());
+  const { pos, depth } = $at;
+  if (depth > 0) tr.split(pos, depth);
+  tr.insert(pos + depth, node);
+  return pos + depth;
+}
+
+/**
+ * A sheet that is open: the text as it was before, and the place in it of the drawing on the sheet; null for a new one,
+ * which goes where the caret is.
+ */
+export interface Sheet {
+  readonly before: EditorState;
+  readonly pos: number | null;
+}
+
+/** Opens the drawing that is picked, else a new one. */
+export const openSheet = (before: EditorState): Sheet => ({
+  before,
+  pos: pickedDrawing(before)?.pos ?? null,
+});
+
+/** What is on the sheet when it opens. */
+export const firstOn = ({ before, pos }: Sheet): string =>
+  pos === null ? '' : (before.doc.nodeAt(pos)?.attrs.value ?? '');
+
+/** The lines of the text over the sheet, and those under it. */
+export function linesAround({
+  before,
+  pos,
+}: Sheet): readonly [over: readonly WritingLine[], under: readonly WritingLine[]] {
+  const { tr } = before;
+  const at = pos ?? putDrawing(tr, '');
+  return [linesOf(tr.doc.cut(0, at)), linesOf(tr.doc.cut(at + 1))];
+}
+
+/**
+ * The text with `value` on the sheet and the caret on the line after it; null where that does not fit into an answer. A
+ * new sheet with nothing on it leaves the text as it was, and a drawing with nothing left on it is gone.
+ */
+export function drawOn(sheet: Sheet, value: string): EditorState | null {
+  const { before, pos } = sheet;
+  if (value === firstOn(sheet)) return pos === null ? before : caretAfter(before, pos);
+  const tr = closeHistory(before.tr);
+  if (value === '') return before.apply(takeAway(tr, pos as number));
+  let at = pos ?? putDrawing(tr, value);
+  if (pos !== null) tr.setNodeMarkup(pos, null, { value });
+  const { state, transactions } = before.applyTransaction(tr);
+  if (transactions.length === 0) return null;
+  // Lines may have been put around it.
+  for (const { mapping } of transactions.slice(1)) at = mapping.map(at);
+  return caretAfter(state, at);
+}
+
+/** With the caret on the line after the drawing at `pos`; what is typed there is a step of its own. */
+const caretAfter = (state: EditorState, pos: number): EditorState =>
+  state.apply(closeHistory(state.tr.setSelection(lineAfter(state.doc, pos + 1))));
+
+/** With the caret at the end of a line of the text: of the `index`th one written in it, from the top or from the end. */
+export function caretIn(state: EditorState, index: number): EditorState {
+  const ends: number[] = [];
+  state.doc.descendants((node, pos) => {
+    if (node.type === paragraph) ends.push(pos + node.nodeSize - 1);
+  });
+  const end = ends.at(index);
+  return end === undefined ? state : state.apply(state.tr.setSelection(TextSelection.create(state.doc, end)));
+}
+
 // --------------------------------------------------------------------------------------------------------- the editor
+
+const LISTS: Readonly<Record<List, true>> = { bullets: true, numbers: true };
 
 /** Lists of a kind side by side are one: so an answer reads them. */
 const joinLists = new Plugin({
@@ -563,9 +766,17 @@ const joinLists = new Plugin({
     for (let i = doc.childCount - 1; i > 0; i--) {
       const block = doc.child(i);
       end -= block.nodeSize;
-      if (block.type !== paragraph && doc.child(i - 1).type === block.type) tr.join(end);
+      if (block.type.name in LISTS && doc.child(i - 1).type === block.type) tr.join(end);
     }
     return tr.docChanged ? tr : null;
+  },
+});
+
+/** Drawings have lines around them, whatever goes. */
+const room = new Plugin({
+  appendTransaction(transactions, _before, { tr }) {
+    if (!transactions.some(({ docChanged }) => docChanged)) return null;
+    return makeRoom(tr).docChanged ? tr : null;
   },
 });
 
@@ -604,11 +815,11 @@ const every = (names: readonly string[], command: Command): Record<string, Comma
 
 /** Where the beginning of an answer ends in its document: before the letter that would come next. */
 const placeAfter = (beginning: string, tools: Tools): number =>
-  Selection.atEnd(docOf(madeWith(tools, readWriting(`${beginning}x`)))).from - 1;
+  Selection.atEnd(begun(tools, readWriting(`${beginning}x`))).from - 1;
 
 /** The state of an editor that begins with these lines. The caret is after them, or after the answer's `beginning`. */
 export function textState(lines: readonly WritingLine[], tools: Tools, beginning?: string): EditorState {
-  const doc = docOf(madeWith(tools, lines));
+  const doc = begun(tools, lines);
   const format = tools.includes('format');
   /** A key of `format`, which without it does nothing: not what the browser would do either. */
   const formats = (command: Command): Command => (format ? command : () => true);
@@ -628,11 +839,12 @@ export function textState(lines: readonly WritingLine[], tools: Tools, beginning
         'Mod-Shift-8': formats(toggleList('bullets')),
         'Mod-a': selectAll,
         ...every(['Enter', 'Shift-Enter'], some(editFormula(), enter)),
-        ...every(BACK, some(undoInputRule, deleteSelection, joinBefore)),
-        ...every(FORTH, some(deleteSelection, joinAfter)),
+        ...every(BACK, some(undoInputRule, removeDrawing, deleteSelection, joinBefore)),
+        ...every(FORTH, some(removeDrawing, deleteSelection, joinAfter)),
       }),
       formulas,
       joinLists,
+      room,
       limit,
       history(),
     ],

@@ -11,16 +11,19 @@
  * - `**bold**`, `*italic*` and `<u>underlined</u>`, each closed in its line. A space never opens or closes a star.
  * - `$...$` holds LaTeX of the students' subset (`@astl/core/formula`); chemistry is `$\ce{2H2 + O2 -> 2H2O}$`.
  * - A line that begins with `* ` is an item of a list, one with `1. `, `2. ` and so on an item of a numbered list.
- * - A backslash keeps `*`, `$`, `<`, `.` and `\` as what they are. It is written only where they would be read
- *   otherwise: `2 * 3`, `3. May` and the dash that begins a dialogue stand as they are typed.
+ * - A line that holds the JSON of a drawing (`@astl/core/drawing`) and nothing else is that drawing.
+ * - A backslash keeps `*`, `$`, `<`, `.` and `\` as what they are, and a line that begins as a drawing does as text. It
+ *   is written only where they would be read otherwise: `2 * 3`, `3. May` and the dash that begins a dialogue stand as
+ *   they are typed.
  *
  * Every string is an answer: no value breaks the format, and what is no mark is a letter. `readWriting` and
  * `writeWriting` go between the string and its lines; `writingNodes` says what the lines look like as abstract HTML and
- * MathML, which the player builds into elements and the engine writes out (`writingHtml`).
+ * MathML, which the player builds into elements and the engine writes out (`writingHtml`). What is on a drawing is for
+ * `readDrawing` to say: here it is a value, so that a text without one brings no reader of drawings.
  *
  * `@astl/core/writing`, not in the main entry: only formatted answers need it.
  */
-import { countWords } from './answers.js';
+import { countWords, drawnLines } from './answers.js';
 import { type FormulaNotation, type MathNode, mathNodes, readFormula } from './formula.js';
 
 /** What a text of an answer may be; left out means that it is not. */
@@ -41,10 +44,13 @@ export interface WritingFormula {
 
 export type WritingPart = WritingText | WritingFormula;
 
-/** A paragraph, or an item of a list: items of one kind that follow each other are one list. */
+/** A paragraph, an item of a list (items of one kind that follow each other are one list), or a drawing. */
 export interface WritingLine {
   readonly list?: 'bullets' | 'numbers';
+  /** None on a line with a drawing. */
   readonly parts: readonly WritingPart[];
+  /** The drawing alone on this line, as the answer of a drawing slot is (`@astl/core/drawing`). */
+  readonly drawing?: string;
 }
 
 type Mark = keyof WritingMarks;
@@ -131,6 +137,23 @@ function readParts(line: string): readonly WritingPart[] {
   return parts;
 }
 
+/** Whether a line begins as a drawing does, or as text that looks like one: with backslashes before it. */
+const looksDrawn = (line: string): boolean => {
+  const from = line.replace(/^\\+/, '');
+  return from.startsWith('{') && drawnLines(from).length > 0;
+};
+
+/** The drawing a line holds, whatever is on it; null for a line of text. */
+function drawingOn(line: string): string | null {
+  if (!line.startsWith('{') || !looksDrawn(line)) return null;
+  try {
+    const { items } = JSON.parse(line) as { readonly items?: unknown };
+    return Array.isArray(items) ? line.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The lines of an answer; none where nothing is written. */
 export function readWriting(value: string): readonly WritingLine[] {
   if (value.trim() === '') return [];
@@ -147,9 +170,15 @@ export function readWriting(value: string): readonly WritingLine[] {
       return { list: 'numbers', parts: readParts(item) };
     }
     number = 0;
-    return { parts: readParts(line) };
+    const drawing = drawingOn(line);
+    if (drawing !== null) return { parts: [], drawing };
+    return { parts: readParts(looksDrawn(line) ? line.replace(/^\\/, '') : line) };
   });
 }
+
+/** The drawings in an answer from its first line to its last, each as the answer of a drawing slot. */
+export const writingDrawings = (value: string): readonly string[] =>
+  readWriting(value).flatMap(({ drawing }) => drawing ?? []);
 
 // --------------------------------------------------------------------------------------------------- writing
 
@@ -222,22 +251,35 @@ function writeParts(parts: readonly WritingPart[]): string {
   return line;
 }
 
-/** The answer that holds these lines, `''` (unanswered) without a word or a formula; blank lines around are left out. */
+/**
+ * The answer that holds these lines, `''` (unanswered) without a word, a formula or a drawing; blank lines around are
+ * left out, and one between two drawings, where an editor has it for the caret.
+ */
 export function writeWriting(lines: readonly WritingLine[]): string {
-  const written = lines.map(({ list, parts }) => ({ list, text: writeParts(parts) }));
+  const written = lines.map(({ list, parts, drawing = '' }) => {
+    // Line breaks in JSON stand between its parts, never in a text of it.
+    const drawn = drawingOn(drawing.trim().replace(/[\r\n]+/g, ' '));
+    return { list, drawn, text: drawn ?? writeParts(parts) };
+  });
   const some = ({ text }: { readonly text: string }): boolean => text.trim() !== '';
   const from = written.findIndex(some);
   if (from < 0) return '';
   let number = 0;
   return written
     .slice(from, written.findLastIndex(some) + 1)
-    .map(({ list, text }) => {
-      if (list === 'numbers') return `${++number}. ${text}`;
+    .filter((line, i, all) => {
+      const between = [all[i - 1], all[i + 1]].every((one) => typeof one?.drawn === 'string');
+      return some(line) || line.list !== undefined || !between;
+    })
+    .map(({ list, drawn, text }) => {
+      if (drawn === null && list === 'numbers') return `${++number}. ${text}`;
       const next = String(number + 1);
       number = 0;
-      // A paragraph that begins as an item would.
-      return list === 'bullets'
-        ? `* ${text}`
+      if (drawn !== null) return drawn;
+      if (list === 'bullets') return `* ${text}`;
+      // A paragraph that begins as a drawing or an item would.
+      return looksDrawn(text)
+        ? `\\${text}`
         : text.replace(/^(\d+)(?=\. )/, (count) => (count === '1' || count === next ? `${count}\\` : count));
     })
     .join('\n');
@@ -257,12 +299,24 @@ const element = (tag: string, children: readonly MathNode[]): MathNode => ({ tag
 export const writingFormula = (latex: string): MathNode =>
   mathNodes(readFormula(latex, { notation: writingNotation(latex), decimalComma: true }).tree);
 
-/** What the lines look like, as abstract elements: `p`, `ul`, `ol` and `li`; `strong`, `em`, `u` and `math` in them. */
-export function writingNodes(lines: readonly WritingLine[]): readonly MathNode[] {
+/**
+ * What the lines look like, as abstract elements: `p`, `ul`, `ol` and `li`; `strong`, `em`, `u` and `math` in them. A
+ * drawing is what `drawn` makes of it: without that, or where it makes nothing, it does not show.
+ */
+export function writingNodes(
+  lines: readonly WritingLine[],
+  drawn: (drawing: string) => MathNode | null = () => null,
+): readonly MathNode[] {
   const nodes: MathNode[] = [];
   let items: MathNode[] = [];
   let list: WritingLine['list'];
   for (const line of lines) {
+    if (line.drawing !== undefined) {
+      const picture = drawn(line.drawing);
+      if (picture !== null) nodes.push(picture);
+      list = undefined;
+      continue;
+    }
     const shown = line.parts.map((part) =>
       'latex' in part
         ? writingFormula(part.latex)

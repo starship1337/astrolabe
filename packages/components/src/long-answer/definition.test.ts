@@ -133,6 +133,7 @@ describe('long answer slots', () => {
     [' tools="format"', 'writing'],
     [' tools="formula"', 'writing'],
     [' tools="formula format"', 'writing'],
+    [' tools="draw"', 'writing'],
   ])('with%s has a slot of the kind that holds it: %s', async (attrs, kind) => {
     const { key } = await compile(answer(attrs));
     expect(Object.values(key.slots).map((slot) => slot.kind)).toEqual([kind]);

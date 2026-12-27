@@ -13,6 +13,7 @@ import {
   drawFormula,
   drawItem,
   drawingBox,
+  drawingPatch,
   drawingPictureBox,
   drawPaper,
   readDrawing,
@@ -29,6 +30,8 @@ export interface DrawingSvgOptions {
    * document holds the address as it is given.
    */
   readonly picture?: { readonly href: string; readonly width: number; readonly height: number };
+  /** Only the squares something is on and one more around them, as a drawing in a text shows. Default: the whole sheet. */
+  readonly cropped?: boolean;
   /** The language of the question (its view's `lang`), for the decimals on axes. Default `en`. */
   readonly lang?: string;
 }
@@ -81,7 +84,7 @@ function markup(item: DrawingItem, lang: string): string {
 export function drawingSvg(value: string, options: DrawingSvgOptions = {}): string | null {
   const items = readDrawing(value);
   if (items === null) return null;
-  const { paper = 'plain', picture, lang = 'en' } = options;
+  const { paper = 'plain', picture, cropped = false, lang = 'en' } = options;
   const under = picture === undefined ? null : drawingPictureBox(picture.width, picture.height);
   const boxes: DrawingBox[] = [...items.map(drawingBox), ...(under === null ? [] : [under])];
   // To the next square past the last thing on it; a sheet starts at its corner, unless something lies before it.
@@ -90,16 +93,17 @@ export function drawingSvg(value: string, options: DrawingSvgOptions = {}): stri
   const end = (at: 'x' | 'y', size: 'width' | 'height'): number =>
     (Math.floor(Math.max(...boxes.map((box) => box[at] + box[size])) / DRAWING_SQUARE) + 2) * DRAWING_SQUARE;
   const [left, top] = [start('x'), start('y')];
-  const [width, height] = [end('x', 'width') - left, end('y', 'height') - top];
+  const sheet = { x: left, y: top, width: end('x', 'width') - left, height: end('y', 'height') - top };
+  const { x, y, width, height } = cropped ? drawingPatch(boxes) : sheet;
   const rules = drawPaper(paper, width, height, paper === 'dots' ? '#c3c9d2' : '#dadee4');
   const image =
     picture === undefined || under === null
       ? ''
       : `<image x="${under.x}" y="${under.y}" width="${under.width}" height="${under.height}" href="${escaped(picture.href)}"></image>`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}" font-family="sans-serif">` +
-    `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"></rect>` +
-    (rules === null ? '' : `<g transform="translate(${left} ${top})">${markupOf(rules)}</g>`) +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" font-family="sans-serif">` +
+    `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#ffffff"></rect>` +
+    (rules === null ? '' : `<g transform="translate(${x} ${y})">${markupOf(rules)}</g>`) +
     `${image}${items.map((item) => markup(item, lang)).join('')}</svg>`
   );
 }

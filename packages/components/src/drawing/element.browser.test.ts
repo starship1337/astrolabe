@@ -315,6 +315,26 @@ describe('the whole window, opened by a host', () => {
       expect([root.querySelector('.window'), closed], how).toEqual([null, 2]);
     }
   });
+
+  it('draws the graph of a formula typed for axes, which the student is to draw by hand', async () => {
+    const mounted = await mount();
+    const { board, player, root } = mounted;
+    void board.openWindow?.();
+    await settled(mounted);
+    button(root, 'Axes and graph').click();
+    sheetOf(root).focus();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}');
+    await board.updateComplete;
+    await userEvent.keyboard('2x+1');
+    await settled(mounted);
+    const items = () => readDrawing(player.getAnswers()[board.id] ?? '');
+    expect(items()).toMatchObject([{ type: 'axes', graphs: [{ latex: '2x+1' }] }]);
+    button(root, 'Done').click();
+    await settled(mounted);
+    // Back on the page it is the student's board.
+    expect(button(root, 'Axes')).toBeDefined();
+    expect(items()).toMatchObject([{ type: 'axes', graphs: [{ latex: '2x+1' }] }]);
+  });
 });
 
 describe('a formula', () => {

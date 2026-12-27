@@ -72,7 +72,9 @@ graph that lies outside them, or a formula that has none, is announced too. A dr
 its question and described by how much is written; where the author asks for a number of words, the count is announced
 once typing pauses. The tools are a toolbar with one stop, and each has a key. A formula is one letter to the arrow
 keys: selected, it is said in words ("Formula 1/2. Enter opens it."), and the focus goes to its field and back to the
-text. Undo and redo say so. The whole window is a modal dialog with the question in it.
+text. A drawing is one too ("Drawing, 3 items. Enter opens it, Delete removes it."): its sheet is such a board between
+the lines, with the focus on it, and Escape leads to the line after it. In the text and after a hand-in it is an image
+that says how much is on it. Undo and redo say so. The whole window is a modal dialog with the question in it.
 
 **Comparing an open answer.** A [model answer](/reference/player/#comparing-an-open-answer) follows the student's own in
 the reading order, under its name, with nothing to edit in it; a drawing is described as the student's own is. The

@@ -1,10 +1,11 @@
 /**
  * The fixture matrix driver of `<astl-long-answer>` (see testing/driver.ts): one text area, typed into; with `tools`
- * an editor between two rows of buttons, where plain lines are typed and marks, lists and formulas are set. Its answer
- * is optional (never counted as empty) and gets no verdict and no solution; the counter and the hint follow it. A worked
+ * an editor between two rows of buttons, where plain lines are typed and marks, lists, formulas and drawings are set. Its
+ * answer is optional (never counted as empty) and gets no verdict and no solution; the counter and the hint follow it. A worked
  * example (`example`) shows its answer in the box, by hand, and is no stop. Test-only.
  */
 import { icuFormatter, MAX_OPEN_ANSWER_LENGTH } from '@astl/core';
+import { readDrawing } from '@astl/core/drawing';
 import { readWriting, type WritingLine, writeWriting } from '@astl/core/writing';
 import controlsEn from '../../../../player/src/messages/controls/en.json' with { type: 'json' };
 import controlsPl from '../../../../player/src/messages/controls/pl.json' with { type: 'json' };
@@ -50,7 +51,10 @@ interface Shown {
 
 /** A formatted answer as it is shown. */
 interface ShownText {
-  /** Of each line: whether it is a paragraph or an item, its text (a formula as □), and the pieces with each mark. */
+  /**
+   * Of each line: whether it is a paragraph or an item, its text (a formula as □), and the pieces with each mark; of a
+   * drawing, how many things it says are on it.
+   */
   readonly lines: readonly (readonly string[])[];
   readonly locked: boolean;
   /**
@@ -76,6 +80,10 @@ const wordsOf = (value: string): number =>
   value.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
 const lineShown = (line: Element): string[] => {
+  if (line.matches('.drawn')) {
+    const picture = line.querySelector('[role="img"]:has(> svg)');
+    return ['drawing', /\d+/.exec(picture?.ariaLabel ?? '')?.[0] ?? 'no picture'];
+  }
   const copy = line.cloneNode(true) as Element;
   for (const math of copy.querySelectorAll('math')) math.replaceWith('□');
   const pieces = (tag: string) => [...copy.querySelectorAll(tag)].map((el) => el.textContent).join('');
@@ -84,26 +92,35 @@ const lineShown = (line: Element): string[] => {
   return [line.closest('ul, ol')?.localName ?? 'p', shown, ...marks.map(([, tag]) => pieces(tag))];
 };
 
-const lineExpected = ({ list, parts }: WritingLine): string[] => [
-  list === undefined ? 'p' : list === 'bullets' ? 'ul' : 'ol',
-  parts.map((part) => ('latex' in part ? '□' : part.text)).join(''),
-  ...marks.map(([mark]) =>
-    parts.map((part) => ('text' in part && part[mark] === true ? part.text : '')).join(''),
-  ),
-];
+const lineExpected = ({ list, parts, drawing }: WritingLine): string[] =>
+  drawing !== undefined
+    ? ['drawing', String(readDrawing(drawing)?.length)]
+    : [
+        list === undefined ? 'p' : list === 'bullets' ? 'ul' : 'ol',
+        parts.map((part) => ('latex' in part ? '□' : part.text)).join(''),
+        ...marks.map(([mark]) =>
+          parts.map((part) => ('text' in part && part[mark] === true ? part.text : '')).join(''),
+        ),
+      ];
 
 const linesShown = (box: Element): readonly string[][] => {
-  const lines = [...box.querySelectorAll('p, li')].filter((line) => line.querySelector('p') === null);
-  // Nothing written: no line, or the one the editor begins with.
-  return lines.length === 1 && lineShown(lines[0] as Element).join('') === 'p' ? [] : lines.map(lineShown);
+  const lines = [...box.querySelectorAll('p, li, .drawn')]
+    .filter((line) => line.querySelector('p') === null)
+    .map(lineShown);
+  // What an editor has for the caret alone: the line it begins with, those before, after and between drawings.
+  const room = (line: readonly string[], i: number): boolean =>
+    line.join('') === 'p' &&
+    [lines[i - 1], lines[i + 1]].every((beside) => (beside?.[0] ?? 'drawing') === 'drawing');
+  return lines.filter((line, i) => !room(line, i));
 };
 
-/** The lines of an answer that is typed as it stands; null for one with marks, lists or formulas, or another form. */
+/** The lines of an answer typed as it stands; null for one with marks, lists, formulas or drawings, or another form. */
 function typed(value: string): readonly string[] | null {
   const lines = readWriting(value);
   const plain = lines.every(
-    ({ list, parts }) =>
+    ({ list, parts, drawing }) =>
       list === undefined &&
+      drawing === undefined &&
       parts.every((part) => 'text' in part && marks.every(([mark]) => part[mark] !== true)),
   );
   return plain && writeWriting(lines) === value
@@ -189,7 +206,7 @@ export const driver: ComponentDriver<Model, readonly string[]> = {
     const value = example ?? state.answers[component.id] ?? '';
     if (tools.length > 0) {
       const lines = readWriting(value).map(lineExpected);
-      const count = wordsOf(lines.map(([, shown = '']) => shown).join('\n'));
+      const count = wordsOf(lines.map(([kind, shown = '']) => (kind === 'drawing' ? '' : shown)).join('\n'));
       return {
         lines,
         locked: state.disabled || example !== null,
@@ -289,8 +306,14 @@ function formattedTexts(element: Element, component: Model, locale: string): Che
   if (example !== null) return shared;
   const bar = root.querySelector('[data-row="tools"]') as HTMLElement;
   const names = [...bar.querySelectorAll<HTMLElement>('.tool')].map((tool) => tool.ariaLabel);
-  // What the keys do too is not in a narrow bar.
-  const spared = [words['writing.underline'], words['writing.numbers'], words['controls.redo']];
+  // What the keys do too is not in a narrow bar, sooner where it has the pen as well.
+  const draws = tools.includes('draw');
+  const spared = [
+    ...(draws ? [words['writing.italic']] : []),
+    words['writing.underline'],
+    words['writing.numbers'],
+    words['controls.redo'],
+  ];
   const all = [
     ...(tools.includes('format')
       ? (['bold', 'italic', 'underline', 'bullets', 'numbers'] as const).map(
@@ -298,6 +321,7 @@ function formattedTexts(element: Element, component: Model, locale: string): Che
         )
       : []),
     ...(tools.includes('formula') ? [words['writing.formula']] : []),
+    ...(draws ? [words['writing.draw']] : []),
     words['controls.undo'],
     words['controls.redo'],
   ];
@@ -306,7 +330,9 @@ function formattedTexts(element: Element, component: Model, locale: string): Che
     [
       'tools',
       names,
-      all.filter((name) => bar.clientWidth >= 420 || !spared.includes(name) || names.includes(name)),
+      all.filter(
+        (name) => bar.clientWidth >= (draws ? 466 : 420) || !spared.includes(name) || names.includes(name),
+      ),
     ],
     ['described by', box.getAttribute('aria-describedby'), 'count'],
     ['placeholder', box.ariaPlaceholder, placeholder === '' ? words['writing.hint'] : placeholder],

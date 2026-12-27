@@ -1,7 +1,7 @@
 /**
  * A drawing as a picture, away from its board: nothing in it works, and nothing takes the focus. Loads where a drawing
- * shows outside a board: the first time a task's scratchpad has something on it (player/scratchpad.ts). Axes bring what
- * draws them with the first picture that has some.
+ * shows outside a board: the first time a task's scratchpad has something on it (player/scratchpad.ts), or a text has a
+ * drawing in it (`drawingPicture` of controls.ts). Axes bring what draws them with the first picture that has some.
  */
 import {
   DRAWING_SQUARE,
@@ -9,6 +9,7 @@ import {
   type DrawingItem,
   drawItem,
   drawingBox,
+  drawingPatch,
   drawPaper,
   readDrawing,
 } from '@astl/core/drawing';
@@ -39,6 +40,18 @@ function topOf(items: readonly DrawingItem[]): DrawingBox {
 export async function smallPicture(value: string, lang: string): Promise<SVGSVGElement | null> {
   const items = readDrawing(value) ?? [];
   return items.length === 0 ? null : draw(items, topOf(items), lang);
+}
+
+/** A sheet with nothing on it that can be shown: what is no drawing, or one of a later version. */
+const BLANK: DrawingBox = { x: 0, y: 0, width: 12 * G, height: 4 * G };
+
+/** All of a drawing, on its squares and one more around it; as wide as it is drawn, or as its place where that is less. */
+export async function wholePicture(value: string, lang: string): Promise<SVGSVGElement> {
+  const items = readDrawing(value) ?? [];
+  const box = items.length === 0 ? BLANK : drawingPatch(items.map(drawingBox));
+  const picture = await draw(items, box, lang);
+  picture.style.inlineSize = `${box.width}px`;
+  return picture;
 }
 
 /** The part of a drawing in `box`. */
@@ -73,8 +86,10 @@ const pictureSheet = css`
     ${drawn}
     display: block;
     inline-size: 100%;
+    max-inline-size: 100%;
     block-size: auto;
     direction: ltr;
+    white-space: normal;
   }
   .astl-picture foreignObject {
     font-weight: 400;

@@ -37,6 +37,7 @@ import {
   type WritingMarks,
   type WritingPart,
   writeWriting,
+  writingDrawings,
 } from '@astl/core/writing';
 import type { DrawingSvgOptions } from './drawing.js';
 import { parseHtml } from './html.js';
@@ -49,7 +50,7 @@ export * from './open-reply.js';
  * An answer: text with the signs of formatted answers (`@astl/core/writing`), `''` when nothing is written, or what is
  * on a drawing (`@astl/core/drawing`): its items as the format has them, texts and formulas first and in the order they
  * are read, all strokes of the pen as one item `{ type: 'pen', strokes, at, size }`. What those show is in the picture
- * (`drawingSvg`) alone.
+ * (`drawingSvg`) alone. A drawing in a text is `[drawing 1]` there, by its number.
  */
 export type BriefAnswer = string | readonly JsonObject[];
 
@@ -67,6 +68,14 @@ export interface BriefScratchpad {
   /** What is on it, as a drawing answer has its items. */
   readonly items: readonly JsonObject[];
   /** The options that show it: `drawingSvg(scratchpads[scratchpad.task], scratchpad.drawing)`. */
+  readonly drawing: DrawingSvgOptions;
+}
+
+/** A drawing in a formatted answer. */
+export interface BriefDrawing {
+  /** What is on it, as a drawing answer has its items; nothing of one that cannot be read. */
+  readonly items: readonly JsonObject[];
+  /** The options that show it: `drawingSvg(writingDrawings(answers[slot])[i], drawings[i].drawing)`. */
   readonly drawing: DrawingSvgOptions;
 }
 
@@ -90,6 +99,10 @@ export interface OpenBrief {
   readonly graderNote: string | null;
   /** Of a drawing, the options that show it as its question does: `drawingSvg(answers[slot], brief.drawing)`. */
   readonly drawing?: DrawingSvgOptions;
+  /** The drawings in a formatted answer, `[drawing 1]` the first; absent without any. */
+  readonly drawings?: readonly BriefDrawing[];
+  /** Those in its model answer, which has numbers of its own. */
+  readonly modelDrawings?: readonly BriefDrawing[];
   /**
    * The working on the scratchpad of its task, the student's own like the answer; absent when nothing is on it, or when
    * the options have no scratchpads.
@@ -316,9 +329,19 @@ function itemsOf(value: string, rtl: boolean): readonly JsonObject[] {
 const plain = (written: string): string =>
   writeWriting(written.split(/\r\n?|\n/).map((line) => ({ parts: [{ text: line }] })));
 
+/** A formatted answer with a number in the place of each drawing: what is on it stands beside the text. */
+function numbered(value: string): string {
+  let count = 0;
+  return writeWriting(
+    readWriting(value).map((line) =>
+      line.drawing === undefined ? line : { parts: [{ text: `[drawing ${++count}]` }] },
+    ),
+  );
+}
+
 function answerOf(value: string, kind: string, rtl: boolean): BriefAnswer {
   if (kind === DRAWING_SLOT_KIND) return itemsOf(value, rtl);
-  return kind === WRITING_SLOT_KIND ? writeWriting(readWriting(value)) : plain(value);
+  return kind === WRITING_SLOT_KIND ? numbered(value) : plain(value);
 }
 
 /** How `drawingSvg` shows an answer to this question; a picture only with the size its place depends on. */
@@ -388,6 +411,12 @@ export function openBrief(
   const given = typeof answer === 'string' && isStorable(answer, kind) ? answer : '';
   const { criteria = [], points = 0, modelAnswer = null, graderNote = null } = key.rubrics?.[group] ?? {};
   const scratchpad = scratchpadOf(path, options.scratchpads ?? {}, lang, rtl);
+  const drawn = (name: 'drawings' | 'modelDrawings', written: string | null): Partial<OpenBrief> => {
+    const drawings = kind === WRITING_SLOT_KIND ? writingDrawings(written ?? '') : [];
+    if (drawings.length === 0) return {};
+    const drawing: DrawingSvgOptions = { paper: 'squares', cropped: true, lang };
+    return { [name]: drawings.map((one): BriefDrawing => ({ items: itemsOf(one, rtl), drawing })) };
+  };
   return {
     lang,
     kind,
@@ -403,6 +432,8 @@ export function openBrief(
     points,
     graderNote: graderNote === null ? null : plain(graderNote),
     ...(kind === DRAWING_SLOT_KIND ? { drawing: drawingOf(question, lang) } : {}),
+    ...drawn('drawings', given),
+    ...drawn('modelDrawings', modelAnswer),
     ...(scratchpad === null ? {} : { scratchpad }),
   };
 }

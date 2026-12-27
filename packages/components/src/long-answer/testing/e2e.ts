@@ -7,8 +7,8 @@ import type { E2eDriver } from '../../testing/e2e.js';
 /** MAX_OPEN_ANSWER_LENGTH (this file imports types only): the box's maxlength without an author maximum. */
 const MAX_LENGTH = 2000;
 
-/** What the format of formatted answers gives a meaning to: stored with a backslash, or a mark, a list, a formula. */
-const FORMAT = /[*$<\\]|^\d+\. /;
+/** What formatted answers give a meaning to: stored with a backslash, or a mark, a list, a formula, a drawing. */
+const FORMAT = /[*$<\\]|^\d+\. |^\{"format"/;
 
 export const driver: E2eDriver = {
   tag: 'astl-long-answer',

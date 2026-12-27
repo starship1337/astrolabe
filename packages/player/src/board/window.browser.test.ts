@@ -304,6 +304,38 @@ describe('a place with little room', () => {
     expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
   });
 
+  it.each([
+    ['pl', ''],
+    ['en', ''],
+    ['pl', 'Verdana, sans-serif'],
+    ['en', 'Verdana, sans-serif'],
+  ])(
+    'on a phone has the way back in one row with the buttons before it, however wide its face (%s, "%s")',
+    async (lang, face) => {
+      for (const width of [312, 320, 344, 360, 375, 390, 430]) {
+        await boardWindow(width, 700);
+        const host = await mountBoard({ width: width - 32, lang });
+        if (face !== '') host.style.setProperty('--astl-font-body', face);
+        await click(host, [60, 60]);
+        const [done, ...others] = all(host, '.bar.top .tool').reverse();
+        const at = done?.getBoundingClientRect() ?? new DOMRect();
+        expect([width, others.length > 2, at.width >= 44]).toEqual([width, true, true]);
+        for (const other of others) {
+          const { top, bottom, right } = other.getBoundingClientRect();
+          expect([width, other.textContent.trim(), top, bottom]).toEqual([
+            width,
+            other.textContent.trim(),
+            at.top,
+            at.bottom,
+          ]);
+          expect(right).toBeLessThanOrEqual(at.left);
+        }
+        expect(at.right).toBeLessThanOrEqual(width);
+        host.remove();
+      }
+    },
+  );
+
   it('is as high as a phone’s keyboard leaves of the window, with what is being typed in sight', async () => {
     const host = await onPhone();
     await press(host, 'Otwórz tablicę');

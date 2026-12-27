@@ -79,6 +79,7 @@ A student who writes `$5 \cdot 4=20$` and `The area is 20.` in the next line has
 | `answer` | what the student wrote, `""` when that is nothing; [of a drawing](#a-drawing), a list |
 | `modelAnswer`, `graderNote` | what the author wrote for whoever grades, `null` without it |
 | `criteria`, `points` | what the points are for, and what they add up to; an empty list and `0` without a rubric |
+| `drawings`, `modelDrawings` | what is on the [drawings between the lines](#drawings-in-a-text) of the answer, and of the model answer; absent without any |
 | `scratchpad` | what the student [worked out beside it](#the-working-beside-it); absent when there is nothing |
 
 - **One way to write everything.** Each text has the signs of formatted answers, the author's texts too: `**bold**`, `*
@@ -117,6 +118,24 @@ const svg = drawingSvg(submission.answers[slot], brief.drawing);
 Most models take a PNG and no SVG. A browser turns one into the other with its formulas drawn; other renderers show them
 as [lines of text](/reference/drawings/#show-a-drawing-without-the-player), which are in the brief anyway.
 
+### Drawings in a text
+
+A text answer may have [drawings between its lines](/reference/formatted-answers/#drawings). In the brief each of them
+is a line with its number, `[drawing 1]`, and `brief.drawings` has what is on them in the same order: a list like that
+of [a drawing](#a-drawing) as `items`, and the options for its picture as `drawing`.
+
+```ts
+import { drawingSvg } from '@astl/astrolabe/drawing';
+import { writingDrawings } from '@astl/astrolabe/writing';
+
+const pictures = writingDrawings(submission.answers[slot]).map((drawing, i) =>
+  drawingSvg(drawing, brief.drawings[i].drawing),
+);
+```
+
+A model answer has numbers of its own, and its drawings are in `brief.modelDrawings`. Say in the prompt which picture is
+which.
+
 ### The working beside it
 
 A student may work a task out on its [scratchpad](/reference/player/#scratchpads) and write down the result alone. Give
@@ -142,11 +161,12 @@ nothing else has it as their only answer.
 Send your rules as the system message and the brief, as JSON, as the user's:
 
 ```ts
-const { drawing, ...data } = brief; // the paper and the picture are for drawingSvg
+// `drawing`, there and beside the items of each drawing, is for drawingSvg.
+const data = JSON.stringify(brief, (key, value) => (key === 'drawing' ? undefined : value));
 
 const messages = [
   { role: 'system', content: rules },
-  { role: 'user', content: JSON.stringify(data) },
+  { role: 'user', content: data },
 ];
 ```
 
@@ -288,8 +308,8 @@ const brief = openBrief(draft.view, draft.key, {}, alone.metadata.open[0]);
 - **Show it before you write it.** A model's calculations can be wrong, and the author answers for the points.
 - **Ask for the signs of the brief.** `setRubric` takes the model answer and the text of each criterion with them, and
   turns the bold and the formulas of a criterion into the source's own.
-- **A drawing** a model can only describe. Leave `modelAnswer` out then: the author draws it, and what is left out stays
-  as it is.
+- **A drawing** a model can only describe. Leave `modelAnswer` out where the answer is one: the author draws it, and
+  what is left out stays as it is.
 
 ## Before a student's words leave your server
 

@@ -395,6 +395,7 @@ describe('issues', () => {
       answer('drawing', drawing),
       answer('drawing', axes),
       answer('writing', '**Bold**, &lt;u>underlined&lt;/u>, $x^2$'),
+      answer('writing', `Like this:\n${drawing}\nand so`),
     ])
       expect(issuesOf(source)).toEqual([]);
     const said = (kept: string, text: string) => {
@@ -404,7 +405,10 @@ describe('issues', () => {
     };
     expect(said('open', 'a'.repeat(2001))).toContain('at most 2,000 characters');
     expect(said('writing', '<strong>Bold</strong>')).toContain('**bold**');
-    expect(said('writing', 'a'.repeat(20_001))).toContain('at most 20,000 characters');
+    expect(said('writing', 'a'.repeat(20_001))).toContain('at most 20,000 characters without the drawings');
+    expect(said('writing', `a\n${drawing.replace('line', 'cube')}`)).toContain(
+      'the JSON of a drawing alone on a line',
+    );
     expect(said('drawing', 'A house')).toContain('(drawing/1, or drawing/2 with axes)');
     expect(said('drawing', `<p>${drawing}</p>`)).toContain('at most 100,000 characters');
   });

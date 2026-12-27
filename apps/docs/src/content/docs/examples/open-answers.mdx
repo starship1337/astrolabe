@@ -1,6 +1,6 @@
 ---
 title: Open answers
-description: Three tasks for a teacher to read - an explanation with bold words and formulas, a solution worked out step by step and a drawing on squared paper - with a model answer to compare them with.
+description: Three tasks for a teacher to read - an explanation with bold words and formulas, a solution worked out step by step with a drawing in it and a circuit on squared paper - with a model answer to compare them with.
 sidebar:
   label: Open answers
 ---
@@ -10,9 +10,10 @@ import LivePlayer from '../../../components/LivePlayer.astro';
 import { openExercise, pageWith } from '../../../lib/examples.ts';
 
 Some answers no program can check: an explanation, a solution with every step of it, a plan. Here are three such tasks
-for a teacher to read. Write why ice floats, with a list or a word in bold. On the next page work the time out: type
-`25*10*1.6=400`, press `Enter` and go on in the next line. On the last one draw the circuit. Once there is an answer, the
-button under it shows a model answer and what the points are for: tick what yours has.
+for a teacher to read. Write why ice floats, with a list or a word in bold. On the next page press the pen and draw the
+pool in your answer, then work the time out under it: the button beside the pen takes `25*10*1.6=400`, and `Enter` goes
+on in the next line. On the last one draw the circuit. Once there is an answer, the button under it shows a model answer
+and what the points are for: tick what yours has.
 
 What you write and draw stays in this browser, so it is there again after a reload of the page.
 
@@ -25,8 +26,9 @@ What you write and draw stays in this browser, so it is there again after a relo
 ## What it uses
 
 - **[`<astl-long-answer>`](/reference/components/astl-long-answer/) with `tools`**: `format` for bold words and lists,
-  `formula` for formulas, calculations and chemistry. A solution step by step is one formula in a line, under another:
-  [the editor and its keys](/reference/formatted-answers/#the-editor).
+  `formula` for formulas, calculations and chemistry, `draw` for [drawings between the
+  lines](/reference/formatted-answers/#drawings). A solution step by step is one formula in a line, under another: [the
+  editor and its keys](/reference/formatted-answers/#the-editor).
 - **`minwords`**, which tells the student how much is asked for. Nothing blocks a shorter answer.
 - **[`<astl-drawing>`](/reference/components/astl-drawing/)**: a sheet of squared paper with
   [its tools and their letters](/reference/drawings/#the-board).

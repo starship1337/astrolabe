@@ -1,44 +1,67 @@
-import { MAX_WRITING_LENGTH } from '@astl/core';
+import { MAX_DRAWING_LENGTH, MAX_WRITING_LENGTH } from '@astl/core';
 import { readWriting, writeWriting } from '@astl/core/writing';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
 import { AllSelection, type Command, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LOOSE_WRITINGS, WRITINGS } from '../../../core/src/testing/writings.js';
+import { DRAWN_WRITINGS, LOOSE_WRITINGS, WRITINGS } from '../../../core/src/testing/writings.js';
 import {
   addFormula,
   answerOf,
+  caretIn,
   closeFormula,
   docOf,
+  drawOn,
   editFormula,
+  firstOn,
   hasMark,
+  linesAround,
   linesOf,
   listOf,
   nextFormula,
   openFormula,
+  openSheet,
+  pickedDrawing,
+  removeDrawing,
+  type Sheet,
   schema,
   stepBack,
   stepOn,
+  taken,
   textState,
   toggleList,
+  typeAfterDrawing,
   typeFormula,
 } from './text.js';
 
-const BOTH = ['format', 'formula'];
+const ALL = ['format', 'formula', 'draw'];
 const MAC = /Mac|iP(hone|[oa]d)/.test(navigator.platform);
+
+/** A drawing with nothing on it but its number, which a text here has a line of its own for: `[1]`. */
+const drawing = (number: number | string): string => `{"format":"drawing/1","items":[${number}]}`;
+const drawings = (text: string): string => text.replace(/^\[(\d)\]$/gm, (_, number) => drawing(number));
+const numbered = (value: string): string =>
+  value.replace(/^\{"format":"drawing\/1","items":(\[\d\])\}$/gm, '$1');
 
 /**
  * An editor without a page: a state that commands, keys and typed letters change. Its text is an answer as it is
- * stored, every line of it, with a bar where the caret is or two around what is selected: `a|b`, `* |one| two`.
+ * stored, every line of it, with a bar where the caret is or two around what is selected: `a|b`, `* |one| two`, `|[1]|`.
  */
 class Hand {
   state;
 
-  constructor(text = '|', tools: readonly string[] = BOTH) {
-    this.state = textState(readWriting(text.replaceAll('|', '')), tools);
+  constructor(text = '|', tools: readonly string[] = ALL) {
+    this.state = textState(readWriting(drawings(text.replaceAll('|', ''))), tools);
+    const picked = /^\|\[(\d)\]\|$/m.exec(text)?.[1];
+    if (picked !== undefined) {
+      this.state.doc.descendants((node, pos) => {
+        if (node.attrs.value === drawing(picked)) this.select(pos);
+      });
+      return;
+    }
     const bars: number[] = [];
-    docOf(readWriting(text)).descendants((node, pos) => {
+    textState(readWriting(drawings(text)), tools).doc.descendants((node, pos) => {
       for (const { index } of (node.text ?? '').matchAll(/\|/g)) bars.push(pos + index - bars.length);
     });
     const [from, to = from] = bars;
@@ -54,12 +77,16 @@ class Hand {
   get text(): string {
     const { tr, selection } = this.state;
     const { from, to, $from, $to, empty } = selection;
-    tr.insertText('|', to);
-    if (!empty) tr.insert(from, schema.text('|', $from.marksAcross($to)));
+    const picked = pickedDrawing(this.state);
+    if (picked === null) {
+      tr.insertText('|', to);
+      if (!empty) tr.insert(from, schema.text('|', $from.marksAcross($to)));
+    }
     let number = 0;
     return linesOf(tr.doc)
-      .map(({ list, parts }) => {
+      .map(({ list, parts, drawing: value }) => {
         number = list === 'numbers' ? number + 1 : 0;
+        if (value !== undefined) return value === picked?.value ? `|${numbered(value)}|` : numbered(value);
         const sign = { bullets: '* ', numbers: `${number}. `, none: '' }[list ?? 'none'];
         return sign + writeWriting([{ parts }]);
       })
@@ -131,9 +158,12 @@ afterEach(() => {
 });
 
 describe('a text and the answer it is', () => {
-  it.each(Object.entries(WRITINGS))('%s goes to the editor and back as it was', (_name, value) => {
-    expect(answerOf(textState(readWriting(value), BOTH).doc)).toBe(value);
-  });
+  it.each(Object.entries({ ...WRITINGS, ...DRAWN_WRITINGS }))(
+    '%s goes to the editor and back as it was',
+    (_name, value) => {
+      expect(answerOf(textState(readWriting(value), ALL).doc)).toBe(value);
+    },
+  );
 
   it.each(LOOSE_WRITINGS)('takes %s', (_name, given, written) => {
     expect(answerOf(docOf(readWriting(given)))).toBe(written);
@@ -143,7 +173,7 @@ describe('a text and the answer it is', () => {
     const value = fc.oneof(fc.string({ unit: 'binary' }), fc.stringMatching(/^[ab *$\\<u>/.1\n]{0,40}$/));
     fc.assert(
       fc.property(value, (stored) => {
-        const { doc } = textState(readWriting(stored), BOTH);
+        const { doc } = textState(readWriting(stored), ALL);
         doc.check();
         expect(answerOf(doc)).toBe(writeWriting(readWriting(stored)));
       }),
@@ -152,7 +182,7 @@ describe('a text and the answer it is', () => {
 
   it('begins with an empty line where nothing is written, and with the caret at the end of what is', () => {
     expect(new Hand().text).toBe('|');
-    const { doc, selection } = textState(readWriting(WRITINGS.breath), BOTH);
+    const { doc, selection } = textState(readWriting(WRITINGS.breath), ALL);
     expect(selection.empty).toBe(true);
     expect(selection.from).toBe(doc.content.size - 1);
   });
@@ -174,12 +204,12 @@ describe('a text and the answer it is', () => {
     for (const text of texts) {
       const [beginning = '', rest = ''] = text.split('|');
       const hand = new Hand();
-      hand.state = textState(readWriting(beginning + rest), BOTH, beginning);
+      hand.state = textState(readWriting(beginning + rest), ALL, beginning);
       expect(hand.text).toBe(text);
     }
     // In a sign of the format there is no such place: near it, then.
     for (const beginning of ['*', '1.', '**bo', 'So $n', '**bold** and *mo'])
-      expect(textState(readWriting('**bold** and *more*'), BOTH, beginning).selection.empty).toBe(true);
+      expect(textState(readWriting('**bold** and *more*'), ALL, beginning).selection.empty).toBe(true);
   });
 
   it('is only what its tools can make', () => {
@@ -188,6 +218,16 @@ describe('a text and the answer it is', () => {
     expect(made('format', 'formula')).toBe(value);
     expect(made('formula')).toBe('Masa to 2 kg, a $\\frac{1}{2}$ z tego\nto dużo.');
     expect(made('format')).toBe('1. Masa to **2** *kg*, a 1/2 z tego\n2. to <u>dużo</u>.');
+  });
+
+  it('has a drawing only with the tool for it', () => {
+    const lines = readWriting(drawings('a\n[1]\n**b**'));
+    expect(numbered(answerOf(textState(lines, ['draw']).doc))).toBe('a\n[1]\nb');
+    expect(answerOf(textState(lines, ['format', 'formula']).doc)).toBe('a\n**b**');
+    // What is pasted too.
+    const slice = docOf(lines).slice(0);
+    expect(linesOf(docOf([]).copy(taken(slice, ['draw']).content))).toHaveLength(3);
+    expect(linesOf(docOf([]).copy(taken(slice, ['format']).content))).toHaveLength(2);
   });
 });
 
@@ -488,6 +528,158 @@ describe('a solution line by line', () => {
   });
 });
 
+describe('a drawing in the text', () => {
+  /** What `value` on the sheet leaves, open or done with. */
+  const put = (hand: Hand, sheet: Sheet, value: string): Hand => {
+    const state = drawOn(sheet, value);
+    if (state !== null) hand.state = state;
+    hand.state.doc.check();
+    return hand;
+  };
+  const draw = (text: string, value = drawing(1)): Hand => {
+    const hand = new Hand(text);
+    return put(hand, openSheet(hand.state), value);
+  };
+
+  it('has a line before it, after it and between it and another, which are no part of the answer', () => {
+    const hand = new Hand('[1]\n[2]');
+    expect(hand.text).toBe('\n[1]\n\n[2]\n|');
+    expect(numbered(answerOf(hand.state.doc))).toBe('[1]\n[2]');
+    expect(numbered(answerOf(hand.type('a').state.doc))).toBe('[1]\n[2]\na');
+    // Lines left free on purpose stay.
+    expect(numbered(answerOf(new Hand('a\n\n[1]\n\nb').state.doc))).toBe('a\n\n[1]\n\nb');
+    expect(answerOf(new Hand('\n').state.doc)).toBe('');
+  });
+
+  it.each([
+    ['in an empty text', '|', '\n[1]\n|'],
+    ['in the place of an empty line', 'a\n|\nb', 'a\n[1]\n|b'],
+    ['after a line', 'a|', 'a\n[1]\n|'],
+    ['between two lines', 'a|\nb', 'a\n[1]\n|b'],
+    ['before a line', 'a\n|b', 'a\n[1]\n|b'],
+    ['before the first line', '|a', '\n[1]\n|a'],
+    ['in the middle of a line, which parts', 'a**b|c**', 'a**b**\n[1]\n**|c**'],
+    ['after what is selected', 'a |b| c', 'a b\n[1]\n| c'],
+    ['after all lines selected', '|a\nb|', 'a\nb\n[1]\n|'],
+    ['before an item, which parts the list', '1. a\n2. |b', '1. a\n[1]\n1. |b'],
+    ['after an item', '* a|\n* b', '* a\n[1]\n* |b'],
+    ['before a list', '* |a\n* b', '\n[1]\n* |a\n* b'],
+    ['after a list', '* a\n* b|', '* a\n* b\n[1]\n|'],
+    ['in the middle of an item', '* a|b\n* c', '* a\n[1]\n* |b\n* c'],
+    ['in the place of an empty item', '* a\n* |\n* b', '* a\n[1]\n* |b'],
+    ['in the place of the only item', '* |', '\n[1]\n|'],
+    ['after another drawing', '[2]\n|', '\n[2]\n\n[1]\n|'],
+  ])('comes %s', (_where, before, after) => {
+    expect(draw(before).text).toBe(after);
+  });
+
+  it('parts the text around its sheet as it does itself', () => {
+    const around = (text: string): readonly string[] =>
+      linesAround(openSheet(new Hand(text).state)).map((lines) => numbered(writeWriting(lines)));
+    expect(around('|')).toEqual(['', '']);
+    expect(around('a|')).toEqual(['a', '']);
+    expect(around('1. a|b\n2. c')).toEqual(['1. a', '1. b\n2. c']);
+    expect(around('a\n|[1]|\n[2]\nb')).toEqual(['a', '[2]\nb']);
+  });
+
+  it('is in the text from its first line on, and all of it is one step to undo', () => {
+    const hand = new Hand().type('ab');
+    hand.dispatch(hand.state.tr.setSelection(TextSelection.create(hand.state.doc, 2)));
+    const sheet = openSheet(hand.state);
+    expect(firstOn(sheet)).toBe('');
+    for (const value of [drawing(1), drawing(2), '', drawing(3)]) put(hand, sheet, value);
+    expect(hand.type('c').text).toBe('a\n[3]\nc|b');
+    expect(hand.run(stepBack).text).toBe('a\n[3]\n|b');
+    expect(hand.run(stepBack).text).toBe('a|b');
+    expect(hand.run(stepBack).text).toBe('|');
+    expect(hand.undos).toBe(0);
+    for (const text of ['ab', 'a\n[3]\nb', 'a\n[3]\ncb'])
+      expect(numbered(answerOf(hand.run(stepOn).state.doc))).toBe(text);
+  });
+
+  it('leaves no trace of a sheet with nothing on it', () => {
+    const hand = new Hand().type('a').run(stepBack);
+    const before = hand.state;
+    const sheet = openSheet(before);
+    put(put(hand, sheet, drawing(1)), sheet, '');
+    expect(hand.state).toBe(before);
+    expect(redoDepth(hand.state)).toBe(1);
+  });
+
+  it('is drawn on where it is picked, in one step, and one left as it was in none', () => {
+    const hand = new Hand('a\n|[1]|\nb');
+    const sheet = openSheet(hand.state);
+    expect(firstOn(sheet)).toBe(drawing(1));
+    expect(put(hand, sheet, drawing(1)).text).toBe('a\n[1]\n|b');
+    expect(hand.undos).toBe(0);
+    for (const value of [drawing(2), drawing(3)]) put(hand, sheet, value);
+    expect(hand.text).toBe('a\n[3]\n|b');
+    expect(numbered(answerOf(hand.run(stepBack).state.doc))).toBe('a\n[1]\nb');
+    expect(hand.undos).toBe(0);
+  });
+
+  it('goes once nothing is left on it, and comes back', () => {
+    const hand = new Hand('a\n|[1]|\nb');
+    put(hand, openSheet(hand.state), '');
+    expect(hand.text).toBe('a|\nb');
+    expect(numbered(answerOf(hand.run(stepBack).state.doc))).toBe('a\n[1]\nb');
+  });
+
+  it.each([
+    ['a\n|[1]|\nb', 'a|\nb'],
+    ['|[1]|', '|'],
+    ['a\n|[1]|', 'a|'],
+    ['|[1]|\nb', '|b'],
+    ['a\n\n|[1]|\n\nb', 'a\n|\nb'],
+    ['* a\n|[1]|\n* b', '* a|\n* b'],
+    ['[2]\n|[1]|\n[3]', '\n[2]\n|\n[3]\n'],
+  ])('is taken away by a key: %j', (before, after) => {
+    for (const key of ['Backspace', 'Delete', 'Mod-Backspace']) {
+      const hand = new Hand(before).press(key);
+      expect(hand.text).toBe(after);
+      expect(numbered(answerOf(hand.run(stepBack).state.doc))).toBe(before.replaceAll('|', ''));
+    }
+    expect(new Hand(before).run(removeDrawing).text).toBe(after);
+  });
+
+  it('is picked by a key at the edge of a line beside it, not taken away', () => {
+    expect(new Hand('a\n[1]\n|b').press('Backspace').text).toBe('a\n|[1]|\nb');
+    expect(new Hand('a|\n[1]\nb').press('Delete').text).toBe('a\n|[1]|\nb');
+    expect(new Hand('[1]\n|').press('Backspace').text).toBe('\n|[1]|\n');
+    // An item becomes a line first.
+    expect(new Hand('[1]\n* |b').press('Backspace').text).toBe('\n[1]\n|b');
+    expect(new Hand('[1]\n* |b').press('Backspace', 'Backspace').text).toBe('\n|[1]|\nb');
+  });
+
+  it('stays when somebody types or adds a formula with it picked: that goes on the line after it', () => {
+    expect(new Hand('a\n|[1]|\nb').run(typeAfterDrawing('c')).text).toBe('a\n[1]\nc|b');
+    expect(new Hand('|[1]|').run(typeAfterDrawing('c')).text).toBe('\n[1]\nc|');
+    expect(new Hand('a|').run(typeAfterDrawing('c')).text).toBe('a|');
+    expect(new Hand('|[1]|').run(addFormula('maths')).formula('x').text).toBe('\n[1]\n$x$|');
+    // The editor opens it: nothing is parted.
+    expect(new Hand('a\n|[1]|\nb').press('Enter').text).toBe('a\n|[1]|\nb');
+  });
+
+  it('is a line among others to what works on many', () => {
+    expect(new Hand('|a\n[1]\nb|').press('Backspace').text).toBe('|');
+    expect(new Hand('|a\n[1]\nb|').press('Mod-b').text).toBe('**|a**\n[1]\n**b|**');
+    expect(new Hand('|a\n[1]\nb|').run(toggleList('numbers')).text).toBe('1. |a\n[1]\n1. b|');
+    expect(new Hand('* a\n[1]\n* b|').press('Mod-Shift-8').text).toBe('* a\n[1]\nb|');
+  });
+
+  it('gives the caret to a line of the text', () => {
+    const { state } = new Hand('a\n* b\n[1]\nc\nd|');
+    const at = (index: number): string => {
+      const hand = new Hand();
+      hand.state = caretIn(state, index);
+      return hand.text;
+    };
+    expect(at(1)).toBe('a\n* b|\n[1]\nc\nd');
+    expect(at(-2)).toBe('a\n* b\n[1]\nc|\nd');
+    expect(at(7)).toBe('a\n* b\n[1]\nc\nd|');
+  });
+});
+
 describe('the longest answer', () => {
   it('takes no letter more, and lets any go', () => {
     const full = 'a'.repeat(MAX_WRITING_LENGTH);
@@ -503,6 +695,18 @@ describe('the longest answer', () => {
     expect(answerOf(hand.state.doc)).toHaveLength(MAX_WRITING_LENGTH + 10);
     hand.dispatch(hand.state.tr.delete(1, 3));
     expect(answerOf(hand.state.doc)).toHaveLength(MAX_WRITING_LENGTH + 8);
+  });
+
+  it('has as much room again for its drawings, and no more', () => {
+    const long = (length: number): string => drawing(`"${'a'.repeat(length - drawing('""').length)}"`);
+    const hand = new Hand(`${'a'.repeat(MAX_WRITING_LENGTH - 2)}|`);
+    expect(drawOn(openSheet(hand.state), long(MAX_DRAWING_LENGTH + 1))).toBeNull();
+    const drawn = drawOn(openSheet(hand.state), long(MAX_DRAWING_LENGTH));
+    hand.state = drawn ?? hand.state;
+    expect([...answerOf(hand.state.doc)]).toHaveLength(MAX_WRITING_LENGTH - 1 + MAX_DRAWING_LENGTH);
+    expect(drawOn(openSheet(hand.state), drawing(1))).toBeNull();
+    // The text goes on by itself: a letter more, and the line it is on.
+    expect(answerOf(hand.type('bc').state.doc).endsWith('}')).toBe(true);
   });
 });
 
@@ -534,8 +738,35 @@ describe('whatever is done to a text', () => {
       hand.run(closeFormula).dispatch(tr.setSelection(TextSelection.between(at(one), at(other))));
     },
   }));
-  const steps = fc.array(fc.oneof({ weight: 3, arbitrary: press }, type, formula, select), { maxLength: 25 });
-  const start = fc.constantFrom('|', 'a|b', '* a\n* b|\nc\n1. d', ...Object.values(WRITINGS));
+  const sheet = fc
+    .tuple(fc.nat(20), fc.array(fc.constantFrom('', drawing(1), drawing(2)), { maxLength: 3 }))
+    .map(([pick, values]) => ({
+      name: `draw ${values.map(numbered).join(', ')}`,
+      act: (hand: Hand) => {
+        hand.run(closeFormula);
+        const places: number[] = [];
+        hand.state.doc.descendants((node, pos) => {
+          if (node.type === schema.nodes.drawing) places.push(pos);
+        });
+        // One that is there, else a new one.
+        const place = places[pick];
+        if (place !== undefined) hand.select(place);
+        const open = openSheet(hand.state);
+        for (const value of values) hand.state = drawOn(open, value) ?? hand.state;
+        hand.state.doc.check();
+      },
+    }));
+  const steps = fc.array(fc.oneof({ weight: 3, arbitrary: press }, type, formula, select, sheet), {
+    maxLength: 25,
+  });
+  const start = fc.constantFrom(
+    '|',
+    'a|b',
+    '* a\n* b|\nc\n1. d',
+    '[1]\n* a|\n[2]',
+    ...Object.values(WRITINGS),
+    ...Object.values(DRAWN_WRITINGS),
+  );
 
   it('keeps it a text that its answer says all of, and every step can be undone and done again', () => {
     fc.assert(
@@ -551,6 +782,7 @@ describe('whatever is done to a text', () => {
             expect(
               now.child(i).type !== now.child(i - 1).type || now.child(i).type === schema.nodes.paragraph,
             ).toBe(true);
+          expect([now.firstChild?.type, now.lastChild?.type]).not.toContain(schema.nodes.drawing);
         }
         hand.run(closeFormula);
         while (redoDepth(hand.state) > 0) hand.run(stepOn);

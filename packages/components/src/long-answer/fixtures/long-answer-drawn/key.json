@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "a4a2d9f6561016e13d1d4ae5dc2cadba396f5031eb4e8cc4a814bd16154427a8",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kkj2krhbt7sebir5k": {
+      "kind": "writing",
+      "group": "kkj2krhbt7sebir5k",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "kkj2krhbt7sebir5k": {
+      "points": 3,
+      "criteria": [
+        {
+          "id": "k4tqsi2y2lm6z4byg",
+          "html": "A drawing with both sides and the path",
+          "points": 1
+        },
+        {
+          "id": "kzjmjycs6muw65h5g",
+          "html": "The squares of the two sides added",
+          "points": 1
+        },
+        {
+          "id": "kqvdtqov7ch3tcsgy",
+          "html": "The length of the path, with its unit",
+          "points": 1
+        }
+      ],
+      "modelAnswer": "The path is the diagonal of a rectangle:\n{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,60],\"size\":[240,100]},{\"type\":\"line\",\"from\":[40,160],\"to\":[280,60],\"color\":\"red\",\"dashed\":true},{\"type\":\"text\",\"at\":[140,28],\"text\":\"24 m\",\"size\":[48,26]},{\"type\":\"text\",\"at\":[292,97],\"text\":\"10 m\",\"size\":[48,26]},{\"type\":\"text\",\"at\":[150,112],\"text\":\"d\",\"size\":[12,26],\"color\":\"red\"}]}\n$24^2+10^2=676$\nSo it is **26 m** long.",
+      "graderNote": null
+    }
+  }
+}

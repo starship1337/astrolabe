@@ -264,6 +264,40 @@ Potrzebny jest tlen.</astl-model-answer><astl-grader-note>Uznaj też inne słowa
     expect(copy.shadowRoot?.querySelector('button, [contenteditable="true"]')).toBeNull();
   });
 
+  it('has a drawing between the lines of a formatted answer, made and shown with the student’s own tools', async () => {
+    const { editor } = await mountEditor({
+      attributes: { locale: 'pl' },
+      value: doc(FORMATTED.replace('format formula', 'format formula draw')),
+    });
+    const shadow = await grading(editor, 'astl-long-answer');
+    await press(shadow, 'Napisz rozwiązanie');
+    const answer = await opened(shadow, 'astl-long-answer');
+    await waitFor(() => deepActiveElement()?.getAttribute('contenteditable') === 'true');
+    await userEvent.keyboard('Liczby na osi:');
+    await pressOn(answer, 'Rysunek');
+    const sheet = await waitFor(() => answer.shadowRoot?.querySelector<WithBoard>('astl-drawing-sheet'));
+    await waitFor(() => sheet.shadowRoot?.querySelector('.sheet') === sheet.shadowRoot?.activeElement);
+    await keys(sheet, 'L');
+    await drag(sheet, [40, 100], [340, 100]);
+    await pressOn(sheet, 'Gotowe');
+    await waitFor(() => deepActiveElement()?.getAttribute('contenteditable') === 'true');
+    await userEvent.keyboard('Każda trzecia.{Escape}');
+    await back(shadow);
+    const line = '{"format":"drawing/1","items":[{"type":"line","from":[40,100],"to":[340,100]}]}';
+    expect(question(editor)).toContain(
+      `<astl-model-answer>\nLiczby na osi:\n${line}\nKażda trzecia.</astl-model-answer>`,
+    );
+    expect(codes(editor)).toEqual(['RUBRIC_NO_CRITERIA']);
+    const copy = await picture(shadow);
+    await waitFor(() => copy.shadowRoot?.querySelector('.drawn svg'));
+    expect(copy.shadowRoot?.querySelector('.drawn [role="img"]')?.ariaLabel).toBe('Rysunek, 1 element');
+    expect([...(copy.shadowRoot?.querySelectorAll('.text > p') ?? [])].map(text)).toEqual([
+      'Liczby na osi:',
+      'Każda trzecia.',
+    ]);
+    expect(copy.shadowRoot?.querySelector('button, [contenteditable="true"]')).toBeNull();
+  });
+
   it('writes into the question it was opened for, whatever is selected meanwhile', async () => {
     const other = DRAWING.replace('plan', 'drugi').replace('Narysuj odcinek i podpisz go.', 'Narysuj koło.');
     const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: doc(DRAWING, other) });

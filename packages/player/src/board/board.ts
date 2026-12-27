@@ -9,6 +9,7 @@
  * - The whole window holds the same board, with the question at hand and a zoom. A place narrower than `CARD` has no
  *   room to draw in: the page shows the drawing, and a button under it opens the window.
  * - A board that fills its place (a scratchpad beside a card) scrolls in it, and two fingers move its sheet.
+ * - One in a text stands between its lines until the student is done with it.
  * - Axes are set in a panel in the dock's place (graphs.ts), and where the author lets a formula draw its graph, the
  *   formulas are typed there.
  * - What is being typed counts as drawn from its first letter, so nothing waits for a last press to be kept.
@@ -91,9 +92,13 @@ export { boardStyles } from './styles.js';
 
 const G = DRAWING_SQUARE;
 
-/** Under this width of its place, in px, the board is a picture and a button; under the next its shapes share one. */
+/**
+ * Under this width of its place, in px, the board is a picture and a button; under the next its shapes share one, in a
+ * text sooner, whose bar ends with a button more.
+ */
 const CARD = 560;
 const TIGHT = 660;
+const TIGHT_WITHIN = 720;
 /** The card's picture shows at least this many rows of squares. */
 const CARD_ROWS = 10;
 /** How many changes can be undone. */
@@ -180,8 +185,10 @@ interface Gesture extends Moves {
 export interface BoardOptions extends WordsHost {
   /** Reports the drawing after a change: its value, `''` for an empty board. */
   report(value: string): void;
+  /** Whether a drawing fits into an answer that has more in it; asked before it is reported. */
+  fits?(value: string): boolean;
   announce(text: string): void;
-  /** The whole window closed. */
+  /** The whole window closed, or the student is done with a board in a text. */
   closed?(): void;
 }
 
@@ -196,6 +203,11 @@ export interface BoardView {
    * high as its place leaves, and what is longer scrolls in it.
    */
   readonly rows: number | 'fill';
+  /**
+   * In a text: what stands over the sheet and under it, between the tools and the dock. The bar ends with the button
+   * that is done with the board; the whole window is the text's, and in it the bar begins with a button of the text.
+   */
+  readonly within?: { readonly over: unknown; readonly under: unknown; readonly first: Button | null };
   readonly picture: {
     readonly src: string;
     readonly alt: string;
@@ -439,9 +451,9 @@ export class Board implements ReactiveController {
     if (!this.whole) this.#expand();
   }
 
-  /** Closes the whole window; what is being typed goes on the board, there and in its place. */
+  /** Closes the whole window, or ends the work in a text; what is being typed goes on the board, wherever it is. */
   close(): void {
-    if (this.whole) {
+    if (this.whole || this.#view?.within !== undefined) {
       this.#shrink();
       return;
     }
@@ -522,7 +534,10 @@ export class Board implements ReactiveController {
   #report(items: readonly DrawingItem[]): boolean {
     const value = writeDrawing(items);
     const axes = items.filter(isAxes).length;
-    this.#full = axes > MAX_DRAWING_AXES || !fitsAnswer(value, DRAWING_SLOT_KIND);
+    this.#full =
+      axes > MAX_DRAWING_AXES ||
+      !fitsAnswer(value, DRAWING_SLOT_KIND) ||
+      this.#options.fits?.(value) === false;
     this.#wake();
     if (this.#full) {
       this.#say('board.full');
@@ -1267,9 +1282,12 @@ export class Board implements ReactiveController {
   #onPlain(event: KeyboardEvent, key: string, sheet: boolean): boolean {
     if (event.altKey) return false;
     if (key === 'escape') {
-      // Nothing to let go of: in the whole window the same key closes it (the dialog's own).
-      if (this.#picked.size === 0 && this.#from === null && this.#gesture === null && !this.#unfolded)
-        return false;
+      // Nothing to let go of: the board itself, in a text; in the whole window the same key closes it (the dialog's own).
+      if (this.#picked.size === 0 && this.#from === null && this.#gesture === null && !this.#unfolded) {
+        if (this.whole || this.#view?.within === undefined) return false;
+        this.close();
+        return true;
+      }
       this.#picked = NONE;
       this.#unfolded = false;
       this.#drop();
@@ -1476,7 +1494,7 @@ export class Board implements ReactiveController {
 
   #history(): readonly Button[] {
     const typing = this.#typing !== null;
-    return [
+    const steps: readonly Button[] = [
       {
         label: this.#t('controls.undo'),
         icon: 'undo',
@@ -1491,6 +1509,11 @@ export class Board implements ReactiveController {
         off: this.#redo.length === 0 || typing,
         press: () => this.#step(false),
       },
+    ];
+    // Done with a sheet in a text, one takes it away whole.
+    if (!this.whole && this.#view?.within !== undefined) return steps;
+    return [
+      ...steps,
       {
         label: this.#t('board.clear'),
         icon: 'delete',
@@ -1614,18 +1637,31 @@ export class Board implements ReactiveController {
     const whole = this.whole;
     const phone = this.#phone;
     const { locked, task } = view;
+    const within = whole ? undefined : view.within;
     const typing = this.#typing?.item;
     const axes = this.#panel ? this.#axes : null;
     const docked = typing?.type === 'formula' || axes !== null;
-    const tight = whole ? this.#window.narrow : this.#place < TIGHT;
+    const first = within?.first ?? null;
+    const tight =
+      whole || first !== null
+        ? this.#window.narrow
+        : this.#place < (within === undefined ? TIGHT : TIGHT_WITHIN);
     const tools = this.#t('controls.tools');
     const history = this.#history();
     const { frame } = this.#trace;
     const { ui } = this.#options;
     const shapes =
       tight && !phone && this.#unfolded ? html`<div class="under">${this.#shapes()}</div>` : nothing;
+    const sheet = html`<div class="view" @wheel=${this.#onWheel}>${this.#paper(!locked)}</div>
+      <div class="corners"
+        ><div
+          >${this.#full ? html`<p class="notice">${this.#t('board.full')}</p>` : nothing}${
+            locked ? nothing : phone && this.#unfolded ? this.#shapes() : this.#looks()
+          }${whole ? (phone ? nothing : this.#zooms()) : within === undefined ? this.#way() : nothing}</div
+        ></div
+      >`;
     return html`<div
-      class=${!whole && this.#framed ? 'board fill' : 'board'}
+      class=${within !== undefined ? 'board within' : !whole && this.#framed ? 'board fill' : 'board'}
       part="board"
       lang=${ui.lang}
       dir=${ui.dir}
@@ -1647,16 +1683,19 @@ export class Board implements ReactiveController {
             ])}${shapes}${this.#window.strip(task, phone && (typing !== undefined || docked))}`
           : locked
             ? nothing
-            : html`${this.#rows.render('tools', tools, 'bar', [...this.#tools(tight), 'push', ...history])}${shapes}`
+            : html`${this.#rows.render('tools', tools, first === null ? 'bar' : 'bar top', [
+                ...(first === null ? [] : [first, 'push' as const]),
+                ...this.#tools(tight),
+                'push',
+                ...history,
+                ...(within === undefined ? [] : [this.#window.done()]),
+              ])}${within === undefined ? shapes : nothing}`
       }
-      <div class="view" @wheel=${this.#onWheel}>${this.#paper(!locked)}</div>
-      <div class="corners"
-        ><div
-          >${this.#full ? html`<p class="notice">${this.#t('board.full')}</p>` : nothing}${
-            locked ? nothing : phone && this.#unfolded ? this.#shapes() : this.#looks()
-          }${whole ? (phone ? nothing : this.#zooms()) : this.#way()}</div
-        ></div
-      >
+      ${
+        within === undefined
+          ? sheet
+          : html`<div class="lines">${shapes}${within.over}<div class="between">${sheet}</div>${within.under}</div>`
+      }
       ${typing?.type === 'formula' ? this.#dock.render(this.#t('board.formula'), phone ? [] : this.#dock.notations(), phone) : nothing}
       ${axes === null ? nothing : (this.#graphs?.panel(axes, view.graphs, phone && this.#window.size[0] < TIGHT) ?? nothing)}
       ${phone && !locked && !docked ? this.#rows.render('phone', tools, 'bar bottom', this.#tools(true)) : nothing}

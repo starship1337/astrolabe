@@ -176,6 +176,7 @@ describe('long answer in the authoring kit', () => {
     expect(tools().map((box) => [box.value, box.checked, box.disabled])).toEqual([
       ['format', false, false],
       ['formula', false, false],
+      ['draw', false, false],
     ]);
     expect(names()).toEqual(expect.arrayContaining(['paper', 'minlength', 'maxlength', 'minwords']));
 
@@ -197,9 +198,21 @@ describe('long answer in the authoring kit', () => {
     await waitFor(() => root(answer).querySelector('[role="textbox"]') !== null);
     expect(text(root(answer).querySelector('[part~="counter"]'))).toBe('0 of 30 words');
 
+    // Drawings are one more of them, by themselves or beside the others.
+    await tick(tools()[2]);
+    expect(tag()).toContain(' tools="format formula draw"');
+    expect(codes(kit)).toEqual([]);
+    await kit.preview.refresh();
+    await waitFor(() => kit.preview.state === 'ready');
+    const drawn = root(kit.preview.player as AstlPlayer).querySelector('astl-long-answer') as HTMLElement;
+    await waitFor(() => root(drawn).querySelector('.tool.draw') !== null);
+    expect(root(drawn).querySelector<HTMLElement>('.tool.draw')?.ariaLabel).toBe('Drawing');
+
     // Any of them can go, the last one too: then it is a plain text area again.
     await tick(tools()[0]);
     await tick(tools()[1]);
+    expect(tag()).toContain(' tools="draw"');
+    await tick(tools()[2]);
     expect(tag()).toBe('<astl-long-answer id="why" rows="4" minwords="30"');
     expect(names()).toEqual(expect.arrayContaining(['paper', 'minlength', 'maxlength']));
   });

@@ -3,8 +3,9 @@ import type { ComponentManifest } from '@astl/core';
 /**
  * A question the student answers in their own words, for the teacher: one slot, stored with the attempt and never
  * graded. The box is a native text area labelled by the prompt, with a character counter (an `open` slot, at most 2000
- * characters). With `tools` it is an editor: bold text, lists, and formulas in a sentence or line under line, on the
- * page and over the whole window (a `writing` slot, at most 20,000 characters, see `@astl/core/writing`).
+ * characters). With `tools` it is an editor: bold text, lists, formulas in a sentence or line under line, and drawings
+ * between the paragraphs, on the page and over the whole window (a `writing` slot, at most 20,000 characters without the
+ * drawings, see `@astl/core/writing`).
  */
 export const longAnswerManifest: ComponentManifest = {
   tag: 'astl-long-answer',
@@ -13,11 +14,11 @@ export const longAnswerManifest: ComponentManifest = {
   graded: false,
   attributes: [
     /**
-     * What the student formats the answer with: `format` (bold, italic and underlined text, lists), `formula`
-     * (formulas, calculations and chemistry: in a sentence, or a line each, as in a solution step by step). Without it
-     * the answer is plain text.
+     * What the student writes the answer with: `format` (bold, italic and underlined text, lists), `formula` (formulas,
+     * calculations and chemistry: in a sentence, or a line each, as in a solution step by step), `draw` (a sheet of
+     * squared paper between two paragraphs, for a figure, a graph or a sketch). Without it the answer is plain text.
      */
-    { name: 'tools', type: 'tokens', values: ['format', 'formula'], visibility: 'public' },
+    { name: 'tools', type: 'tokens', values: ['format', 'formula', 'draw'], visibility: 'public' },
     /** Height of the box in lines; one line makes a single-line answer. `lines` takes its place when set. */
     { name: 'rows', type: 'integer', min: 1, max: 20, default: 5, visibility: 'public' },
     /** How many lines the box shows, ruled with `paper`: its height, which grows by whole lines with the answer. */
@@ -58,8 +59,8 @@ export const longAnswerManifest: ComponentManifest = {
   messages: 'astl.long-answer',
   a11y: {
     pattern:
-      'multi-line textbox labelled by the prompt and described by its counter; with tools under a toolbar of buttons, with a field under the text for the formula that is open, and the whole window is a modal dialog',
-    keys: ['Tab', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape'],
+      'multi-line textbox labelled by the prompt and described by its counter; with tools under a toolbar of buttons, with a field under the text for the formula that is open, and the whole window is a modal dialog; a drawing in the text is an image that says how much is on it, and opens as a drawing board between the lines',
+    keys: ['Tab', 'ArrowLeft', 'ArrowRight', 'Enter', 'Delete', 'Escape'],
   },
   cssParts: ['long-answer', 'prompt', 'input', 'counter', 'hint', 'example'],
 };

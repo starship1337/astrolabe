@@ -4,10 +4,11 @@
  * and its text looks the same.
  */
 import { directionOf } from '@astl/core';
-import { readWriting, writingNodes, writingWords } from '@astl/core/writing';
+import { readWriting, type WritingLine, writingNodes, writingWords } from '@astl/core/writing';
 import {
   build,
   drawIcon,
+  drawingPicture,
   HTML_NAMESPACE,
   type Strings,
   type Words,
@@ -30,6 +31,8 @@ export interface TextView {
   /** The question: the element of this id in its content names the text. */
   readonly task: { readonly id: string; readonly content: unknown };
   readonly tools: Tools;
+  /** A formula typed for axes in a drawing draws its graph: for whoever writes the model answer. */
+  readonly graphs: boolean;
   /** The lines there is room for before anything is written. */
   readonly rows: number;
   readonly placeholder: string | null;
@@ -55,6 +58,9 @@ export interface TextOptions extends WordsHost {
 
 export class Written {
   protected readonly words: Words;
+  readonly #root: ShadowRoot;
+  /** The pictures of drawings that are on their way. */
+  readonly #coming = new Set<Promise<void>>();
   #value: string | null = null;
   /** The answer's own elements: a node stands in one place, and they change only with the answer. */
   #nodes: readonly Node[] = [];
@@ -62,7 +68,51 @@ export class Written {
 
   constructor(host: LitElement, options: TextOptions, ...words: readonly Strings[]) {
     this.words = wordsOf(options, WORDS, ...words);
+    this.#root = host.renderRoot as ShadowRoot;
     followScroll(host, { bare: true });
+  }
+
+  /** The pictures while they come: what an element's `updateComplete` waits for. */
+  get loading(): Promise<void> | null {
+    return this.#coming.size === 0 ? null : Promise.all(this.#coming).then(() => undefined);
+  }
+
+  /** Lines of an answer as elements, with nothing to write in them. */
+  protected elements(lines: readonly WritingLine[]): readonly Node[] {
+    const drawn = (value: string) => ({ tag: 'div', attrs: { 'data-drawing': value }, children: [] });
+    return writingNodes(lines, drawn).map((node) => {
+      const element = build(node, HTML_NAMESPACE) as HTMLElement;
+      const { drawing } = element.dataset;
+      return drawing === undefined ? element : this.drawing(drawing);
+    });
+  }
+
+  /** A drawing in the text: its box, with the picture in it as soon as what draws it is there. */
+  protected drawing(value: string): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'drawn';
+    // Copied with the text around it, it is a drawing where it is pasted.
+    box.dataset.drawing = value;
+    const picture = document.createElement('div');
+    picture.className = 'picture';
+    picture.setAttribute('role', 'img');
+    picture.setAttribute('aria-label', this.named(value));
+    picture.lang = this.words.ui.lang;
+    box.append(picture);
+    const coming = drawingPicture(value, this.words.lang, this.#root).then(
+      (svg) => picture.replaceChildren(svg),
+      // A chunk that failed (offline, a new deployment): the box stands for the drawing.
+      () => undefined,
+    );
+    this.#coming.add(coming);
+    void coming.then(() => this.#coming.delete(coming));
+    return box;
+  }
+
+  /** What a drawing is called: how much is on it. */
+  protected named(value: string): string {
+    const { items } = JSON.parse(value) as { readonly items: readonly unknown[] };
+    return this.words.t('writing.drawing', { count: items.length });
   }
 
   render(view: TextView): TemplateResult {
@@ -70,7 +120,7 @@ export class Written {
     const { ui, lang } = this.words;
     if (value !== this.#value) {
       this.#value = value;
-      this.#nodes = writingNodes(readWriting(value)).map((node) => build(node, HTML_NAMESPACE));
+      this.#nodes = this.elements(readWriting(value));
     }
     return html`${model === undefined ? task.content : nothing}
       <div
@@ -163,7 +213,7 @@ export const writtenStyles: readonly CSSResult[] = [
       padding: 0;
       padding-inline-start: 1.7em;
     }
-    .text math {
+    .text math:not(.drawn *) {
       font-size: 1.08em;
       white-space: nowrap;
     }
@@ -181,6 +231,28 @@ export const writtenStyles: readonly CSSResult[] = [
     .written[part='model'] > .text {
       min-block-size: 0;
       padding: var(--astl-model-inset, 14px 18px);
+    }
+  `,
+  // A drawing between the lines: as large as it is drawn, or as wide as they are.
+  css`
+    .drawn {
+      position: relative;
+      margin-block: 10px 14px;
+      break-inside: avoid;
+    }
+    .text > .drawn:first-child {
+      margin-block-start: 0;
+    }
+    .drawn > .picture {
+      box-sizing: border-box;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      min-inline-size: 62px;
+      min-block-size: 62px;
+      border: 1px solid var(--astl-line);
+      border-radius: 10px;
+      background: var(--astl-surface);
+      overflow: clip;
     }
   `,
   css`

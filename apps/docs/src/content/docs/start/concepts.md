@@ -42,11 +42,12 @@ question with several answers has one `flag` slot per option. Answers are string
 | `fraction` | a fraction or a mixed number, equal in value to an accepted one, or with the same numbers |
 | `math` | a formula (LaTeX of the students' notation, maths or chemistry), compared in one normal form |
 | `open` | what the student wrote: stored with the attempt for the teacher, never graded |
-| `writing` | what the student wrote with bold, lists and formulas ([its format](/reference/formatted-answers/)): stored for the teacher the same way |
+| `writing` | what the student wrote with bold, lists, formulas and drawings ([its format](/reference/formatted-answers/)): stored for the teacher the same way |
 | `drawing` | what the student drew ([its format](/reference/drawings/#the-answer)): stored for the teacher the same way |
 
-An answer is at most 500 characters, 2000 for an `open` slot, 20,000 for a `writing` slot and 100,000 for a `drawing`,
-counted in Unicode code points (a Polish letter counts one); a longer one counts as unanswered.
+An answer is at most 500 characters, 2000 for an `open` slot, 20,000 for a `writing` slot and 100,000 for a `drawing` or
+for all the drawings in a text, counted in Unicode code points (a Polish letter counts one); a longer one counts as
+unanswered.
 
 **Open answers.** `graded` in a manifest says whether a type is scored. Graded types produce graded slots and add to
 the maximum. Ungraded types (`graded: false`) add nothing to it: they have no slots (flash cards, media), or only

@@ -8,6 +8,7 @@
   "editor.toolsHelp": "With any of them the answer is written in an editor, on the page or over the whole window. Without them it is plain text.",
   "editor.value.tools.format": "Bold, italics, underline and lists",
   "editor.value.tools.formula": "Formulas and calculations",
+  "editor.value.tools.draw": "Drawings",
   "editor.lines": "Lines",
   "editor.linesHelp": "How many lines the box shows; it grows by whole lines with a longer answer.",
   "editor.paper": "Paper",

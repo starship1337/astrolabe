@@ -1,14 +1,16 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MAX_WRITING_LENGTH } from './answers.js';
+import { MAX_DRAWING_LENGTH, MAX_WRITING_LENGTH } from './answers.js';
 import type { MathNode } from './formula.js';
-import { LOOSE_WRITINGS, WRITINGS } from './testing/writings.js';
+import { DRAWINGS } from './testing/drawings.js';
+import { DRAWN_WRITINGS, LOOSE_WRITINGS, WRITINGS } from './testing/writings.js';
 import {
   readWriting,
   type WritingLine,
   type WritingPart,
   type WritingText,
   writeWriting,
+  writingDrawings,
   writingNodes,
   writingWords,
 } from './writing.js';
@@ -21,6 +23,11 @@ const anyLines: fc.Arbitrary<readonly WritingLine[]> = (() => {
     fc.string({ unit: 'binary', maxLength: 12 }),
     fc.stringMatching(/^[ab *$\\<u>/.1\n]{0,12}$/),
     fc.constantFrom(' ', '1. ', '2. a', '* ', '- ', 'ą🌳', '\t', '\u00A0', '\\', '$', '**', '</u>'),
+    fc.constantFrom(
+      '{"format":"drawing/1"',
+      '\\{"format":"drawing/1","items":[]}',
+      '{ "format": "drawing/2"}',
+    ),
   );
   const flags = { bold: fc.boolean(), italic: fc.boolean(), underline: fc.boolean() };
   const part = fc.oneof(
@@ -34,13 +41,18 @@ const anyLines: fc.Arbitrary<readonly WritingLine[]> = (() => {
     { list: fc.constantFrom('bullets', 'numbers'), parts: fc.array(part, { maxLength: 5 }) },
     { requiredKeys: ['parts'] },
   );
-  return fc.array(line, { maxLength: 5 });
+  const drawn = fc.record({ parts: fc.constant([]), drawing: fc.constantFrom(...Object.values(DRAWINGS)) });
+  const drawnOr = fc.oneof({ weight: 6, arbitrary: line }, { weight: 1, arbitrary: drawn });
+  return fc.array(drawnOr, { maxLength: 5 });
 })() as fc.Arbitrary<readonly WritingLine[]>;
 
 describe('a formatted answer', () => {
-  it.each(Object.entries(WRITINGS))('%s reads and writes back as it was', (_name, value) => {
-    expect(writeWriting(readWriting(value))).toBe(value);
-  });
+  it.each(Object.entries({ ...WRITINGS, ...DRAWN_WRITINGS }))(
+    '%s reads and writes back as it was',
+    (_name, value) => {
+      expect(writeWriting(readWriting(value))).toBe(value);
+    },
+  );
 
   it.each(LOOSE_WRITINGS)('takes %s', (_name, given, written) => {
     expect(writeWriting(readWriting(given))).toBe(written);
@@ -69,6 +81,56 @@ describe('a formatted answer', () => {
     expect(sums).toEqual({ parts: [{ text: '- Ile to 2 * 3 * 4?' }] });
     expect(date).toEqual({ parts: [{ text: '3. maja kosztowało 5 $ i 20 zł.' }] });
     expect(last).toEqual({ parts: [{ text: '1. maja $7, *gwiazdka*, <u>, C:\\dom\\' }] });
+  });
+
+  it('has a drawing where its JSON stands alone on a line, and text where words look like one', () => {
+    const [before, sketch, after] = readWriting(DRAWN_WRITINGS.sketch);
+    expect([before?.drawing, sketch, after?.drawing]).toEqual([
+      undefined,
+      { parts: [], drawing: DRAWINGS.garden },
+      undefined,
+    ]);
+    // Only an exact line is one: in an item, after a word or with a backslash before it, it is what somebody typed.
+    expect(readWriting(DRAWN_WRITINGS.typed)).toEqual([
+      { parts: [{ text: '{"format":"drawing/1","items":[]} pod spodem' }] },
+      { parts: [{ text: '\\{"format":"drawing/2"' }] },
+      { list: 'bullets', parts: [{ text: '{"format":"drawing/1"}' }] },
+      { parts: [{ text: 'Wpisałem {"format":"drawing/1","items":[]}.' }] },
+    ]);
+    // Numbers after a drawing begin again: it is no item of the list.
+    const lists = readWriting(DRAWN_WRITINGS.several).map(({ list, drawing }) =>
+      drawing ? 'drawing' : list,
+    );
+    expect(lists).toEqual([
+      'drawing',
+      'drawing',
+      'numbers',
+      'numbers',
+      'drawing',
+      'numbers',
+      undefined,
+      'drawing',
+    ]);
+  });
+
+  it('gives its drawings, in order, whatever version they are of', () => {
+    const { forces, lines, experiment, people } = DRAWINGS;
+    expect(writingDrawings(DRAWN_WRITINGS.several)).toEqual([forces, lines, experiment, people]);
+    const later = '{"format":"drawing/9","items":[{"type":"cube"}],"more":1}';
+    expect(writingDrawings(`a\n${later}`)).toEqual([later]);
+    for (const value of ['', WRITINGS.proof, DRAWN_WRITINGS.typed])
+      expect(writingDrawings(value)).toEqual([]);
+  });
+
+  it('writes a drawing on one line, whatever its JSON has around its parts, and none that is no drawing', () => {
+    const pretty = JSON.stringify(JSON.parse(DRAWINGS.garden), null, 2);
+    const value = writeWriting([{ parts: [{ text: 'a' }] }, { parts: [], drawing: `${pretty}\r\n` }]);
+    const [, sketch] = value.split('\n');
+    expect(value.split('\n')).toHaveLength(2);
+    expect(JSON.parse(sketch as string)).toEqual(JSON.parse(DRAWINGS.garden));
+    expect(writeWriting(readWriting(value))).toBe(value);
+    for (const drawing of ['', 'A house', '{"format":"drawing/1"', '{"items":[]}'])
+      expect(writeWriting([{ parts: [{ text: 'a' }], drawing }])).toBe('a');
   });
 
   it('knows which mark each letter has where they overlap', () => {
@@ -124,7 +186,8 @@ describe('a formatted answer', () => {
   it('reads back every letter, mark and formula written', () => {
     /** Every letter with its marks, every formula, the lists: what no way there and back may lose. */
     const letters = (lines: readonly WritingLine[]): string[] =>
-      lines.map(({ list = '', parts }) => {
+      lines.map(({ list = '', parts, drawing }) => {
+        if (drawing !== undefined) return drawing;
         const shown = parts.flatMap((part) =>
           'latex' in part
             ? [`$${part.latex.replace(/\s+/gu, '')}$`]
@@ -155,9 +218,13 @@ describe('a formatted answer', () => {
             .filter((part) => !('latex' in part) || part.latex !== ''),
         }));
         const some = (line: string): boolean => !/^\w*:$/.test(line);
-        const [now, then] = [letters(again), letters(given)];
+        const isDrawn = (line = ''): boolean => line.startsWith('{');
+        // A blank line between two drawings is an editor's, for the caret.
+        const then = letters(given).filter(
+          (line, i, all) => line !== ':' || !(isDrawn(all[i - 1]) && isDrawn(all[i + 1])),
+        );
         const from = then.findIndex(some);
-        expect(now).toEqual(from < 0 ? [] : then.slice(from, then.findLastIndex(some) + 1));
+        expect(letters(again)).toEqual(from < 0 ? [] : then.slice(from, then.findLastIndex(some) + 1));
       }),
       { numRuns: 1000 },
     );
@@ -179,6 +246,8 @@ describe('a formatted answer', () => {
       '\n',
       'ą',
       '\uD800',
+      '{"format":"drawing/',
+      '","items":[]}',
     );
     fc.assert(
       fc.property(
@@ -197,9 +266,25 @@ describe('a formatted answer', () => {
 
   it('reads and shows the longest answers in no time, whatever stands in them', () => {
     const longest = (bit: string): string => bit.repeat(MAX_WRITING_LENGTH / bit.length);
-    const bits = ['*', '**a', '$a', '\\', '<u>', '$a\\', '* ', '1. a\n', 'a b ', '$\\frac{', '$\u221a$'];
+    const bits = [
+      '*',
+      '**a',
+      '$a',
+      '\\',
+      '<u>',
+      '$a\\',
+      '* ',
+      '1. a\n',
+      'a b ',
+      '$\\frac{',
+      '$\u221a$',
+      '{ ',
+    ];
+    const start = '{"format":"drawing/1","items":';
+    const nested = `${start}${'['.repeat(MAX_DRAWING_LENGTH / 2 - 100)}${']'.repeat(MAX_DRAWING_LENGTH / 2 - 100)}}`;
+    const drawings = [nested, nested.slice(0, -1), `${'\\'.repeat(MAX_WRITING_LENGTH / 2)}${start}`];
     const started = performance.now();
-    for (const value of [...bits.map(longest), `$${longest('\u221a')}$`]) {
+    for (const value of [...bits.map(longest), `$${longest('\u221a')}$`, ...drawings]) {
       const lines = readWriting(value);
       writeWriting(lines);
       writingNodes(lines);
@@ -218,6 +303,8 @@ describe('the words of an answer', () => {
     // A formula is no word, and parts the words it stands between.
     ['Liczba$n$jest większa od $n-1$', 4],
     ['3 kg i 5,5 %', 4],
+    // Nor are the words on a drawing: they are read in the drawing.
+    [`a\n${DRAWINGS.forces}\nb c`, 3],
   ])('of %j are %d', (value, count) => {
     expect(writingWords(readWriting(value))).toBe(count);
   });
@@ -232,6 +319,19 @@ describe('what an answer looks like', () => {
     expect(shown('a\n\n* b\n* c\n1. d\n2. e\n* f')).toBe(
       '<p>a</p><p>\u00A0</p><ul><li>b</li><li>c</li></ul><ol><li>d</li><li>e</li></ol><ul><li>f</li></ul>',
     );
+  });
+
+  it('has what it is given for a drawing in its place, else nothing of it', () => {
+    const value = `* a\n${DRAWINGS.garden}\n* b\n${DRAWINGS.wave}`;
+    const names = new Map<string, string>([[DRAWINGS.garden, 'garden']]);
+    const drawn = (drawing: string): MathNode | null => {
+      const name = names.get(drawing);
+      return name === undefined ? null : { tag: 'figure', attrs: {}, children: [name] };
+    };
+    expect(writingNodes(readWriting(value), drawn).map(markup).join('')).toBe(
+      '<ul><li>a</li></ul><figure>garden</figure><ul><li>b</li></ul>',
+    );
+    expect(shown(value)).toBe('<ul><li>a</li></ul><ul><li>b</li></ul>');
   });
 
   it('has its marks as elements and its formulas as MathML', () => {

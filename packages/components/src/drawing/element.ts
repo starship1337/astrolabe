@@ -47,7 +47,7 @@ export class DrawingElement extends SingleSlotElement {
     return super.getUpdateComplete();
   }
 
-  /** Who waits for the whole window to close. */
+  /** Who waits for the whole window to close: an editor, whose author makes the model answer in it. */
   readonly #waiting = new Set<() => void>();
 
   async openWindow(): Promise<void> {
@@ -56,6 +56,7 @@ export class DrawingElement extends SingleSlotElement {
     if (board === null) return;
     await new Promise<void>((closed) => {
       this.#waiting.add(closed);
+      this.requestUpdate();
       board.open();
     });
   }
@@ -69,6 +70,7 @@ export class DrawingElement extends SingleSlotElement {
       closed: () => {
         for (const closed of this.#waiting) closed();
         this.#waiting.clear();
+        this.requestUpdate();
       },
       t: (key, params) => this.t(key, params),
       get ui() {
@@ -102,8 +104,8 @@ export class DrawingElement extends SingleSlotElement {
               height: this.numberAttribute('height'),
             },
       tools: this.tokensAttribute('tools') as readonly BoardTools[],
-      // Whoever writes the model answer does not have to draw its graphs.
-      graphs: this.booleanAttribute('graphs') || model !== undefined,
+      // Whoever makes the model answer does not have to draw its graphs.
+      graphs: this.booleanAttribute('graphs') || this.#waiting.size > 0,
       locked: this.disabled,
     });
   }

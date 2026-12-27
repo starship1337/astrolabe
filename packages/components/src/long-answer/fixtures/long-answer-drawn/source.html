@@ -1,0 +1,17 @@
+<astl-doc lang="en">
+  <h2>Across the garden</h2>
+  <astl-long-answer id="path" tools="format formula draw" rows="6">
+    <astl-prompt>A garden is <strong>24 m</strong> long and <strong>10 m</strong> wide. How long is a path from one corner to the opposite one? Draw the garden and show how you work it out.</astl-prompt>
+    <astl-rubric points="3">
+      <astl-criterion id="sketch">A drawing with both sides and the path</astl-criterion>
+      <astl-criterion id="theorem">The squares of the two sides added</astl-criterion>
+      <astl-criterion id="length">The length of the path, with its unit</astl-criterion>
+      <astl-model-answer>
+        The path is the diagonal of a rectangle:
+        {"format":"drawing/1","items":[{"type":"rect","at":[40,60],"size":[240,100]},{"type":"line","from":[40,160],"to":[280,60],"color":"red","dashed":true},{"type":"text","at":[140,28],"text":"24 m","size":[48,26]},{"type":"text","at":[292,97],"text":"10 m","size":[48,26]},{"type":"text","at":[150,112],"text":"d","size":[12,26],"color":"red"}]}
+        $24^2+10^2=676$
+        So it is **26 m** long.
+      </astl-model-answer>
+    </astl-rubric>
+  </astl-long-answer>
+</astl-doc>

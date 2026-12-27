@@ -322,6 +322,57 @@ test('Given the strict CSP, When a student writes a formatted answer with a form
   expect(await violations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student draws between the lines of a formatted answer, on the page and in the whole window, and compares it with the model answer, Then the sheet and the pictures are drawn in their places and no policy is violated', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'long-answer/long-answer-drawn');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const answer = player(page).locator('astl-long-answer');
+  const text = answer.getByRole('textbox', { name: /^A garden is/ });
+  await expect(text).toHaveAttribute('contenteditable', 'true');
+  await text.click();
+  await page.keyboard.type('My sketch:');
+  await answer.getByRole('button', { name: 'Drawing', exact: true }).click();
+  const sheet = answer.locator('.sheet');
+  await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
+  /** Draws a line on the sheet, from one corner of a box to the other. */
+  const draw = async (from: readonly [number, number], to: readonly [number, number]) => {
+    const box = await sheet.boundingBox();
+    const [x, y] = [box?.x ?? 0, box?.y ?? 0];
+    await page.mouse.move(x + from[0], y + from[1]);
+    await page.mouse.down();
+    await page.mouse.move(x + to[0], y + to[1], { steps: 8 });
+    await page.mouse.up();
+  };
+  await draw([40, 40], [240, 100]);
+  await answer.getByRole('button', { name: 'Done' }).click();
+  const picture = text.getByRole('img');
+  await expect(picture).toHaveAccessibleName('Drawing, 1 item');
+  await expect(picture.locator('svg')).toBeVisible();
+  await answer.getByRole('button', { name: 'Full window' }).click();
+  await expect(answer.getByRole('dialog')).toBeVisible();
+  await picture.click();
+  await answer.getByRole('button', { name: 'Draw on' }).click();
+  await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
+  // The bar and the dock of the sheet stand in the window, whose rows are the text's own: over the text, and under it.
+  const [window, bar] = [
+    await answer.getByRole('dialog').boundingBox(),
+    await answer.getByRole('toolbar').first().boundingBox(),
+  ];
+  expect((bar?.y ?? 0) - (window?.y ?? 0)).toBeLessThan(80);
+  await draw([80, 140], [240, 180]);
+  await answer.getByRole('button', { name: 'Done' }).click();
+  await expect(picture).toHaveAccessibleName('Drawing, 2 items');
+  await answer.getByRole('button', { name: 'Done' }).click();
+  await expect(answer.getByRole('dialog')).toHaveCount(0);
+  await player(page).getByRole('button', { name: 'Show the model answer' }).click();
+  await expect(player(page).locator('[part="model-answer"]').getByRole('img')).toHaveAccessibleName(
+    'Drawing, 5 items',
+  );
+  expect(await violations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a student compares a drawing with the model answer, Then the module and its look come with the view, the copy of the board is drawn and no policy is violated', async ({
   page,
 }) => {

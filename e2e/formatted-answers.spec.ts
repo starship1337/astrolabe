@@ -1,8 +1,8 @@
 /**
  * Formatted answers (a long answer with `tools`) as a student meets them on the backend example: written with the
- * keyboard alone and handed in, and over a bad connection. The editor and its engine come with the first one a student
- * can write in; until then, and if they never come, the plain field takes the answer. What the editor does with a text
- * is in its own tests (packages/components/src/long-answer/).
+ * keyboard alone, a drawing in one too, and handed in, and over a bad connection. The editor and its engine come with
+ * the first one a student can write in; until then, and if they never come, the plain field takes the answer. What the
+ * editor does with a text is in its own tests (packages/components/src/long-answer/).
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
@@ -82,6 +82,66 @@ test('Given a test with a formatted answer, When a student with only a keyboard 
   await expect(answer(tab).getByRole('button')).toHaveCount(0);
   await expectNoSeriousViolations(tab);
   expect(editors()).toHaveLength(1);
+});
+
+test('Given a text answer that takes drawings, When a student with only a keyboard draws between two lines and hands in, Then the board comes with the first drawing, and the answer handed in shows a picture in its place', async ({
+  page: tab,
+}) => {
+  const exchanges = recordExchanges(tab, FIXTURES_ORIGIN);
+  const scripts = await open(tab, 'long-answer/long-answer-drawn', 'test');
+  await expect(text(tab)).toBeVisible();
+  const boards = () => scripts.filter((script) => script.includes('/chunks/sheet-'));
+  for (let step = 0; step < 10 && !(await text(tab).evaluate((el) => el.matches(':focus'))); step++)
+    await tab.keyboard.press('Tab');
+  await tab.keyboard.type('My sketch:');
+  // The tools are one stop, and the arrow keys go along them.
+  await tab.keyboard.press('Shift+Tab');
+  const pen = answer(tab).getByRole('button', { name: 'Drawing', exact: true });
+  for (let step = 0; step < 10 && !(await pen.evaluate((el) => el.matches(':focus'))); step++)
+    await tab.keyboard.press('ArrowRight');
+  expect(boards()).toHaveLength(0);
+  await tab.keyboard.press('Enter');
+  const sheet = answer(tab).locator('.sheet');
+  await expect(sheet).toBeFocused();
+  expect(boards()).toHaveLength(1);
+  // The first arrow shows the cursor, Space puts a corner where it is.
+  for (const key of [
+    'r',
+    'ArrowRight',
+    'Space',
+    ...Array<string>(6).fill('ArrowRight'),
+    'ArrowDown',
+    'ArrowDown',
+  ])
+    await tab.keyboard.press(key);
+  await tab.keyboard.press('Space');
+  await expect.poll(() => written(tab)).toMatch(/^My sketch:\n\{"format":"drawing\/1"/);
+  await expectNoSeriousViolations(tab);
+  // Out of what was drawn, then out of the sheet.
+  await tab.keyboard.press('Escape');
+  await tab.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(text(tab)).toBeFocused();
+  await tab.keyboard.type('So it is 26 m.');
+  await expect(text(tab).getByRole('img')).toHaveAccessibleName('Drawing, 1 item');
+
+  await reach(tab, LABELS.submit);
+  await tab.keyboard.press('Enter');
+  await expect(player(tab).locator('.result .teacher')).toHaveText(ui('result.teacher.sent'));
+  const submit = (await exchanges()).find((e) => e.path.endsWith('/submit'));
+  const [first, drawing, last, ...more] = (Object.values(submit?.answers ?? {})[0] ?? '').split('\n');
+  expect([first, last, more]).toEqual(['My sketch:', 'So it is 26 m.', []]);
+  expect(JSON.parse(drawing ?? '')).toMatchObject({
+    format: 'drawing/1',
+    items: [{ type: 'rect', size: [120, 40] }],
+  });
+  await expect(text(tab)).toHaveCount(0);
+  const kept = answer(tab).locator('.text').first();
+  await expect(kept.locator('p').first()).toHaveText('My sketch:');
+  await expect(kept.getByRole('img')).toHaveAccessibleName('Drawing, 1 item');
+  await expect(kept.locator('p').last()).toHaveText('So it is 26 m.');
+  await expectNoSeriousViolations(tab);
+  expect(boards()).toHaveLength(1);
 });
 
 test('Given a slow connection, When the editor of a formatted answer comes while a student is writing in the plain field, Then they go on in it where they were, with no letter lost', async ({

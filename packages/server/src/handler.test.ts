@@ -625,6 +625,16 @@ describe('answers for a teacher (the built-in long answer, a drawing)', () => {
     for (const value of [WRITINGS.proof, '**a <u>b', '🌳'.repeat(20_000)])
       expect(await stored(value)).toBe(value);
     expect(await stored('ą'.repeat(20_001))).toBeUndefined();
+    // Its drawings have a limit of their own, and what no player of today can read is a student's text all the same.
+    const drawing = (length: number): string => {
+      const text = (n: number) => `{"format":"drawing/9","items":["${'x'.repeat(n)}"]}`;
+      return text(length - text(0).length);
+    };
+    const text = 'ą'.repeat(19_996);
+    const full = `a\n${drawing(60_000)}\n${text}\n${drawing(40_000)}`;
+    expect(await stored(full)).toBe(full);
+    expect(await stored(`a\n${drawing(60_000)}\n${text}\n${drawing(40_001)}`)).toBeUndefined();
+    expect(await stored(`ab\n${drawing(60_000)}\n${text}\n${drawing(40_000)}`)).toBeUndefined();
   });
 
   it('stores a drawing up to 100,000 code points, and nothing a client sends in its place', async () => {

@@ -115,11 +115,11 @@ const buttons = css`
     cursor: pointer;
   }
   .tool.words {
-    padding-inline: var(--astl-space-3);
+    padding-inline: var(--most, var(--astl-space-3));
   }
   .tool.done {
+    --most: 18px;
     margin-inline-start: auto;
-    padding-inline: 18px;
   }
   @media (hover: hover) {
     .tool:hover:not([aria-disabled='true'], [aria-pressed='true'], .done) {
@@ -631,7 +631,72 @@ const place = css`
   }
 `;
 
-/** The whole window: the question at hand in a strip under the bar, on a phone the tools under the sheet. */
+/**
+ * A board in a text, in the text's own frame: the sheet stands between the lines, as far from the sides as they are
+ * (`--astl-text-inset`), with a border that says where one works, and its focus ring around that. In the text's whole
+ * window (`data-whole` on the element) its bar, its lines and its dock are laid out with what the text has there: the
+ * question in its strip, the line at the end. The lines scroll then, and what is over them does not.
+ */
+const within = css`
+  .within {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  .between {
+    margin-block: 7.5px 11.5px;
+    margin-inline: calc(var(--astl-text-inset, 0px) - 2.5px);
+  }
+  .between > .view {
+    border: 2.5px solid var(--astl-accent);
+    border-radius: 10px;
+  }
+  .between > .view > .sheet:focus-visible {
+    outline: none;
+  }
+  .between > .view:has(> .sheet:focus-visible) {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: var(--astl-focus-offset);
+  }
+  :host([data-whole]),
+  :host([data-whole]) .within {
+    display: contents;
+  }
+  :host([data-whole]) .bar {
+    order: -1;
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  :host([data-whole]) .lines {
+    flex: 1;
+    grid-area: 2 / 2;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  :host([data-whole]) .dock {
+    grid-area: 4 / 2;
+  }
+  :host([data-whole]) :is(.bar, .dock) {
+    position: relative;
+    inset-block: 0 auto;
+  }
+  :host([data-whole]) .corners {
+    inset-block-end: 0;
+  }
+  :host([data-whole]) .under {
+    inset-block-start: 0;
+  }
+  :host([data-whole]) .under > .pill {
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+`;
+
+/**
+ * The whole window: the question at hand in a strip under the bar, on a phone the tools under the sheet. The buttons
+ * with words in its bar are the narrower the less room there is, so that a wide face keeps them all in one row too.
+ */
 const whole = css`
   .name {
     padding-inline: 12px;
@@ -641,6 +706,9 @@ const whole = css`
   .bar.top {
     flex-wrap: wrap;
     padding-inline: 8px;
+  }
+  .bar.top .words {
+    padding-inline: clamp(4px, 20cqi - 61px, var(--most, 12px));
   }
   .strip {
     flex: none;
@@ -674,10 +742,6 @@ const whole = css`
     .bar.top {
       gap: 0;
       padding-inline: 2px;
-    }
-    .bar.top .words {
-      gap: 4px;
-      padding-inline: 8px;
     }
     .bar.top .tool:focus-visible:not([aria-pressed='true'], .done) {
       outline-offset: -1px;
@@ -738,6 +802,7 @@ export const boardStyles: readonly CSSResult[] = [
   corners,
   dock,
   place,
+  within,
   whole,
   card,
   tipStyles,

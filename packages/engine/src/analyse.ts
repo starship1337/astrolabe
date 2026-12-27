@@ -96,6 +96,7 @@ import {
   MAX_TABLE_ROWS,
   MAX_TASK_LABELS,
   MAX_TASK_LEVEL,
+  MAX_WRITING_LENGTH,
   MIN_COLUMNS,
   MIN_DIAGRAM_NODES,
   MODEL_ANSWER_TAG,
@@ -148,6 +149,7 @@ import {
   URL_ATTRIBUTES,
   type UrlPolicy,
   unindented,
+  WRITING_SLOT_KIND,
 } from '@astl/core';
 import { type ChartScaleOptions, chartRangeValid } from '@astl/core/chart';
 import {
@@ -171,7 +173,7 @@ import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attr
 import { label } from './kit/index.js';
 import { mostAttributes } from './limits.js';
 import { round6 } from './round.js';
-import { isStorable } from './storable.js';
+import { isModelAnswer } from './storable.js';
 
 /**
  * Where inline components may sit: text-holding blocks, captions, table cells, diagram nodes and inline formatting,
@@ -3115,7 +3117,7 @@ class Analyser {
 
   /**
    * MODEL_ANSWER_INVALID: a model answer the question's own slot could not keep, by the kind its definition gives that
-   * slot. The ids it gets here are made up: only the kind is read.
+   * slot, or a drawing in one that cannot be read. The ids the slot gets here are made up: only the kind is read.
    */
   private checkModelAnswer(
     definition: ComponentDefinition,
@@ -3134,8 +3136,10 @@ class Analyser {
       permute: (items) => [...items],
     });
     const kind = slot?.kind ?? OPEN_SLOT_KIND;
-    if (model.text !== null && isStorable(model.text, kind)) return;
-    const params = { id: model.at.element ?? '', kind, max: maxAnswerLength(kind) };
+    if (model.text !== null && isModelAnswer(model.text, kind)) return;
+    // Of a formatted answer the text alone: its drawings have a limit of their own.
+    const max = kind === WRITING_SLOT_KIND ? MAX_WRITING_LENGTH : maxAnswerLength(kind);
+    const params = { id: model.at.element ?? '', kind, max };
     this.add(EngineIssue.MODEL_ANSWER_INVALID, params, model.at);
   }
 

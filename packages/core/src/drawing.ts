@@ -480,6 +480,17 @@ export function drawingBox(item: DrawingItem): DrawingBox {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/** The squares of the sheet these boxes are on, and one more around them: what shows of a drawing in a text. */
+export function drawingPatch(boxes: readonly DrawingBox[]): DrawingBox {
+  const G = DRAWING_SQUARE;
+  const [x, y] = (['x', 'y'] as const).map(
+    (side) => (Math.floor(Math.min(...boxes.map((box) => box[side])) / G) - 1) * G,
+  ) as [number, number];
+  const end = (side: 'x' | 'y', size: 'width' | 'height'): number =>
+    (Math.ceil(Math.max(...boxes.map((box) => box[side] + box[size])) / G) + 1) * G;
+  return { x, y, width: end('x', 'width') - x, height: end('y', 'height') - y };
+}
+
 /** Where a picture under a drawing lies: a square from the corner, at its own size or as large as 35 squares by 28. */
 export function drawingPictureBox(width: number, height: number): DrawingBox {
   const scale = Math.min(1, (35 * DRAWING_SQUARE) / width, (28 * DRAWING_SQUARE) / height);

@@ -23,6 +23,7 @@ const PICTURES: readonly (readonly [name: string, value: string, options: Drawin
   ['lines-squares', DRAWINGS.lines, { paper: 'squares' }],
   ['wave-squares', DRAWINGS.wave, { paper: 'squares', lang: 'pl' }],
   ['people-plain', DRAWINGS.people, {}],
+  ['forces-cropped', DRAWINGS.forces, { paper: 'squares', cropped: true }],
 ];
 
 const TAGS = 'svg|rect|g|path|ellipse|text|tspan|switch|foreignObject|image';
@@ -48,11 +49,20 @@ describe('drawingSvg', () => {
     expect(size(rect([0, 0]))).toEqual(['140', '80', '0 0 140 80']);
     expect(size(rect([-30, -10]))).toEqual(['140', '100', '-40 -20 140 100']);
     // The whole of the picture under it shows, whatever is drawn on it.
-    expect(size(rect([0, 0]), { picture: { href: 'map.png', width: 300, height: 180 } })).toEqual([
-      '360',
-      '240',
-      '0 0 360 240',
-    ]);
+    const picture = { href: 'map.png', width: 300, height: 180 };
+    expect(size(rect([0, 0]), { picture })).toEqual(['360', '240', '0 0 360 240']);
+  });
+
+  it('cropped is the squares it is on and one around them, wherever on the sheet they are', () => {
+    const box = (at: readonly number[], options: DrawingSvgOptions = {}) => {
+      const items = [{ type: 'rect', at, size: [100, 50] }];
+      const svg = drawingSvg(JSON.stringify({ format: 'drawing/1', items }), { ...options, cropped: true });
+      return /viewBox="([^"]+)"/.exec(svg ?? '')?.[1];
+    };
+    expect(box([200, 400])).toBe('180 380 140 100');
+    expect(box([-31, 9])).toBe('-60 -20 160 100');
+    // With the picture it is drawn on.
+    expect(box([40, 40], { picture: { href: 'map.png', width: 300, height: 180 } })).toBe('0 0 340 220');
   });
 
   it("draws in the light theme's colours, as the board shows them there", () => {

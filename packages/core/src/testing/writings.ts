@@ -2,6 +2,7 @@
  * Formatted answers, read by every test that needs one: the format's own (core), the page made of an answer (engine),
  * the server's and the editor's.
  */
+import { DRAWINGS } from './drawings.js';
 
 /** Answers as the editor writes them: read and written again they are the same string. */
 export const WRITINGS = {
@@ -34,6 +35,25 @@ export const WRITINGS = {
   marks: '**a *b*** c **d***e* <u>f **g**</u>, ***h***$x^{2}$*i*',
 } as const;
 
+/** Answers with drawings among their lines, as an editor with a pen writes them. */
+export const DRAWN_WRITINGS = {
+  /** What is looked for, a sketch of it and the calculation from the sketch. */
+  sketch:
+    'Rysuję ogród i jego przekątną:\n' +
+    `${DRAWINGS.garden}\n` +
+    'Z twierdzenia Pitagorasa **przekątna ma 26 m**: $c=\\sqrt{24^{2}+10^{2}}$.',
+  /** A drawing and nothing else. */
+  alone: DRAWINGS.wave,
+  /** Two under one another, one after a list and before the next. */
+  several: `${DRAWINGS.forces}\n${DRAWINGS.lines}\n1. a\n2. b\n${DRAWINGS.experiment}\n1. c\n\n${DRAWINGS.people}`,
+  /** Text that looks like a drawing: typed so, with a backslash before it, and one in an item. */
+  typed:
+    `\\{"format":"drawing/1","items":[]} pod spodem\n` +
+    `\\\\{"format":"drawing/2"\n` +
+    `* {"format":"drawing/1"}\n` +
+    `Wpisałem {"format":"drawing/1","items":[]}.`,
+} as const;
+
 /** Answers nobody typed in the editor: a plain text box, a model, a file. Read as they are, written back in one form. */
 export const LOOSE_WRITINGS: readonly (readonly [name: string, given: string, written: string])[] = [
   ['lines of Windows, blank ones around', '\r\n\n Ala\r\nma kota \r\n \n', ' Ala\nma kota'],
@@ -50,4 +70,22 @@ export const LOOSE_WRITINGS: readonly (readonly [name: string, given: string, wr
   ['items all numbered 1', '1. a\n1. b\n1. c', '1. a\n2. b\n3. c'],
   ['numbers that skip', '1. a\n2. b\n4. c', '1. a\n2. b\n4. c'],
   ['a list of nothing at the end', '* a\n* \n* ', '* a'],
+  [
+    'a drawing with spaces in its JSON',
+    ' \n{ "format" : "drawing/1", "items": [1] } \r\n',
+    '{ "format" : "drawing/1", "items": [1] }',
+  ],
+  [
+    'blank lines around drawings and between them',
+    `\n${DRAWINGS.wave}\n\n${DRAWINGS.lines}\n\na\n\n${DRAWINGS.wave}\n`,
+    `${DRAWINGS.wave}\n${DRAWINGS.lines}\n\na\n\n${DRAWINGS.wave}`,
+  ],
+  ['a drawing never closed', '{"format":"drawing/1","items":[', '\\{"format":"drawing/1","items":['],
+  [
+    'a drawing with words after it',
+    '{"format":"drawing/1","items":[]} a',
+    '\\{"format":"drawing/1","items":[]} a',
+  ],
+  ['a drawing of nothing', 'a\n{"format":"drawing/1"}', 'a\n\\{"format":"drawing/1"}'],
+  ['another JSON', '{"format":"text/1","items":[]}', '{"format":"text/1","items":[]}'],
 ];

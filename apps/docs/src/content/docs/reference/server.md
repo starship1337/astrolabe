@@ -92,14 +92,14 @@ interface Submission {
 
 A submission keeps the answers for the teacher (slots of the kinds `open`, `writing` and `drawing`, listed in the
 exercise's `Metadata.open`); an answer longer than its kind allows (500 code points, 2000 for open slots, 20,000 for
-writing, 100,000 for drawings), or one of a drawing slot that is no drawing, counts as unanswered and is not stored (the
-player does not count it as sent either). Open answers are the student's own text: escape them where a teacher reads
-them, and guard a CSV export against formulas ([Security](/guides/security/#content)). Formatted ones are shown with
-`writingHtml` of `@astl/engine/writing`
-([Formatted answers](/reference/formatted-answers/#show-one-without-the-player)), drawings with `drawingSvg` of
+writing, 100,000 for a drawing and for all those in a text), or one of a drawing slot that is no drawing, counts as
+unanswered and is not stored (the player does not count it as sent either). Open answers are the student's own text:
+escape them where a teacher reads them, and guard a CSV export against formulas ([Security](/guides/security/#content)).
+Formatted ones are shown with `writingHtml` of `@astl/engine/writing` ([Formatted
+answers](/reference/formatted-answers/#show-one-without-the-player)), drawings with `drawingSvg` of
 `@astl/engine/drawing` ([Drawings](/reference/drawings/#show-a-drawing-without-the-player)). `openBrief` of
-`@astl/engine/brief` puts one together with its question and rubric, for whoever grades it
-([Grade open answers with a model](/guides/grading-with-a-model/)).
+`@astl/engine/brief` puts one together with its question and rubric, for whoever grades it ([Grade open answers with a
+model](/guides/grading-with-a-model/)).
 
 It keeps what the student worked out on the [scratchpads](/reference/player/#scratchpads) of the tasks as well, where the
 player has them: drawings of at most 100,000 code points, each by the place of its task among the tasks of the view

@@ -1,0 +1,77 @@
+[
+  {
+    "name": "a drawing between two lines of text",
+    "answers": {
+      "path": "My garden:\n{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[60,60],\"size\":[240,100]},{\"type\":\"pen\",\"path\":\"M60 160l60-26 62-24 118-50\",\"color\":\"red\"},{\"type\":\"text\",\"at\":[160,28],\"text\":\"24\",\"size\":[24,26]},{\"type\":\"text\",\"at\":[312,97],\"text\":\"10\",\"size\":[24,26]}]}\n$24^2+10^2=676$\nThe path has 26 m, because $26^2=676$."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "drawings alone, one under the other",
+    "answers": {
+      "path": "{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[60,60],\"size\":[240,100]},{\"type\":\"pen\",\"path\":\"M60 160l60-26 62-24 118-50\",\"color\":\"red\"},{\"type\":\"text\",\"at\":[160,28],\"text\":\"24\",\"size\":[24,26]},{\"type\":\"text\",\"at\":[312,97],\"text\":\"10\",\"size\":[24,26]}]}\n{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[40,60],\"size\":[240,100]},{\"type\":\"line\",\"from\":[40,160],\"to\":[280,60],\"color\":\"red\",\"dashed\":true},{\"type\":\"text\",\"at\":[140,28],\"text\":\"24 m\",\"size\":[48,26]},{\"type\":\"text\",\"at\":[292,97],\"text\":\"10 m\",\"size\":[48,26]},{\"type\":\"text\",\"at\":[150,112],\"text\":\"d\",\"size\":[12,26],\"color\":\"red\"}]}"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "typed, with no drawing",
+    "answers": {
+      "path": "I walk along both sides, which is 34 m.\nThe path is shorter than that."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "a list with a drawing in the middle of it",
+    "answers": {
+      "path": "1. I draw it.\n{\"format\":\"drawing/1\",\"items\":[{\"type\":\"rect\",\"at\":[60,60],\"size\":[240,100]},{\"type\":\"pen\",\"path\":\"M60 160l60-26 62-24 118-50\",\"color\":\"red\"},{\"type\":\"text\",\"at\":[160,28],\"text\":\"24\",\"size\":[24,26]},{\"type\":\"text\",\"at\":[312,97],\"text\":\"10\",\"size\":[24,26]}]}\n1. I add the squares.\n2. I look for the root."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "text that begins as a drawing does, and one cut short",
+    "answers": {
+      "path": "\\{\"format\":\"drawing/1\",\"items\":[]} is what I typed\n{\"format\":\"drawing/1\",\"items\":["
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "path": ["a drawing"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

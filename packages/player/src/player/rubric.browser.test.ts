@@ -397,6 +397,26 @@ describe('a drawing', () => {
     await userEvent.keyboard('{Escape}');
     await vi.waitFor(() => expect(board.querySelector('dialog[open]')).toBeNull());
   });
+
+  it("in the text of a model answer stands between its lines, as in the student's own", async () => {
+    const { player } = await mount({ fixture: 'long-answer/long-answer-drawn' });
+    await write(player, {
+      path: '{"format":"drawing/1","items":[{"type":"rect","at":[40,40],"size":[80,60]}]}',
+    });
+    const row = only(player);
+    await open(player, row);
+    const copy = model(row) as HTMLElement;
+    await vi.waitFor(() => expect(copy.shadowRoot?.querySelectorAll('.drawn svg')).toHaveLength(1));
+    const lines = [...(copy.shadowRoot?.querySelectorAll('.text > :is(p, .drawn)') ?? [])];
+    expect(lines.map((line) => line.querySelector('[role="img"]')?.ariaLabel ?? norm(line))).toEqual([
+      'The path is the diagonal of a rectangle:',
+      'Drawing, 5 items',
+      '242+102=676',
+      'So it is 26 m long.',
+    ]);
+    expect(copy.shadowRoot?.querySelector('button, [tabindex="0"], [contenteditable]')).toBeNull();
+    await expectNoSeriousViolations(player);
+  });
 });
 
 describe('a check of everything', () => {

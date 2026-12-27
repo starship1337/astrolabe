@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   countWords,
+  drawnLines,
   fitsAnswer,
   isAnswers,
   MAX_ANSWER_COUNT,
@@ -39,10 +40,10 @@ describe('id grammar', () => {
 });
 
 describe('answer lengths', () => {
-  it('are per slot kind: 2000 for open slots, 20,000 for writing, 100,000 for drawings, 500 for the others', () => {
+  it('are per slot kind: 2000 for open slots, 100,000 for drawings, 20,000 more for writing, 500 for the others', () => {
     expect(['open', 'writing', 'drawing', 'text', undefined].map(maxAnswerLength)).toEqual([
       MAX_OPEN_ANSWER_LENGTH,
-      MAX_WRITING_LENGTH,
+      MAX_WRITING_LENGTH + MAX_DRAWING_LENGTH,
       MAX_DRAWING_LENGTH,
       MAX_ANSWER_LENGTH,
       MAX_ANSWER_LENGTH,
@@ -63,6 +64,27 @@ describe('answer lengths', () => {
     expect(fitsAnswer('🌳'.repeat(2001), 'open')).toBe(false);
     expect(fitsAnswer('x'.repeat(4001), 'open')).toBe(false);
     expect(fitsAnswer('')).toBe(true);
+  });
+
+  it('count the drawings of a formatted answer apart from its text, all of them together', () => {
+    /** A drawing as long as this, on a line of its own. */
+    const drawing = (length: number): string => {
+      const bare = '{"format":"drawing/1","items":[{"type":"text","at":[0,0],"text":""}]}';
+      return bare.replace('""', `"${'ż'.repeat(length - bare.length)}"`);
+    };
+    const text = '🌳'.repeat(MAX_WRITING_LENGTH - 2);
+    const full = `${text}\n${drawing(MAX_DRAWING_LENGTH - 100)}\r${drawing(100)}`;
+    expect(fitsAnswer(full, 'writing')).toBe(true);
+    expect(drawnLines(full)).toEqual([drawing(MAX_DRAWING_LENGTH - 100), drawing(100)]);
+    expect(fitsAnswer(full.replace('🌳', '🌳🌳'), 'writing')).toBe(false);
+    expect(fitsAnswer(full.replace('ż', 'żż'), 'writing')).toBe(false);
+    // What only looks like a drawing is text: in a line with something before it, or after a backslash.
+    for (const before of ['a', ' ', '\\', '* ']) {
+      expect(fitsAnswer(`${before}${drawing(MAX_WRITING_LENGTH - before.length)}`, 'writing')).toBe(true);
+      expect(fitsAnswer(`${before}${drawing(MAX_WRITING_LENGTH)}`, 'writing')).toBe(false);
+    }
+    // In any other slot it is what it is: text as long as the slot takes.
+    expect(fitsAnswer(drawing(501))).toBe(false);
   });
 });
 

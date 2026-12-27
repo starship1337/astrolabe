@@ -2,6 +2,7 @@ export type { Answers, Scratchpads, SlotId } from './answers.js';
 export {
   countWords,
   DRAWING_SLOT_KIND,
+  drawnLines,
   FLAG_SELECTED,
   fitsAnswer,
   isAnswers,

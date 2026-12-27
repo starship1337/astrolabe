@@ -192,7 +192,7 @@ export class LongAnswerElement extends SingleSlotElement {
 
   // ------------------------------------------------------------------------------------------ formatted answers
 
-  /** Who waits for the whole window to close. */
+  /** Who waits for the whole window to close: an editor, whose author writes the model answer in it. */
   readonly #waiting = new Set<() => void>();
 
   /** The editor's own window: plain text has none, nor does an answer with nothing more to write. */
@@ -206,6 +206,7 @@ export class LongAnswerElement extends SingleSlotElement {
     if (text?.open === undefined) throw new Error('astl-long-answer: its editor did not load');
     await new Promise<void>((closed) => {
       this.#waiting.add(closed);
+      this.requestUpdate();
       text.open?.();
     });
   }
@@ -226,6 +227,7 @@ export class LongAnswerElement extends SingleSlotElement {
       closed: () => {
         for (const closed of this.#waiting) closed();
         this.#waiting.clear();
+        this.requestUpdate();
       },
       t: (key, params) => this.t(key, params),
       get ui() {
@@ -295,6 +297,7 @@ export class LongAnswerElement extends SingleSlotElement {
           content: html`<div class="prompt" id="prompt" part="prompt"><slot></slot></div>`,
         },
         tools: this.tokensAttribute('tools'),
+        graphs: this.#waiting.size > 0,
         rows,
         placeholder: this.stringAttribute('placeholder'),
         least: this.numberAttribute('minwords'),

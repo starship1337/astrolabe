@@ -88,8 +88,9 @@ export interface PlayerElementApi {
   setUiState?(state: JsonValue): void;
   /**
    * Opens the answer over the whole window, with the question and every tool the student has, and resolves once that
-   * window is closed: an editor has the author write a model answer in it. Absent or null where the element has no such
-   * window (a plain box of text). Rejects when what draws it does not load.
+   * window is closed: an editor has the author write a model answer in it. A board draws the graphs of formulas there,
+   * also where the student is to draw them. Absent or null where the element has no such window (a plain box of text).
+   * Rejects when what draws it does not load.
    */
   readonly openWindow?: (() => Promise<void>) | null;
 }

@@ -921,7 +921,7 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | `flag` | `"true"` when an option is selected (one slot per option) | yes |
 | `mark` | the opaque id of the category a word is marked in, of several (one slot per word) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |
-| `writing` | text with bold, lists and formulas for the teacher, at most 20,000 characters: [its format](/reference/formatted-answers/) | no |
+| `writing` | text with bold, lists, formulas and drawings for the teacher, at most 20,000 characters and 100,000 for the drawings: [its format](/reference/formatted-answers/) | no |
 | `drawing` | a drawing for the teacher, at most 100,000 characters: [its format](/reference/drawings/#the-answer) | no |
 
 - Text compares with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
@@ -954,17 +954,17 @@ nothing answered is `empty`.
 
 Selection slots (flags and marks): an unselected option gets no verdict (it counts as correct where nothing belongs in
 it: an option that is wrong, a word of no category), and a group with nothing selected scores 0 with verdict `empty`. A
-slot is unanswered when its answer is missing, empty or longer than its kind allows: 500
-characters, 2000 for an open slot, 20,000 for a writing slot, 100,000 for a drawing, counted in Unicode code points (so
-a Polish or an English letter counts one). A drawing slot is unanswered too when its answer is no drawing.
+slot is unanswered when its answer is missing, empty or longer than its kind allows: 500 characters, 2000 for an open
+slot, 20,000 for a writing slot, 100,000 for a drawing and for all those in a text, counted in Unicode code points (so a
+Polish or an English letter counts one). A drawing slot is unanswered too when its answer is no drawing.
 
 ### Open answers
 
-Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A type with `slotKinds: ['open']` (a
-long answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded. Slots of
-the kinds `writing` ([formatted answers](/reference/formatted-answers/): a long answer with `tools`, for text with bold,
-lists and formulas) and `drawing` ([`<astl-drawing>`](/reference/drawings/#the-board), a board to draw and work out on) work the same way, and
-the rules below hold for all three.
+Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A type with `slotKinds: ['open']` (a long
+answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded. Slots of the
+kinds `writing` ([formatted answers](/reference/formatted-answers/): a long answer with `tools`, for text with bold,
+lists, formulas and drawings) and `drawing` ([`<astl-drawing>`](/reference/drawings/#the-board), a board to draw and
+work out on) work the same way, and the rules below hold for all three.
 
 - Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it). The one
   exception is an element that a boolean attribute marked `ungraded` in its type's manifest leaves ungraded (a choice's
@@ -1113,12 +1113,12 @@ answer and the criteria once they have answered, and go through their own work w
 | `<astl-model-answer>` | none | An answer worth every point; one per rubric |
 | `<astl-grader-note>` | none | Plain text for whoever grades, such as what else to accept. No student ever gets it; one per rubric |
 
-- **A model answer is an answer.** It is written as the question keeps what a student writes, never as HTML: plain
-  text; with `tools`, [text with a few signs](/reference/formatted-answers/) (a line for each paragraph, `**bold**`,
-  `$x^2$`); in a drawing, [the JSON a drawing is kept in](/reference/drawings/#the-answer). So the author makes it with
-  the student's own tools, and the player shows it exactly as an answer. As in any HTML text, `<` is `&lt;` and `&` is
-  `&amp;`. The margin its lines share in the source and the blank lines around it are left out; a blank line inside it
-  stays, as an empty one of the answer.
+- **A model answer is an answer.** It is written as the question keeps what a student writes, never as HTML: plain text;
+  with `tools`, [text with a few signs](/reference/formatted-answers/) (a line for each paragraph, `**bold**`, `$x^2$`,
+  a drawing's JSON in a line of its own); in a drawing, [the JSON a drawing is kept
+  in](/reference/drawings/#the-answer). So the author makes it with the student's own tools, and the player shows it
+  exactly as an answer. As in any HTML text, `<` is `&lt;` and `&` is `&amp;`. The margin its lines share in the source
+  and the blank lines around it are left out; a blank line inside it stays, as an empty one of the answer.
 - **Points** are for a person to give: nothing grades an open answer, so they add nothing to `maxScore`. The metadata
   has them in `openPoints`, `{ "total", "slots" }`, by the question's slot. Students see no points of criteria. For
   whoever grades, a model as well, `openBrief` puts the rubric together with the question and the answer
@@ -1131,10 +1131,10 @@ answer and the criteria once they have answered, and go through their own work w
 - **Any type** with `graded: false` and a slot takes one, components of your own too. A graded question and a
   [worked example](#worked-examples) take none.
 - **Issues.** `RUBRIC_POINTS` (the criteria do not add up to `points`), `CRITERION_EMPTY`, `MODEL_ANSWER_INVALID` (HTML,
-  too long for the slot, or no drawing where one is asked for) and a second rubric, model answer or note
-  (`CHILD_COUNT`) are errors. Warnings are `RUBRIC_NO_CRITERIA` (students can read the model answer, with nothing to go
-  through), `RUBRIC_NOT_OPEN` (in a question that takes none: it is left out) and `HELP_EMPTY` (an empty part, left
-  out). A rubric outside a question is `CHILD_OUTSIDE`.
+  too long for the slot, no drawing where one is asked for, or one in a text that cannot be read) and a second rubric,
+  model answer or note (`CHILD_COUNT`) are errors. Warnings are `RUBRIC_NO_CRITERIA` (students can read the model
+  answer, with nothing to go through), `RUBRIC_NOT_OPEN` (in a question that takes none: it is left out) and
+  `HELP_EMPTY` (an empty part, left out). A rubric outside a question is `CHILD_OUTSIDE`.
 
 ## Checks for several questions
 

@@ -3,6 +3,10 @@
  * typed in under it, and a foot that says how much is written. The text itself, and what the keys and the tools do to
  * it, are text.ts; the bars, the dock and the window are a board's (`@astl/player/controls`).
  *
+ * A drawing is drawn on a sheet between the lines (sheet.ts), whose tools stand in the place of the text's own while it
+ * is open: the text stands still then, and goes on after the drawing. A place too narrow to draw in gives the sheet a
+ * window of its own.
+ *
  * The engine (ProseMirror) draws the text into an element of its own, which goes with the frame from the page to the
  * window and back. The answer is reported at every change, a formula being typed in the dock too.
  */
@@ -26,7 +30,7 @@ import {
 import { styles } from '@astl/player/interaction';
 import { keydownHandler } from '@tiptap/pm/keymap';
 import { type Command, type EditorState, NodeSelection, type Transaction } from '@tiptap/pm/state';
-import { EditorView } from '@tiptap/pm/view';
+import { EditorView, type NodeView } from '@tiptap/pm/view';
 import {
   type CSSResult,
   css,
@@ -34,22 +38,32 @@ import {
   type LitElement,
   nothing,
   type ReactiveController,
+  render,
   type TemplateResult,
 } from 'lit';
 import { rems, WidthWatch } from '../width-watch.js';
+import type { AstlDrawingSheet, createSheet } from './sheet.js';
 import {
   addFormula,
   answerOf,
+  caretIn,
   closeFormula,
+  drawOn,
   editFormula,
+  firstOn,
   hasMark,
   type List,
+  linesAround,
   listOf,
   nextFormula,
   openFormula,
+  openSheet,
   parserFor,
   pastedHtml,
   pastedText,
+  pickedDrawing,
+  removeDrawing,
+  type Sheet,
   stepBack,
   stepOn,
   type TextMark,
@@ -57,12 +71,17 @@ import {
   textState,
   toggleList,
   toggleMark,
+  typeAfterDrawing,
   typeFormula,
 } from './text.js';
 import { type TextOptions, type TextView, Written, writtenStyles } from './written.js';
 
-/** Narrower than this many px, the bar leaves out what the keyboard does too, and the dock's notations go to it. */
+/**
+ * Narrower than this many px, the bar leaves out what the keyboard does too, sooner where it has the pen as well, and
+ * the dock's notations go to it; under `NARROW` there is no room to draw in.
+ */
 const TIGHT = 420;
+const TIGHT_WITH_PEN = 466;
 const TIGHTEST = 300;
 const NARROW = 560;
 /** A window at least this many rem wide has the question beside the text. */
@@ -73,6 +92,8 @@ const PAUSE_MS = 1000;
 
 const FIELD = '.formula-input';
 const TEXT = '.text';
+const SHEET = 'astl-drawing-sheet';
+const PEN = '.tool.draw';
 
 const dot = (y: number): string => `M4.2 ${y}a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0`;
 const ICONS = {
@@ -99,6 +120,15 @@ const keys = (bindings: Readonly<Record<string, () => void>>): ReturnType<typeof
     ),
   );
 
+/** A drawing one works on. */
+interface Drawing {
+  readonly sheet: AstlDrawingSheet;
+  /** The text it is in, as it was. */
+  readonly open: Sheet;
+  /** In a window of its own: how high the answer was on the page, which keeps its place there; null in the text. */
+  readonly away: number | null;
+}
+
 export class Writing extends Written implements ReactiveController {
   readonly #host: LitElement;
   readonly #options: TextOptions;
@@ -116,6 +146,10 @@ export class Writing extends Written implements ReactiveController {
   #state: EditorState;
   /** The engine's view of the text, while the element is on the page. */
   #editor: EditorView | null = null;
+  #drawing: Drawing | null = null;
+  /** What makes a sheet, once it has loaded. */
+  #create: typeof createSheet | null = null;
+  #coming: Promise<void> | null = null;
   /** The last change did not fit into an answer. */
   #full = false;
   /** A press of the mouse is being taken. */
@@ -139,7 +173,10 @@ export class Writing extends Written implements ReactiveController {
     this.#tip = new Tip(host.renderRoot as ShadowRoot);
     this.#rows = new Toolbars(host);
     this.#window = new WholeWindow(host, words, {
-      leave: () => this.#shrink(),
+      leave: () => {
+        if (this.#drawing === null) this.#shrink();
+        else this.#drawing.sheet.done();
+      },
       fitted: () => {
         this.#reveal = true;
       },
@@ -182,6 +219,7 @@ export class Writing extends Written implements ReactiveController {
   /** Lets the engine and the window go; the text and its history stay. */
   #rest(): void {
     clearTimeout(this.#pause);
+    this.#drawing = null;
     this.#editor?.destroy();
     this.#editor = null;
     this.#do(closeFormula);
@@ -199,8 +237,8 @@ export class Writing extends Written implements ReactiveController {
     this.#watch.watch(root.querySelector('.astl-width-mark'));
     this.#window.updated();
     const active = root.activeElement;
-    // Whatever had the focus may be gone (the dock, a tool): the text has it then.
-    if (this.#focused && active === null) this.#focus ??= TEXT;
+    // Whatever had the focus may be gone (the dock, a tool): the text has it then, or the sheet in it.
+    if (this.#focused && active === null) this.#focus ??= this.#drawing === null ? TEXT : SHEET;
     // The dock's field may come late, with its module: only to who still waits for it.
     if (this.#focus === FIELD && active === null) this.#focus = null;
     const target = this.#focus === null ? null : root.querySelector<HTMLElement>(this.#focus);
@@ -216,9 +254,9 @@ export class Writing extends Written implements ReactiveController {
     }
   }
 
-  /** The formula field's module while it loads: what an element's `updateComplete` waits for. */
-  get loading(): Promise<void> | null {
-    return this.#dock.loading;
+  /** The modules of the formula field and of the sheet, and what they load. */
+  override get loading(): Promise<void> | null {
+    return this.#dock.loading ?? (this.#create === null ? this.#coming : null) ?? super.loading;
   }
 
   /** Opens the whole window, the focus in the text. */
@@ -288,6 +326,17 @@ export class Writing extends Written implements ReactiveController {
     this.#run(openFormula(this.#state) === null ? addFormula(this.#dock.notation) : closeFormula);
   }
 
+  /** Tells the element what the answer is now. */
+  #report(): void {
+    const value = answerOf(this.#state.doc);
+    if (value !== this.#value) {
+      this.#value = value;
+      this.#options.report(value);
+      this.#countSoon();
+    }
+    this.#host.requestUpdate();
+  }
+
   readonly #dispatch = (tr: Transaction): void => {
     const before = this.#state;
     const state = before.apply(tr);
@@ -307,17 +356,14 @@ export class Writing extends Written implements ReactiveController {
     this.#reveal ||= formula !== null;
     const { selection } = state;
     if (formula === null && selection instanceof NodeSelection && !selection.eq(before.selection)) {
-      const latex = selection.node.attrs.latex as string;
-      const read = readFormula(latex, { notation: writingNotation(latex), decimalComma: true });
-      this.#say(t('writing.formula.is', { formula: formulaText(read) }));
+      const picked = pickedDrawing(state);
+      if (picked === null) {
+        const latex = selection.node.attrs.latex as string;
+        const read = readFormula(latex, { notation: writingNotation(latex), decimalComma: true });
+        this.#say(t('writing.formula.is', { formula: formulaText(read) }));
+      } else this.#say(t('writing.drawing.is', { drawing: this.named(picked.value) }));
     }
-    const value = answerOf(state.doc);
-    if (value !== this.#value) {
-      this.#value = value;
-      this.#options.report(value);
-      this.#countSoon();
-    }
-    this.#host.requestUpdate();
+    this.#report();
   };
 
   #countSoon(): void {
@@ -335,6 +381,7 @@ export class Writing extends Written implements ReactiveController {
     if (this.#view === null || value !== this.#value) {
       this.#value = value;
       this.#full = false;
+      this.#drawing = null;
       this.#state = textState(readWriting(value), tools, this.#beginning);
       this.#editor?.updateState(this.#state);
     }
@@ -345,6 +392,142 @@ export class Writing extends Written implements ReactiveController {
   /** A press on a formula opens it, one on the formula that is open too. */
   readonly #press = (_editor: EditorView, _pos: number, _node: unknown, pos: number): boolean =>
     editFormula(pos)(this.#state, this.#dispatch);
+
+  // ------------------------------------------------------------------------------------------------- drawings
+
+  /** There is no room to draw in: a sheet has a window of its own. */
+  get #cramped(): boolean {
+    const { open, phone, size } = this.#window;
+    return open ? phone || size[0] < NARROW : this.#place < NARROW;
+  }
+
+  /** Opens the drawing that is picked, else a new one where the caret is. */
+  #draw(): void {
+    const view = this.#view;
+    if (view === null || this.#drawing !== null) return;
+    if (this.#create === null) {
+      this.#coming ??= import('./sheet.js').then(
+        (module) => {
+          this.#create = module.createSheet;
+          if (this.#editor !== null) this.#draw();
+        },
+        () => {
+          // A chunk that failed (offline, a new deployment) may load with the next press.
+          this.#coming = null;
+        },
+      );
+      return;
+    }
+    this.#do(closeFormula);
+    const open = openSheet(this.#state);
+    const away = this.#cramped ? this.#host.offsetHeight : null;
+    const { words } = this;
+    let mine = this.#value;
+    const sheet = this.#create({
+      name: words.t('writing.draw'),
+      value: firstOn(open),
+      away: away !== null,
+      graphs: view.graphs,
+      // In the text from its first line on: whatever ends the work, nothing of it is lost.
+      fits: (value) => drawOn(open, value) !== null,
+      report: (value) => {
+        // An answer from outside takes the place of what is on the sheet too.
+        if (this.#value !== mine) return;
+        this.#state = drawOn(open, value) ?? this.#state;
+        this.#report();
+        mine = this.#value;
+      },
+      announce: (text) => this.#say(text),
+      closed: () => this.#putAway(),
+      t: words.t,
+      get ui() {
+        return words.ui;
+      },
+      get lang() {
+        return words.lang;
+      },
+    });
+    const { lang } = words;
+    const still = (slot: string, lines: ReturnType<typeof linesAround>[0], first: number): TemplateResult =>
+      html`<div
+        class="text still"
+        slot=${slot}
+        lang=${lang || nothing}
+        dir=${directionOf(lang)}
+        @click=${(event: MouseEvent) => this.#goTo(event, first)}
+        >${this.elements(lines)}</div
+      >`;
+    const [over, under] = linesAround(open);
+    const written = under.filter(({ drawing }) => drawing === undefined).length;
+    render(
+      away === null
+        ? [still('over', over, 0), still('under', under, -written)]
+        : html`<div slot="question">${view.task.content}</div>`,
+      sheet,
+    );
+    this.#drawing = { sheet, open, away };
+    this.#focus = SHEET;
+    this.#host.requestUpdate();
+  }
+
+  /** Done with the sheet: what is on it is in the text already, and the text goes on after it. */
+  #putAway(): void {
+    const drawing = this.#drawing;
+    if (drawing === null) return;
+    this.#drawing = null;
+    const { open } = drawing;
+    if (this.#state === open.before) this.#state = drawOn(open, firstOn(open)) ?? this.#state;
+    this.#editor?.updateState(this.#state);
+    // Where it has a window of its own there is a keyboard on the screen: the text does not call it up.
+    this.#focus = drawing.away === null ? TEXT : PEN;
+    this.#reveal = true;
+    this.#host.requestUpdate();
+  }
+
+  /** A press on the text around a sheet, whose lines are counted from `first`: it goes on there. */
+  #goTo(event: MouseEvent, first: number): void {
+    const text = event.currentTarget as Element;
+    const line = [...text.querySelectorAll('p, li')].findLastIndex(
+      (one) => one.getBoundingClientRect().top <= event.clientY,
+    );
+    this.#drawing?.sheet.done();
+    this.#state = caretIn(this.#state, first + Math.max(0, line));
+    this.#editor?.updateState(this.#state);
+  }
+
+  #remove(): void {
+    this.#run(removeDrawing);
+    this.#say(this.words.t('writing.drawing.removed'));
+  }
+
+  /** A drawing in the text: its picture, and what to do with it once it is picked. */
+  readonly #picture = ({ attrs }: { readonly attrs: { readonly value?: string } }): NodeView => {
+    const dom = this.drawing(attrs.value as string);
+    const pill = document.createElement('div');
+    return {
+      dom,
+      selectNode: () => {
+        const { t } = this.words;
+        const button = (key: string, icon: Button['icon'], press: () => void): Button => {
+          const words = t(key);
+          return { label: words, words, icon: icon as OwnIcon, look: 'words', press };
+        };
+        dom.classList.add('picked');
+        dom.append(pill);
+        const buttons = [
+          button('writing.drawing.open', 'pen', () => this.#draw()),
+          button('writing.drawing.remove', 'delete', () => this.#remove()),
+        ];
+        render(this.#rows.render('drawing', t('writing.draw'), 'pill', buttons), pill);
+      },
+      deselectNode: () => {
+        dom.classList.remove('picked');
+        pill.remove();
+      },
+      stopEvent: (event) => pill.contains(event.target as Element),
+      ignoreMutation: () => true,
+    };
+  };
 
   /** The engine's element, made where it can be let go of again: on the page. */
   #page(view: TextView): Node | typeof nothing {
@@ -358,13 +541,18 @@ export class Writing extends Written implements ReactiveController {
       clipboardTextParser: pastedText,
       transformPasted: (slice) => taken(slice, view.tools),
       clipboardTextSerializer: ({ content }) => content.textBetween(0, content.size, '\n'),
+      nodeViews: { drawing: this.#picture },
       // A second press right after the first is one more on the same formula, not on a word of the text.
       handleClickOn: this.#press,
-      handleDoubleClickOn: this.#press,
+      // Nor does the browser select a word beside a drawing.
+      handleDoubleClickOn: (editor, pos, node, at) =>
+        node.type.name === 'drawing' || this.#press(editor, pos, node, at),
       handleTripleClickOn: this.#press,
+      handleTextInput: (_editor, _from, _to, text) => typeAfterDrawing(text)(this.#state, this.#dispatch),
       handleKeyDown: (editor, event) => {
-        if (event.key !== 'Escape' || !this.#window.open) return this.#keys(editor, event);
-        this.#shrink();
+        if (event.key === 'Escape' && this.#window.open) this.#shrink();
+        else if (event.key === 'Enter' && pickedDrawing(this.#state) !== null) this.#draw();
+        else return this.#keys(editor, event);
         return true;
       },
       // Who presses a place sees it: the text stays where it is, or the release would fall on something else.
@@ -377,6 +565,13 @@ export class Writing extends Written implements ReactiveController {
             this.#pressed = false;
           });
           return false;
+        },
+        // The first press picked it, and the mouse is up: a sheet under it sooner would take the press for its own.
+        dblclick: (_editor, event) => {
+          if (pickedDrawing(this.#state) === null || (event.target as Element).closest('.picture') === null)
+            return false;
+          this.#draw();
+          return true;
         },
         // The field of formulas is there by the first one: what is typed at once goes in it, not in the text.
         focus: () => {
@@ -409,6 +604,8 @@ export class Writing extends Written implements ReactiveController {
           tabindex: '0',
           dir: directionOf(lang),
           ...(lang === '' ? {} : { lang }),
+          // Nobody types in a drawing: a phone shows no keyboard for it.
+          ...(pickedDrawing(state) === null ? {} : { inputmode: 'none' }),
         };
       },
     });
@@ -419,7 +616,7 @@ export class Writing extends Written implements ReactiveController {
 
   #expand(): void {
     this.#window.show(this.#host.offsetHeight);
-    this.#focus = openFormula(this.#state) === null ? TEXT : FIELD;
+    this.#focus = this.#drawing !== null ? SHEET : openFormula(this.#state) === null ? TEXT : FIELD;
   }
 
   #shrink(): void {
@@ -458,7 +655,7 @@ export class Writing extends Written implements ReactiveController {
 
   readonly #onKey = (event: KeyboardEvent): void => {
     const editor = this.#editor;
-    if (editor === null || event.defaultPrevented || event.isComposing) return;
+    if (editor === null || this.#drawing !== null || event.defaultPrevented || event.isComposing) return;
     const target = event.target as HTMLElement;
     const done =
       target.closest('.dock') === null
@@ -472,7 +669,8 @@ export class Writing extends Written implements ReactiveController {
     const state = this.#state;
     const { t } = this.words;
     const { tools } = this.#view as TextView;
-    const tight = room < TIGHT;
+    const draws = tools.includes('draw');
+    const tight = room < (draws ? TIGHT_WITH_PEN : TIGHT);
     const mark = (name: TextMark, icon: Button['icon'], letter: string): Button => ({
       label: t(`writing.${name}`),
       icon: icon as OwnIcon,
@@ -495,20 +693,26 @@ export class Writing extends Written implements ReactiveController {
       pressed: typing,
       press: () => this.#toggleFormula(),
     };
+    const pen: Button = { label: t('writing.draw'), icon: 'pen', look: 'draw', press: () => this.#draw() };
     const groups: readonly (readonly RowPart[])[] = [
       ...(tools.includes('format') && !(tight && typing)
         ? [
             [
               mark('bold', 'bold', 'B'),
-              mark('italic', ICONS.italic, 'I'),
-              ...(room < TIGHTEST ? [] : [mark('underline', ICONS.underline, 'U')]),
+              ...(room < TIGHTEST && draws ? [] : [mark('italic', ICONS.italic, 'I')]),
+              ...(room < TIGHTEST || (tight && draws) ? [] : [mark('underline', ICONS.underline, 'U')]),
             ],
             [list('bullets', '8'), ...(tight ? [] : [list('numbers', '7')])],
           ]
         : []),
-      ...(tools.includes('formula') ? [[formula, ...(tight && typing ? this.#dock.notations() : [])]] : []),
+      [
+        ...(tools.includes('formula') ? [formula, ...(tight && typing ? this.#dock.notations() : [])] : []),
+        ...(draws && !(tight && typing) ? [pen] : []),
+      ],
     ];
-    return groups.flatMap((group, i): readonly RowPart[] => (i === 0 || tight ? group : ['rule', ...group]));
+    return groups
+      .filter((group) => group.length > 0)
+      .flatMap((group, i): readonly RowPart[] => (i === 0 || tight ? group : ['rule', ...group]));
   }
 
   #history(room: number): readonly Button[] {
@@ -561,6 +765,8 @@ export class Writing extends Written implements ReactiveController {
       : view.task;
     // The notations: beside the field, in a narrow window as one button; on a narrow page in the bar.
     const notations = !narrow ? this.#dock.notations() : whole ? [this.#dock.chemistry()] : [];
+    const sheet = this.#drawing?.sheet;
+    if (sheet !== undefined) sheet.first = whole ? (this.#window.task(task) as Button) : null;
     return html`<div
       class="board"
       part="input"
@@ -574,21 +780,25 @@ export class Writing extends Written implements ReactiveController {
       @focusout=${this.#onFocusOut}
     >
       ${
-        whole
-          ? html`${this.#rows.render('tools', label, 'bar top', [
-              this.#window.task(task),
-              'push',
-              ...(phone ? [] : [...this.#tools(room), 'push' as const]),
-              ...this.#history(TIGHT),
-              this.#window.done(),
-            ])}${this.#window.strip(task, phone && typing)}`
-          : this.#rows.render('tools', label, room < TIGHTEST ? 'bar close' : 'bar', [
-              ...this.#tools(room),
-              'push',
-              ...this.#history(room),
-            ])
+        sheet !== undefined
+          ? whole
+            ? this.#window.strip(task)
+            : nothing
+          : whole
+            ? html`${this.#rows.render('tools', label, 'bar top', [
+                this.#window.task(task),
+                'push',
+                ...(phone ? [] : [...this.#tools(room), 'push' as const]),
+                ...this.#history(TIGHT),
+                this.#window.done(),
+              ])}${this.#window.strip(task, phone && typing)}`
+            : this.#rows.render('tools', label, room < TIGHTEST ? 'bar close' : 'bar', [
+                ...this.#tools(room),
+                'push',
+                ...this.#history(room),
+              ])
       }
-      <div class="page">${this.#page(view)}</div>
+      ${sheet === undefined ? html`<div class="page">${this.#page(view)}</div>` : html`${sheet}`}
       ${this.#full ? html`<p class="notice">${t('writing.full')}</p>` : nothing}
       ${typing ? this.#dock.render(t('writing.formula.field'), notations, narrow) : nothing}
       ${
@@ -613,11 +823,16 @@ export class Writing extends Written implements ReactiveController {
     // Not laid out yet (a player shows its content once it is ready): as wide as a player's card leaves in this window,
     // so that little moves when it is.
     this.#place ||= this.#host.clientWidth || Math.min(this.#window.size[0] - 64, 692);
+    // Nothing goes on where there is no room for it any more (a tablet turned upright).
+    if (this.#drawing?.away === null && this.#cramped) this.#drawing.sheet.done();
     const mark = html`<div class="astl-width-mark"></div>`;
-    const frame = this.#frame(view);
-    return this.#window.open
-      ? html`${mark}${this.#window.render(view.task, frame)}`
-      : html`${mark}${view.task.content}${frame}`;
+    const { sheet, away = null } = this.#drawing ?? {};
+    // In its own window a sheet has the question too, and all of the answer is behind it.
+    const frame = away === null ? this.#frame(view) : html`${sheet}`;
+    if (this.#window.open) return html`${mark}${this.#window.render(view.task, frame)}`;
+    return away === null
+      ? html`${mark}${view.task.content}${frame}`
+      : html`${mark}<div class="away" ${styles({ 'block-size': `${away}px` })}>${frame}</div>`;
   }
 }
 
@@ -689,6 +904,55 @@ export const writingStyles: readonly CSSResult[] = [
       border: 0;
     }
   `,
+  // A drawing in the text, picked; and the text around the sheet it is drawn on, as far from the sides as the sheet is.
+  css`
+    .page .drawn > .picture {
+      cursor: pointer;
+    }
+    .picked > .picture {
+      outline: 2.5px solid var(--astl-accent);
+      outline-offset: 1px;
+    }
+    .drawn .pill {
+      position: absolute;
+      inset-block-end: 6px;
+      inset-inline-start: 6px;
+      z-index: 1;
+      flex-wrap: wrap;
+      max-inline-size: calc(100% - 12px);
+      padding: 1px;
+      border: 1px solid var(--astl-line);
+      border-radius: calc(var(--astl-radius-s) + 2px);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--astl-ink) 14%, transparent);
+      font: 400 var(--astl-size-ui) / 1.4 var(--astl-font-body);
+      white-space: normal;
+      cursor: default;
+    }
+    .drawn .words {
+      padding-inline: 10px;
+    }
+    astl-drawing-sheet {
+      --astl-text-inset: clamp(16px, 4%, 34px);
+    }
+    .text.still {
+      min-block-size: 0;
+      cursor: text;
+    }
+    .still[slot='over'] {
+      padding-block-end: 0;
+    }
+    .still[slot='under'] {
+      padding-block-start: 0;
+    }
+    [slot='question'] > .prompt {
+      margin-block-end: 0;
+    }
+    .away {
+      overflow: hidden;
+    }
+  `,
   css`
     .notice {
       flex: none;
@@ -711,7 +975,8 @@ export const writingStyles: readonly CSSResult[] = [
     }
     @media print {
       .saved,
-      .foot .tool {
+      .foot .tool,
+      .drawn .pill {
         display: none;
       }
       .text.blank::before {
@@ -732,6 +997,18 @@ export const writingStyles: readonly CSSResult[] = [
       padding-block: 28px 40vh;
       padding-inline: max(16px, (100% - 47rem) / 2);
       font-size: max(var(--astl-size-content), 19px);
+    }
+    .window astl-drawing-sheet {
+      --astl-text-inset: max(16px, (100% - 47rem) / 2);
+    }
+    .window .still {
+      min-block-size: 0;
+    }
+    .window .still[slot='over'] {
+      padding-block-end: 0;
+    }
+    .window .still[slot='under'] {
+      padding-block-start: 0;
     }
     .window .foot {
       padding-inline: 28px;

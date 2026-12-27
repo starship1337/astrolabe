@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import type { AnswerKey } from '@astl/core';
 import { readDrawing, writeDrawing } from '@astl/core/drawing';
-import { readWriting, writeWriting } from '@astl/core/writing';
+import { readWriting, writeWriting, writingDrawings } from '@astl/core/writing';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,6 +17,7 @@ import {
   resolveRef,
 } from '../../components/src/testing/fixtures.js';
 import { BROKEN, DRAWINGS } from '../../core/src/testing/drawings.js';
+import { DRAWN_WRITINGS, WRITINGS } from '../../core/src/testing/writings.js';
 import { type OpenBrief, type OpenBriefOptions, openBrief, readOpenReply } from './brief.js';
 import { drawingSvg } from './drawing.js';
 
@@ -364,6 +365,56 @@ describe('a drawing', () => {
     expect((await briefOf('drawing/drawing-basic', 'garden', answer)).answer).toEqual([
       { type: 'pen', strokes: 2, at: [10, 10], size: [90, 60] },
     ]);
+  });
+});
+
+describe('drawings in a formatted answer', () => {
+  const written = (model = '') =>
+    doc(
+      `<astl-long-answer id="q" tools="format draw"><astl-prompt>Why?</astl-prompt>${
+        model === ''
+          ? ''
+          : `<astl-rubric><astl-criterion id="c">A sketch</astl-criterion><astl-model-answer>${model}</astl-model-answer></astl-rubric>`
+      }</astl-long-answer>`,
+    );
+  const picture = { paper: 'squares', cropped: true, lang: 'en' };
+
+  it('are numbered in the text, with their items and the options that show them beside it', async () => {
+    const brief = await briefOf(written(), 'q', DRAWN_WRITINGS.several);
+    expect(brief.answer).toBe('[drawing 1]\n[drawing 2]\n1. a\n2. b\n[drawing 3]\n1. c\n\n[drawing 4]');
+    const itemsOf = async (value: string) => (await briefOf('drawing/drawing-graphs', 'lines', value)).answer;
+    expect(brief.drawings).toEqual(
+      await Promise.all(
+        writingDrawings(DRAWN_WRITINGS.several).map(async (value) => ({
+          items: await itemsOf(value),
+          drawing: picture,
+        })),
+      ),
+    );
+    expect(brief.drawings).toHaveLength(4);
+    const [first] = writingDrawings(DRAWN_WRITINGS.several);
+    expect(drawingSvg(first as string, brief.drawings?.[0]?.drawing)).toContain('<svg');
+  });
+
+  it('are left out where there are none, and those of the model answer have numbers of their own', async () => {
+    const model = `Look:\n${DRAWINGS.garden}`;
+    const plain = await briefOf(written(model), 'q', WRITINGS.proof);
+    expect('drawings' in plain).toBe(false);
+    expect([plain.modelAnswer, plain.modelDrawings?.length]).toEqual(['Look:\n[drawing 1]', 1]);
+    const both = await briefOf(written(model), 'q', `${DRAWINGS.wave}\nb`);
+    expect([both.answer, both.modelAnswer]).toEqual(['[drawing 1]\nb', 'Look:\n[drawing 1]']);
+    expect([both.drawings, both.modelDrawings].map((some) => some?.[0]?.items[0]?.type)).toEqual([
+      'axes',
+      'text',
+    ]);
+    expect('modelDrawings' in (await briefOf(written(), 'q', DRAWN_WRITINGS.alone))).toBe(false);
+  });
+
+  it('hold nothing of one that cannot be read, and none in an answer that is plain text', async () => {
+    const later = await briefOf(written(), 'q', '{"format":"drawing/9","items":[{"type":"cube"}]}');
+    expect([later.answer, later.drawings]).toEqual(['[drawing 1]', [{ items: [], drawing: picture }]]);
+    const open = await briefOf(doc(QUESTION), 'q', DRAWN_WRITINGS.alone);
+    expect([open.kind, 'drawings' in open]).toEqual(['open', false]);
   });
 });
 
