@@ -1,5 +1,19 @@
 # @astl/components
 
+## 0.38.0
+
+### Patch Changes
+
+- dce9266: `<astl-long-answer>`: a drawing in the text stays where a whole list goes from beside it. Enter with all of the list
+  selected did nothing and threw an error in the page. Backspace, Delete and a cut left the drawing picked, so the next
+  Backspace took it away, a paste replaced it, and what was typed went on the other side of it. An empty line takes the
+  place of the list now, with the caret on it.
+- Updated dependencies [384338f]
+  - @astl/core@0.38.0
+  - @astl/engine@0.38.0
+  - @astl/player@0.38.0
+  - @astl/tokens@0.38.0
+
 ## 0.37.0
 
 ### Minor Changes
