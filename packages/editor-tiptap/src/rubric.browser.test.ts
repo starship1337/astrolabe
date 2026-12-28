@@ -385,6 +385,17 @@ Potrzebny jest tlen.</astl-model-answer><astl-grader-note>Uznaj też inne słowa
       expect(question(editor), tag).toBe(without);
     }
   });
+
+  it('is in the card of the question alone, not in that of the task around it', async () => {
+    const task = `<astl-task id="t"><astl-instruction>Odpowiedz.</astl-instruction>${WRITTEN}</astl-task>`;
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: doc(task) });
+    await grading(editor, 'astl-long-answer');
+    await caretAfter(editor, 'Odpowiedz');
+    await settled(editor);
+    const card = root(kit(editor).inspector);
+    expect(text(card.querySelector('h2'))).toContain('Zadanie');
+    expect(card.querySelector('astl-rubric-form')).toBeNull();
+  });
 });
 
 describe('the surface', () => {

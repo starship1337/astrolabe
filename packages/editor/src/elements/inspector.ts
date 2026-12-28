@@ -90,7 +90,7 @@ const HELP_PARTS = 'help, help-toggle, help-summary, help-body, help-add, help-m
 const RUBRIC_PARTS =
   'rubric, rubric-picture, rubric-tool, rubric-add, rubric-remove, rubric-total, rubric-clear';
 
-/** A question that has a rubric, whether it takes one or not. */
+/** The source of a question that has a rubric, whether it takes one or not; a task's holds those of its questions. */
 const HAS_RUBRIC = new RegExp(`<${RUBRIC_TAG}\\b`, 'i');
 
 /** What a `url` field says while a file is stored for it, or its library is open, and once that ended. */
@@ -1443,7 +1443,7 @@ export class AstlInspector extends AuthoringElement {
       if (help) void loadHelpForm().catch(() => {});
       // The grading of an open answer ends it, after its fields; one a question has but does not take can go there too.
       const open = manifest !== undefined && !manifest.graded && manifest.slotKinds.length > 0;
-      const rubric = open || HAS_RUBRIC.test(source ?? '');
+      const rubric = open || (manifest !== undefined && HAS_RUBRIC.test(source ?? ''));
       if (rubric) void loadRubricForm().catch(() => {});
       body = html`${this.#head(model)}${this.#issues(model)}${this.#checkedBy(model)}
         ${
