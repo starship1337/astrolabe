@@ -134,6 +134,13 @@ test('Given a sheet taller than the room under the head of the page, When a stud
   await player(page).getByRole('button', { name: QUADRATIC }).click();
   const sheet = player(page).getByRole('region', { name: QUADRATIC });
   const top = () => page.evaluate(() => scrollY);
+  /** The page at its top for good: a scroll that the wheel or a key set going may take it down once more. */
+  const toTop = () =>
+    expect(async () => {
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(100);
+      expect(await top()).toBe(0);
+    }).toPass();
   /** How far under the edge of the screen the sheet ends, and how much of it is still to scroll. */
   const hidden = () =>
     sheet.evaluate((el) => [
@@ -150,7 +157,7 @@ test('Given a sheet taller than the room under the head of the page, When a stud
   await wheel();
   await expect.poll(hidden).toEqual([0, 0]);
 
-  await page.evaluate(() => scrollTo(0, 0));
+  await toTop();
   await sheet.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -158,7 +165,7 @@ test('Given a sheet taller than the room under the head of the page, When a stud
   for (let press = 0; press < 6; press++) await page.keyboard.press('PageDown');
   await expect.poll(hidden).toEqual([0, 0]);
 
-  await page.evaluate(() => scrollTo(0, 0));
+  await toTop();
   await player(page).getByRole('button', { name: 'Enlarge' }).click();
   await wheel();
   await expect.poll(async () => (await hidden())[1]).toBe(0);
