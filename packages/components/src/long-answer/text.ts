@@ -23,7 +23,7 @@ import {
   writingNotation,
 } from '@astl/core/writing';
 import { build, HTML_NAMESPACE, mathText } from '@astl/player/controls';
-import { deleteSelection, selectAll } from '@tiptap/pm/commands';
+import { selectAll } from '@tiptap/pm/commands';
 import { closeHistory, history, redo, undo } from '@tiptap/pm/history';
 import { InputRule, inputRules, undoInputRule } from '@tiptap/pm/inputrules';
 import { keymap } from '@tiptap/pm/keymap';
@@ -402,10 +402,28 @@ export const toggleList =
     return true;
   };
 
+/**
+ * The caret where selected text went from. A whole list that goes from beside a drawing leaves a line in its place: else
+ * the drawing would be picked, and the next key would work on that.
+ */
+const caretAt = (tr: Transaction, pos: number): Transaction =>
+  tr.selection instanceof NodeSelection
+    ? tr.insert(pos, paragraph.create()).setSelection(TextSelection.create(tr.doc, pos + 1))
+    : tr;
+
+const cleared = ({ selection, tr }: EditorState): Transaction =>
+  caretAt(tr.deleteSelection(), tr.mapping.map(selection.from));
+
+const clear: Command = (state, dispatch) => {
+  if (state.selection.empty) return false;
+  dispatch?.(cleared(state).scrollIntoView());
+  return true;
+};
+
 /** Another line of the same kind, which goes on with the marks. */
 function split(state: EditorState): Transaction {
   const { $from, $to } = state.selection;
-  const tr = state.tr.deleteSelection();
+  const tr = cleared(state);
   const { $from: $at } = tr.selection;
   tr.split($at.pos, listAt($at) === null ? 1 : 2);
   const marks = state.storedMarks ?? ($to.parentOffset > 0 ? $from.marks() : null);
@@ -772,6 +790,14 @@ const joinLists = new Plugin({
   },
 });
 
+/** What is cut goes as what is deleted: the editor does that itself. */
+const cuts = new Plugin({
+  appendTransaction([first], { selection }, { tr }) {
+    if (first?.getMeta('uiEvent') !== 'cut') return null;
+    return caretAt(tr, first.mapping.map(selection.from)).docChanged ? tr : null;
+  },
+});
+
 /** Drawings have lines around them, whatever goes. */
 const room = new Plugin({
   appendTransaction(transactions, _before, { tr }) {
@@ -839,11 +865,12 @@ export function textState(lines: readonly WritingLine[], tools: Tools, beginning
         'Mod-Shift-8': formats(toggleList('bullets')),
         'Mod-a': selectAll,
         ...every(['Enter', 'Shift-Enter'], some(editFormula(), enter)),
-        ...every(BACK, some(undoInputRule, removeDrawing, deleteSelection, joinBefore)),
-        ...every(FORTH, some(removeDrawing, deleteSelection, joinAfter)),
+        ...every(BACK, some(undoInputRule, removeDrawing, clear, joinBefore)),
+        ...every(FORTH, some(removeDrawing, clear, joinAfter)),
       }),
       formulas,
       joinLists,
+      cuts,
       room,
       limit,
       history(),

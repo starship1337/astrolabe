@@ -134,6 +134,12 @@ class Hand {
     return this;
   }
 
+  /** What is selected goes as the editor itself cuts it. */
+  cut(): this {
+    this.dispatch(this.state.tr.deleteSelection().setMeta('uiEvent', 'cut'));
+    return this;
+  }
+
   /** What a formula's field reports as `text` is typed in it, a letter after another. */
   formula(...latex: readonly string[]): this {
     for (const one of latex) this.run(typeFormula(one));
@@ -660,6 +666,24 @@ describe('a drawing in the text', () => {
     expect(new Hand('a\n|[1]|\nb').press('Enter').text).toBe('a\n|[1]|\nb');
   });
 
+  it('is not picked where a whole list goes from beside it: a line is there with the caret', () => {
+    for (const goes of [
+      (hand: Hand) => hand.press('Backspace'),
+      (hand: Hand) => hand.press('Delete'),
+      (hand: Hand) => hand.cut(),
+    ]) {
+      expect(goes(new Hand('a\n1. |b\n2. c|\n[1]')).text).toBe('a\n|\n[1]\n');
+      expect(goes(new Hand('[1]\n* |a\n* b|')).text).toBe('\n[1]\n|');
+      const between = goes(new Hand('[1]\n* |a\n* b|\n[2]'));
+      expect(between.text).toBe('\n[1]\n|\n[2]\n');
+      expect(between.run(stepBack).text).toBe('\n[1]\n* |a\n* b|\n[2]\n');
+    }
+    expect(new Hand('a\n1. |b\n2. c|\n[1]').press('Enter').text).toBe('a\n\n|\n[1]\n');
+    expect(new Hand('[1]\n* |a\n* b|').press('Enter').text).toBe('\n[1]\n\n|');
+    // Beside text the caret goes there, as ever.
+    expect(new Hand('* |a\n* b|\nc').press('Backspace').text).toBe('|c');
+  });
+
   it('is a line among others to what works on many', () => {
     expect(new Hand('|a\n[1]\nb|').press('Backspace').text).toBe('|');
     expect(new Hand('|a\n[1]\nb|').press('Mod-b').text).toBe('**|a**\n[1]\n**b|**');
@@ -716,6 +740,7 @@ describe('whatever is done to a text', () => {
       ...['Enter', 'Backspace', 'Delete', 'Mod-b', 'Mod-i', 'Mod-u', 'Mod-Shift-7', 'Mod-Shift-8', 'Mod-a'],
     )
     .map((key) => ({ name: key, act: (hand: Hand) => void hand.takes(key) }));
+  const cut = fc.constant({ name: 'cut', act: (hand: Hand) => void hand.cut() });
   const type = fc
     .constantFrom('a', ' ', '* ', '1. ', '2. b', '$x$', 'ą b')
     .map((text) => ({ name: `type ${text}`, act: (hand: Hand) => void hand.type(text) }));
@@ -756,7 +781,7 @@ describe('whatever is done to a text', () => {
         hand.state.doc.check();
       },
     }));
-  const steps = fc.array(fc.oneof({ weight: 3, arbitrary: press }, type, formula, select, sheet), {
+  const steps = fc.array(fc.oneof({ weight: 3, arbitrary: press }, cut, type, formula, select, sheet), {
     maxLength: 25,
   });
   const start = fc.constantFrom(

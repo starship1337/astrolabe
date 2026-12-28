@@ -22,6 +22,7 @@ import { centre, click, drag, type Point } from '../testing/pointer.js';
 import { longAnswerElement } from './element.js';
 import {
   answer,
+  before,
   boxOf,
   button,
   count,
@@ -35,6 +36,7 @@ import {
   NAME,
   nameOf,
   type Options,
+  rangeOf,
   said,
   select,
   settled,
@@ -204,6 +206,23 @@ describe('a drawing in the text', () => {
     expect(textOf(at).inputMode).toBe('none');
     await type(at, 'ab');
     expect([answer(at), textOf(at).inputMode]).toEqual([`${BOX}\nab`, '']);
+  });
+
+  it('stays where a whole list goes from beside it, and the text goes on in the place of the list', async () => {
+    const list = '* one\n* two';
+    for (const [press, text] of [
+      [(at: Mounted) => type(at, 'Backspace', 'x'), 'x'],
+      [(at: Mounted) => type(at, 'Enter', 'x'), '\nx'],
+      [(at: Mounted) => keys(at, mod('x'), mod('v')), list],
+    ] as const) {
+      const at = await mount(`${BOX}\n${list}`);
+      const end = rangeOf(at, 'two').getBoundingClientRect();
+      await drag(before(at, 'one'), { x: end.right + 4, y: end.y + end.height / 2 });
+      await settled(at);
+      await press(at);
+      expect([answer(at), picked(at)]).toEqual([`${BOX}\n${text}`, [false]]);
+      at.player.remove();
+    }
   });
 
   it('is nothing while nothing is on its sheet, and gone once nothing is left on it', async () => {

@@ -256,13 +256,14 @@ const BUDGETS = {
   // 97.75 to write until 2026-12-27: drawings between the lines (their place in the format and in the document, picking
   // one, undoing it, the text around an open sheet, their words in en and pl) came to 43.0 / 17.8 and 305.7 / 101.1.
   // 306 / 101.25 to write until 2026-12-27: lines between a bar's groups that give way came to a few bytes over 306.
+  // 306.25 / 101.25 until 2026-12-28: a line in the place of a whole list gone from beside a drawing came to 306.6 / 101.3.
   // Then what the first drawing brings: `drawn`, its picture in an answer, with the format of drawings; `sheet`, the
   // board in the editor, with the first press of the pen. Measured 10.8 / 5.1 and 52.6 / 20.9 on 2026-12-27. 11 / 5.25
   // and 52.75 / 21 until 2026-12-27: figures (see `drawing`) came to 14.8 / 6.7 and 62.8 / 24.4. 15 / 6.75 and 63 / 24.5
   // until 2026-12-27: the picture of a drawing cut close around it (see `drawn`) came to 16.8 / 7.6 and 63.2 / 24.6.
   writing: {
     read: { raw: 43.25 * KIB, gzip: 18 * KIB },
-    written: { raw: 306.25 * KIB, gzip: 101.25 * KIB },
+    written: { raw: 306.75 * KIB, gzip: 101.5 * KIB },
     drawn: { raw: 17 * KIB, gzip: 7.75 * KIB },
     sheet: { raw: 63.25 * KIB, gzip: 24.75 * KIB },
   },
@@ -720,8 +721,9 @@ const BUDGETS = {
   // 742 until 2026-12-27: figures and more of graphs (see `drawing`, `figures` and `graphs`) came to 2583.1 / 761.8.
   // 2583.25 / 762 until 2026-12-27: figures an author draws (the engine, the player's element, the dialog, the surface's
   // drawing and commands, their messages; see `editorFirstLoad` and `drawn`) came to 2614.4 / 772.9. 2614.5 / 773 until
-  // 2026-12-28: a document's say in its scratchpads (see `firstLoad` and `editorFirstLoad`) came to 2616.2 / 773.4.
-  standalone: { raw: 2616.5 * KIB, gzip: 773.5 * KIB },
+  // 2026-12-28: a document's say in its scratchpads (see `firstLoad` and `editorFirstLoad`) came to 2616.2 / 773.4, and
+  // a line in the place of a list (see `writing`) to 2616.6 / 773.5.
+  standalone: { raw: 2616.75 * KIB, gzip: 773.75 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
