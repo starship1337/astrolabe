@@ -16,6 +16,7 @@ import { expectNoSeriousViolations } from '../../player/src/testing/invariants.j
 import type { AstlEditor } from './element.js';
 import {
   caretAfter,
+  caretBefore,
   focusCommandRun,
   kit,
   mountEditor,
@@ -132,7 +133,9 @@ describe('a diagram on the surface', () => {
     expect(body(editor)).toContain(
       '<astl-node>Water</astl-node><astl-node>States</astl-node><astl-node>uses</astl-node>',
     );
-    await press(editor, '{End}', '{ArrowRight}', 'x');
+    // Never by Home or End: on a Mac they scroll a page that is longer than the window, and the caret stays.
+    await caretAfter(editor, 'States');
+    await press(editor, '{ArrowRight}', 'x');
     expect(body(editor)).toContain(
       '<astl-node>States</astl-node><astl-node>xuses</astl-node></astl-diagram>',
     );
@@ -142,10 +145,11 @@ describe('a diagram on the surface', () => {
     );
     expect(body(editor).match(/<astl-node/g)).toHaveLength(3);
     // Past the last node the caret leaves the diagram, and before the first one too.
-    await press(editor, '{ArrowRight}', '{End}', '{ArrowRight}', 'z');
+    await caretAfter(editor, 'uses');
+    await press(editor, '{ArrowRight}', 'z');
     expect(body(editor)).toContain('</astl-diagram><p>zAfter</p>');
-    await caretAfter(editor, 'Water');
-    await press(editor, '{Home}', '{ArrowLeft}', ':');
+    await caretBefore(editor, 'Water');
+    await press(editor, '{ArrowLeft}', ':');
     expect(body(editor)).toContain('<p>Before:</p><astl-diagram');
     expect(body(editor).match(/<astl-node/g)).toHaveLength(3);
   });

@@ -93,6 +93,8 @@ The shared test levels and the e2e servers pick them up by folder.
   for short ones). Anchor selectors run from an element with `:scope >`.
 - **Drags.** Start a mouse drag with moves of 1 px (a browser starts its own drag of a picture or a link 4 px from the
   press), and check that both ends are in the viewport before pressing.
+- **Home and End.** On a Mac they scroll a page that is longer than the window and leave the caret where it is; on a
+  shorter page, and on Linux, they move it. Put the caret in place with `caretAfter` or `caretBefore`.
 - **Touch.** Chromium treats a finger on Linux as on Android, and on macOS not quite: a tap right after a swipe can be
   lost there alone. A touch test that fails only in CI may have found a fault students meet: log its events there
   before calling it slow.
