@@ -181,8 +181,9 @@ const BUDGETS = {
   // snapshot and in what is handed in, a task worked on one counted as answered, `getScratchpads`, the text of a view as
   // it came) came to 130.5 / 44.5. 130.75 / 44.75 until 2026-12-27: figures an author draws (their name in the format,
   // keeping one in the cleaning, the import of their module) came to 131.4 / 44.9. The rest of them comes with the views
-  // that have any (`drawn` below).
-  firstLoad: { raw: 131.5 * KIB, gzip: 45 * KIB },
+  // that have any (`drawn` below). 131.5 raw until 2026-12-28: a document's say in its scratchpads (two names in the
+  // format, which their module reads) came to 131.7.
+  firstLoad: { raw: 131.75 * KIB, gzip: 45 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -443,8 +444,10 @@ const BUDGETS = {
   // 949.2 / 296.0. 696.25 / 215.75 until 2026-12-27: figures an author draws (the engine's reading of one and its words
   // for what a drawing shows in en and pl, with core's reader of the formula of a graph, 16 / 6.5 of it; their entry in
   // the insert menu, their card and its fields, their place in the outline, their lines in en and pl) came to 972.3 /
-  // 304.9. The dialog they are drawn in loads on first use, with the board.
-  editorFirstLoad: (types) => ({ raw: (719.5 + 11 * types) * KIB, gzip: (224.5 + 3.5 * types) * KIB }),
+  // 304.9. The dialog they are drawn in loads on first use, with the board. 719.5 / 224.5 until 2026-12-28: whose the
+  // scratchpads are and whether a formula draws its graph there (the engine's reading of both, their fields in the
+  // document's card with a line of help each in en and pl) came to 974.0 / 305.5.
+  editorFirstLoad: (types) => ({ raw: (721.25 + 11 * types) * KIB, gzip: (225 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -716,8 +719,9 @@ const BUDGETS = {
   // in formatted answers (see `writing`, `drawing` and `editorFirstLoad`; the brief's) came to 2528.2 / 741.8. 2528.5 /
   // 742 until 2026-12-27: figures and more of graphs (see `drawing`, `figures` and `graphs`) came to 2583.1 / 761.8.
   // 2583.25 / 762 until 2026-12-27: figures an author draws (the engine, the player's element, the dialog, the surface's
-  // drawing and commands, their messages; see `editorFirstLoad` and `drawn`) came to 2614.4 / 772.9.
-  standalone: { raw: 2614.5 * KIB, gzip: 773 * KIB },
+  // drawing and commands, their messages; see `editorFirstLoad` and `drawn`) came to 2614.4 / 772.9. 2614.5 / 773 until
+  // 2026-12-28: a document's say in its scratchpads (see `firstLoad` and `editorFirstLoad`) came to 2616.2 / 773.4.
+  standalone: { raw: 2616.5 * KIB, gzip: 773.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

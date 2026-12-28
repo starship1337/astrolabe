@@ -88,11 +88,11 @@ the reading order, under its name, with nothing to edit in it; a drawing is desc
 criteria are a named group of checkboxes, and what is missing is read out after each tick. The button above them says
 whether they show (`aria-expanded`); while it waits for an answer it stays in the Tab order and is described by the reason.
 
-**Scratchpads.** A [scratchpad](/reference/player/#scratchpads) is such a board too. Its button is named after its task
-("Scratchpad for task 2"), and says whether something is on it and whether it is open (`aria-expanded`). The focus goes
-to the sheet as it opens and back to the button as it closes. Beside the card it is a region with that name, over the
-whole window a modal dialog, in which what the task says comes before the sheet and scrolls with the arrow keys where
-there is more of it. As it comes and goes, what the student was reading stays where it was on the screen. After a
+**Scratchpads.** A [scratchpad](/reference/player/#scratchpads) is such a board too. Its button says whether it is open
+(`aria-expanded`); that of a task is named after it ("Scratchpad for task 2") and says whether something is on it. The
+focus goes to the sheet as it opens and back to the button as it closes. Beside the card it is a region with that name,
+over the whole window a modal dialog, in which what the task says comes before the sheet and scrolls with the arrow keys
+where there is more of it. As it comes and goes, what the student was reading stays where it was on the screen. After a
 hand-in the drawing is described as the student's own answer is.
 
 **Labels.** Each gap has a name such as "Gap 3", in the UI language. A question's legend is its prompt plus a hint

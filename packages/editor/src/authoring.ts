@@ -60,6 +60,10 @@ import {
   planChecks,
   REFERENCE_TAG,
   SCORING_ATTRIBUTES,
+  SCRATCHPAD_ATTRIBUTE,
+  SCRATCHPAD_GRAPHS,
+  SCRATCHPAD_GRAPHS_ATTRIBUTE,
+  SCRATCHPAD_SCOPES,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -710,9 +714,10 @@ export interface Authoring {
    */
   inspect(elementHtml: string, source?: string): InspectorModel | null;
   /**
-   * The document's own settings (its style template) as an inspector model for `<astl-doc>`, or null when the source
-   * has no `<astl-doc>` root or there is nothing to set. Apply its changes with `update(source, change)`: the first
-   * element of the source is the document, so only its start tag changes.
+   * The document's own settings (its style template, the paper of its pages, how its tasks are numbered, its
+   * scratchpads) as an inspector model for `<astl-doc>`, or null when the source has no `<astl-doc>` root. Apply its
+   * changes with `update(source, change)`: the first element of the source is the document, so only its start tag
+   * changes.
    */
   inspectDocument(source: string): InspectorModel | null;
   /** The element HTML with one inspector change applied; everything else stays byte-identical. */
@@ -1665,12 +1670,26 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const start = tokens.find((tag) => tag.type === 'start');
       if (start?.name !== DOC_TAG) return null;
       const written = attributeValue(start, STYLE_TEMPLATE_ATTRIBUTE);
-      const numbering = attributeValue(start, TASK_NUMBERING_ATTRIBUTE);
       const paper = attributeValue(start, PAPER_ATTRIBUTE);
       const templates = templateOptions('document');
-      // How tasks are numbered, once there is a task to number (or the document says it).
-      const tasks = numbering !== null || tokens.some((tag) => tag.type === 'start' && tag.name === TASK_TAG);
+      const tasks = tokens.some((tag) => tag.type === 'start' && tag.name === TASK_TAG);
       const fields: InspectorFieldModel[] = [];
+      /** One of `values`, of which the first is the default: it writes none. */
+      const select = (name: string, values: readonly string[], key: string, help: string | null): void => {
+        const value = attributeValue(start, name) ?? '';
+        fields.push({
+          kind: 'attribute',
+          control: 'select',
+          name,
+          label: t(EDITOR_NAMESPACE, key),
+          help: help === null ? null : t(EDITOR_NAMESPACE, help),
+          value: values.indexOf(value) > 0 ? value : '',
+          options: values.map((one, i) => ({
+            value: i === 0 ? '' : one,
+            label: t(EDITOR_NAMESPACE, `${key}.${one}`),
+          })),
+        });
+      };
       if (templates.length > 0 || written !== null) {
         const root = element(DOC_TAG, written === null ? {} : { [STYLE_TEMPLATE_ATTRIBUTE]: written });
         const label = t(EDITOR_NAMESPACE, 'inspector.documentStyle');
@@ -1679,22 +1698,12 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       }
       // The paper of every page without one of its own.
       fields.push(paperField(t(EDITOR_NAMESPACE, 'paper.pages'), paper ?? ''));
-      if (tasks) {
-        fields.push({
-          kind: 'attribute',
-          control: 'select',
-          name: TASK_NUMBERING_ATTRIBUTE,
-          label: t(EDITOR_NAMESPACE, 'task.numbering'),
-          help: null,
-          value:
-            numbering !== null && (TASK_NUMBERINGS as readonly string[]).includes(numbering) ? numbering : '',
-          // The first is the default: it writes none.
-          options: TASK_NUMBERINGS.map((value, i) => ({
-            value: i === 0 ? '' : value,
-            label: t(EDITOR_NAMESPACE, `task.numbering.${value}`),
-          })),
-        });
-      }
+      // What there is to choose of tasks, once there is one (or the document says it).
+      if (tasks || attributeValue(start, TASK_NUMBERING_ATTRIBUTE) !== null)
+        select(TASK_NUMBERING_ATTRIBUTE, TASK_NUMBERINGS, 'task.numbering', null);
+      if (tasks || attributeValue(start, SCRATCHPAD_ATTRIBUTE) !== null)
+        select(SCRATCHPAD_ATTRIBUTE, SCRATCHPAD_SCOPES, 'scratchpad', 'scratchpad.help');
+      select(SCRATCHPAD_GRAPHS_ATTRIBUTE, SCRATCHPAD_GRAPHS, 'scratchpadGraphs', 'scratchpadGraphs.help');
       return { tag: DOC_TAG, id: null, label: t(EDITOR_NAMESPACE, 'inspector.document'), icon: null, fields };
     },
     update: (html, change) =>

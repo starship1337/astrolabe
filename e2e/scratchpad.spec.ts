@@ -1,9 +1,9 @@
 /**
  * The scratchpads (`<astl-player scratchpad>`) as a student meets them on the backend example (HTML + backend): beside
- * the card on a wide page, over the whole window on a phone. One of a numbered task goes with the hand-in, and nobody is
- * sent what is on the one for a whole exercise. Their module loads with the player that has them, the board when one
- * first opens; over a bad connection the exercise plays on, and another press opens it. Their places and their buttons
- * are in the player's own browser tests, the tools in the board's.
+ * the card on a wide page, over the whole window on a phone. Nobody is sent what is on the one for a whole exercise;
+ * where its author gave each task one (`scratchpad="task"`), they go with the hand-in. Their module loads with the
+ * player that has them, the board when one first opens; over a bad connection the exercise plays on, and another press
+ * opens it. Their places and their buttons are in the player's own browser tests, the tools in the board's.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN } from './support/env.js';
@@ -106,7 +106,34 @@ test('Given an exercise of two pages, When a keyboard-only student works somethi
   await expect(opener(page)).toBeFocused();
 });
 
-test('Given a test of three numbered tasks, When a student works the second one out on its scratchpad and hands in, Then the server gets it by the place of its task, and it stands under the task from then on', async ({
+test('Given a scratchpad, When a keyboard-only student puts axes on it and types a function, Then its graph is drawn on them, and is there on the next page too', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { scripts } = await open(page, 'gap/gap-pages-two', 'practice');
+  await field(page).focus();
+  await reach(page, NAME, 'Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(panel(page).locator('.sheet')).toBeFocused();
+  expect(scripts.some((script) => script.includes('/chunks/graphs-'))).toBe(false);
+  // G for axes, the arrow keys to where they go: with them there, the field for a formula has the focus.
+  await page.keyboard.press('g');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(panel(page).getByRole('textbox', { name: 'Formula of graph 1' })).toBeFocused();
+  await page.keyboard.type('y=2x+1');
+  const graph = panel(page).locator('svg.drawing path[stroke-width="2.75"]');
+  await expect(graph).toHaveCount(1);
+  expect(await kept(page)).toContain('"latex":"y=2x+1"');
+  await expectNoSeriousViolations(page);
+  await expectNoSidewaysScroll(page);
+
+  await player(page).getByRole('button', { name: LABELS.next, exact: true }).click();
+  await expect(player(page).getByRole('heading', { name: 'Numbers' })).toBeVisible();
+  await expect(graph).toHaveCount(1);
+});
+
+test('Given a test of three numbered tasks that gives each a scratchpad, When a student works the second one out on its own and hands in, Then the server gets it by the place of its task, and it stands under the task from then on', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -11,7 +11,8 @@ import { pageWith, scratchpadExercise } from '../../../lib/examples.ts';
 
 Three word problems, and a scratchpad for each of them. Press "Scratchpad" under the first task, sketch the garden with
 "Rectangle" (`R`), work the path out with "Formula and calculations" (`F`), then go back and type the answer. The button
-shows what you drew now, and it is still there after a reload of this page.
+shows what you drew now, and it is still there after a reload of this page. For the train, set axes with "Axes and
+graph" (`G`) and type `y=84x`.
 
 The exercise has a column of this page to itself, so here a scratchpad takes the whole window, as on a phone, with the
 task above it. In a player at least 972px wide it opens beside the card and stays there while the student works.
@@ -25,10 +26,9 @@ task above it. In a player at least 972px wide it opens beside the card and stay
 ## What it uses
 
 - **The player** with [`scratchpad`](/reference/player/#scratchpads): where one opens, what keeps it, what a hand-in has
-  of it, and how a page gives it more room. The exercise says nothing about it, so the same one plays with scratchpads
-  or without.
-- **[Tasks](/reference/content-format/#tasks)**: each one with a number has a scratchpad. An exercise without numbered
-  tasks has one for all of it.
+  of it, and how a page gives it more room. Without the attribute the same exercise plays without scratchpads.
+- **[`scratchpad="task"`](/reference/content-format/#scratchpads)** on the document: each numbered task has its own.
+  Leave it out, and there is one for the whole exercise, at hand on every page.
 - **`persist`**, which keeps the answers and the scratchpads in this browser. A host that stores
   [snapshots](/reference/player/#methods) itself gets the scratchpads in them.
 - **[The board](/reference/drawings/#the-board)**: its tools and their letters, and the keys that draw without a mouse.

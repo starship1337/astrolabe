@@ -116,9 +116,10 @@ students can open on any page, in practice and in a test. A sheet is no page: it
 nothing, and everything in it is public from the start
 ([Reference sheets](/reference/content-format/#reference-sheets)).
 
-A host may give students **scratchpads** as well (`<astl-player scratchpad>`): a drawing board for every numbered task,
-to work things out on. The document says nothing of them, and what is on one is no answer: it gets no points, and goes
-with the hand-in for whoever reads how the student got there ([Scratchpads](/reference/player/#scratchpads)).
+A host may give students **scratchpads** as well (`<astl-player scratchpad>`): drawing boards to work things out on.
+What is on one is no answer and gets no points. The document says whether there is one for the whole exercise, the
+student's alone, or one for each task (`scratchpad="task"`), which goes with the hand-in for whoever reads how the
+student got there ([Scratchpads](/reference/player/#scratchpads)).
 
 ## UI locale and content language
 

@@ -19,7 +19,7 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import type { AstlScratchpad } from '../board/scratchpad.js';
-import { all, click, drag, drawn, find, keys, press } from '../testing/board.js';
+import { all, click, drag, drawn, find, formulaField, keys, press } from '../testing/board.js';
 import { expectNoSeriousViolations, expectTargetSizes } from '../testing/invariants.js';
 
 // Opaque ids: `k` + 16 lowercase base32 characters.
@@ -571,8 +571,41 @@ describe('what is on the scratchpad', () => {
     expect(JSON.stringify([checks, submits])).not.toContain('drawing/1');
   });
 
-  it('may be axes to draw on, where no formula draws its graph: that may be the task beside it', async () => {
-    const board = await openPad(await mount());
+  it('may be axes with graphs, each drawn from its formula, beside the card and over the whole window', async () => {
+    for (const [width, at] of [
+      [1280, 'side'],
+      [390, 'window'],
+    ] as const) {
+      await page.viewport(width, 844);
+      const player = await mount();
+      const board = await openPad(player);
+      expect(openAt(player)).toBe(at);
+      await press(board, 'Układ współrzędnych i wykres');
+      await click(board, [180, 240]);
+      // The field for a formula is there with the axes, and takes what is typed.
+      await formulaField(board);
+      await userEvent.keyboard('y=2x+1');
+      await press(board, 'Dodaj wykres');
+      await formulaField(board);
+      await userEvent.keyboard('y=x^2');
+      await vi.waitFor(() =>
+        expect(drawn(board)).toMatchObject([
+          { type: 'axes', graphs: [{ latex: 'y=2x+1' }, { latex: 'y=x^{2}' }] },
+        ]),
+      );
+      await vi.waitFor(() =>
+        expect(all(board, 'svg.drawing path[stroke-width="2.75"]').length).toBeGreaterThanOrEqual(2),
+      );
+      await expectNoSeriousViolations(player);
+      expectTargetSizes(board.shadowRoot as ShadowRoot, `the panel of the axes, ${at}`);
+      expect(player.getSnapshot()?.scratchpad).toBe(board.value);
+      player.remove();
+    }
+  });
+
+  it('may be axes to draw a graph on by hand, where the document leaves it to the student', async () => {
+    const view = doc(pages(4), 'lang="pl" dir="ltr" scratchpad-graphs="off"');
+    const board = await openPad(await mount({ view }));
     await keys(board, 'u');
     await click(board, [240, 240]);
     expect(drawn(board)).toMatchObject([{ type: 'axes', at: [240, 240] }]);

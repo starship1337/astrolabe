@@ -64,7 +64,7 @@ export const figuresExercise = `<astl-doc lang="en">
 </astl-doc>`;
 
 /** Three word problems, each with a scratchpad to work it out on. */
-export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc">
+export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc" scratchpad="task">
   <astl-page id="home" label="At home">
     <astl-task id="garden">
       <astl-instruction>Work out how long the path is.</astl-instruction>

@@ -144,8 +144,9 @@ which.
 
 ### The working beside it
 
-A student may work a task out on its [scratchpad](/reference/player/#scratchpads) and write down the result alone. Give
-the brief what came with the hand-in, and it has the working of the question's task:
+Where the document gives each task [a scratchpad](/reference/player/#one-for-each-task), a student may work a task out
+on its own and write down the result alone. Give the brief what came with the hand-in, and it has the working of the
+question's task:
 
 ```ts
 const { answers, scratchpads } = submission;

@@ -132,9 +132,10 @@ describe('inspector: variant and look', () => {
     });
     const kit = await mountKit(SOURCE, { authoring: plain });
     await caretAt(kit, 'Lis to');
-    // The document's card has its pages' paper only.
+    // The document's card has the paper of its pages and its scratchpads.
     expect([...root(kit.inspector).querySelectorAll('select')].map((one) => one.dataset.name)).toEqual([
       'paper',
+      'scratchpad-graphs',
     ]);
     await caretAt(kit, 'Wydra');
     expect(select(kit, 'variant')).not.toBeNull();

@@ -1,11 +1,11 @@
 /**
- * The scratchpads of an exercise (`<astl-player scratchpad>`): drawing boards to work things out on. Every numbered task
- * has one of its own, whose button stands at the task's foot; an exercise without numbered tasks has one for all of its
- * pages, at hand as its reference sheets are, whose button stands with the table of contents and the sheets
- * (player/contents.ts). What is on a task's goes with the answers of a hand-in, as the working under a task on paper;
- * what is on the exercise's is the student's alone. None is ever checked, and the player keeps them all with the answers
- * in the snapshot. In a module of its own: a player without the attribute never loads it, and the board
- * (board/scratchpad.ts) loads the first time a scratchpad opens.
+ * The scratchpads of an exercise (`<astl-player scratchpad>`): drawing boards to work things out on. An exercise has one
+ * for all of its pages, at hand as its reference sheets are, whose button stands with the table of contents and the
+ * sheets (player/contents.ts). Where its author chose so (`scratchpad="task"` on the document), every numbered task has
+ * one of its own instead, whose button stands at the task's foot. What is on a task's goes with the answers of a
+ * hand-in, as the working under a task on paper; what is on the exercise's is the student's alone. None is ever checked,
+ * and the player keeps them all with the answers in the snapshot. In a module of its own: a player without the attribute
+ * never loads it, and the board (board/scratchpad.ts) loads the first time a scratchpad opens.
  *
  * Where the player has room for both, a scratchpad opens beside the card, in a column that stays in view while the page
  * scrolls: the contents go into their drawer, a spread of two pages shows the one the student was at, and what they were
@@ -21,7 +21,15 @@
  * `scratchpad-button` (with `contents-button`), and at a task `task-scratchpad`, `task-scratchpad-button` and
  * `task-scratchpad-title`.
  */
-import { createI18n, directionOf, type MessageCatalog, type Scratchpads, type Translate } from '@astl/core';
+import {
+  createI18n,
+  directionOf,
+  type MessageCatalog,
+  SCRATCHPAD_ATTRIBUTE,
+  SCRATCHPAD_GRAPHS_ATTRIBUTE,
+  type Scratchpads,
+  type Translate,
+} from '@astl/core';
 import { css, html, nothing, render, type TemplateResult } from 'lit';
 import type { AttemptController } from '../attempt/controller.js';
 import type { AstlScratchpad } from '../board/scratchpad.js';
@@ -56,6 +64,8 @@ export const scratchpadMessages: readonly MessageCatalog[] = [
 export interface ScratchpadHost {
   /** The player: its width decides where a scratchpad opens, its shadow root takes its stylesheet. */
   readonly player: HTMLElement;
+  /** The document, which says whose the scratchpads are and whether a formula draws its graph on them. */
+  readonly doc: HTMLElement;
   /** The page elements, in order. */
   readonly pages: readonly HTMLElement[];
   /** The tasks of the view, in order: the place of a task among them names its scratchpad. */
@@ -86,7 +96,7 @@ export interface ScratchpadHost {
 export interface Scratchpad {
   /** One is open beside the card. */
   readonly side: boolean;
-  /** The button of the exercise's, which opens it and beside the card closes it; null where the tasks have theirs. */
+  /** The button of the exercise's, which opens it and beside the card closes it; null where each task has its own. */
   button(): TemplateResult | null;
   /** The panel, from its first opening on: closed, it is hidden and the board in it keeps its steps back. */
   render(): TemplateResult | typeof nothing;
@@ -97,7 +107,7 @@ export interface Scratchpad {
    * the card a scratchpad stays open.
    */
   leave(): void;
-  /** Empties them, a step the student can take back; one left from before the tasks had theirs goes. */
+  /** Empties them, a step the student can take back; those there only for what was on them go. */
   clear(): void;
   destroy(): void;
 }
@@ -199,10 +209,17 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
     failed: false,
     of,
   });
-  /** Those of the numbered tasks. A task without a number has none: nothing would say whose it is. */
-  const sheets = host.tasks.flatMap((task, i) => {
+  /**
+   * Each task has its own, not the exercise one for them all. A task without a number has none: nothing would say whose
+   * it is; and where none has a number there is the exercise's.
+   */
+  const each =
+    host.doc.getAttribute(SCRATCHPAD_ATTRIBUTE) === 'task' &&
+    host.tasks.some((task) => task.hasAttribute('number'));
+  // One of the other kind stays at hand beside them for what is on it, from before the author chose anew.
+  let sheets = host.tasks.flatMap((task, i) => {
     const n = task.getAttribute('number');
-    if (n === null) return [];
+    if (n === null || !(each || host.values[i])) return [];
     const foot = document.createElement('div');
     foot.className = FOOT;
     foot.setAttribute('part', 'task-scratchpad');
@@ -211,8 +228,7 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
     const place = `${i}`;
     return [sheetOf(host.values[place] ?? '', { task, place, n, foot, picture: null, pictured: '' })];
   });
-  /** The exercise's: where no task is numbered, and as long as there is something on it from before they had theirs. */
-  let common: Sheet | null = sheets.length === 0 || host.value !== '' ? sheetOf(host.value, null) : null;
+  let common: Sheet | null = !each || host.value !== '' ? sheetOf(host.value, null) : null;
   const all = () => (common === null ? sheets : [...sheets, common]);
 
   /** The one in the panel, from its opening on; the one asked for last, while its board loads. */
@@ -354,6 +370,7 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
         t,
         ui: { lang: locale, dir: directionOf(locale) },
         lang: host.lang,
+        graphs: host.doc.getAttribute(SCRATCHPAD_GRAPHS_ATTRIBUTE) !== 'off',
         closed: () => {
           // Beside the card it goes on there.
           if (place === 'window' && current === sheet && !signal.aborted) close();
@@ -571,12 +588,16 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
         if (sheet.pad === null) sheet.value = '';
         else sheet.pad.board.clear();
       }
-      if (sheets.length === 0 || common === null) return;
-      if (current === common) {
+      // The other kind goes.
+      if (current !== null && (current.of !== null) !== each) {
         fold();
         current = null;
       }
-      common = null;
+      if (each) common = null;
+      else {
+        for (const { of } of sheets) of?.foot.remove();
+        sheets = [];
+      }
     },
     destroy() {
       unsubscribe();

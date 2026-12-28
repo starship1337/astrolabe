@@ -748,7 +748,7 @@ test('Given the strict CSP, When a layout has columns with a block component, Th
   expect(await styleViolations(page)).toEqual([]);
 });
 
-test('Given the strict CSP, When a student draws on the scratchpad beside the card, then over the whole window, Then its module, its board and their looks come with no policy violation', async ({
+test('Given the strict CSP, When a student draws on the scratchpad beside the card, then over the whole window, by hand and from a formula, Then its module, its board, its graphs and their looks come with no policy violation', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -772,10 +772,16 @@ test('Given the strict CSP, When a student draws on the scratchpad beside the ca
     if (items === 1) await player(page).getByRole('button', { name: 'Full window' }).click();
     await expect(player(page).getByRole('dialog', { name: 'Scratchpad' })).toBeVisible();
   }
+  await player(page).getByRole('button', { name: 'Axes and graph' }).click();
+  await sheet.click({ position: { x: 420, y: 420 } });
+  await expect(player(page).getByRole('textbox', { name: 'Formula of graph 1' })).toBeFocused();
+  await page.keyboard.type('y=x+1');
+  await expect(player(page).locator('astl-scratchpad svg.drawing path[stroke-width="2.75"]')).toHaveCount(1);
+  expect(scripts.some((script) => script.includes('/chunks/graphs-'))).toBe(true);
   expect(await styleViolations(page)).toEqual([]);
 });
 
-test('Given the strict CSP and an exercise with numbered tasks, When a student draws on the scratchpad of a task, over the whole window and beside the card, Then the board, what the task says over it and the small picture of it come with no policy violation', async ({
+test('Given the strict CSP and an exercise that gives each task a scratchpad, When a student draws on that of a task, over the whole window and beside the card, Then the board, what the task says over it and the small picture of it come with no policy violation', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });

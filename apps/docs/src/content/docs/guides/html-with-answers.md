@@ -70,7 +70,7 @@ and offline use. For tests and anything with stakes, use [HTML + backend](/guide
 | `locale` | UI language, e.g. `pl`, `en`. Default: the browser's language. |
 | `theme` | `light`, `dark`, `hc` (high contrast) or `auto` (default, follows the system). |
 | `persist` | Keep the work in this browser (localStorage) and bring it back after a reload, with a line to start over ([Work kept in the browser](/reference/player/#work-kept-in-the-browser)). |
-| `scratchpad` | A drawing board for every numbered task, for the student's own working ([Scratchpads](/reference/player/#scratchpads)). Best with `persist`, which keeps them too. |
+| `scratchpad` | A drawing board for the student's own working, one for the whole exercise or [one for each task](/reference/content-format/#scratchpads) ([Scratchpads](/reference/player/#scratchpads)). Best with `persist`, which keeps it too. |
 
 Listen to events if you want to store progress yourself (`astl-snapshot`, `astl-result`, `astl-page`). Every
 attribute, property, method and event: [Player reference](/reference/player/).

@@ -121,6 +121,10 @@ import {
   RUBRIC_TAGS,
   RULE_TAG,
   SCORING_ATTRIBUTES,
+  SCRATCHPAD_ATTRIBUTE,
+  SCRATCHPAD_GRAPHS,
+  SCRATCHPAD_GRAPHS_ATTRIBUTE,
+  SCRATCHPAD_SCOPES,
   type Severity,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -820,6 +824,12 @@ class Analyser {
         // The view gives each page its paper: the document's goes to the pages without one.
         if ((PAPERS as readonly string[]).includes(value)) this.docPaper = value as Paper;
         else this.invalid(DOC_TAG, name, value, 'enum', PAPERS, onRoot);
+      } else if (name === SCRATCHPAD_ATTRIBUTE || name === SCRATCHPAD_GRAPHS_ATTRIBUTE) {
+        const values: readonly string[] =
+          name === SCRATCHPAD_ATTRIBUTE ? SCRATCHPAD_SCOPES : SCRATCHPAD_GRAPHS;
+        // The first is the default, which a view never writes: that of a document without it stays as it was.
+        if (!values.includes(value)) this.invalid(DOC_TAG, name, value, 'enum', values, onRoot);
+        else if (value !== values[0]) attrs[name] = value;
       } else {
         attrs[name] = value;
         if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);

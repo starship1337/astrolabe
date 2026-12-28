@@ -1,9 +1,9 @@
 /**
- * The scratchpads of the tasks (`<astl-player scratchpad>`): a drawing board for every numbered task, its button at the
- * task's foot, open beside the card or over the whole window under what the task says. What is on one goes with a
- * hand-in by the place of its task, never with a check, and stands under the task from then on. The one for a whole
- * exercise, whose tasks have no number, has its own tests (scratchpad.browser.test.ts); so has what fits in a request
- * (attempt/controller.test.ts).
+ * The scratchpads of the tasks (`<astl-player scratchpad>`, a document with `scratchpad="task"`): a drawing board for
+ * every numbered task, its button at the task's foot, open beside the card or over the whole window under what the task
+ * says. What is on one goes with a hand-in by the place of its task, never with a check, and stands under the task from
+ * then on. And what is left of them where the document has one scratchpad for all of it, which has its own tests
+ * (scratchpad.browser.test.ts); so has what fits in a request (attempt/controller.test.ts).
  */
 import {
   type AttemptPolicy,
@@ -29,7 +29,7 @@ import { trueFalseElement } from '../../../components/src/true-false/element.js'
 import { DRAWINGS } from '../../../core/src/testing/drawings.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import type { AstlScratchpad } from '../board/scratchpad.js';
-import { click, drag, drawn, keys, press } from '../testing/board.js';
+import { click, drag, drawn, find, formulaField, keys, press } from '../testing/board.js';
 import { expectNoSeriousViolations, expectTargetSizes, visibleText } from '../testing/invariants.js';
 
 const engine = conformanceEngine();
@@ -62,7 +62,10 @@ const PROOF = `<astl-task id="proof">
 </astl-task>`;
 const onPage = (id: string, ...tasks: readonly string[]) =>
   `<astl-page id="${id}" label="Strona">${tasks.join('')}</astl-page>`;
-const doc = (body: string, attributes = '') => `<astl-doc lang="pl"${attributes}>${body}</astl-doc>`;
+const doc = (body: string, attributes = '') =>
+  `<astl-doc lang="pl" scratchpad="task"${attributes}>${body}</astl-doc>`;
+/** The same document with one scratchpad for all of it, the default. */
+const shared = (source: string) => source.replace(' scratchpad="task"', '');
 
 const TASKS = doc(onPage('one', GARDEN, TRIANGLE, PROOF));
 /** Each page numbers its tasks anew: the place of a task counts through all of them. */
@@ -794,6 +797,115 @@ describe('what is on the scratchpads of the tasks', () => {
     await player.load({ view: '<astl-doc format="1" lang="pl"><p>Koniec.</p></astl-doc>' });
     expect([player.getScratchpads(), player.getSnapshot()?.scratchpads]).toEqual([{}, undefined]);
     expect([$$(player, '.astl-pad'), pad(player)]).toEqual([[], null]);
+  });
+});
+
+describe('a document with one scratchpad for all of it', () => {
+  async function openShared(player: AstlPlayer): Promise<AstlScratchpad> {
+    await userEvent.click($(player, '.scratchpad-button'));
+    await vi.waitFor(() => {
+      expect(title(player)).toBe('Brudnopis');
+      expect(deepActive()?.className).toContain('sheet');
+    });
+    await rest(player);
+    return pad(player);
+  }
+
+  it('is what one that says nothing is: its numbered tasks have none, and nothing on it is handed in', async () => {
+    const player = await mount({ source: shared(TWO_PAGES), policy: TEST_POLICY });
+    expect($$(player, '.astl-pad')).toEqual([]);
+    expect($$(player, '.scratchpad-button').map(words)).toEqual(['Brudnopis']);
+    const board = await openShared(player);
+    expect(words($(player, '.scratchpad-heading > p'))).toBe('Jeden na całe ćwiczenie, tylko dla ciebie.');
+    await draw(board);
+    // At hand on every page.
+    player.goTo(1);
+    await rest(player);
+    expect([openAt(player), title(player), drawn(pad(player)).length]).toEqual(['side', 'Brudnopis', 1]);
+    expect([player.getScratchpads(), player.getSnapshot()?.scratchpad]).toEqual([{}, board.value]);
+    // It is no work on a task: each question is empty still.
+    await pressAction(player, 'Oddaj');
+    await rest(player);
+    expect(words($(player, '.confirm'))).toContain('Masz 3 puste odpowiedzi.');
+    await pressAction(player, 'Oddaj mimo to');
+    await vi.waitFor(() => expect(submits.length).toBe(1));
+    expect(submits[0]).not.toHaveProperty('scratchpads');
+    await rest(player);
+    expect([$$(player, '.astl-pad'), drawn(pad(player)).length]).toEqual([[], 1]);
+  });
+
+  it('leaves a task what is on its scratchpad from when it had one, to be handed in as before', async () => {
+    const scratchpads = { 1: DRAWINGS.forces };
+    const player = await mount({ source: shared(TASKS), policy: TEST_POLICY, kept: { scratchpads } });
+    await vi.waitFor(() => expect(pictureOf(player, 2)).not.toBeNull());
+    expect($$(player, '.pad-button').length).toBe(1);
+    expect($$(player, '.scratchpad-button').map(words)).toEqual(['Brudnopis']);
+    expect(drawn(await open(player, 2)).length).toBe(6);
+    expect(words($(player, '.scratchpad-heading > p'))).toBe('Oddajesz go razem z odpowiedziami.');
+    // The two go on beside each other.
+    await draw(await openShared(player));
+    expect(drawn(await open(player, 2)).length).toBe(6);
+    await expectNoSeriousViolations(player);
+    await player.submit();
+    expect(submits[0]?.scratchpads).toEqual(scratchpads);
+    await vi.waitFor(() => expect($$(player, 'astl-scratchpad[locked]').length).toBe(1));
+    expect(task(player, 2).contains($(player, 'astl-scratchpad[locked]'))).toBe(true);
+  });
+
+  it('is alone once the student starts over, also where that of a task is open', async () => {
+    const player = await mount({
+      source: shared(TASKS),
+      kept: { scratchpads: { 0: DRAWINGS.garden, 1: DRAWINGS.forces } },
+    });
+    const board = await openShared(player);
+    await draw(board);
+    await open(player, 2);
+    expect(player.reset()).toBe(true);
+    await rest(player);
+    expect([$$(player, '.astl-pad'), openAt(player)]).toEqual([[], null]);
+    expect(player.getSnapshot()).not.toHaveProperty('scratchpads');
+    expect(player.getSnapshot()).not.toHaveProperty('scratchpad');
+    // One step back brings back what was on the one that stays.
+    expect([(await openShared(player)) === board, drawn(board)]).toEqual([true, []]);
+    await press(board, 'Cofnij');
+    expect(drawn(board).length).toBe(1);
+  });
+});
+
+describe('graphs on the scratchpad of a task', () => {
+  const GRAPH = 'path[stroke-width="2.75"]';
+
+  it('come from a formula, stand in its small picture and are handed in', async () => {
+    const player = await mount({ policy: TEST_POLICY });
+    const board = await open(player, 1);
+    await keys(board, 'u');
+    await click(board, [240, 240]);
+    await formulaField(board);
+    await userEvent.keyboard('y=2x+1');
+    await vi.waitFor(() =>
+      expect(drawn(board)).toMatchObject([{ type: 'axes', graphs: [{ latex: 'y=2x+1' }] }]),
+    );
+    await close(player);
+    await vi.waitFor(() => expect(pictureOf(player, 1)?.querySelectorAll(GRAPH).length).toBe(1));
+    await player.submit();
+    expect(submits[0]?.scratchpads?.[0]).toContain('"latex":"y=2x+1"');
+    await vi.waitFor(() => {
+      const under = task(player, 1).querySelector('astl-scratchpad[locked]')?.shadowRoot;
+      expect(under?.querySelectorAll(`svg.drawing ${GRAPH}`).length).toBe(1);
+    });
+  });
+
+  it('are left to the student where the document says so', async () => {
+    const player = await mount({
+      source: TASKS.replace('<astl-doc ', '<astl-doc scratchpad-graphs="off" '),
+    });
+    const board = await open(player, 1);
+    await keys(board, 'u');
+    await click(board, [240, 240]);
+    expect(drawn(board)).toMatchObject([{ type: 'axes' }]);
+    await userEvent.click(find(board, '[data-row="look"] .words') as HTMLElement);
+    await vi.waitFor(() => expect(find(board, '.dock.axes')).not.toBeNull());
+    expect(find(board, '.formula-input')).toBeNull();
   });
 });
 

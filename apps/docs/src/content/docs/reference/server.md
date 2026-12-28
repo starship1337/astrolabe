@@ -101,8 +101,8 @@ answers](/reference/formatted-answers/#show-one-without-the-player)), drawings w
 `@astl/engine/brief` puts one together with its question and rubric, for whoever grades it ([Grade open answers with a
 model](/guides/grading-with-a-model/)).
 
-It keeps what the student worked out on the [scratchpads](/reference/player/#scratchpads) of the tasks as well, where the
-player has them: drawings of at most 100,000 code points, each by the place of its task among the tasks of the view
+It keeps what the student worked out on the [scratchpads of the tasks](/reference/player/#one-for-each-task) as well,
+where each has one: drawings of at most 100,000 code points, each by the place of its task among the tasks of the view
 (`"0"` is the first), and nothing else. They change nothing in the result. `drawingSvg` shows one, and `openBrief` puts
 that of an open answer's task beside the answer.
 

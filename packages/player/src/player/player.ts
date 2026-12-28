@@ -337,11 +337,11 @@ export class AstlPlayer extends LitElement {
    */
   declare pageKeys: string;
   /**
-   * Scratchpads for the student (`scratchpad`): a drawing board for every numbered task, at its foot, or in a view
-   * without numbered tasks one for the whole exercise, at hand on every page. One opens beside the card where the player
-   * has room for both, else over the whole window. What is on a task's is handed in with the answers and shows under the
-   * task from then on; what is on the exercise's is the student's alone. No check has any of it, and the snapshot keeps
-   * it all. A change applies at once.
+   * Scratchpads for the student (`scratchpad`): one drawing board for the whole exercise, at hand on every page, or
+   * where the document says `scratchpad="task"` one for every numbered task, at its foot. One opens beside the card where
+   * the player has room for both, else over the whole window. What is on the exercise's is the student's alone; what is
+   * on a task's is handed in with the answers and shows under the task from then on. No check has any of it, and the
+   * snapshot keeps it all. A change applies at once.
    */
   declare scratchpad: boolean;
 
@@ -2028,17 +2028,18 @@ export class AstlPlayer extends LitElement {
 
   /** Mounts the scratchpads, and the table of contents that holds a button of one: the reference sheets' does too. */
   #mountScratchpad(module: typeof import('./scratchpad.js')): void {
-    const [controller, view] = [this.#controller, this.#read];
-    if (controller === null || view === null) return;
+    const [controller, view, doc] = [this.#controller, this.#read, this.#doc];
+    if (controller === null || view === null || doc === null) return;
     if (!this.#contents?.sheets) this.#mountContents(module.mountContents);
     this.#scratchpad = module.mountScratchpad({
       player: this,
+      doc,
       pages: this.#pages,
       tasks: this.#tasks,
       view,
       controller,
       locale: this.#mountedLocale ?? this.#uiLocale(),
-      lang: this.#doc?.lang || (this.#mountedLocale ?? this.#uiLocale()),
+      lang: doc.lang || (this.#mountedLocale ?? this.#uiLocale()),
       value: this.#scratch,
       values: this.#scratches,
       changed: (value, place) => {

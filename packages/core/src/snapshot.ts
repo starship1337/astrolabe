@@ -22,11 +22,11 @@ export interface Snapshot {
    */
   readonly ui: Readonly<Record<string, JsonValue>>;
   /**
-   * What is on the one scratchpad of an exercise without numbered tasks, as a drawing (`@astl/core/drawing`): never an
-   * answer, and never handed in. Absent while it is empty.
+   * What is on the one scratchpad for the whole exercise, as a drawing (`@astl/core/drawing`): never an answer, and
+   * never handed in. Absent while it is empty.
    */
   readonly scratchpad?: string;
-  /** What is on the scratchpads of its numbered tasks, those with something on them. Absent while all are empty. */
+  /** What is on the scratchpads its tasks have of their own, those with something on them. Absent while all are empty. */
   readonly scratchpads?: Scratchpads;
   /**
    * The seed of the order the student saw (options, cards, rows): the attempt that goes on with the snapshot shows the

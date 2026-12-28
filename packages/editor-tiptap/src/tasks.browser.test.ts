@@ -233,6 +233,30 @@ describe('the task in its card', () => {
     expect(editor.value).toMatch(/^<astl-doc lang="en" task-numbering="doc">/);
     await waitFor(() => (numbers(editor).join() === '1,2' ? true : null));
   });
+
+  it("sets in the document's card whose the scratchpad is, and that a graph on it is the student's to draw", async () => {
+    const { editor } = await mountEditor({ value: doc(`${TASK('a', '<p>A</p>')}<p>Out</p>`) });
+    await caretAfter(editor, 'Out');
+    await settled(editor);
+    const pick = async (name: string, value: string): Promise<void> => {
+      const select = await waitFor(() =>
+        card(editor).querySelector<HTMLSelectElement>(`select[data-name="${name}"]`),
+      );
+      await userEvent.selectOptions(select as HTMLSelectElement, value);
+      await settled(editor);
+    };
+    await pick('scratchpad', 'task');
+    await pick('scratchpad-graphs', 'off');
+    expect(editor.value).toMatch(/^<astl-doc lang="en" scratchpad="task" scratchpad-graphs="off">/);
+    // It stays with the document as its text changes.
+    await caretAfter(editor, 'Out');
+    await userEvent.keyboard('side');
+    await settled(editor);
+    expect(editor.value).toMatch(/^<astl-doc lang="en" scratchpad="task" scratchpad-graphs="off">.*Outside/s);
+    await pick('scratchpad', '');
+    await pick('scratchpad-graphs', '');
+    expect(editor.value).toMatch(/^<astl-doc lang="en"><astl-task/);
+  });
 });
 
 describe('blocks and a task', () => {

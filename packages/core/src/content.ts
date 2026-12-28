@@ -215,6 +215,19 @@ export const MAX_TASK_LABELS = 3;
 /** How the tasks of a document are numbered (`task-numbering` on `astl-doc`): on each page anew, through it, or not. */
 export const TASK_NUMBERINGS = ['page', 'doc', 'none'] as const;
 export const TASK_NUMBERING_ATTRIBUTE = 'task-numbering';
+/**
+ * Whose a scratchpad is, in a player that has them (`scratchpad` on `astl-doc`): one for the whole document, at hand on
+ * every page and the student's alone (`doc`, the default), or one for each task with a number, which goes with the
+ * answers of a hand-in (`task`; without a numbered task there is one for the whole document all the same).
+ */
+export const SCRATCHPAD_SCOPES = ['doc', 'task'] as const;
+export const SCRATCHPAD_ATTRIBUTE = 'scratchpad';
+/**
+ * Whether a formula typed for the axes on a scratchpad draws its graph (`scratchpad-graphs` on `astl-doc`): `on`, the
+ * default, or `off`, for a document in which drawing the graph is the student's task.
+ */
+export const SCRATCHPAD_GRAPHS = ['on', 'off'] as const;
+export const SCRATCHPAD_GRAPHS_ATTRIBUTE = 'scratchpad-graphs';
 
 /**
  * Steps: the stages of making something, of an experiment or of a worked example, numbered from 1 in their order. A
@@ -436,6 +449,8 @@ export const DOC_ATTRIBUTES: readonly string[] = [
   'style',
   'style-template',
   'task-numbering',
+  SCRATCHPAD_ATTRIBUTE,
+  SCRATCHPAD_GRAPHS_ATTRIBUTE,
   PAPER_ATTRIBUTE,
 ];
 

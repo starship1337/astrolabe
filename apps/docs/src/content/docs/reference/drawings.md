@@ -67,8 +67,8 @@ focus is in the board and nothing is being typed, and the tooltip of the button 
 After a hand-in the board shows the drawing with nothing to press but "Full window". It has no verdict and no points.
 
 A student's [scratchpad](/reference/player/#scratchpads) is the same board without a question: all of its tools, on
-squares, as large as it has room for. A formula draws no graph there: the task beside it may be to draw one. What is on
-it has the format of the answer below.
+squares, as large as it has room for. A formula draws its graph there too, unless [the document leaves that to the
+student](/reference/content-format/#scratchpads). What is on it has the format of the answer below.
 
 ### Figures
 
@@ -125,6 +125,8 @@ With `graphs` on the question the tool is "Axes and graph", and its panel begins
   the panel says so, and gives an example.
 - **Leave `graphs` out where drawing the graph is the task.** Students then have the axes and draw on them by hand. In
   the editor the board of a [model answer](/reference/editor/#grading-an-open-answer) draws graphs either way.
+- **For a player with scratchpads** write [`scratchpad-graphs="off"`](/reference/content-format/#scratchpads) on the
+  document as well: else the scratchpad beside the question draws the graph.
 
 A number line is one of the [figures](#figures), an axis alone. In place of graphs it has intervals, whether the question
 has `graphs` or not: from where to where, each end with its circle, up to four of them one above the other. An end that is

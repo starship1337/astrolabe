@@ -21,6 +21,8 @@ export interface PadOptions extends BoardOptions {
   readonly value: string;
   /** What the task says that it is about, for the whole window, which covers the task; null for no task's. */
   readonly question: HTMLElement | null;
+  /** A formula typed for axes draws its graph; without it the student does. */
+  readonly graphs: boolean;
 }
 
 export class AstlScratchpad extends LitElement {
@@ -76,7 +78,7 @@ export class AstlScratchpad extends LitElement {
   }
 
   protected override render(): TemplateResult {
-    const { name, question } = this.#options;
+    const { name, question, graphs } = this.#options;
     return this.board.render({
       value: this.value,
       task: question === null ? name : { name, content: html`<slot name="question"></slot>` },
@@ -84,7 +86,7 @@ export class AstlScratchpad extends LitElement {
       rows: this.locked ? 0 : 'fill',
       picture: null,
       tools: ['draw', 'text', 'formula', 'axes'],
-      graphs: false,
+      graphs,
       locked: this.locked,
     });
   }

@@ -37,6 +37,8 @@ import {
   REFERENCE_TAG,
   type ReferenceMetadata,
   RUBRIC_ATTRIBUTE,
+  SCRATCHPAD_ATTRIBUTE,
+  SCRATCHPAD_GRAPHS_ATTRIBUTE,
   type ScoringGroup,
   type SlotKind,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -295,6 +297,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   if (template !== undefined) rootAttrs[STYLE_TEMPLATE_ATTRIBUTE] = template;
   // Only a kind other than the default: the views (and their hashes) of every exercise stay as they were.
   if (doc.kind !== DEFAULT_DOC_KIND) rootAttrs.kind = doc.kind;
+  // So of the scratchpads: the analysis kept what is not the default.
+  for (const name of [SCRATCHPAD_ATTRIBUTE, SCRATCHPAD_GRAPHS_ATTRIBUTE]) {
+    const value = own(doc.root.attrs, name);
+    if (value !== undefined) rootAttrs[name] = value;
+  }
   // The sheets come last: whoever reads the pages alone finds them where they always were.
   const root = element(DOC_TAG, rootAttrs, [...children, ...doc.references.map(viewReference)]);
 
