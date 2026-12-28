@@ -1722,6 +1722,7 @@ describe('variant and style templates', () => {
     const model = pl.inspectDocument(DOC);
     expect(model?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.kind))).toEqual([
       'paper',
+      'scratchpad',
       'scratchpad-graphs',
     ]);
     expect(field(model, 'paper')).toMatchObject({ label: 'Papier stron', value: '' });
@@ -1735,6 +1736,23 @@ describe('variant and style templates', () => {
     expect(changed).toBe(DOC.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" paper="squares">'));
     expect(field(pl.inspectDocument(changed), 'paper')).toMatchObject({ value: 'squares' });
     expect(pl.update(changed, { kind: 'attribute', name: 'paper', value: null })).toBe(DOC);
+  });
+
+  it('offers whether there is a scratchpad for the whole exercise, which there is unless the document says no', () => {
+    const scratchpad = field(pl.inspectDocument(DOC), 'scratchpad');
+    expect(scratchpad).toMatchObject({ label: 'Brudnopis na całe ćwiczenie', value: '' });
+    expect(scratchpad?.help).toContain('Zadanie może mieć własny: włączysz go w karcie zadania.');
+    expect(options(scratchpad)).toEqual([
+      ['', 'Włączony'],
+      ['off', 'Wyłączony'],
+    ]);
+    const without = pl.update(DOC, { kind: 'attribute', name: 'scratchpad', value: 'off' });
+    expect(without).toBe(DOC.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" scratchpad="off">'));
+    expect(field(pl.inspectDocument(without), 'scratchpad')).toMatchObject({ value: 'off' });
+    expect(pl.update(without, { kind: 'attribute', name: 'scratchpad', value: null })).toBe(DOC);
+    // The default written out is the default.
+    const written = DOC.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" scratchpad="on">');
+    expect(field(pl.inspectDocument(written), 'scratchpad')).toMatchObject({ value: '' });
   });
 
   it('offers whether a formula draws its graph on the scratchpads, which it does unless the document says no', () => {
@@ -1752,6 +1770,20 @@ describe('variant and style templates', () => {
     expect(changed).toBe(DOC.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" scratchpad-graphs="off">'));
     expect(field(pl.inspectDocument(changed), 'scratchpad-graphs')).toMatchObject({ value: 'off' });
     expect(pl.update(changed, { kind: 'attribute', name: 'scratchpad-graphs', value: null })).toBe(DOC);
+  });
+
+  it('Given no scratchpad at all, Then there is nothing to choose of graphs on it, unless it is chosen already', () => {
+    const graphs = (attributes: string, task = '') =>
+      pl
+        .inspectDocument(`<astl-doc lang="pl"${attributes}><p>Policz.</p>${task}</astl-doc>`)
+        ?.fields.find((f) => f.kind === 'attribute' && f.name === 'scratchpad-graphs');
+    const task = (attributes: string) => `<astl-task id="own"${attributes}><p>Policz.</p></astl-task>`;
+    expect(graphs(' scratchpad="off"')).toBeUndefined();
+    expect(graphs(' scratchpad="off"', task(''))).toBeUndefined();
+    expect(graphs(' scratchpad="off"', task(' scratchpad="off"'))).toBeUndefined();
+    // A task's own is one too.
+    expect(graphs(' scratchpad="off"', task(' scratchpad'))).toBeDefined();
+    expect(graphs(' scratchpad="off" scratchpad-graphs="off"')).toMatchObject({ value: 'off' });
   });
 
   it("offers the document's look when templates exist, and edits only the <astl-doc> start tag", () => {
@@ -2326,33 +2358,27 @@ describe('tasks', () => {
     expect(pl.inspectDocument(SOURCE)?.fields.at(1)).toMatchObject({ label: 'Numeracja zadań' });
   });
 
-  it("Given tasks, Then the document's card says whose the scratchpad is, and one for all of them writes none", () => {
-    const scratchpad = (source: string, kit = en) =>
-      kit.inspectDocument(source)?.fields.find((f) => f.kind === 'attribute' && f.name === 'scratchpad');
-    expect(scratchpad(SOURCE)).toMatchObject({
-      control: 'select',
-      label: 'Scratchpad',
-      value: '',
-      options: [
-        { value: '', label: 'One for the whole exercise' },
-        { value: 'task', label: 'One for each task' },
-      ],
+  it("Given a task, Then its card gives it a scratchpad of its own, whatever the document's says", () => {
+    const scratchpad = (html: string, kit = en) =>
+      kit.inspect(html)?.fields.find((f) => f.kind === 'attribute' && f.name === 'scratchpad');
+    const task = `<astl-task id="t1"><p>${GAP('g1')}</p></astl-task>`;
+    expect(scratchpad(task)).toMatchObject({
+      control: 'checkbox',
+      label: 'Scratchpad for this task',
+      checked: false,
     });
-    expect(scratchpad(SOURCE, pl)).toMatchObject({
-      label: 'Brudnopis',
-      options: [{ label: 'Jeden na całe ćwiczenie' }, { label: 'Osobny przy każdym zadaniu' }],
+    expect(scratchpad(task, pl)).toMatchObject({
+      label: 'Brudnopis przy tym zadaniu',
+      help: expect.stringContaining('przy pytaniu otwartym podlega ocenie'),
     });
-    const each = en.update(SOURCE, { kind: 'attribute', name: 'scratchpad', value: 'task' });
-    expect(each).toBe(SOURCE.replace('<astl-doc lang="en">', '<astl-doc lang="en" scratchpad="task">'));
-    expect(en.validate(each).ok).toBe(true);
-    expect(scratchpad(each)).toMatchObject({ value: 'task' });
-    expect(en.update(each, { kind: 'attribute', name: 'scratchpad', value: null })).toBe(SOURCE);
-    // Without a task there is nothing to choose, unless the document says something already.
-    const plain = `<astl-doc lang="en"><p>${GAP('g1')}</p></astl-doc>`;
-    expect(scratchpad(plain)).toBeUndefined();
-    expect(scratchpad(plain.replace('lang="en"', 'lang="en" scratchpad="task"'))).toMatchObject({
-      value: 'task',
-    });
+    const own = en.update(task, { kind: 'attribute', name: 'scratchpad', value: '' });
+    expect(own).toBe(task.replace('id="t1"', 'id="t1" scratchpad=""'));
+    expect(scratchpad(own)).toMatchObject({ checked: true });
+    expect(en.validate(`<astl-doc lang="en" scratchpad="off">${own}</astl-doc>`).ok).toBe(true);
+    expect(en.update(own, { kind: 'attribute', name: 'scratchpad', value: null })).toBe(task);
+    // What the document's says works on a task too.
+    expect(scratchpad(task.replace('id="t1"', 'id="t1" scratchpad="off"'))).toMatchObject({ checked: false });
+    expect(scratchpad(task.replace('id="t1"', 'id="t1" scratchpad="on"'))).toMatchObject({ checked: true });
   });
 
   it('Given a task without an id, Then it gets one, and a gap in it its own', () => {

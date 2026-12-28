@@ -41,8 +41,8 @@ export function chord(letter: string, shift = false): { readonly key: string; re
   };
 }
 
-/** A button, a line between two groups of them, free room that parts them, or a name the row shows. */
-export type RowPart = Button | 'rule' | 'push' | { readonly name: string };
+/** A button, a line between two groups of them, free room that parts them, or a name the row shows, a note under it. */
+export type RowPart = Button | 'rule' | 'push' | { readonly name: string; readonly note?: string };
 
 interface Row {
   readonly roving: RovingFocus;
@@ -90,7 +90,12 @@ export class Toolbars {
       data-row=${name}
       >${parts.map((part) => {
         if (typeof part === 'string') return html`<span class=${part}></span>`;
-        if ('name' in part) return html`<strong class="name">${part.name}</strong>`;
+        if ('name' in part) {
+          const { name, note } = part;
+          return html`<p class="name"
+            ><strong>${name}</strong>${note === undefined ? nothing : html`<span>${note}</span>`}</p
+          >`;
+        }
         const i = buttons.indexOf(part);
         const { label, words, glyph, off = false } = part;
         return html`<button

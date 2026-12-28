@@ -792,7 +792,11 @@ test('Given the strict CSP and an exercise that gives each task a scratchpad, Wh
   await opener.click();
   const dialog = player(page).getByRole('dialog', { name: 'Scratchpad for task 1' });
   await expect(dialog).toBeVisible();
-  await expect(player(page).locator('astl-scratchpad .astl-pad-name')).toHaveCSS('font-weight', '700');
+  // A line in smaller type over the task: 15/16 of the text's 19px.
+  await expect(player(page).locator('astl-scratchpad .astl-pad-name')).toHaveCSS(
+    'font-size',
+    `${(19 * 15) / 16}px`,
+  );
   const draw = async (by: number) => {
     const box = await player(page).locator('astl-scratchpad .sheet').boundingBox();
     const [x, y] = [box?.x ?? 0, (box?.y ?? 0) + by];

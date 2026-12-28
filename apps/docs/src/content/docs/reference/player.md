@@ -53,7 +53,7 @@ The player loads the first of these that it finds:
 | `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit, and a host with its own switch sets it on every pick. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
 | `book-switch` | `header` or `none`: where the reader's switch between two pages and one shows (property `bookSwitch`). `header`, the default: above the card, while two pages fit. `none`: nowhere, for a host that shows its own ([two pages or one](#two-pages-or-one)). Another value is `header`. A change applies at once. |
 | `page-keys` | `focus`, `page` or `none`: what the arrow keys do (property `pageKeys`). `focus`, the default: ← and → turn the pages (a spread at a time; mirrored right to left) while the focus is in the player, except in a control that uses them itself (a field, a list of options, a slider, a grid, a box that scrolls sideways) or with a modifier key. `page`: also while nothing on the page has the focus, for a host with one player. `none`: the keys do nothing. |
-| `scratchpad` | Boolean: [scratchpads](#scratchpads) for the student, one drawing board for the whole exercise, or one for each numbered task where the document says so (property `scratchpad`). Off by default. Set `persist` with it, or store the snapshots yourself: else a reload empties them. A change applies at once. |
+| `scratchpad` | Boolean: [scratchpads](#scratchpads) for the student, one drawing board for the whole exercise and one for each task that has its own, as the document says (property `scratchpad`). Off by default. Set `persist` with it, or store the snapshots yourself: else a reload empties them. A change applies at once. |
 
 ## Properties
 
@@ -411,8 +411,8 @@ the views that have any; without it (a chunk that fails to load), the exercise p
 ## Scratchpads
 
 With the `scratchpad` attribute students have [drawing boards](/reference/drawings/#the-board) of their own to work
-things out on, as on the sheet of paper beside a book. The document says whose they are
-([`scratchpad`](/reference/content-format/#scratchpads)): one for the whole exercise, or one for each task.
+things out on, as on the sheet of paper beside a book. The document says which
+([`scratchpad`](/reference/content-format/#scratchpads)): one for the whole exercise, one for a task, or both.
 [A live example](/examples/scratchpad/).
 
 - **Beside the card** in a player with room for both, from 972 px at 100% text: a panel as tall as the screen, which
@@ -429,16 +429,17 @@ things out on, as on the sheet of paper beside a book. The document says whose t
 
 ### One for the whole exercise
 
-It is at hand on every page. Its button, "Scratchpad", stands at the foot of the [table of contents](#table-of-contents)
-beside the card, else in the row of buttons above the card, after those of the contents and of the [reference
-sheets](#reference-sheets): under either `page-nav`, and with a view of one page too. The row stays at the top of the
-screen while the page scrolls. This one is for the student alone: it is in the snapshot (`Snapshot.scratchpad`) and in
-no request, and they go on with it after the hand-in.
+It is at hand on every page, unless the document leaves it out (`scratchpad="off"`). Its button, "Scratchpad", stands at
+the foot of the [table of contents](#table-of-contents) beside the card, else in the row of buttons above the card,
+after those of the contents and of the [reference sheets](#reference-sheets): under either `page-nav`, and with a view
+of one page too. The row stays at the top of the screen while the page scrolls. This one is for the student alone, and
+says so ("Not graded" in a test): it is in the snapshot (`Snapshot.scratchpad`) and in no request, and they go on with
+it after the hand-in.
 
-### One for each task
+### One for a task
 
-With `scratchpad="task"` on the document, every [task](/reference/content-format/#tasks) with a number has one. A
-document without any has the one for all of it.
+A [task](/reference/content-format/#tasks) with `scratchpad` has one of its own, whether there is one for the whole
+exercise or not.
 
 - **Its button** stands at the foot of the task, in one row with the task's Check, or with that of its only question.
   Once there is something on the scratchpad, the button is a small picture of it. The button of another task turns the
@@ -454,9 +455,8 @@ document without any has the one for all of it.
 - **In the snapshot** they are `scratchpads`, by the place of their task among the tasks of the view (`"0"` is the
   first).
 
-A snapshot may hold a scratchpad of the other kind: one of a task from before 0.38, say, when every numbered task had
-its own whatever the document said. With something on it, it stays at hand beside the others, a task's handed in as
-ever, until "Start over".
+A snapshot may hold a scratchpad that the document does not give: from before 0.38, say, when every numbered task had
+its own. With something on it, it stays at hand beside the others, a task's handed in as ever, until "Start over".
 
 ### Loading, and room for one
 

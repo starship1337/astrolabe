@@ -122,9 +122,8 @@ import {
   RULE_TAG,
   SCORING_ATTRIBUTES,
   SCRATCHPAD_ATTRIBUTE,
-  SCRATCHPAD_GRAPHS,
   SCRATCHPAD_GRAPHS_ATTRIBUTE,
-  SCRATCHPAD_SCOPES,
+  SCRATCHPAD_SWITCH,
   type Severity,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -825,11 +824,9 @@ class Analyser {
         if ((PAPERS as readonly string[]).includes(value)) this.docPaper = value as Paper;
         else this.invalid(DOC_TAG, name, value, 'enum', PAPERS, onRoot);
       } else if (name === SCRATCHPAD_ATTRIBUTE || name === SCRATCHPAD_GRAPHS_ATTRIBUTE) {
-        const values: readonly string[] =
-          name === SCRATCHPAD_ATTRIBUTE ? SCRATCHPAD_SCOPES : SCRATCHPAD_GRAPHS;
-        // The first is the default, which a view never writes: that of a document without it stays as it was.
-        if (!values.includes(value)) this.invalid(DOC_TAG, name, value, 'enum', values, onRoot);
-        else if (value !== values[0]) attrs[name] = value;
+        // `on` is the default, which a view never writes: that of a document without it stays as it was.
+        if (value === 'off') attrs[name] = value;
+        else if (value !== 'on') this.invalid(DOC_TAG, name, value, 'enum', SCRATCHPAD_SWITCH, onRoot);
       } else {
         attrs[name] = value;
         if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);
@@ -1811,6 +1808,12 @@ class Analyser {
     // A boolean: present or not, whatever its value. The view holds the Check itself, at the end of the task.
     const check = Object.hasOwn(attrs, 'check');
     delete attrs.check;
+    // Bare, it is on; but the values it has on the document count here too, so that `off` never gives a task one.
+    const scratchpad = own(attrs, SCRATCHPAD_ATTRIBUTE) ?? 'off';
+    delete attrs[SCRATCHPAD_ATTRIBUTE];
+    if (scratchpad === '' || scratchpad === 'on') attrs[SCRATCHPAD_ATTRIBUTE] = '';
+    else if (scratchpad !== 'off')
+      this.invalid(TASK_TAG, SCRATCHPAD_ATTRIBUTE, scratchpad, 'enum', SCRATCHPAD_SWITCH, at);
     if (written !== null) this.taskNumber = written;
     else if (this.taskNumbering !== 'none') this.taskNumber += 1;
     if (written !== null || this.taskNumbering !== 'none') attrs.number = String(this.taskNumber);

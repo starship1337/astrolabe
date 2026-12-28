@@ -513,6 +513,12 @@ describe('the scratchpad over the whole window', () => {
     const board = await openPad(player);
     expect([openAt(player), $(player, '.root').dataset.scratchpad]).toEqual(['window', undefined]);
     expect(windowOf(player)?.ariaLabel).toBe('Brudnopis');
+    // The window covers what the panel says beside the card: it says whose it is itself.
+    const name = windowOf(player)?.querySelector('.name') as HTMLElement;
+    expect([...name.children].map(({ textContent }) => textContent)).toEqual([
+      'Brudnopis',
+      'Tylko dla ciebie',
+    ]);
     expect(windowOf(player)?.getBoundingClientRect().width).toBe(390);
     await expectNoSeriousViolations(player);
     await drag(board, [100, 100], [200, 160]);
@@ -522,6 +528,46 @@ describe('the scratchpad over the whole window', () => {
     expect(deepActive()).toBe(opener(player));
     expect(window.scrollY).toBe(700);
     expect(drawn(board).length).toBe(1);
+  });
+
+  it('says in a test that it is not graded, in one row with its buttons on any phone, however wide its face', async () => {
+    for (const [locale, title, note] of [
+      ['pl', 'Brudnopis', 'Bez oceny'],
+      ['en', 'Scratchpad', 'Not graded'],
+    ] as const) {
+      for (const face of ['', 'Verdana, sans-serif']) {
+        await page.viewport(390, 844);
+        const player = await mount({ policy: TEST_POLICY, attributes: { locale } });
+        if (face !== '') player.style.setProperty('--astl-font-body', face);
+        const button = $(player, '.scratchpad-button');
+        await userEvent.click(button);
+        await vi.waitFor(() => expect(openAt(player)).toBe('window'));
+        const bar = windowOf(player)?.querySelector('.bar.top') as HTMLElement;
+        const [name, ...buttons] = [
+          bar.querySelector('.name'),
+          ...bar.querySelectorAll('.tool'),
+        ] as HTMLElement[];
+        expect([...(name?.children ?? [])].map(({ textContent }) => textContent)).toEqual([title, note]);
+        for (const width of [312, 320, 344, 360, 375, 390, 430]) {
+          await page.viewport(width, 844);
+          await rest(player);
+          const at = `${locale} ${face} ${width}`;
+          const [first, ...others] = [name, ...buttons].map((el) =>
+            (el as HTMLElement).getBoundingClientRect(),
+          );
+          // Beside each other, none of them cut or on another.
+          let end = first?.right ?? 0;
+          for (const box of others) {
+            expect([at, box.top < (first?.bottom ?? 0), box.left >= end - 0.5]).toEqual([at, true, true]);
+            end = box.right;
+          }
+          expect([at, end <= width]).toEqual([at, true]);
+          const cut = [...(name?.children ?? [])].filter((el) => el.scrollWidth > el.clientWidth + 1);
+          expect([at, cut.length]).toEqual([at, 0]);
+        }
+        player.remove();
+      }
+    }
   });
 
   it('turns no page under it, nor from it beside the card', async () => {

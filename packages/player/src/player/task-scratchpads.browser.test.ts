@@ -1,9 +1,9 @@
 /**
- * The scratchpads of the tasks (`<astl-player scratchpad>`, a document with `scratchpad="task"`): a drawing board for
- * every numbered task, its button at the task's foot, open beside the card or over the whole window under what the task
- * says. What is on one goes with a hand-in by the place of its task, never with a check, and stands under the task from
- * then on. And what is left of them where the document has one scratchpad for all of it, which has its own tests
- * (scratchpad.browser.test.ts); so has what fits in a request (attempt/controller.test.ts).
+ * The scratchpads of tasks (`<astl-player scratchpad>`, a task with `scratchpad`): a drawing board of a task's own, its
+ * button at the task's foot, open beside the card or over the whole window under what the task says. What is on one goes
+ * with a hand-in by the place of its task, never with a check, and stands under the task from then on. Most of these
+ * tests have none for the whole exercise beside them; what the two are to each other has its own part. That one has its
+ * own tests (scratchpad.browser.test.ts); so has what fits in a request (attempt/controller.test.ts).
  */
 import {
   type AttemptPolicy,
@@ -62,10 +62,13 @@ const PROOF = `<astl-task id="proof">
 </astl-task>`;
 const onPage = (id: string, ...tasks: readonly string[]) =>
   `<astl-page id="${id}" label="Strona">${tasks.join('')}</astl-page>`;
+/** Every task has a scratchpad of its own, and there is none for all of them. */
 const doc = (body: string, attributes = '') =>
-  `<astl-doc lang="pl" scratchpad="task"${attributes}>${body}</astl-doc>`;
-/** The same document with one scratchpad for all of it, the default. */
-const shared = (source: string) => source.replace(' scratchpad="task"', '');
+  `<astl-doc lang="pl" scratchpad="off"${attributes}>${body.replaceAll('<astl-task ', '<astl-task scratchpad ')}</astl-doc>`;
+/** The same document with one for all of it too. */
+const both = (source: string) => source.replace(' scratchpad="off"', '');
+/** The same with that one alone: a source that says nothing of scratchpads. */
+const shared = (source: string) => both(source).replaceAll('<astl-task scratchpad ', '<astl-task ');
 
 const TASKS = doc(onPage('one', GARDEN, TRIANGLE, PROOF));
 /** Each page numbers its tasks anew: the place of a task counts through all of them. */
@@ -187,7 +190,7 @@ async function rest(player: AstlPlayer): Promise<void> {
 
 async function open(player: AstlPlayer, n: number): Promise<AstlScratchpad> {
   const button = buttonOf(player, n);
-  const name = `Brudnopis do zadania ${task(player, n).getAttribute('number')}`;
+  const name = ['Brudnopis do zadania', task(player, n).getAttribute('number')].filter(Boolean).join(' ');
   await userEvent.click(button);
   await vi.waitFor(() => {
     expect(title(player)).toBe(name);
@@ -208,7 +211,7 @@ const pressAction = (player: AstlPlayer, name: string) =>
   userEvent.click($$(player, 'button').find((one) => words(one) === name) as HTMLElement);
 
 describe('the button of a task’s scratchpad', () => {
-  it('stands at the foot of every numbered task, in the row of its Check where it has one', async () => {
+  it('stands at the foot of its task, in the row of its Check where it has one', async () => {
     const player = await mount();
     const buttons = [1, 2, 3].map((n) => buttonOf(player, n));
     expect(buttons.map(visibleText)).toEqual(['Brudnopis', 'Brudnopis', 'Brudnopis']);
@@ -256,16 +259,25 @@ describe('the button of a task’s scratchpad', () => {
     }
   });
 
-  it('is not at tasks without a number, where the exercise has one scratchpad for all of it', async () => {
-    const none = await mount({ source: doc(onPage('one', GARDEN, TRIANGLE), ' task-numbering="none"') });
-    expect($$(none, '.pad-button')).toEqual([]);
-    expect($$(none, '.scratchpad-button').map(words)).toEqual(['Brudnopis']);
-    none.remove();
-
-    const some = GARDEN.replace('id="garden"', 'id="garden" number="7"');
-    const one = await mount({ source: doc(onPage('one', some, TRIANGLE), ' task-numbering="none"') });
-    expect($$(one, '.pad-button').map(words)).toEqual(['Brudnopis do zadania 7']);
-    expect($(one, '.scratchpad-button')).toBeNull();
+  it('stands at a task without a number too, named without one', async () => {
+    await page.viewport(390, 844);
+    const seventh = GARDEN.replace('id="garden"', 'id="garden" number="7"');
+    const player = await mount({
+      source: doc(onPage('one', seventh, TRIANGLE), ' task-numbering="none"'),
+      kept: { scratchpads: { 1: DRAWINGS.forces } },
+    });
+    await vi.waitFor(() => expect(pictureOf(player, 2)).not.toBeNull());
+    expect(words(buttonOf(player, 1))).toBe('Brudnopis do zadania 7');
+    expect(words(buttonOf(player, 2).querySelector('.pad-words'))).toBe(
+      'Brudnopis do tego zadania, coś już na nim jest. Otwórz',
+    );
+    const board = await open(player, 2);
+    expect(windowOf(player)?.ariaLabel).toBe('Brudnopis do zadania');
+    expect(words(strip(player).querySelector('.astl-pad-name'))).toBe('Zadanie');
+    await press(board, 'Gotowe');
+    await rest(player);
+    await player.submit();
+    expect(submits[0]?.scratchpads).toEqual({ 1: DRAWINGS.forces });
   });
 
   it('is a small picture of what is on the scratchpad, which follows it', async () => {
@@ -403,10 +415,16 @@ describe('the scratchpad of a task beside the card', () => {
     expect([openAt(player), deepActive()]).toEqual([null, buttonOf(player, 2)]);
   });
 
-  it('says in a test that it is handed in', async () => {
+  it('says in a test that it is handed in, beside the card and over the whole window', async () => {
     const player = await mount({ policy: TEST_POLICY });
-    await open(player, 1);
+    const board = await open(player, 1);
     expect(words($(player, '.scratchpad-heading > p'))).toBe('Oddajesz go razem z odpowiedziami.');
+    await press(board, 'Cały ekran');
+    await rest(player);
+    expect(words(strip(player).querySelector('.astl-pad-name'))).toBe(
+      'Zadanie 1 Brudnopis oddajesz razem z odpowiedziami.',
+    );
+    await expectNoSeriousViolations(player);
   });
 
   it('puts what is being typed on its board when another one opens', async () => {
@@ -800,7 +818,7 @@ describe('what is on the scratchpads of the tasks', () => {
   });
 });
 
-describe('a document with one scratchpad for all of it', () => {
+describe('one for the whole exercise beside those of its tasks', () => {
   async function openShared(player: AstlPlayer): Promise<AstlScratchpad> {
     await userEvent.click($(player, '.scratchpad-button'));
     await vi.waitFor(() => {
@@ -811,12 +829,14 @@ describe('a document with one scratchpad for all of it', () => {
     return pad(player);
   }
 
-  it('is what one that says nothing is: its numbered tasks have none, and nothing on it is handed in', async () => {
+  it('is all there is where nothing is said of them, and nothing on it is handed in', async () => {
     const player = await mount({ source: shared(TWO_PAGES), policy: TEST_POLICY });
     expect($$(player, '.astl-pad')).toEqual([]);
     expect($$(player, '.scratchpad-button').map(words)).toEqual(['Brudnopis']);
     const board = await openShared(player);
-    expect(words($(player, '.scratchpad-heading > p'))).toBe('Jeden na całe ćwiczenie, tylko dla ciebie.');
+    expect(words($(player, '.scratchpad-heading > p'))).toBe(
+      'Jeden na całe ćwiczenie, tylko dla ciebie. Nie podlega ocenie.',
+    );
     await draw(board);
     // At hand on every page.
     player.goTo(1);
@@ -832,6 +852,53 @@ describe('a document with one scratchpad for all of it', () => {
     expect(submits[0]).not.toHaveProperty('scratchpads');
     await rest(player);
     expect([$$(player, '.astl-pad'), drawn(pad(player)).length]).toEqual([[], 1]);
+  });
+
+  it('goes on beside that of the one task that has its own, which alone goes with a hand-in', async () => {
+    const source = shared(TASKS).replace('<astl-task id="proof"', '<astl-task id="proof" scratchpad');
+    const player = await mount({ source, policy: TEST_POLICY });
+    expect($$(player, '.pad-button').map(words)).toEqual(['Brudnopis do zadania 3']);
+    expect($$(player, '.scratchpad-button').map(words)).toEqual(['Brudnopis']);
+    const common = await openShared(player);
+    await draw(common);
+    const own = await open(player, 3);
+    expect([own === common, drawn(own)]).toEqual([false, []]);
+    expect([$(player, '.scratchpad-button').ariaExpanded, buttonOf(player, 3).ariaExpanded]).toEqual([
+      'false',
+      'true',
+    ]);
+    await draw(own);
+    await draw(own);
+    await expectNoSeriousViolations(player);
+    expectTargetSizes(shadow(player), 'the player with both scratchpads');
+    expect([player.getScratchpads(), player.getSnapshot()?.scratchpad]).toEqual([
+      { 2: own.value },
+      common.value,
+    ]);
+    await player.submit();
+    expect(submits[0]?.scratchpads).toEqual({ 2: own.value });
+    expect(JSON.stringify(submits)).not.toContain(JSON.stringify(common.value).slice(1, -1));
+    await vi.waitFor(() => expect($$(player, 'astl-scratchpad[locked]').length).toBe(1));
+    // The student's own goes on as before.
+    expect([await openShared(player), drawn(common).length]).toEqual([common, 1]);
+  });
+
+  it('is emptied with them by "Start over", and both stay at hand', async () => {
+    const player = await mount({
+      source: both(TASKS),
+      kept: { scratchpad: DRAWINGS.lines, scratchpads: { 1: DRAWINGS.forces } },
+    });
+    await open(player, 2);
+    expect(player.reset()).toBe(true);
+    await rest(player);
+    expect([openAt(player), title(player), drawn(pad(player))]).toEqual([
+      'side',
+      'Brudnopis do zadania 2',
+      [],
+    ]);
+    expect([$$(player, '.pad-button').length, $$(player, '.scratchpad-button').length]).toEqual([3, 1]);
+    expect(player.getSnapshot()).not.toHaveProperty('scratchpads');
+    expect(player.getSnapshot()).not.toHaveProperty('scratchpad');
   });
 
   it('leaves a task what is on its scratchpad from when it had one, to be handed in as before', async () => {

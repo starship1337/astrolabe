@@ -201,13 +201,34 @@ export const BOX_ATTRIBUTES: readonly string[] = [
  * as a page holds it, `astl-subtask`s among it (each a lettered part, a page's content in it, `level` A to D). Its `id`
  * is required: its Check (`check`, one for all its graded questions) is addressed by it. Its number comes from the
  * document's `task-numbering` (`page`, the default, `doc` or `none`), or its own `number`; the view always says the
- * number it shows. `level` 1 to MAX_TASK_LEVEL is a difficulty mark; `palette` 1 to 8 colours the number.
+ * number it shows. `level` 1 to MAX_TASK_LEVEL is a difficulty mark; `palette` 1 to 8 colours the number. `scratchpad`
+ * gives it a scratchpad of its own, in a player that has them.
  */
 export const TASK_TAG = 'astl-task';
 export const INSTRUCTION_TAG = 'astl-instruction';
 export const TASK_LABEL_TAG = 'astl-tag';
 export const SUBTASK_TAG = 'astl-subtask';
-export const TASK_ATTRIBUTES: readonly string[] = ['number', 'level', 'check', 'palette'];
+/**
+ * Whether there is a scratchpad, in a player that has them (`<astl-player scratchpad>`), one of `SCRATCHPAD_SWITCH`. On
+ * `astl-doc`, `on` by default: one for the whole document, at hand on every page and the student's alone. On
+ * `astl-task`, `off` by default and written bare: one of its own at the task's foot, which goes with the answers of a
+ * hand-in. The two may stand together.
+ */
+export const SCRATCHPAD_ATTRIBUTE = 'scratchpad';
+/**
+ * On `astl-doc`, one of `SCRATCHPAD_SWITCH`: whether a formula typed for the axes on a scratchpad draws its graph (`on`,
+ * the default), or drawing it is left to the student, for a document in which that is their task.
+ */
+export const SCRATCHPAD_GRAPHS_ATTRIBUTE = 'scratchpad-graphs';
+/** A view writes neither where it is the default. */
+export const SCRATCHPAD_SWITCH = ['on', 'off'] as const;
+export const TASK_ATTRIBUTES: readonly string[] = [
+  'number',
+  'level',
+  'check',
+  'palette',
+  SCRATCHPAD_ATTRIBUTE,
+];
 export const TASK_LABEL_ICONS = ['pair', 'group', 'notebook'] as const;
 export const SUBTASK_LEVELS = ['A', 'B', 'C', 'D'] as const;
 export const MAX_TASK_LEVEL = 3;
@@ -215,19 +236,6 @@ export const MAX_TASK_LABELS = 3;
 /** How the tasks of a document are numbered (`task-numbering` on `astl-doc`): on each page anew, through it, or not. */
 export const TASK_NUMBERINGS = ['page', 'doc', 'none'] as const;
 export const TASK_NUMBERING_ATTRIBUTE = 'task-numbering';
-/**
- * Whose a scratchpad is, in a player that has them (`scratchpad` on `astl-doc`): one for the whole document, at hand on
- * every page and the student's alone (`doc`, the default), or one for each task with a number, which goes with the
- * answers of a hand-in (`task`; without a numbered task there is one for the whole document all the same).
- */
-export const SCRATCHPAD_SCOPES = ['doc', 'task'] as const;
-export const SCRATCHPAD_ATTRIBUTE = 'scratchpad';
-/**
- * Whether a formula typed for the axes on a scratchpad draws its graph (`scratchpad-graphs` on `astl-doc`): `on`, the
- * default, or `off`, for a document in which drawing the graph is the student's task.
- */
-export const SCRATCHPAD_GRAPHS = ['on', 'off'] as const;
-export const SCRATCHPAD_GRAPHS_ATTRIBUTE = 'scratchpad-graphs';
 
 /**
  * Steps: the stages of making something, of an experiment or of a worked example, numbered from 1 in their order. A

@@ -337,11 +337,11 @@ export class AstlPlayer extends LitElement {
    */
   declare pageKeys: string;
   /**
-   * Scratchpads for the student (`scratchpad`): one drawing board for the whole exercise, at hand on every page, or
-   * where the document says `scratchpad="task"` one for every numbered task, at its foot. One opens beside the card where
-   * the player has room for both, else over the whole window. What is on the exercise's is the student's alone; what is
-   * on a task's is handed in with the answers and shows under the task from then on. No check has any of it, and the
-   * snapshot keeps it all. A change applies at once.
+   * Scratchpads for the student (`scratchpad`): a drawing board for the whole exercise, at hand on every page unless the
+   * document says `scratchpad="off"`, and one more for each task that has the attribute too, at its foot. One opens
+   * beside the card where the player has room for both, else over the whole window. What is on the exercise's is the
+   * student's alone; what is on a task's is handed in with the answers and shows under the task from then on. No check
+   * has any of it, and the snapshot keeps it all. A change applies at once.
    */
   declare scratchpad: boolean;
 

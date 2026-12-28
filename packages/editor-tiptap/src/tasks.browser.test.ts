@@ -234,28 +234,43 @@ describe('the task in its card', () => {
     await waitFor(() => (numbers(editor).join() === '1,2' ? true : null));
   });
 
-  it("sets in the document's card whose the scratchpad is, and that a graph on it is the student's to draw", async () => {
+  it("gives a task a scratchpad of its own, and takes the exercise's away in the document's card", async () => {
     const { editor } = await mountEditor({ value: doc(`${TASK('a', '<p>A</p>')}<p>Out</p>`) });
-    await caretAfter(editor, 'Out');
-    await settled(editor);
+    const field = (name: string) =>
+      card(editor).querySelector<HTMLSelectElement>(`select[data-name="${name}"]`);
     const pick = async (name: string, value: string): Promise<void> => {
-      const select = await waitFor(() =>
-        card(editor).querySelector<HTMLSelectElement>(`select[data-name="${name}"]`),
-      );
-      await userEvent.selectOptions(select as HTMLSelectElement, value);
+      await userEvent.selectOptions((await waitFor(() => field(name))) as HTMLSelectElement, value);
       await settled(editor);
     };
-    await pick('scratchpad', 'task');
+    await caretAfter(editor, 'Out');
+    await settled(editor);
+    await pick('scratchpad', 'off');
+    expect(editor.value).toMatch(/^<astl-doc lang="en" scratchpad="off"><astl-task id="a">/);
+    // No scratchpad at all: nothing to set of graphs on it.
+    expect(field('scratchpad-graphs')).toBeNull();
+
+    await caretAfter(editor, 'Do a');
+    await settled(editor);
+    const own = await waitFor(() =>
+      card(editor).querySelector<HTMLInputElement>('input[data-name="scratchpad"]'),
+    );
+    await userEvent.click(own as HTMLInputElement);
+    await settled(editor);
+    expect(body(editor)).toMatch(/^<astl-task id="a" scratchpad="">/);
+
+    await caretAfter(editor, 'Out');
+    await settled(editor);
     await pick('scratchpad-graphs', 'off');
-    expect(editor.value).toMatch(/^<astl-doc lang="en" scratchpad="task" scratchpad-graphs="off">/);
-    // It stays with the document as its text changes.
+    // Both stay as the text changes.
     await caretAfter(editor, 'Out');
     await userEvent.keyboard('side');
     await settled(editor);
-    expect(editor.value).toMatch(/^<astl-doc lang="en" scratchpad="task" scratchpad-graphs="off">.*Outside/s);
+    expect(editor.value).toMatch(
+      /^<astl-doc lang="en" scratchpad="off" scratchpad-graphs="off"><astl-task id="a" scratchpad="">.*Outside/s,
+    );
     await pick('scratchpad', '');
     await pick('scratchpad-graphs', '');
-    expect(editor.value).toMatch(/^<astl-doc lang="en"><astl-task/);
+    expect(editor.value).toMatch(/^<astl-doc lang="en"><astl-task id="a" scratchpad="">/);
   });
 });
 

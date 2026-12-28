@@ -1,6 +1,6 @@
 ---
 title: Scratchpads
-description: Three word problems with a scratchpad for each - a drawing board to sketch and work things out on, kept in the browser and never an answer.
+description: Three word problems with one scratchpad for all of them and another for the last - drawing boards to sketch and work things out on, kept in the browser and never an answer.
 sidebar:
   label: Scratchpads
 ---
@@ -9,13 +9,16 @@ import { Code } from '@astrojs/starlight/components';
 import LivePlayer from '../../../components/LivePlayer.astro';
 import { pageWith, scratchpadExercise } from '../../../lib/examples.ts';
 
-Three word problems, and a scratchpad for each of them. Press "Scratchpad" under the first task, sketch the garden with
-"Rectangle" (`R`), work the path out with "Formula and calculations" (`F`), then go back and type the answer. The button
-shows what you drew now, and it is still there after a reload of this page. For the train, set axes with "Axes and
-graph" (`G`) and type `y=84x`.
+Three word problems. Press "Scratchpad" over the card, sketch the garden with "Rectangle" (`R`), work the path out with
+"Formula and calculations" (`F`), then go back and type the answer. The same scratchpad is there for the wall, and still
+there after a reload of this page.
 
-The exercise has a column of this page to itself, so here a scratchpad takes the whole window, as on a phone, with the
-task above it. In a player at least 972px wide it opens beside the card and stays there while the student works.
+The train has a scratchpad of its own, under the task. Set axes with "Axes and graph" (`G`) on it and type `y=84x`: once
+you are back, its button shows what you drew.
+
+The exercise has a column of this page to itself, so here a scratchpad takes the whole window, as on a phone, that of
+the train with the task above it. In a player at least 972px wide it opens beside the card and stays there while the
+student works.
 
 <LivePlayer source={scratchpadExercise} scratchpad />
 
@@ -27,8 +30,8 @@ task above it. In a player at least 972px wide it opens beside the card and stay
 
 - **The player** with [`scratchpad`](/reference/player/#scratchpads): where one opens, what keeps it, what a hand-in has
   of it, and how a page gives it more room. Without the attribute the same exercise plays without scratchpads.
-- **[`scratchpad="task"`](/reference/content-format/#scratchpads)** on the document: each numbered task has its own.
-  Leave it out, and there is one for the whole exercise, at hand on every page.
+- **[`scratchpad` on the last task](/reference/content-format/#scratchpads)**: one of its own, which goes with a
+  hand-in. The one for the whole exercise is there without a word, until the document says `scratchpad="off"`.
 - **`persist`**, which keeps the answers and the scratchpads in this browser. A host that stores
   [snapshots](/reference/player/#methods) itself gets the scratchpads in them.
 - **[The board](/reference/drawings/#the-board)**: its tools and their letters, and the keys that draw without a mouse.

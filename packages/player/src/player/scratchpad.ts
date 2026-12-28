@@ -1,11 +1,12 @@
 /**
  * The scratchpads of an exercise (`<astl-player scratchpad>`): drawing boards to work things out on. An exercise has one
  * for all of its pages, at hand as its reference sheets are, whose button stands with the table of contents and the
- * sheets (player/contents.ts). Where its author chose so (`scratchpad="task"` on the document), every numbered task has
- * one of its own instead, whose button stands at the task's foot. What is on a task's goes with the answers of a
- * hand-in, as the working under a task on paper; what is on the exercise's is the student's alone. None is ever checked,
- * and the player keeps them all with the answers in the snapshot. In a module of its own: a player without the attribute
- * never loads it, and the board (board/scratchpad.ts) loads the first time a scratchpad opens.
+ * sheets (player/contents.ts), unless its author turned it off (`scratchpad="off"` on the document). A task its author
+ * gave one (`scratchpad` on the task) has its own besides, whose button stands at the task's foot. What is on a task's
+ * goes with the answers of a hand-in, as the working under a task on paper; what is on the exercise's is the student's
+ * alone. None is ever checked, and the player keeps them all with the answers in the snapshot. In a module of its own: a
+ * player without the attribute never loads it, and the board (board/scratchpad.ts) loads the first time a scratchpad
+ * opens.
  *
  * Where the player has room for both, a scratchpad opens beside the card, in a column that stays in view while the page
  * scrolls: the contents go into their drawer, a spread of two pages shows the one the student was at, and what they were
@@ -64,11 +65,11 @@ export const scratchpadMessages: readonly MessageCatalog[] = [
 export interface ScratchpadHost {
   /** The player: its width decides where a scratchpad opens, its shadow root takes its stylesheet. */
   readonly player: HTMLElement;
-  /** The document, which says whose the scratchpads are and whether a formula draws its graph on them. */
+  /** The document, which says whether there is one for all of it and whether a formula draws its graph on them. */
   readonly doc: HTMLElement;
   /** The page elements, in order. */
   readonly pages: readonly HTMLElement[];
-  /** The tasks of the view, in order: the place of a task among them names its scratchpad. */
+  /** The tasks of the view, in order: each says whether it has one, which its place among them names. */
   readonly tasks: readonly HTMLElement[];
   readonly view: ReadView;
   readonly controller: AttemptController;
@@ -96,7 +97,7 @@ export interface ScratchpadHost {
 export interface Scratchpad {
   /** One is open beside the card. */
   readonly side: boolean;
-  /** The button of the exercise's, which opens it and beside the card closes it; null where each task has its own. */
+  /** The button of the exercise's, which opens it and beside the card closes it; null where there is none. */
   button(): TemplateResult | null;
   /** The panel, from its first opening on: closed, it is hidden and the board in it keeps its steps back. */
   render(): TemplateResult | typeof nothing;
@@ -107,13 +108,15 @@ export interface Scratchpad {
    * the card a scratchpad stays open.
    */
   leave(): void;
-  /** Empties them, a step the student can take back; those there only for what was on them go. */
+  /** Empties them, a step the student can take back; those at hand only for what was on them go. */
   clear(): void;
   destroy(): void;
 }
 
 /** A scratchpad: the exercise's, or a task's. */
 interface Sheet {
+  /** The exercise has it; one that it does not have is at hand for what is on it, until the student starts over. */
+  readonly offered: boolean;
   /** What is on it. */
   value: string;
   /** Its board, once it has loaded: it keeps its steps back while another one is open. */
@@ -125,7 +128,7 @@ interface Sheet {
   readonly of: {
     readonly task: HTMLElement;
     readonly place: string;
-    /** The task's number. */
+    /** The task's number, `none` without one. */
     readonly n: string;
     /** What stands at the task's foot. */
     readonly foot: HTMLElement;
@@ -202,33 +205,30 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
   const find = (selector: string) => root.querySelector<HTMLElement>(selector);
   const card = find('.root > .canvas') as HTMLElement;
 
-  const sheetOf = (value: string, of: Sheet['of']): Sheet => ({
+  const sheetOf = (offered: boolean, value: string, of: Sheet['of']): Sheet => ({
+    offered,
     value,
     pad: null,
     busy: false,
     failed: false,
     of,
   });
-  /**
-   * Each task has its own, not the exercise one for them all. A task without a number has none: nothing would say whose
-   * it is; and where none has a number there is the exercise's.
-   */
-  const each =
-    host.doc.getAttribute(SCRATCHPAD_ATTRIBUTE) === 'task' &&
-    host.tasks.some((task) => task.hasAttribute('number'));
-  // One of the other kind stays at hand beside them for what is on it, from before the author chose anew.
   let sheets = host.tasks.flatMap((task, i) => {
-    const n = task.getAttribute('number');
-    if (n === null || !(each || host.values[i])) return [];
+    const place = `${i}`;
+    const value = host.values[place] ?? '';
+    const offered = task.hasAttribute(SCRATCHPAD_ATTRIBUTE);
+    // A player of 0.37 gave one to every task with a number.
+    if (!offered && value === '') return [];
+    const n = task.getAttribute('number') ?? 'none';
     const foot = document.createElement('div');
     foot.className = FOOT;
     foot.setAttribute('part', 'task-scratchpad');
     foot.lang = locale;
     foot.dir = directionOf(locale);
-    const place = `${i}`;
-    return [sheetOf(host.values[place] ?? '', { task, place, n, foot, picture: null, pictured: '' })];
+    return [sheetOf(offered, value, { task, place, n, foot, picture: null, pictured: '' })];
   });
-  let common: Sheet | null = !each || host.value !== '' ? sheetOf(host.value, null) : null;
+  const shared = host.doc.getAttribute(SCRATCHPAD_ATTRIBUTE) !== 'off';
+  let common: Sheet | null = shared || host.value !== '' ? sheetOf(shared, host.value, null) : null;
   const all = () => (common === null ? sheets : [...sheets, common]);
 
   /** The one in the panel, from its opening on; the one asked for last, while its board loads. */
@@ -339,6 +339,8 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
   };
 
   const nameOf = ({ of }: Sheet) => (of === null ? t('scratchpad.title') : t('scratchpad.task', { n: of.n }));
+  /** The answers of a test are handed in, and with them what is on a task's. */
+  const handedIn = `${controller.policy.mode === 'test'}`;
 
   /** What a task says, for the window that covers it. */
   const textOf = ({ place, n }: NonNullable<Sheet['of']>) => {
@@ -346,7 +348,9 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
     name.className = `${FOOT}-name`;
     name.lang = locale;
     name.dir = directionOf(locale);
-    name.textContent = t('task.name', { n });
+    const said = document.createElement('strong');
+    said.textContent = n === 'none' ? t('task.unnumbered') : t('task.name', { n });
+    name.append(said, ' ', t('scratchpad.task.note', { handedIn }));
     return taskText(host.view, Number(place), name, (tag) => runtime.elements.get(tag)?.manifest);
   };
 
@@ -360,8 +364,8 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
       const { of } = sheet;
       sheet.pad = createScratchpad({
         name: nameOf(sheet),
+        about: of === null ? t('scratchpad.note', { handedIn }) : textOf(of),
         value: sheet.value,
-        question: of === null ? null : textOf(of),
         report: (now) => {
           sheet.value = now;
           host.changed(now, of?.place ?? null);
@@ -547,10 +551,7 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
     render() {
       if (current === null) return nothing;
       const { of, pad } = current;
-      const about =
-        of === null
-          ? t('scratchpad.about')
-          : t('scratchpad.task.about', { handedIn: `${controller.policy.mode === 'test'}` });
+      const about = t(of === null ? 'scratchpad.about' : 'scratchpad.task.about', { handedIn });
       return html`<div class="scratchpad-place" data-place=${place ?? nothing} ?hidden=${place === null}>
             <section
               class="scratchpad"
@@ -588,16 +589,13 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
         if (sheet.pad === null) sheet.value = '';
         else sheet.pad.board.clear();
       }
-      // The other kind goes.
-      if (current !== null && (current.of !== null) !== each) {
+      if (current?.offered === false) {
         fold();
         current = null;
       }
-      if (each) common = null;
-      else {
-        for (const { of } of sheets) of?.foot.remove();
-        sheets = [];
-      }
+      for (const { offered, of } of sheets) if (!offered) of?.foot.remove();
+      sheets = sheets.filter(({ offered }) => offered);
+      if (common?.offered === false) common = null;
     },
     destroy() {
       unsubscribe();
@@ -783,7 +781,13 @@ const textStyles = css`
   }
   .canvas .astl-pad-name {
     margin-block: 0 var(--astl-space-1);
-    font-weight: 700;
+    color: var(--astl-ink-muted);
+    font-size: 0.9375em;
+  }
+  .canvas .astl-pad-name > strong {
+    margin-inline-end: var(--astl-space-1);
+    color: var(--astl-ink);
+    font-size: calc(1em / 0.9375);
   }
   .canvas .astl-pad-said {
     margin-block-end: var(--astl-space-3);

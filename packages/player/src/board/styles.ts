@@ -715,14 +715,27 @@ const within = css`
 `;
 
 /**
- * The whole window: the question at hand in a strip under the bar, on a phone the tools under the sheet. The buttons
- * with words in its bar are the narrower the less room there is, so that a wide face keeps them all in one row too.
+ * The whole window: the question at hand in a strip under the bar, on a phone the tools under the sheet. The name and
+ * the buttons with words in its bar are the narrower the less room there is, so that a wide face keeps them all in one
+ * row too; the name's note then goes on in a second line.
  */
 const whole = css`
   .name {
-    padding-inline: 12px;
-    font-size: 1.125em;
+    flex: 99 1 0;
+    display: flex;
+    flex-direction: column;
+    max-inline-size: max-content;
+    margin: 0;
+    padding-inline: clamp(4px, 20cqi - 66px, 12px);
+    line-height: 1.2;
+  }
+  .name > strong {
+    font-size: clamp(1em, 4.5cqi, 1.125em);
     font-weight: 800;
+  }
+  .name > span {
+    color: var(--astl-ink-muted);
+    font-size: 0.875em;
   }
   .bar.top {
     flex-wrap: wrap;

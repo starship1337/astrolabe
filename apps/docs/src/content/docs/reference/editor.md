@@ -956,10 +956,11 @@ keeps the cursor and undoes in one step.
   task's own `number`), its tags are chips after the instruction with their icons, and its sub-tasks are lettered with
   their levels. The keys are a frame's. With the cursor in its own text it is the selection (`getSelection` gives the
   task), marked with a dashed line around it, and its card in the inspector has its number (empty: the next one), its
-  difficulty, "One Check for the whole task", the colour of its number, its tags (a list, at most 3, the first right
-  after the instruction) and each tag's icon. The document's card (the cursor in no element) has "Task numbers" once
-  there is a task. Blocks move into a task and its sub-tasks and out of them, and a block inserted with the cursor in a
-  task stays in it. `insertTask(adapter)` does the same for a host's menu.
+  difficulty, "One Check for the whole task", "Scratchpad for this task", the colour of its number, its tags (a list, at
+  most 3, the first right after the instruction) and each tag's icon. The document's card (the cursor in no element) has
+  "Task numbers" once there is a task, and always "Scratchpad for the whole exercise"
+  ([Scratchpads](/reference/content-format/#scratchpads)). Blocks move into a task and its sub-tasks and out of them, and
+  a block inserted with the cursor in a task stays in it. `insertTask(adapter)` does the same for a host's menu.
 - **Badges.** "Badge" in "Elements" puts a pill holding "1" at the cursor, with a fresh id (`badge-<n>`), selected, so
   the inspector shows its card: its text (written as it is typed), its shape, its fill and its colour (a theme colour,
   or the accent). On the surface a badge is drawn as the player draws it; selected, it keeps its shape and takes the

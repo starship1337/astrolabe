@@ -14,7 +14,7 @@ export type SlotId = string;
 export type Answers = Readonly<Record<SlotId, string>>;
 
 /**
- * The working beside the answers, where each task has a scratchpad of its own: what is on it, a drawing
+ * The working beside the answers, of the tasks with a scratchpad of their own: what is on it, a drawing
  * (`@astl/core/drawing`), by the place of its task among the tasks of the view (`"0"` is the first). Handed in with the
  * answers and none itself: no check has it, and it gives no points.
  */

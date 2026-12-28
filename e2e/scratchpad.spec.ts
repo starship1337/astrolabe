@@ -1,7 +1,7 @@
 /**
  * The scratchpads (`<astl-player scratchpad>`) as a student meets them on the backend example (HTML + backend): beside
  * the card on a wide page, over the whole window on a phone. Nobody is sent what is on the one for a whole exercise;
- * where its author gave each task one (`scratchpad="task"`), they go with the hand-in. Their module loads with the
+ * that of a task whose author gave it one (`<astl-task scratchpad>`) goes with the hand-in. Their module loads with the
  * player that has them, the board when one first opens; over a bad connection the exercise plays on, and another press
  * opens it. Their places and their buttons are in the player's own browser tests, the tools in the board's.
  */

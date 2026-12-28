@@ -17,10 +17,10 @@ import { Board, type BoardOptions, boardStyles } from './board.js';
 export interface PadOptions extends BoardOptions {
   /** What it is called. */
   readonly name: string;
+  /** What the whole window says besides: what the task says that it is for, as it covers the task; else a few words. */
+  readonly about: HTMLElement | string;
   /** What is on it when it opens first. */
   readonly value: string;
-  /** What the task says that it is about, for the whole window, which covers the task; null for no task's. */
-  readonly question: HTMLElement | null;
   /** A formula typed for axes draws its graph; without it the student does. */
   readonly graphs: boolean;
 }
@@ -78,10 +78,13 @@ export class AstlScratchpad extends LitElement {
   }
 
   protected override render(): TemplateResult {
-    const { name, question, graphs } = this.#options;
+    const { name, about, graphs } = this.#options;
     return this.board.render({
       value: this.value,
-      task: question === null ? name : { name, content: html`<slot name="question"></slot>` },
+      task:
+        typeof about === 'string'
+          ? { name, note: about }
+          : { name, content: html`<slot name="question"></slot>` },
       paper: 'squares',
       rows: this.locked ? 0 : 'fill',
       picture: null,
@@ -98,11 +101,12 @@ export function createScratchpad(options: PadOptions): AstlScratchpad {
     customElements.define('astl-scratchpad', AstlScratchpad);
   }
   const pad = new AstlScratchpad(options);
-  if (options.question !== null) {
-    options.question.slot = 'question';
-    pad.append(options.question);
+  const { about } = options;
+  if (typeof about !== 'string') {
+    about.slot = 'question';
+    pad.append(about);
     // Its charts are drawn a moment after it shows: there may be more of it than the window's strip has room for.
-    new ResizeObserver(() => requestAnimationFrame(() => pad.requestUpdate())).observe(options.question);
+    new ResizeObserver(() => requestAnimationFrame(() => pad.requestUpdate())).observe(about);
   }
   return pad;
 }

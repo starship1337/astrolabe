@@ -63,8 +63,8 @@ export const figuresExercise = `<astl-doc lang="en">
   </astl-page>
 </astl-doc>`;
 
-/** Three word problems, each with a scratchpad to work it out on. */
-export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc" scratchpad="task">
+/** Three word problems to work out on a scratchpad, the last of them on one of its own. */
+export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc">
   <astl-page id="home" label="At home">
     <astl-task id="garden">
       <astl-instruction>Work out how long the path is.</astl-instruction>
@@ -79,7 +79,7 @@ export const scratchpadExercise = `<astl-doc lang="en" task-numbering="doc" scra
     </astl-task>
   </astl-page>
   <astl-page id="way" label="On the way">
-    <astl-task id="train">
+    <astl-task id="train" scratchpad>
       <astl-instruction>Work out when the train arrives.</astl-instruction>
       <p>It leaves at 9:40 and goes 210 km at 84 km/h, without a stop.</p>
       <p>It arrives at <astl-gap id="arrival" answer="12:10"><astl-alt>12.10</astl-alt></astl-gap>.</p>

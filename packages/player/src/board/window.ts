@@ -8,7 +8,7 @@ import { directionOf } from '@astl/core';
 import { html, type LitElement, nothing, type TemplateResult } from 'lit';
 import { announce } from '../a11y.js';
 import { styles } from '../interaction/styles.js';
-import type { Button } from './toolbar.js';
+import type { Button, RowPart } from './toolbar.js';
 import type { Words } from './words.js';
 
 /** A window narrower or lower than this many rem has the tools at its bottom, where a thumb reaches them. */
@@ -19,11 +19,12 @@ const NARROW = 63;
 
 /**
  * What is worked on, and what names it: a question (its content, with an element of that id in it), over the frame on
- * the page and in the strip in the whole window; a name, which only the window shows, in its bar; or a name with the
- * question it is about, for work beside a question the page shows itself: in the window's strip alone.
+ * the page and in the strip in the whole window; a name, which only the window shows, in its bar, alone or with a note;
+ * or a name with the question it is about, for work beside a question the page shows itself: in the window's strip alone.
  */
 export type Task =
   | string
+  | { readonly name: string; readonly note: string }
   | { readonly id: string; readonly content: unknown }
   | { readonly name: string; readonly content: unknown };
 
@@ -158,8 +159,9 @@ export class WholeWindow {
   }
 
   /** What the window's bar begins with: the button that shows and hides the question, or the name. */
-  task(task: Task): Button | { readonly name: string } {
+  task(task: Task): RowPart {
     if (typeof task === 'string') return { name: task };
+    if ('note' in task) return task;
     const { t } = this.#words;
     const label = t(`controls.task.${this.#task ? 'hide' : 'show'}`);
     return {
@@ -183,7 +185,7 @@ export class WholeWindow {
 
   /** The strip with the question; `aside` hides it where the room is needed for something else. */
   strip(task: Task, aside = false): TemplateResult | typeof nothing {
-    if (typeof task === 'string') return nothing;
+    if (typeof task === 'string' || 'note' in task) return nothing;
     const { lang, t } = this.#words;
     return html`<div
       class="strip"

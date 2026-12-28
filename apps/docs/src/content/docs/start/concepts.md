@@ -117,9 +117,9 @@ nothing, and everything in it is public from the start
 ([Reference sheets](/reference/content-format/#reference-sheets)).
 
 A host may give students **scratchpads** as well (`<astl-player scratchpad>`): drawing boards to work things out on.
-What is on one is no answer and gets no points. The document says whether there is one for the whole exercise, the
-student's alone, or one for each task (`scratchpad="task"`), which goes with the hand-in for whoever reads how the
-student got there ([Scratchpads](/reference/player/#scratchpads)).
+What is on one is no answer and gets no points. There is one for the whole exercise, the student's alone, unless the
+document leaves it out (`scratchpad="off"`). A task may have one of its own (`<astl-task scratchpad>`), which goes with
+the hand-in for whoever reads how the student got there ([Scratchpads](/reference/player/#scratchpads)).
 
 ## UI locale and content language
 

@@ -239,17 +239,16 @@ test('Given the figures example, When a visitor reads the figures and answers, T
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 6, max: 6 }));
 });
 
-test('Given the scratchpads example, When a visitor sketches on that of the first task, answers and reloads the page, Then the sketch and the answer are still there', async ({
+test('Given the scratchpads example, When a visitor sketches on the one for all of it, answers and reloads the page, Then the sketch and the answer are still there, and the last task has a scratchpad of its own', async ({
   page,
 }) => {
   await page.goto(docs('/examples/scratchpad/'));
   const live = page.locator('astl-player[data-docs-live]');
-  const open = live.getByRole('button', { name: 'Scratchpad for task 1' });
-  const board = live.getByRole('dialog', { name: 'Scratchpad for task 1' });
+  const open = live.getByRole('button', { name: 'Scratchpad', exact: true });
+  const board = live.getByRole('dialog', { name: 'Scratchpad', exact: true });
   const sketch = board.locator('svg.drawing rect');
   await open.click();
   await expect(board.locator('.sheet')).toBeFocused();
-  await expect(live.locator('astl-scratchpad')).toContainText('A straight path joins two opposite corners.');
   await page.keyboard.press('r');
   const sheet = await board.locator('.sheet').boundingBox();
   if (sheet === null) throw new Error('not laid out');
@@ -272,6 +271,13 @@ test('Given the scratchpads example, When a visitor sketches on that of the firs
   await expect(path).toHaveValue('26');
   await open.click();
   await expect(sketch).toHaveCount(1);
+  await board.getByRole('button', { name: 'Done' }).click();
+
+  await live.getByRole('button', { name: LABELS.next, exact: true }).click();
+  await live.getByRole('button', { name: 'Scratchpad for task 3' }).click();
+  await expect(live.getByRole('dialog', { name: 'Scratchpad for task 3' }).locator('.sheet')).toBeFocused();
+  await expect(live.locator('astl-scratchpad')).toContainText('It leaves at 9:40 and goes 210 km at 84 km/h');
+  await expect(sketch).toHaveCount(0);
 });
 
 test('Given the open answers example, When a visitor works a task out step by step and reloads the page, Then every step is there again', async ({

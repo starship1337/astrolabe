@@ -144,8 +144,8 @@ which.
 
 ### The working beside it
 
-Where the document gives each task [a scratchpad](/reference/player/#one-for-each-task), a student may work a task out
-on its own and write down the result alone. Give the brief what came with the hand-in, and it has the working of the
+Where a task has [a scratchpad of its own](/reference/player/#one-for-a-task), a student may work it out there and write
+down the result alone. Give the brief what came with the hand-in, and it has the working of the
 question's task:
 
 ```ts

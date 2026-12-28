@@ -61,9 +61,8 @@ import {
   REFERENCE_TAG,
   SCORING_ATTRIBUTES,
   SCRATCHPAD_ATTRIBUTE,
-  SCRATCHPAD_GRAPHS,
   SCRATCHPAD_GRAPHS_ATTRIBUTE,
-  SCRATCHPAD_SCOPES,
+  SCRATCHPAD_SWITCH,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -1519,6 +1518,14 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           help: text('task.checkHelp'),
           checked: Object.hasOwn(el.attrs, 'check'),
         },
+        {
+          kind: 'attribute',
+          control: 'checkbox',
+          name: SCRATCHPAD_ATTRIBUTE,
+          label: text('task.scratchpad'),
+          help: text('task.scratchpadHelp'),
+          checked: Object.hasOwn(el.attrs, SCRATCHPAD_ATTRIBUTE) && written(SCRATCHPAD_ATTRIBUTE) !== 'off',
+        },
         select('palette', [
           { value: '', label: text('badge.palette.accent') },
           ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
@@ -1672,7 +1679,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const written = attributeValue(start, STYLE_TEMPLATE_ATTRIBUTE);
       const paper = attributeValue(start, PAPER_ATTRIBUTE);
       const templates = templateOptions('document');
-      const tasks = tokens.some((tag) => tag.type === 'start' && tag.name === TASK_TAG);
+      const tasks = tokens.filter((tag) => tag.type === 'start' && tag.name === TASK_TAG);
       const fields: InspectorFieldModel[] = [];
       /** One of `values`, of which the first is the default: it writes none. */
       const select = (name: string, values: readonly string[], key: string, help: string | null): void => {
@@ -1698,12 +1705,17 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       }
       // The paper of every page without one of its own.
       fields.push(paperField(t(EDITOR_NAMESPACE, 'paper.pages'), paper ?? ''));
-      // What there is to choose of tasks, once there is one (or the document says it).
-      if (tasks || attributeValue(start, TASK_NUMBERING_ATTRIBUTE) !== null)
+      // How tasks are numbered, once there is a task to number (or the document says it).
+      if (tasks.length > 0 || attributeValue(start, TASK_NUMBERING_ATTRIBUTE) !== null)
         select(TASK_NUMBERING_ATTRIBUTE, TASK_NUMBERINGS, 'task.numbering', null);
-      if (tasks || attributeValue(start, SCRATCHPAD_ATTRIBUTE) !== null)
-        select(SCRATCHPAD_ATTRIBUTE, SCRATCHPAD_SCOPES, 'scratchpad', 'scratchpad.help');
-      select(SCRATCHPAD_GRAPHS_ATTRIBUTE, SCRATCHPAD_GRAPHS, 'scratchpadGraphs', 'scratchpadGraphs.help');
+      select(SCRATCHPAD_ATTRIBUTE, SCRATCHPAD_SWITCH, 'scratchpad', 'scratchpad.help');
+      // What a formula does on the scratchpads, while there is one: the document's, or a task's own.
+      if (
+        attributeValue(start, SCRATCHPAD_ATTRIBUTE) !== 'off' ||
+        attributeValue(start, SCRATCHPAD_GRAPHS_ATTRIBUTE) !== null ||
+        tasks.some((task) => (attributeValue(task, SCRATCHPAD_ATTRIBUTE) ?? 'off') !== 'off')
+      )
+        select(SCRATCHPAD_GRAPHS_ATTRIBUTE, SCRATCHPAD_SWITCH, 'scratchpadGraphs', 'scratchpadGraphs.help');
       return { tag: DOC_TAG, id: null, label: t(EDITOR_NAMESPACE, 'inspector.document'), icon: null, fields };
     },
     update: (html, change) =>

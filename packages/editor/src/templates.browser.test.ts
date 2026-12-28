@@ -135,6 +135,7 @@ describe('inspector: variant and look', () => {
     // The document's card has the paper of its pages and its scratchpads.
     expect([...root(kit.inspector).querySelectorAll('select')].map((one) => one.dataset.name)).toEqual([
       'paper',
+      'scratchpad',
       'scratchpad-graphs',
     ]);
     await caretAt(kit, 'Wydra');
