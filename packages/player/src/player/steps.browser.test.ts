@@ -3,7 +3,8 @@
  * and `choice-steps-in-box`, and on views written here: the list a screen reader reads, what to get ready beside the
  * steps or above them, each look in a row on a wide page and in a column on a phone, the strip's titles over their
  * cards, a title alone, questions as wide as the steps where there is little room, a layout again when the width, a
- * step or the faces change, nothing left of a layout given up, high contrast, forced colours and axe.
+ * step or the faces change, words without a paragraph, nothing left of a layout given up, high contrast, forced colours
+ * and axe.
  */
 import { PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -31,7 +32,7 @@ const strip = (titles: readonly string[], text = '<p>What you do.</p>') =>
   );
 
 beforeAll(() => {
-  definePlayer({ elements: [gapElement, choiceElement] });
+  definePlayer({ elements: [gapElement, choiceElement], urlPolicy: () => true });
 });
 
 afterEach(async () => {
@@ -348,6 +349,79 @@ describe('a strip of steps', () => {
     // On a phone it is its bar alone.
     const bar = itemsOf(stepsOf(await mount(view, 360)))[0] as HTMLElement;
     expect(rect(bar).height - rect(bar.querySelector('astl-step-title')).height).toBeLessThan(3);
+  });
+});
+
+describe('words in a step without a paragraph', () => {
+  const PICTURE =
+    `<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E" ` +
+    'alt="A bowl" width="40" height="40">';
+  const LOOKS = ['list', 'pictures', 'strip'].flatMap((look) =>
+    [760, 360].map((width) => [look, width] as const),
+  );
+  const steps = (look: string, bodies: readonly string[]) =>
+    doc(
+      `<astl-steps variant="${look}">${bodies
+        .map((body) => `<astl-step><astl-step-title>Mix it</astl-step-title>${body}</astl-step>`)
+        .join('')}</astl-steps>`,
+    );
+
+  it.each(LOOKS)(
+    'Given a bold word, a formula and a picture among them, in the look %s on a page %i px wide, Then the step is as one with its words in a paragraph',
+    async (look, width) => {
+      const words = `Mix it <strong>well</strong> with <math><mn>2</mn></math> or ${PICTURE} spoons`;
+      const [written, loose] = await Promise.all(
+        [`<p>${words}</p>`, words].map(async (body) => {
+          const all = stepsOf(await mount(steps(look, [body, '<p>Bake it.</p>']), width));
+          const [step] = itemsOf(all) as [HTMLElement];
+          expect(step.querySelectorAll('p')).toHaveLength(1);
+          return [step, ...step.querySelectorAll('p, strong, math, img')].map((el) => {
+            const [at, from] = [rect(el), rect(all)];
+            return [el.localName, at.left - from.left, at.top - from.top, at.width, at.height];
+          });
+        }),
+      );
+      expect(written).toHaveLength(5);
+      expect(loose).toEqual(written);
+    },
+  );
+
+  it('Given plain words in a strip, Then they are in their card, which is not that of a title alone', async () => {
+    const all = stepsOf(await mount(strip(['One', 'Two'], 'What you do.'), 760));
+    expect(all.hasAttribute('data-row')).toBe(true);
+    for (const step of itemsOf(all)) {
+      const words = step.querySelector('p');
+      expect(words?.textContent).toBe('What you do.');
+      expect(rect(words).height).toBeGreaterThan(0);
+      expect(rect(words).top).toBeGreaterThanOrEqual(rect(step).top);
+      expect(rect(words).bottom).toBeLessThanOrEqual(rect(step).bottom);
+    }
+  });
+
+  it('Given a picture before them, Then it is drawn round over them; given one after some, it stays in their line', async () => {
+    const all = stepsOf(
+      await mount(
+        steps('pictures', [`${PICTURE}Mix it <em>well</em>.`, `Mix ${PICTURE} <em>well</em>.`]),
+        760,
+      ),
+    );
+    const [opens, holds] = itemsOf(all) as [HTMLElement, HTMLElement];
+    const parts = [opens, holds].map((step) => [...step.querySelectorAll<HTMLElement>('p, img')]);
+    const [round, words] = parts[0] as [HTMLElement, HTMLElement];
+    expect(parts.map((step) => step.map((el) => el.localName))).toEqual([
+      ['img', 'p'],
+      ['p', 'img'],
+    ]);
+    expect(getComputedStyle(round).borderTopLeftRadius).toBe('50%');
+    expect(rect(round).bottom).toBeLessThanOrEqual(rect(words).top);
+    const [line, inline] = parts[1] as [HTMLElement, HTMLElement];
+    expect(inline.parentElement).toBe(line);
+    expect([rect(inline).width, rect(inline).height]).toEqual([40, 40]);
+  });
+
+  it('Given nothing but spaces between blocks, Then no paragraph is added', async () => {
+    const all = stepsOf(await mount(steps('list', ['\n<p>One</p>\n<ul><li>Two</li></ul>\n', '']), 760));
+    expect(itemsOf(all).map((step) => step.querySelectorAll('p').length)).toEqual([1, 0]);
   });
 });
 

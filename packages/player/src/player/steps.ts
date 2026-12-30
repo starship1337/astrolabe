@@ -3,7 +3,8 @@
  *
  * What to get ready becomes a group named by its heading ("You will need:", in the language of the content), and the
  * steps a list, each opening with its number in words ("Step 2:"), hidden from the eyes, who see it drawn by the
- * stylesheet. The picture a step opens with after its title is marked for the stylesheet, which draws it round.
+ * stylesheet. The picture a step opens with after its title is marked for the stylesheet, which draws it round. Words
+ * that stand in a step without a paragraph get one, as the stylesheet places each thing in a step by itself.
  *
  * Steps with little room have `data-narrow`: a phone. A row (`variant` `pictures` and `strip`) never shows there, and
  * elsewhere only where all of it fits: `data-row` is tried in the next frame whenever the steps' width or a step's size
@@ -15,7 +16,9 @@
  */
 import {
   createI18n,
+  INLINE_TAGS,
   MATERIALS_TAG,
+  MATH_TAG,
   type MessageCatalog,
   ROUND_PICTURE_TAGS,
   STEP_TAG,
@@ -219,8 +222,7 @@ export function watchSteps(steps: HTMLElement): () => void {
 const ROUND = [...ROUND_PICTURE_TAGS].join();
 
 /** Whether a block is such a picture alone: one, one with a caption, or a paragraph that holds one and nothing else. */
-function isPicture(block: Element | undefined): boolean {
-  if (block === undefined) return false;
+function isPicture(block: Element): boolean {
   if (block.matches(ROUND)) return true;
   if (block.localName === 'figure') return [...block.children].some((el) => el.matches(ROUND));
   return (
@@ -231,6 +233,33 @@ function isPicture(block: Element | undefined): boolean {
       (el) => el.matches(ROUND) || (!el.localName.includes('-') && el.localName !== 'math'),
     )
   );
+}
+
+/** What of text may stand in a step without a paragraph: words, their formatting, pictures and formulas. */
+const isText = (node: Node): boolean =>
+  !(node instanceof Element) || INLINE_TAGS.has(node.localName) || node.localName === MATH_TAG;
+const isBlank = (node: Node): boolean => node instanceof Text && node.data.trim() === '';
+
+/**
+ * Puts the words that stand in a step without a paragraph in one: the stylesheet places each thing in a step by itself,
+ * so a bold word would leave its sentence, and a strip takes a step without any element for a title alone. The picture
+ * the step opens with stays by itself.
+ */
+function wrapWords(step: HTMLElement, picture: Element | null): void {
+  let words: ChildNode[] = [];
+  const wrap = (): void => {
+    if (!words.every(isBlank)) {
+      const paragraph = document.createElement('p');
+      words[0]?.before(paragraph);
+      paragraph.append(...words);
+    }
+    words = [];
+  };
+  for (const node of [...step.childNodes]) {
+    if (node !== picture && isText(node)) words.push(node);
+    else wrap();
+  }
+  wrap();
 }
 
 let heads = 0;
@@ -263,8 +292,10 @@ export function markSteps(content: ParentNode, locale: string): void {
     stepsIn(steps).forEach((step, i) => {
       step.setAttribute('role', 'listitem');
       const title = step.querySelector<HTMLElement>(`:scope > ${STEP_TITLE_TAG}`);
-      const first = [...step.children].find((child) => child !== title);
-      if (isPicture(first)) first?.classList.add('astl-step-picture');
+      const first = [...step.childNodes].find((node) => node !== title && !isBlank(node));
+      const picture = first instanceof Element && isPicture(first) ? first : null;
+      picture?.classList.add('astl-step-picture');
+      wrapWords(step, picture);
       // A strip draws each step's number in its title's box, so a step without a title has an empty one.
       if (title === null && steps.getAttribute('variant') === 'strip')
         step.prepend(document.createElement(STEP_TITLE_TAG));

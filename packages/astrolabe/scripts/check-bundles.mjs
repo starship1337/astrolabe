@@ -591,10 +591,10 @@ const BUDGETS = {
   // 17.2. 121.75 / 46 for the board and 42.75 / 17.25 for the picture until 2026-12-27: the picture of a drawing cut close
   // around it (see `drawn`) came to 121.9 / 46.1 and 44.6 / 18.0. 34.25 raw closed and 122 for the board until
   // 2026-12-28: the exercise's and those of its tasks side by side, each with a word on whose it is, came to 35.1 and
-  // 122.3.
+  // 122.3. 46.25 gzip for the board until 2026-12-30: other names of the chunks it imports came to eight bytes over it.
   scratchpad: {
     closed: { raw: 35.25 * KIB, gzip: 12.25 * KIB },
-    opened: { raw: 122.5 * KIB, gzip: 46.25 * KIB },
+    opened: { raw: 122.5 * KIB, gzip: 46.5 * KIB },
     pictured: { raw: 44.75 * KIB, gzip: 18.25 * KIB },
   },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
@@ -631,8 +631,9 @@ const BUDGETS = {
   // Everything a view with steps downloads after the first load: their module, which makes them a list for screen
   // readers and fits a row of them, or a strip with its titles, to the room they have, their words in en and pl, and
   // their stylesheet (tokens' steps.ts). Measured 13.4 / 4.8 on 2026-12-24. 13.75 / 5 until 2026-12-27: a figure as
-  // the picture of a step, whole in its ring, came to 13.9 / 4.8.
-  steps: { raw: 14 * KIB, gzip: 5 * KIB },
+  // the picture of a step, whole in its ring, came to 13.9 / 4.8. 14 / 5 until 2026-12-30: a paragraph for the words of a
+  // step that stand in none came to 14.3 / 5.0.
+  steps: { raw: 14.5 * KIB, gzip: 5.25 * KIB },
   // Everything a view with speech bubbles downloads after the first load: their module, which puts the speaker beside
   // the words, its one string in en and pl, and their stylesheet (tokens' bubble.ts). Measured 6.5 / 2.5 on 2026-12-30.
   bubbles: { raw: 6.75 * KIB, gzip: 2.75 * KIB },
@@ -798,7 +799,8 @@ const BUDGETS = {
   // and pl) came to 2784.1 / 821.9. 2784.5 / 822.25 until 2026-12-30: recordings (the element with the browser's
   // recorder, what it plays and the drawing of a sound, its definition, its card, their strings in en and pl) came to
   // 2806.7 / 829.0. 2807.25 / 829.5 until 2026-12-30: music (see `editorFirstLoad` and `music`) came to 2867.2 / 853.0.
-  standalone: { raw: 2867.75 * KIB, gzip: 853.25 * KIB },
+  // 2867.75 raw until 2026-12-30: the words of a step (see `steps`) came to 2868.0.
+  standalone: { raw: 2868.25 * KIB, gzip: 853.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
