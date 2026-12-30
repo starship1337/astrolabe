@@ -264,6 +264,7 @@ const attribute = fc
   .map(([name, value, quote]) => (quote === 'bare' ? ` ${name}` : ` ${name}=${quote}${value}${quote}`));
 const DRAWN =
   '{"format":"drawing/1","items":[{"type":"text","at":[0,0],"text":"&lt;img src=x onerror=alert(1)> &lt;/astl-figure>"}]}';
+const WRITTEN = 'M:3/4\n"^&lt;img src=x onerror=alert(1)>"C2 D|\nw: &lt;/astl\\-music> &lt;b>';
 const textPiece = fc.oneof(
   fc.string({ maxLength: 8 }),
   fc.constantFrom(
@@ -298,6 +299,10 @@ const textPiece = fc.oneof(
     `<astl-figure id="f1" onclick="alert(1)">${DRAWN}</astl-figure>`,
     `<astl-figure id="f2" drawing="x" alt="a &lt; b" paper="lines">${DRAWN}</astl-figure>`,
     DRAWN,
+    // So does music, over its notes and under them.
+    `<astl-music id="m1" onclick="alert(1)">${WRITTEN}</astl-music>`,
+    `<astl-music id="m2" kind="inline" music="C" alt="a &lt; b">${WRITTEN}</astl-music>`,
+    WRITTEN,
   ),
 );
 const { node: htmlNode } = fc.letrec<{ node: string; element: string; broken: string }>((tie) => ({
@@ -382,6 +387,7 @@ function violations(root: ElementNode, view: boolean): string[] {
         ...(el.tag === 'ol' ? ['start'] : []),
         ...(el.tag === 'img' ? ['src', 'alt', 'width', 'height'] : []),
         ...(el.tag === 'astl-figure' ? ['drawing', 'alt', 'paper'] : []),
+        ...(el.tag === 'astl-music' ? ['music', 'alt', 'kind'] : []),
       ]);
     } else if (el.tag === MATH_TAG) {
       // A formula holds MathML only, read with the subset's rules below.
@@ -399,7 +405,8 @@ function violations(root: ElementNode, view: boolean): string[] {
     } else {
       out.push(`tag ${el.tag}`);
     }
-    if (el.tag === 'astl-figure' && el.children.length > 0) out.push('content in a figure');
+    if (['astl-figure', 'astl-music'].includes(el.tag) && el.children.length > 0)
+      out.push(`content in ${el.tag}`);
     for (const child of el.children) {
       if (child.type !== 'element') continue;
       if (def !== undefined && parent === null) {
@@ -427,6 +434,7 @@ describe('sanitiser', () => {
       urlPolicy,
       profile: DEFAULT_PROFILE,
       drawingText: () => 'A drawing',
+      musicText: () => 'Music',
     };
     await fc.assert(
       fc.asyncProperty(sourceDoc, async (source) => {

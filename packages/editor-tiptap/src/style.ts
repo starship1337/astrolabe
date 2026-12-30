@@ -23,7 +23,6 @@ import {
   COLUMNS_TAG,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
-  DRAWN_FIGURE_TAG,
   FIGURE_TAG,
   INSTRUCTION_TAG,
   type InkShape,
@@ -83,7 +82,7 @@ import {
   selectedTarget,
   writeId,
 } from './notes.js';
-import { drawnIn, editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
+import { drawnTag, editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
 import { isBox, isSameSpan, reaches, replaceSpans, SPANS, spansOf } from './spans.js';
 import { editStepsIn, stepsAt, stepsState } from './steps.js';
 import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
@@ -394,7 +393,7 @@ export function createStyles(
     };
   };
 
-  const pictureTag = (node: PMNode) => (drawnIn(node) === null ? 'img' : DRAWN_FIGURE_TAG);
+  const pictureTag = (node: PMNode) => drawnTag(node) ?? 'img';
 
   /** What the cursor is in, from the inside out. */
   const places = (state: EditorState): Place[] => {

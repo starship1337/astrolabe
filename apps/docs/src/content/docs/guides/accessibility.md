@@ -82,6 +82,12 @@ name says what is in it: the author's own words or, without them, a description 
 angles and sides, the ranges of its axes and the points a graph goes through ("Triangle ABC. Angle A: 45°, angle B: 61°,
 angle C: ?"). In a narrow column its letters and numbers shrink less than its lines do, so they stay readable.
 
+**Music.** [Music](/reference/content-format/#music) is an image too, named by its author's own words or by a
+description made from its notes: the clef, the key and the metre, the notes bar by bar, or how many bars there are where
+the notes are many, then the chords and the words that are sung ("Music, treble clef, G major, 3/4 time. Bar 1: quarter
+notes D, G, A."). It does not say how high a note is: where that matters, write an `alt`. In a narrow column music
+breaks at its bar lines instead of shrinking, and the words under the notes stay as large as the text.
+
 **Formatted answers.** The text of a [formatted answer](/reference/formatted-answers/#the-editor) is a textbox named by
 its question and described by how much is written; where the author asks for a number of words, the count is announced
 once typing pauses. The tools are a toolbar with one stop, and each has a key. A formula is one letter to the arrow

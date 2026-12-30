@@ -10,6 +10,7 @@ export { parseHtml, serializeHtml } from './html.js';
 export * as kit from './kit/index.js';
 export { lazyLatexConverter } from './latex-lazy.js';
 export { engineMessages } from './messages.js';
+export { MUSIC_NAMESPACE, musicText } from './music-text.js';
 export type {
   ChoiceKey,
   CountKey,

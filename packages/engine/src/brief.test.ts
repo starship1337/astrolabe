@@ -122,6 +122,20 @@ describe('openBrief', () => {
     expect(question).toBe(`What is h in ${words}?`);
   });
 
+  it('says music by its words, among others and on its own', async () => {
+    const { before, question } = await briefOf(
+      doc(
+        '<p>Clap in <astl-music id="m1" kind="inline">M:3/4</astl-music> time now.</p>' +
+          '<figure><astl-music id="m2" alt="A scale">K:C\nCDEF</astl-music></figure>' +
+          '<astl-long-answer id="q"><astl-prompt>Sing <astl-music id="m3" kind="rhythm">L:1/4\nK:C\nB</astl-music>.' +
+          '</astl-prompt></astl-long-answer>',
+      ),
+      'q',
+    );
+    expect(before).toBe('Clap in [3/4] time now.\n[A scale]');
+    expect(question).toBe('Sing [Rhythm. Quarter note].');
+  });
+
   it('has a note and a plain model answer with their signs kept as signs', async () => {
     const rubric =
       '<astl-rubric><astl-criterion id="k">It says <strong>why</strong></astl-criterion>' +

@@ -1,0 +1,34 @@
+---
+title: Music
+description: A page of a music lesson written as text - a song with chords and two verses, a metre in a sentence, a rhythm to clap and two notes to name.
+sidebar:
+  label: Music
+---
+
+import { Code } from '@astrojs/starlight/components';
+import LivePlayer from '../../../components/LivePlayer.astro';
+import { musicExercise } from '../../../lib/examples.ts';
+
+A page of a music lesson in which nothing is a picture file: the song, the rhythm and every note are drawn from a few
+lines of the source. Count the beats, name the two notes and press "Check". Then make the window narrow: the song breaks
+at its bar lines, and its words stay as large as the text.
+
+<LivePlayer source={musicExercise} />
+
+## The source
+
+<Code code={musicExercise} lang="html" title="A song, a rhythm and notes in the text" />
+
+## What it uses
+
+- **Music**: `<astl-music>` holds the notes in ABC notation, as text, and stands where a picture does: in a `<figure>`
+  with a caption, in the middle of a sentence, alone in a table's cell. [Music](/reference/content-format/#music) has
+  the rules and the notation.
+- **The song** has the names of chords over the notes (`"G"`), a tempo (`Q:`) and two verses, a line `w:` for each under
+  every line of notes.
+- **The rhythm** is `kind="rhythm"`: notes, rests and bar lines without a staff.
+- **Notes in the text** are `kind="inline"`: the metre and two notes, as large as the letters around them.
+- **Descriptions** for whoever cannot see the music, made from its notes: "Rhythm, 4/4 time. Bar 1: 2 quarter notes, 2
+  eighth notes, quarter note". The two notes to name have an `alt` of their own, which does not say their names.
+
+Authors type the notes in the editor and see the music as they type: [Music in the editor](/reference/editor/#music).

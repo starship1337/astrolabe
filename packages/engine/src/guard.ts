@@ -19,6 +19,7 @@ import {
   isOpaqueId,
   LANGUAGE_TAG_PATTERN,
   MATH_TAG,
+  MUSIC_TAG,
   type Node,
   PICTURE_TAGS,
   TABLE_TAGS,
@@ -29,6 +30,7 @@ import {
 import { cleanStyle } from '@astl/core/declarations';
 import { readDrawing } from '@astl/core/drawing';
 import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
+import { readMusic } from '@astl/core/music';
 import { isHtmlWhitespace } from './html.js';
 
 export interface GuardContext {
@@ -182,6 +184,11 @@ function contentProblem(
       if (readDrawing(node.attrs.drawing ?? '') === null || !Object.hasOwn(node.attrs, 'alt'))
         return `writes <${DRAWN_FIGURE_TAG}> without a drawing or alt`;
       if (node.children.length > 0) return `writes content in <${DRAWN_FIGURE_TAG}>`;
+    }
+    if (node.tag === MUSIC_TAG) {
+      if (readMusic(node.attrs.music ?? '').music === null || !Object.hasOwn(node.attrs, 'alt'))
+        return `writes <${MUSIC_TAG}> without music or alt`;
+      if (node.children.length > 0) return `writes content in <${MUSIC_TAG}>`;
     }
     const nested = contentProblem(node.children, urlPolicy, flow, blocks && !inline);
     if (nested !== null) return nested;

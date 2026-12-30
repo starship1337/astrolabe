@@ -26,7 +26,6 @@ import {
   DIAGRAM_TAG,
   DOC_ATTRIBUTES,
   DOC_TAG,
-  DRAWN_FIGURE_ATTRIBUTES,
   DRAWN_FIGURE_TAG,
   FIGURE_TAG,
   HELP_ATTRIBUTES,
@@ -40,6 +39,7 @@ import {
   isSafeUrl,
   MATERIALS_TAG,
   MATH_TAG,
+  MUSIC_TAG,
   NOTE_ATTRIBUTES,
   NOTE_TAG,
   PAGE_ATTRIBUTES,
@@ -141,16 +141,17 @@ function keepAttributes(
  * A picture keeps `src` (when the policy allows it), `alt`, and `width` and `height` when they are positive integers;
  * one without `src` or `alt` is removed. The player adds lazy loading, asynchronous decoding and no referrer (the
  * picture's host learns nothing of the page, an attempt id in its address say): they are never authored. A figure its
- * author drew keeps its drawing, what it shows in words and its paper, and goes without either of the first two.
+ * author drew and music they wrote keep what they are drawn from (first of their attributes), what it shows in words and
+ * how it is drawn, and go without either of the first two.
  */
 function cleanPicture(el: Element, policy: UrlPolicy): void {
   el.replaceChildren();
-  if (el.localName === DRAWN_FIGURE_TAG) {
-    keepAttributes(el, [...CONTENT_ATTRIBUTES, ...DRAWN_FIGURE_ATTRIBUTES]);
-    if (!el.getAttribute('drawing') || !el.getAttribute('alt')) el.remove();
+  const own = TAG_ATTRIBUTES[el.localName] ?? [];
+  keepAttributes(el, [...CONTENT_ATTRIBUTES, ...own], policy, new Set(['src']));
+  if (el.localName !== 'img') {
+    if (!el.getAttribute(own[0] ?? '') || !el.getAttribute('alt')) el.remove();
     return;
   }
-  keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES.img ?? [])], policy, new Set(['src']));
   for (const name of ['width', 'height']) {
     if (!POSITIVE_INTEGER.test(el.getAttribute(name) ?? '1')) el.removeAttribute(name);
   }
@@ -442,6 +443,7 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   NOTE_TAG,
   REFERENCE_TAG,
   DRAWN_FIGURE_TAG,
+  MUSIC_TAG,
 ]);
 
 /** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
@@ -475,15 +477,17 @@ export function hasReferences(fragment: DocumentFragment): boolean {
 }
 
 /**
- * Loads what draws the figures of `content`, if it has some: mounted after that, they show at once. Until then, and
- * without it, each is its description, as a picture that did not load.
+ * Loads what draws the figures and the music of `content`, if it has some: mounted after that, they show at once. Until
+ * then, and without it, each is its description, as a picture that did not load.
  */
-export async function loadFigures(content: ParentNode): Promise<void> {
-  if (content.querySelector(DRAWN_FIGURE_TAG) === null) return;
-  try {
-    await (await import('./figure.js')).loadFigures(content);
-  } catch (error) {
-    console.error(error);
+export async function loadPictures(content: ParentNode): Promise<void> {
+  const has = (tag: string): boolean => content.querySelector(tag) !== null;
+  const drawing = [
+    has(DRAWN_FIGURE_TAG) ? import('./figure.js').then(({ loadFigures }) => loadFigures(content)) : null,
+    has(MUSIC_TAG) ? import('./music.js').then(({ loadMusic }) => loadMusic(content)) : null,
+  ];
+  for (const one of await Promise.allSettled(drawing)) {
+    if (one.status === 'rejected') console.error(one.reason);
   }
 }
 

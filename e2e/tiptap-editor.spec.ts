@@ -5,7 +5,7 @@
  * checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to
  * load is reported in place; a table goes in from "Layout", Tab goes through its cells and its card merges them; a
  * formula goes in from "Elements", typed as students type it, and a double-click changes it; a figure goes in from the
- * board students draw on, and a double-click opens it there again.
+ * board students draw on, and a double-click opens it there again; music goes in and is written in its card.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -504,6 +504,43 @@ test('Given the strict CSP, When an author draws a triangle with "Figure or grap
   await expect(
     player.getByRole('img', { name: 'Triangle ABC. Angle A: 40°, angle B: ?' }).locator('svg'),
   ).toBeVisible();
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
+    [],
+  );
+});
+
+test('Given the strict CSP, When an author picks "Music" from "Elements" and writes its notes and words in its card, Then the page and the card draw them as they are typed, a slip is named with its line while the rest is drawn, the student view shows the same and nothing breaks the policy', async ({
+  page,
+}) => {
+  await strictPolicy(page);
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  await caretAtEnd(page, 'A mole lives underground');
+  await editor(page).getByRole('button', { name: 'Elements', exact: true }).click();
+  await editor(page)
+    .getByRole('button', { name: /^Music\b/ })
+    .click();
+  const source = page.locator('#source-out');
+  await expect(source).toContainText('<figure><astl-music id="music-1">M:4/4');
+  const notes = editor(page).getByRole('textbox', { name: 'Notes (ABC notation)' });
+  await notes.fill('M:2/4\nL:1/8\nK:G\nG2 G2 | HB A2 |]\nw: Row, row, row your');
+  const music = surface(page).getByRole('img', { name: /^Music, treble clef, G major, 2\/4 time/ });
+  await expect(music.locator('svg text')).toHaveText(['Row,', 'row,', 'row', 'your']);
+  await expect(
+    editor(page)
+      .getByText(/^Line 4 of the music: “H” is not a note\./)
+      .first(),
+  ).toBeVisible();
+  await notes.fill('M:2/4\nL:1/8\nK:G\nG2 G2 | GA B2 |]\nw: Row, row, row your boat');
+  await expect(editor(page).getByText(/^Line 4 of the music/)).toHaveCount(0);
+  await expect(music.locator('svg text')).toHaveText(['Row,', 'row,', 'row', 'your', 'boat']);
+  await expect(source).toContainText('w: Row, row, row your boat</astl-music></figure>');
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const played = editor(page).locator('astl-preview astl-player').getByRole('img', {
+    name: 'Music, treble clef, G major, 2/4 time. Bar 1: quarter notes G, G. Bar 2: eighth notes G, A, quarter note B. Words: Row, row, row your boat',
+  });
+  await expect(played.locator('svg text')).toHaveText(['Row,', 'row,', 'row', 'your', 'boat']);
   expect(await page.locator('style').count()).toBe(0);
   expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
     [],

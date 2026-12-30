@@ -216,8 +216,8 @@ from the style menu to clear formatting, are one row that scrolls sideways, with
 lie; under it the inserts, the types' commands, the view switch and undo and redo wrap, so none of them is ever out of
 view.
 
-- "Elements" opens a popover with every component, "Picture", "Figure or graph", "Formula", "Badge", the help for
-  students, "Check button" and "Page break";
+- "Elements" opens a popover with every component, "Picture", "Figure or graph", "Formula", "Music", "Badge", the help
+  for students, "Check button" and "Page break";
   "Templates" one with every starter;
   "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Speech bubble", "Margin
   note", "Task", "Horizontal line", "Table" (a picker beside the list, in its place on a phone), the six diagrams and the
@@ -858,6 +858,25 @@ button.addEventListener('click', async () => {
   if (drawing !== null) insertFigure(editor.adapter, drawing);
 });
 ```
+
+## Music
+
+"Music" in the toolbar's "Elements" puts a few notes at the cursor, as an
+[`<astl-music>`](/reference/content-format/#music): on a page in a `<figure>`, whose caption can be typed at once, and
+in the text of a prompt, an option or a table's cell alone. "Notes in the text" puts a metre in the line of text. What
+is put in is selected, and its card in the inspector has its notes to write over:
+
+- **Look**: on a staff, a rhythm without one, or in the line of text.
+- **Notes**: the [ABC notation](/reference/content-format/#music), a line for a line, and under it the music as students
+  see it. What is typed is on the page at once.
+- **Alt text**: while it is empty the field shows the words the exercise describes the music with; what the author types
+  there takes their place.
+- What cannot be read is told over the fields with its line ("Line 2 of the music: ..."), and the rest of the music is
+  drawn. Music with nothing to draw says so on the page.
+
+The surface draws music as the page does. The bar over it has its position and width, as [a picture's](#pictures) has;
+music in a line of text has neither. A host with a menu of its own calls `insertMusic(adapter)`, or
+`insertMusic(adapter, 'inline')` for notes in the text.
 
 ## Formulas
 

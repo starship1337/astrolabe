@@ -6,7 +6,6 @@ import {
   BADGE_TAG,
   CHECK_TAG,
   type ComponentManifest,
-  DRAWN_FIGURE_TAG,
   type EditorAdapter,
   type EditorFormat,
   type EditorFormatState,
@@ -64,7 +63,7 @@ import {
   setPagePaperIn,
   splitPageIn,
 } from './nodes.js';
-import { drawnIn, elementAttributes, FIGURE, PICTURE } from './pictures.js';
+import { drawnIn, drawnTag, elementAttributes, FIGURE, PICTURE } from './pictures.js';
 import { SCORE_BANDS } from './score-bands.js';
 import { inert, sourceOf, toHtml } from './source.js';
 import { withWholeBoxes } from './spans.js';
@@ -162,7 +161,7 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
  */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
   // The elements the kit selects, reads and replaces by id: the components, the Check elements, the badges, the tasks;
-  // and the figures authors draw, which stand in the nodes of pictures.
+  // and the figures authors draw and their music, which stand in the nodes of pictures.
   const tags = new Map([
     ...manifests.map((m) => [nodeName(m.tag), m.tag] as const),
     [CHECK_NODE, CHECK_TAG],
@@ -179,7 +178,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   /** A component: what takes formats and styles as one. */
   const isComponent = (node: PMNode): boolean => types.has(node.type.name);
   const tagOf = (node: PMNode): string | undefined =>
-    drawnIn(node) === null ? tags.get(node.type.name) : DRAWN_FIGURE_TAG;
+    drawnIn(node) === null ? tags.get(node.type.name) : (drawnTag(node) ?? undefined);
   /** What the kit selects, reads and replaces by id. */
   const isElement = (node: PMNode): boolean => tagOf(node) !== undefined;
   /** A page or a reference sheet: what holds blocks at the top of the document. */
@@ -203,8 +202,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   };
 
   /**
-   * The component the cursor is on: a selected atom (a Check element or a drawn figure too), a block around the cursor
-   * (that figure, with the cursor in its caption), or an atom next to it.
+   * The component the cursor is on: a selected atom (a Check element, a drawn figure or music too), a block around the
+   * cursor (that figure, with the cursor in its caption), or an atom next to it.
    */
   const selection = (): EditorSelection | null => {
     const current = editor.state.selection;
@@ -511,9 +510,9 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const hit = find(id);
       if (hit === null || !isElement(hit.node)) return null;
       const dom = serializer.serializeNode(hit.node, { document: inert });
-      // Of a `<figure>`, the drawn figure in it: its caption is text of the page.
-      const drawn = hit.node.type.name === FIGURE && dom instanceof Element ? dom : null;
-      return toHtml(drawn?.querySelector(DRAWN_FIGURE_TAG) ?? dom);
+      // Of a `<figure>`, what is drawn in it: its caption is text of the page.
+      const drawn = hit.node.type.name === FIGURE && dom instanceof Element ? drawnTag(hit.node) : null;
+      return toHtml((drawn === null ? null : (dom as Element).querySelector(drawn)) ?? dom);
     },
     replaceElement(id, html) {
       const hit = find(id);
@@ -528,9 +527,9 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
         return made === undefined;
       });
       if (made === undefined) return;
-      const { attributes, drawing } = (made as PMNode).attrs;
+      const { attributes, ...drawn } = (made as PMNode).attrs;
       const next = figure
-        ? hit.node.type.create({ ...hit.node.attrs, picture: attributes, drawing }, hit.node.content)
+        ? hit.node.type.create({ ...hit.node.attrs, picture: attributes, ...drawn }, hit.node.content)
         : made;
       const selected =
         editor.state.selection instanceof NodeSelection && editor.state.selection.from === hit.pos;

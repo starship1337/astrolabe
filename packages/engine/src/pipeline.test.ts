@@ -202,6 +202,9 @@ describe('generic issues', () => {
     'CHECK_TARGET_TWICE',
     'BADGE_TOO_LONG',
     'BUBBLE_SPEAKER_MISSING',
+    'MUSIC_SIGN',
+    'MUSIC_BAR',
+    'MUSIC_WORDS',
     'NOTE_TARGET_UNKNOWN',
     'DIAGRAM_NODE_LONG',
     'CHART_VALUE_OUT_OF_RANGE',
@@ -211,6 +214,8 @@ describe('generic issues', () => {
       `<astl-chart id="c1"${attrs}><table><tr><th>Pet</th><th>Pupils</th></tr>${rows}</table></astl-chart><p>${GAP}</p>`,
     );
   const CHART_AT = { tag: 'astl-chart', element: 'c1', path: 'astl-doc > astl-chart#c1' };
+  const music = (abc: string) => doc(`<p><astl-music id="m1">${abc}</astl-music>${GAP}</p>`);
+  const MUSIC_AT = { tag: 'astl-music', element: 'm1', path: 'astl-doc > p[1] > astl-music#m1' };
   const rubric = (parts: string, points = '') =>
     doc(`<x-open id="o1"><astl-rubric${points}>${parts}</astl-rubric></x-open>`);
   const RUBRIC_AT = { tag: 'astl-rubric', element: 'o1', path: 'astl-doc > x-open#o1 > astl-rubric[1]' };
@@ -390,6 +395,10 @@ describe('generic issues', () => {
       doc(`<p><astl-figure id="f1"></astl-figure>${GAP}</p>`),
       { tag: 'astl-figure', element: 'f1', path: 'astl-doc > p[1] > astl-figure#f1' },
     ],
+    [EngineIssue.MUSIC_INVALID, music('M:'), MUSIC_AT],
+    [EngineIssue.MUSIC_SIGN, music('C D H'), MUSIC_AT],
+    [EngineIssue.MUSIC_BAR, music('M:3/4\nC D | E4 |'), MUSIC_AT],
+    [EngineIssue.MUSIC_WORDS, music('C D\nw: one two three'), MUSIC_AT],
     [
       EngineIssue.SCORING_MODE_INVALID,
       doc('<p><x-blank id="b1" answer="c" scoring="most"></x-blank></p>'),

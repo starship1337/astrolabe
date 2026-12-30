@@ -10,8 +10,9 @@
  * - `list` (the default): the number in a circle at the start of the step, a line down to the next one.
  * - `pictures`: with `data-row`, steps side by side, each under its round picture with the number on it, an arrow from
  *   one to the next; without it, one under the other, the picture beside the words. The picture is the block the step
- *   opens with after its title (`.astl-step-picture`); a step without one shows its number in a ring of that size. All
- *   are of one size: a width or a place of its own does not count there.
+ *   opens with after its title (`.astl-step-picture`), but music is never one: it stays with the words. A step without
+ *   a picture shows its number in a ring of that size. All are of one size: a width or a place of its own does not count
+ *   there.
  * - `strip`: with `data-row`, the titles in a row of arrow-shaped boxes over a card per step; without it, each title in a
  *   bar over its card. The titles of the row are placed by the module that watches the room (`--astl-steps-strip` is
  *   their height). Each step has a slot of the author palette: its `palette`, else one by its place.
@@ -204,7 +205,7 @@ export function stepsCss(scope: string, hc: string | null): string {
     'color:var(--astl-surface);line-height:1.3}' +
     `${card}>astl-step-title::before{${numbered};margin-inline-end:.45em;unicode-bidi:isolate}` +
     `${card}>astl-step-title a[href]{color:inherit}` +
-    `${card}>astl-step-title astl-figure{background:var(--astl-surface)}` +
+    `${card}>astl-step-title :is(astl-figure,astl-music){background:var(--astl-surface)}` +
     // A bar over its card, a notch pointing from it into the card.
     `${cardColumn}{padding-block-start:0}` +
     `${cardColumn}>astl-step-title{position:relative;margin-block:-1px 1.3rem;margin-inline:calc(-.85rem - 1px);` +

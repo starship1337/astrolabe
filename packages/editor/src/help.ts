@@ -87,7 +87,7 @@ export function writeHelp(html: string, help: HelpValue): string {
 
 /**
  * The text of a node with its line breaks, as a field shows them (`textHelp` writes them back as `<br>`). Pictures are no
- * text: what a drawn figure holds is its drawing.
+ * text: what a drawn figure holds is its drawing, and music its notation.
  */
 const lines = (node: Node): string => {
   if (!isElement(node)) return textContent(node);

@@ -22,6 +22,7 @@ import {
   insertCheck,
   insertDiagram,
   insertFigure,
+  insertMusic,
   insertScoreBands,
   insertTask,
   loadFigureDialog,
@@ -93,8 +94,9 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `loadFormulaDialog`: for a host that places `<astl-formula-dialog>` or `<astl-formula-form>` itself;
 // `loadFigureDialog`: the same for `<astl-figure-dialog>`, whose drawing `insertFigure` puts in.
 // `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
-// `insertCheck`, `insertBadge`, `insertTask`, `insertDiagram`, `insertChart`, `insertFigure` and `insertScoreBands`: the
-// insert menu's "Check button", "Badge", "Task", diagrams, charts, figures and advice by score, for a host's own menu.
+// `insertCheck`, `insertBadge`, `insertTask`, `insertDiagram`, `insertChart`, `insertFigure`, `insertMusic` and
+// `insertScoreBands`: the insert menu's "Check button", "Badge", "Task", diagrams, charts, figures, music and advice by
+// score, for a host's own menu.
 // `TOOLBAR_ITEMS` and `DEFAULT_TOOLBAR_LAYOUT`: the names and the default of `toolbarLayout`, to extend or restrict;
 // `PAGE_ACTIONS`: the default of `pageActions`. `AstlToolbar`: the type of `<astl-editor>`'s `toolbar`.
 // The types of the kit elements a host may place itself (`<astl-inspector>`, `<astl-issues>`, the forms) come along;
@@ -116,6 +118,7 @@ export {
   insertCheck,
   insertDiagram,
   insertFigure,
+  insertMusic,
   insertScoreBands,
   insertTask,
   loadFigureDialog,

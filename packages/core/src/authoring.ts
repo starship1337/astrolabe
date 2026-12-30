@@ -529,7 +529,8 @@ export interface EditorStyles {
   /**
    * The picture at the cursor, or null: the selected one, or that of the figure selected or with the cursor in its
    * caption. For a host that shows a picture's alt text beside the page, where the surface does not. Null for a figure
-   * its author drew (`astl-figure`), an element with an id and a card of its own (`EditorAdapter.getSelection`). Absent:
+   * its author drew (`astl-figure`) and for music (`astl-music`), elements with an id and a card of their own
+   * (`EditorAdapter.getSelection`). Absent:
    * the editor does not tell.
    */
   picture?(): EditorPictureState | null;

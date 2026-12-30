@@ -33,7 +33,25 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set([
  */
 export const DRAWN_FIGURE_TAG = 'astl-figure';
 
-/** A picture (`img`, `astl-figure`) is inline, so it can sit in text, prompts, options and cards. */
+/**
+ * Music written by the author, which the player draws: a picture too, wherever a drawn figure may stand, and out of
+ * place it goes whole. A source has the notation in it as text, ABC as `@astl/core/music` reads it (its `<` written
+ * `&lt;`), a view in its attribute `music`, no more of it than is drawn. A sign that is not, a bar not as long as its
+ * metre and words without a note are told with their line (`MUSIC_SIGN`, `MUSIC_BAR`, `MUSIC_WORDS`) and the rest is
+ * drawn; without a note or a sign that can be, it is `MUSIC_INVALID` and goes. Its `id` (required) is for editors: no
+ * view holds it. `alt` describes it as a drawn figure's does, put together from the notes where the author wrote none.
+ */
+export const MUSIC_TAG = 'astl-music';
+/**
+ * How music is drawn: on a staff, with its clef and key (the default); as a rhythm, notes and bar lines without a staff,
+ * whatever their pitch; or as a rhythm in the line of text, as large as the letters around it: a metre, a single note.
+ */
+export const MUSIC_KINDS = ['staff', 'rhythm', 'inline'] as const;
+export type MusicKind = (typeof MUSIC_KINDS)[number];
+/** What music has in a view besides `lang`, `dir` and `style`: its `kind` only where it is not on a staff. */
+export const MUSIC_ATTRIBUTES: readonly string[] = ['music', 'alt', 'kind'];
+
+/** A picture (`img`, `astl-figure`, `astl-music`) is inline, so it can sit in text, prompts, options and cards. */
 export const INLINE_TAGS: ReadonlySet<string> = new Set([
   'strong',
   'em',
@@ -50,12 +68,18 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
   'br',
   'img',
   DRAWN_FIGURE_TAG,
+  MUSIC_TAG,
 ]);
 
 /** The pictures of rich text. What they show is said by their `alt`; they hold nothing. */
-export const PICTURE_TAGS: ReadonlySet<string> = new Set(['img', DRAWN_FIGURE_TAG]);
+export const PICTURE_TAGS: ReadonlySet<string> = new Set(['img', DRAWN_FIGURE_TAG, MUSIC_TAG]);
 /** Selects them in content. */
 export const PICTURES: string = [...PICTURE_TAGS].join();
+/**
+ * The pictures drawn round where they open a block: the speaker's in a bubble, a step's in the look `pictures`. Music is
+ * none of them: it is read as the words around it are, so it stays with them.
+ */
+export const ROUND_PICTURE_TAGS: ReadonlySet<string> = new Set(['img', DRAWN_FIGURE_TAG]);
 
 /**
  * A picture with a caption: a block directly in a page (or the document), holding exactly one picture (PICTURE_TAGS)
@@ -265,10 +289,11 @@ export const STEP_ATTRIBUTES: readonly string[] = ['palette'];
  * A speech bubble: what one person or character says. A block where a frame may stand (directly on a page, in the
  * document, a column, a task or a sub-task), in a frame or in a step. It holds text as a paragraph does (formatting,
  * badges, marks, formulas, pictures and inline components, a line break between its lines), whose questions grade as
- * they would in a paragraph. `speaker` is the name shown with it; a picture the text opens with is the speaker's own,
- * shown round beside the bubble, over the name. Who speaks is read out before the words, so a bubble has a name or a
- * picture with an `alt` (else `BUBBLE_SPEAKER_MISSING`, a warning). `side` says where the speaker stands, `start` (the
- * default) or `end`: two people talking stand on the two sides. `palette`, 1 to 8, colours the bubble.
+ * they would in a paragraph. `speaker` is the name shown with it; a picture the text opens with (ROUND_PICTURE_TAGS)
+ * is the speaker's own, shown round beside the bubble, over the name. Who speaks is read out before the words, so a
+ * bubble has a name or a picture with an `alt` (else `BUBBLE_SPEAKER_MISSING`, a warning). `side` says where the speaker
+ * stands, `start` (the default) or `end`: two people talking stand on the two sides. `palette`, 1 to 8, colours the
+ * bubble.
  */
 export const BUBBLE_TAG = 'astl-bubble';
 export const BUBBLE_SIDES = ['start', 'end'] as const;
@@ -463,6 +488,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   ol: ['start'],
   img: ['src', 'alt', 'width', 'height'],
   [DRAWN_FIGURE_TAG]: DRAWN_FIGURE_ATTRIBUTES,
+  [MUSIC_TAG]: MUSIC_ATTRIBUTES,
   [BADGE_TAG]: BADGE_ATTRIBUTES,
   [INK_TAG]: INK_ATTRIBUTES,
   [DIAGRAM_TAG]: DIAGRAM_ATTRIBUTES,

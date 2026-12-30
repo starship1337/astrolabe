@@ -22,10 +22,11 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { BUBBLE, COPIES, deleteBlockIn } from './blocks.js';
+import { drawnOf } from './pictures.js';
 
 type Attributes = Record<string, string>;
 const attributesOf = (node: PMNode): Attributes => node.attrs.attributes as Attributes;
-/** The attributes of the speaker's picture, or null without one; a figure its author drew has its `drawing` with them. */
+/** The attributes of the speaker's picture, or null without one; what the player draws has its content with them. */
 const faceOf = (node: PMNode): Attributes | null => node.attrs.face as Attributes | null;
 
 /** A speech bubble in the document: where it starts, and its node. */
@@ -112,11 +113,11 @@ export function bubbleState(doc: PMNode, at: BubbleAt): EditorBubbleState {
 }
 
 /**
- * The picture of a speaker as the bubble keeps it: the attributes of its `<img>`, the rest of them with the same file. A
- * figure its author drew has no address, and one without says that it stays.
+ * The picture of a speaker as the bubble keeps it: the attributes of its `<img>`, the rest of them with the same file.
+ * What the player draws (`drawnOf`) has no address, and a picture without one says that it stays.
  */
 const faceFrom = ({ src, alt, width, height }: EditorBubblePicture, was: Attributes | null): Attributes =>
-  src === '' && was?.drawing !== undefined
+  src === '' && drawnOf(was) !== null
     ? { ...was, alt }
     : {
         ...(was?.src === src ? was : {}),

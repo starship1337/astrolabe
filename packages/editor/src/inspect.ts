@@ -8,14 +8,15 @@ import {
   type AttributeSpec,
   allAttributes,
   type ComponentManifest,
-  DRAWN_FIGURE_TAG,
   type EditorDescriptor,
   type ElementNode,
   INLINE_TAGS,
   type InspectorField,
   isUngradedElement,
   type MessageParams,
+  type MusicKind,
   type Node,
+  PICTURE_TAGS,
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
   tokensOf,
@@ -112,6 +113,22 @@ export interface ContentTextFieldModel extends FieldTexts {
   /** No attribute's: what the field is named by, as other fields are by theirs. */
   readonly name: 'text';
   readonly value: string;
+}
+
+/**
+ * The notation of music (`astl-music`), the element's own content, line by line, with the music as students see it under
+ * it. A change replaces it whole (`kind: 'text'`). What of it cannot be read is among the element's issues, which say
+ * the line, counted as here: from the first one with something in it.
+ */
+export interface MusicFieldModel extends FieldTexts {
+  readonly kind: 'music';
+  /** No attribute's: what the field is named by, as other fields are by theirs. */
+  readonly name: 'music';
+  readonly value: string;
+  /** How it is drawn. */
+  readonly look: MusicKind;
+  /** What it shows, in words: its alt text, else the description made from the notes; `''` with nothing to draw. */
+  readonly alt: string;
 }
 
 /**
@@ -344,6 +361,7 @@ export type InspectorFieldModel =
   | TextFieldModel
   | ContentTextFieldModel
   | DrawingFieldModel
+  | MusicFieldModel
   | NumberFieldModel
   | CheckboxFieldModel
   | CheckboxesFieldModel
@@ -393,8 +411,8 @@ export interface InspectTexts {
   readonly styleTemplate: string;
   /** The style template option that writes nothing: the look around the element. */
   readonly sameAsDocument: string;
-  /** What a figure its author drew shows, in words: its alt text, else the description of its drawing. */
-  readonly figure: (figure: ElementNode) => string;
+  /** What a picture shows, in words: its alt text, for a figure its author drew or music else the one made from it. */
+  readonly picture: (picture: ElementNode) => string;
 }
 
 const own = (el: ElementNode, name: string): string | null =>
@@ -800,11 +818,10 @@ export function pointsOf(value: string | null): (readonly [number, number])[] {
 }
 
 /** Text with what its pictures say, as a screen reader reads it: a child may be only a picture (a card). */
-function said(node: Node, figure: InspectTexts['figure']): string {
+function said(node: Node, picture: InspectTexts['picture']): string {
   if (node.type === 'text') return node.value;
-  if (node.tag === 'img') return ` ${node.attrs.alt ?? ''} `;
-  if (node.tag === DRAWN_FIGURE_TAG) return ` ${figure(node)} `;
-  return node.children.map((child) => said(child, figure)).join('');
+  if (PICTURE_TAGS.has(node.tag)) return ` ${picture(node)} `;
+  return node.children.map((child) => said(child, picture)).join('');
 }
 
 /**
@@ -812,7 +829,7 @@ function said(node: Node, figure: InspectTexts['figure']): string {
  * or a pin's label, else its number on the picture ("Zone 2"), or a numbered placeholder.
  */
 function labelOf(child: ElementNode, index: number, texts: InspectTexts, naming: Naming = {}): string {
-  const text = said(child, texts.figure).replace(/\s+/g, ' ').trim();
+  const text = said(child, texts.picture).replace(/\s+/g, ' ').trim();
   if (text !== '') return text;
   const n = index + 1;
   if (naming.item !== undefined) return texts.message(naming.item, texts.untitled(n), { ...child.attrs, n });

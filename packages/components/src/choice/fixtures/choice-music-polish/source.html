@@ -1,0 +1,17 @@
+<astl-doc lang="pl">
+  <astl-choice id="takt">
+    <astl-prompt>Który rytm wypełnia jeden takt w metrum <astl-music id="metrum" kind="inline">M:3/4</astl-music>?</astl-prompt>
+    <astl-option id="za-krotki"><astl-music id="dwie-cwiercnuty" kind="rhythm">L:1/4
+B B |</astl-music></astl-option>
+    <astl-option id="dobry" correct><astl-music id="polnuta-i-cwiercnuta" kind="rhythm">L:1/4
+B2 B |</astl-music></astl-option>
+    <astl-option id="za-dlugi"><astl-music id="dwie-polnuty" kind="rhythm">L:1/4
+B2 B2 |</astl-music></astl-option>
+  </astl-choice>
+  <astl-choice id="nuta" variant="cards">
+    <astl-prompt>Na którym rysunku jest dźwięk <strong>g</strong>?</astl-prompt>
+    <astl-option id="pierwsza"><astl-music id="na-pierwszej-linii" alt="Klucz wiolinowy, nuta na pierwszej linii od dołu">E2</astl-music></astl-option>
+    <astl-option id="druga" correct><astl-music id="na-drugiej-linii" alt="Klucz wiolinowy, nuta na drugiej linii od dołu">G2</astl-music></astl-option>
+    <astl-option id="trzecia"><astl-music id="na-trzeciej-linii" alt="Klucz wiolinowy, nuta na trzeciej linii od dołu">B2</astl-music></astl-option>
+  </astl-choice>
+</astl-doc>

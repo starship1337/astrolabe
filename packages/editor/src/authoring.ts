@@ -53,6 +53,9 @@ import {
   type MessageCatalog,
   type MessageParams,
   type Metadata,
+  MUSIC_KINDS,
+  MUSIC_TAG,
+  type MusicKind,
   NOTE_TAG,
   type Node,
   PAGE_CHECK_ATTRIBUTE,
@@ -87,12 +90,15 @@ import {
 } from '@astl/core';
 import { cleanStyle, isStyleName } from '@astl/core/declarations';
 import { readDrawing } from '@astl/core/drawing';
+import { readMusic } from '@astl/core/music';
 import {
   drawingText,
   engineMessages,
   FIGURE_NAMESPACE,
   type LocalChecker,
   localChecker,
+  MUSIC_NAMESPACE,
+  musicText as musicInWords,
   parseHtml,
 } from '@astl/engine';
 import type { ElementEntry } from '@astl/player';
@@ -301,13 +307,17 @@ const HEADS: ReadonlySet<string> = new Set([
   STEP_TITLE_TAG,
 ]);
 
-/** The elements of the format that carry an id (`page-1`): a page, a reference sheet, a Check element, a task, a figure. */
+/**
+ * The elements of the format that carry an id (`page-1`): a page, a reference sheet, a Check element, a task, a figure,
+ * music.
+ */
 const FORMAT_IDS: ReadonlySet<string> = new Set([
   PAGE_TAG,
   REFERENCE_TAG,
   CHECK_TAG,
   TASK_TAG,
   DRAWN_FIGURE_TAG,
+  MUSIC_TAG,
 ]);
 
 /**
@@ -458,6 +468,36 @@ export function insertFigure(adapter: EditorAdapter, drawing: string): string {
   const id = freshId('figure', usedIds(adapter.getSource()));
   const html = `<${DRAWN_FIGURE_TAG} id="${id}">${escapeText(drawing)}</${DRAWN_FIGURE_TAG}>`;
   adapter.insert(`<${FIGURE_TAG}>${html}</${FIGURE_TAG}>`, { inline: html });
+  return html;
+}
+
+/** How music is drawn as its `kind` says; on a staff where that says nothing. */
+const musicKindOf = (written: string | undefined): MusicKind =>
+  MUSIC_KINDS.find((one) => one === written) ?? 'staff';
+
+/** Lines with nothing in them that notation begins with. */
+const BLANK_LINES = /^(?:[^\S\n]*\n)+/;
+
+/** What new music is: a scale to write over, and in a line of text a metre. */
+const NEW_MUSIC: Readonly<Record<MusicKind, string>> = {
+  staff: 'M:4/4\nL:1/4\nK:C\nC D E F | G A B c |]',
+  rhythm: 'M:4/4\nL:1/4\nB B B/B/ B | B2 z2 |]',
+  inline: 'M:3/4',
+};
+
+/**
+ * Inserts music (`astl-music`) at the cursor, as the insert menu's "Music" does (`kind` `staff`, the default) and its
+ * "Notes in the text" (`inline`), for a host's own menu (their labels and lines: the kit's messages `insert.music`,
+ * `insert.music.description`, `insert.music-inline` and `insert.music-inline.description`): a few notes to write over
+ * in its card, with a fresh id (`music-<n>`), placed as a figure is (`insertFigure`), and `inline` in the text itself.
+ * The TipTap adapter selects it, so its card shows the notation. Returns its source HTML.
+ */
+export function insertMusic(adapter: EditorAdapter, kind: MusicKind = 'staff'): string {
+  const id = freshId('music', usedIds(adapter.getSource()));
+  const look = kind === 'staff' ? '' : ` kind="${kind}"`;
+  const html = `<${MUSIC_TAG} id="${id}"${look}>${escapeText(NEW_MUSIC[kind])}</${MUSIC_TAG}>`;
+  if (kind === 'inline') adapter.insert(html);
+  else adapter.insert(`<${FIGURE_TAG}>${html}</${FIGURE_TAG}>`, { inline: html });
   return html;
 }
 
@@ -704,6 +744,11 @@ export interface Authoring {
    */
   figureText(drawing: string, lang: string): string;
   /**
+   * What music shows, in words, as `figureText` says a drawing: what students hear of an `astl-music` without an alt text
+   * of its own. `kind` is how it is drawn. `''` for a notation with nothing in it that can be.
+   */
+  musicText(notation: string, kind: MusicKind, lang: string): string;
+  /**
    * Loads the `menuMessages` option's catalogs (what only insert menus show) once; `t` has them when it resolves. A
    * failed load resolves too, and the next call tries again.
    */
@@ -732,7 +777,7 @@ export interface Authoring {
   withCompanion(tag: string, source: string, id?: string): string | null;
   /**
    * The inspector model of one component element (source HTML), of a Check element (`astl-check`: its button's text
-   * and a `check-targets` field), a badge, a task or a figure, or null for elements it does not know. With the whole
+   * and a `check-targets` field), a badge, a task, a figure or music, or null for elements it does not know. With the whole
    * document (`source`), fields offer what other elements hold (the words of the bank a drop takes its words from, the
    * questions of a check's page), a figure is described in the language of its place and a question a Check element
    * checks says which (`checkedBy`); without it they show the attribute's own control.
@@ -756,7 +801,7 @@ export interface Authoring {
    * reference sheet by its sheet ("Gap 1 in reference sheet 2"); with `page: false`, without its page or sheet ("Question 2").
    */
   describe(issue: Issue, source?: string, options?: DescribeOptions): string;
-  /** `source` with fresh ids on pages, components, Check elements and figures that lack one (or have an empty one). */
+  /** `source` with fresh ids on pages, components, Check elements, figures and music that lack one (or have an empty one). */
   assignIds(source: string): string;
   /** Pages, their blocks and components, points and issue counts. */
   outline(source: string): Outline;
@@ -879,6 +924,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     const items = readDrawing(drawing);
     return items === null ? '' : drawingText(items, lang, i18n.translator(lang, FIGURE_NAMESPACE));
   };
+  const musicText = (notation: string, kind: MusicKind, lang: string): string => {
+    const { music } = readMusic(notation);
+    return music === null ? '' : musicInWords(music, kind, lang, i18n.translator(lang, MUSIC_NAMESPACE));
+  };
 
   /**
    * The language around the element `id` of a document: what the elements it is in say last; the author's without a
@@ -908,8 +957,16 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     variant: t(EDITOR_NAMESPACE, 'inspector.variant'),
     styleTemplate: t(EDITOR_NAMESPACE, 'inspector.styleTemplate'),
     sameAsDocument: t(EDITOR_NAMESPACE, 'inspector.styleTemplate.inherit'),
-    figure: ({ attrs, children }: ElementNode) =>
-      attrs.alt?.trim() || figureText(children.map(textContent).join(''), attrs.lang || lang()),
+    picture: (el: ElementNode) => {
+      const { tag, attrs } = el;
+      if (tag === 'img') return attrs.alt ?? '';
+      const place = attrs.lang || lang();
+      const made = () =>
+        tag === MUSIC_TAG
+          ? musicText(textContent(el), musicKindOf(attrs.kind), place)
+          : figureText(textContent(el), place);
+      return attrs.alt?.trim() || made();
+    },
   });
 
   /** Templates usable at `scope` (and for `tag` at the component scope), labelled in the authoring locale. */
@@ -1473,6 +1530,60 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     };
   };
 
+  /**
+   * Music's card: how it is drawn, its notation, and its alt text (empty: the description made from the notes, which the
+   * field shows then). Its caption is written on the page.
+   */
+  const inspectMusic = (el: ElementNode, source: string | undefined): InspectorModel => {
+    const text = (key: string) => t(EDITOR_NAMESPACE, key);
+    const id = ownId(el);
+    const { alt = '', lang } = el.attrs;
+    const [notation, look] = [textContent(el), musicKindOf(el.attrs.kind)];
+    const said = musicText(notation, look, lang || languageAround(source, id));
+    return {
+      tag: MUSIC_TAG,
+      id,
+      label: text('block.music'),
+      icon: 'music',
+      fields: [
+        {
+          kind: 'attribute',
+          control: 'select',
+          name: 'kind',
+          label: text('music.kind'),
+          help: null,
+          value: look === 'staff' ? '' : look,
+          options: MUSIC_KINDS.map((one) => ({
+            value: one === 'staff' ? '' : one,
+            label: text(`music.kind.${one}`),
+          })),
+        },
+        {
+          kind: 'music',
+          name: 'music',
+          label: text('music.notation'),
+          help: text('music.notationHelp'),
+          // Issues count its lines from the first one with something in it.
+          value: notation.replace(BLANK_LINES, ''),
+          look,
+          alt: said === '' ? '' : alt.trim() || said,
+        },
+        {
+          kind: 'attribute',
+          control: 'text',
+          name: 'alt',
+          label: text('picture.alt'),
+          help: text('music.altHelp'),
+          value: alt,
+          required: false,
+          accept: null,
+          multiline: true,
+          placeholder: said,
+        },
+      ],
+    };
+  };
+
   /** What a figure or a page stands on; plain, the first, writes none. */
   const paperField = (label: string, written: string): SelectFieldModel => ({
     kind: 'attribute',
@@ -1619,6 +1730,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
     figureText,
+    musicText,
     loadMenuMessages: () =>
       (menus ??= Promise.resolve(options.menuMessages?.() ?? []).then(addMessages, (error: unknown) => {
         menus = null;
@@ -1673,6 +1785,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       if (el.tag === BADGE_TAG) return inspectBadge(el);
       if (el.tag === TASK_TAG) return inspectTask(el);
       if (el.tag === DRAWN_FIGURE_TAG) return inspectFigure(el, source);
+      if (el.tag === MUSIC_TAG) return inspectMusic(el, source);
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
       const templates = templateOptions('component', el.tag);

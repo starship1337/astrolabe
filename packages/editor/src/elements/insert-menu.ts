@@ -7,6 +7,7 @@ import {
   type EditorDescriptor,
   type EditorTemplate,
   fitsReference,
+  type MusicKind,
   RULE_TAG,
 } from '@astl/core';
 import {
@@ -27,6 +28,7 @@ import {
   insertCheck,
   insertDiagram,
   insertFigure,
+  insertMusic,
   insertScoreBands,
   insertTask,
   type PictureFields,
@@ -75,6 +77,16 @@ export type Glyph = keyof typeof GLYPHS;
 export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   // A figure: a triangle with the arc of an angle.
   ['figure', svg`<path d="M2.5 16.5h15L12 3.5z"/><path d="M7.5 16.5a5 5 0 0 0-1.6-3.7"/>`],
+  // Music: two notes under a beam; in the line of text: one note, words on both sides of it. Heads, not dots: they say
+  // themselves that they are filled.
+  [
+    'music',
+    svg`<path d="M7.2 14.8V5.2l8.6-1.9v9.6M7.2 8.4l8.6-1.9"/><ellipse cx="5.4" cy="14.8" rx="2.6" ry="2" fill="currentColor" stroke="none"/><ellipse cx="14" cy="12.9" rx="2.6" ry="2" fill="currentColor" stroke="none"/>`,
+  ],
+  [
+    'music-inline',
+    svg`<path d="M12.3 13.6V3.4"/><ellipse cx="10.3" cy="13.6" rx="2.8" ry="2.2" fill="currentColor" stroke="none"/><path d="M1.8 15.8h4M15 15.8h3.2"/>`,
+  ],
   ['formula', svg`<path d="M2.5 11h2.5l2.5 5L11 4h6.5M12 9.5l4 5m0-5l-4 5"/>`],
   [
     'list-checks',
@@ -717,6 +729,17 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts music at the cursor (`insertMusic`), on a staff by default, selected for its card, where its notes are
+   * written. Returns its HTML, or null without an editor.
+   */
+  insertMusic(kind: MusicKind = 'staff'): string | null {
+    if (this.adapter === null) return null;
+    const source = insertMusic(this.adapter, kind);
+    this.#inserted(source);
+    return source;
+  }
+
+  /**
    * Inserts a horizontal rule (`<hr>`) as `insert` puts a block: after the block the cursor is in, or in the place of an
    * empty line. Returns its HTML, or null without an editor.
    */
@@ -1084,6 +1107,23 @@ export class AstlInsertMenu extends AuthoringElement {
           },
         ),
       );
+      for (const [kind, name] of [
+        ['staff', 'music'],
+        ['inline', 'music-inline'],
+      ] as const) {
+        content.push(
+          this.#button(
+            kind === 'inline' ? 'inline' : 'picture',
+            name,
+            this.t(`insert.${name}`),
+            this.t(`insert.${name}.description`),
+            { content: name },
+            () => {
+              this.insertMusic(kind);
+            },
+          ),
+        );
+      }
     }
     if (shows('content')) {
       content.push(

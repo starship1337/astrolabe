@@ -1,6 +1,5 @@
 import {
   CHECK_TAG,
-  DRAWN_FIGURE_TAG,
   type EditorBlockPlace,
   type EditorStyleTargetKind,
   type InspectorField,
@@ -34,6 +33,7 @@ import type {
   DrawingFieldModel,
   InspectorFieldModel,
   InspectorModel,
+  MusicFieldModel,
   NumberFieldModel,
   SelectFieldModel,
   TextFieldModel,
@@ -46,6 +46,7 @@ import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import {
   type HelpPart,
+  isDrawn,
   loadFigureDialog,
   loadFormulaDialog,
   loadFormulaInput,
@@ -468,6 +469,16 @@ export class AstlInspector extends AuthoringElement {
         color: var(--astl-ink-muted);
         opacity: 1;
       }
+      textarea.notation {
+        font-family: var(--astl-font-mono);
+      }
+      .preview {
+        margin-block: var(--astl-space-2) 0;
+        margin-inline: 0;
+      }
+      .preview figcaption {
+        font-weight: 600;
+      }
       .upload {
         display: flex;
         flex-direction: column;
@@ -773,6 +784,41 @@ export class AstlInspector extends AuthoringElement {
         @input=${(event: Event) => this.#apply({ kind: 'text', value: inputValue(event) })}
       />
       ${this.#help(field, i)}
+    </div>`;
+  }
+
+  /**
+   * The notation of music, written as it is typed, and under it the music as students see it, which the player's element
+   * draws (its module loads with the first card of music). A line added over the first one is empty until it is written
+   * in, and no part of what the field holds: the text area keeps it.
+   */
+  #music(field: MusicFieldModel, i: number): TemplateResult {
+    void import('@astl/player/music').then(({ loadMusic }) => loadMusic(this.renderRoot));
+    const typed = this.renderRoot.querySelector<HTMLTextAreaElement>(`#field-${i}.notation`)?.value;
+    const value = typed?.trimStart() === field.value.trimStart() ? typed : field.value;
+    // With nothing to draw it says what is wrong at its head.
+    const preview =
+      field.alt === ''
+        ? nothing
+        : html`<figure class="preview">
+            <figcaption>${this.t('music.preview')}</figcaption>
+            <astl-music music=${field.value} kind=${field.look} alt=${field.alt}></astl-music>
+          </figure>`;
+    return html`<div class="field" part="field">
+      <label for="field-${i}" part="label">${field.label}</label>
+      <textarea
+        id="field-${i}"
+        class="notation"
+        dir="ltr"
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        data-name=${field.name}
+        .value=${live(value)}
+        aria-describedby=${ifDefined(this.#describedBy(field, i))}
+        @input=${(event: Event) => this.#apply({ kind: 'text', value: inputValue(event) })}
+      ></textarea>
+      ${this.#help(field, i)} ${preview}
     </div>`;
   }
 
@@ -1205,6 +1251,8 @@ export class AstlInspector extends AuthoringElement {
         return this.#contentText(field, i);
       case 'drawing':
         return this.#drawing(field, i);
+      case 'music':
+        return this.#music(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':
@@ -1297,7 +1345,7 @@ export class AstlInspector extends AuthoringElement {
     </div>`;
   }
 
-  /** The kinds at the cursor, a drawn figure's apart from a picture's: when they change, so does the style section. */
+  /** The kinds at the cursor, those that the player draws apart from a picture's: when they change, so does the style section. */
   #styleKinds = '';
   /** The target whose form is open here, while it is at the cursor. */
   #styleOpen: EditorStyleTargetKind | null = null;
@@ -1313,16 +1361,14 @@ export class AstlInspector extends AuthoringElement {
       this.requestUpdate();
     }
     const targets = this.adapter?.style?.state().targets ?? [];
-    const kinds = targets.map(({ kind, tag }) => (tag === DRAWN_FIGURE_TAG ? tag : kind)).join(' ');
+    const kinds = targets.map((target) => (isDrawn(target) ? target.tag : target.kind)).join(' ');
     if (kinds === this.#styleKinds) return;
     this.#styleKinds = kinds;
     // A picture or a rule has nothing else to set here, and its look is why it was selected; a speech bubble's form says
-    // who speaks. A drawn figure has a card.
+    // who speaks. A drawn figure and music have a card.
     const first = targets[0];
     const only =
-      first?.kind === 'rule' ||
-      first?.kind === 'bubble' ||
-      (first?.kind === 'picture' && first.tag !== DRAWN_FIGURE_TAG);
+      first?.kind === 'rule' || first?.kind === 'bubble' || (first?.kind === 'picture' && !isDrawn(first));
     this.#styleOpen = only ? (first?.kind ?? null) : null;
     if (this.#styleOpen !== null) void this.#showStyle(this.#styleOpen);
     this.requestUpdate();

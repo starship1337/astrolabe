@@ -8,7 +8,7 @@
  * the whole row's.
  * A module of its own, with its strings and its look: it comes with the views that have bubbles.
  */
-import { BUBBLE_TAG, createI18n, type MessageCatalog, PICTURE_TAGS, type Translate } from '@astl/core';
+import { BUBBLE_TAG, createI18n, type MessageCatalog, ROUND_PICTURE_TAGS, type Translate } from '@astl/core';
 import { BUBBLE_PLACE, bubbleCss } from '@astl/tokens';
 import { css, unsafeCSS } from 'lit';
 import en from '../messages/bubbles/en.json' with { type: 'json' };
@@ -51,7 +51,7 @@ export function adoptBubbleSheet(root: Node): void {
 function faceOf(bubble: ParentNode): HTMLElement | null {
   for (const node of bubble.childNodes) {
     if (node.nodeType === Node.TEXT_NODE && /^[\t\n\f\r ]*$/.test(node.textContent ?? '')) continue;
-    return node instanceof HTMLElement && PICTURE_TAGS.has(node.localName) ? node : null;
+    return node instanceof HTMLElement && ROUND_PICTURE_TAGS.has(node.localName) ? node : null;
   }
   return null;
 }

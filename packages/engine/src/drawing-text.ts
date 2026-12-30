@@ -19,12 +19,11 @@ import {
 } from '@astl/core/drawing';
 import { formulaText, readFormula } from '@astl/core/formula';
 import { axisNumber, functionOf, type GraphFunction } from '@astl/core/function';
+import { sentences } from './sentences.js';
 
 /** The words of these descriptions, beside the messages of the engine's issues. */
 export const FIGURE_NAMESPACE = 'astl.figure';
 
-/** The longest description, in UTF-16 units: an author who draws more on one sheet says what matters. */
-const LONGEST = 1000;
 /** The most points a graph is told by. */
 const MOST_POINTS = 9;
 
@@ -397,13 +396,5 @@ function fewer<T extends { readonly k: number }>(places: readonly T[]): readonly
 
 /** The items of a drawing in words of the namespace `astl.figure` (`t`), its numbers as `lang` writes them. */
 export function drawingText(items: readonly DrawingItem[], lang: string, t: Translate): string {
-  let text = '';
-  for (const said of new Teller(items, lang, t).tell()) {
-    const sentence = said.charAt(0).toLocaleUpperCase(lang) + said.slice(1);
-    // After a label such as `?` a full stop would read as part of it.
-    const next = text === '' ? sentence : `${text}${/[.?!]$/.test(text) ? '' : '.'} ${sentence}`;
-    if (next.length > LONGEST) return `${[...(text === '' ? next : text)].slice(0, LONGEST - 1).join('')}…`;
-    text = next;
-  }
-  return text;
+  return sentences(new Teller(items, lang, t).tell(), lang);
 }

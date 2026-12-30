@@ -133,13 +133,9 @@ test('Given forced colours, When a student works on a board, Then a tooltip, the
   await expectReadable(button('Done'), '"Done"');
 });
 
-test('Given forced colours, Then a figure an author drew shows its lines, its labels and its graph in the colours of the system', async ({
-  page,
-}) => {
-  await forced(page);
-  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-figures&mode=practice`);
-  await waitReady(page);
-  const ink = await page.evaluate(() => {
+/** The colour of the system's text. */
+const inkOf = (page: Page): Promise<string> =>
+  page.evaluate(() => {
     const probe = document.createElement('p');
     probe.style.color = 'CanvasText';
     document.body.append(probe);
@@ -147,6 +143,14 @@ test('Given forced colours, Then a figure an author drew shows its lines, its la
     probe.remove();
     return color;
   });
+
+test('Given forced colours, Then a figure an author drew shows its lines, its labels and its graph in the colours of the system', async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-figures&mode=practice`);
+  await waitReady(page);
+  const ink = await inkOf(page);
   const triangle = player(page).getByRole('img', { name: /^Triangle ABC\./ });
   await expect(triangle.locator('svg text').first()).toHaveCSS('fill', ink);
   await expect(triangle.locator('svg path[stroke-width]').first()).toHaveCSS('stroke', ink);
@@ -155,6 +159,23 @@ test('Given forced colours, Then a figure an author drew shows its lines, its la
       .getByRole('img', { name: /^A graph of a plant/ })
       .locator('svg path[stroke-width="2.75"]'),
   ).toHaveCSS('stroke', ink);
+});
+
+test('Given forced colours, Then music shows its staff, its notes, its words and its chords in the colours of the system', async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-music&mode=practice`);
+  await waitReady(page);
+  const ink = await inkOf(page);
+  const song = player(page).getByRole('img', { name: /^Music, treble clef, G major/ });
+  for (const what of [
+    song.locator('svg path').first(),
+    song.locator('svg text', { hasText: 'swims' }),
+    song.locator('svg text', { hasText: /^D7$/ }),
+    player(page).getByRole('img', { name: '3/4' }).locator('svg path').first(),
+  ])
+    await expect(what).toHaveCSS('fill', ink);
 });
 
 test("Given forced colours and help with the questions, When the pointer is on a hint's button, Then its tooltip shows its words", async ({

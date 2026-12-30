@@ -49,6 +49,7 @@ flowchart TD
 | `Answers`, `Scratchpads` (`answers.ts`) | everyone | strings keyed by slot id; drawings by the place of their task |
 | `WritingLine`, `readWriting`, `writeWriting`, `writingDrawings` (`writing.ts`, `@astl/core/writing`) | player, engine | the answer of a writing slot, [sign by sign](/reference/formatted-answers/) |
 | `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot and an author's [figure](/reference/content-format/#figures-and-graphs), [field by field](/reference/drawings/) |
+| `Music`, `readMusic` (`music.ts`, `@astl/core/music`) | engine, player | the notation of an author's [music](/reference/content-format/#music), read into its notes and signs, with what cannot be read and its line |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
 | `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts, explanations, rubrics and advice by score |
 | `ProblemDetails`, `ProblemCode`, `ProtocolPath` (`protocol.ts`) | `@astl/server`, yours | HTTP binding of the checker (protocol 1) |

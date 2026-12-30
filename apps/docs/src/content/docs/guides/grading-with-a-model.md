@@ -85,8 +85,9 @@ A student who writes `$5 \cdot 4=20$` and `The area is 20.` in the next line has
 - **One way to write everything.** Each text has the signs of formatted answers, the author's texts too: `**bold**`, `*
   ` before an item, a formula in LaTeX between two `$`. A plain answer with a star in it has `\*`. MathML would say the
   same in several times as many characters; where a grader wants it, `writingHtml(brief.answer)` has it.
-- **A picture**, a [figure or a graph](/reference/content-format/#figures-and-graphs) too, is its description in square brackets, a table's row one line with ` | ` between its cells, and `___`
-  the place for the answer to another question.
+- **A picture**, a [figure or a graph](/reference/content-format/#figures-and-graphs) and
+  [music](/reference/content-format/#music) too, is its description in square brackets, a table's row one line with
+  ` | ` between its cells, and `___` the place for the answer to another question.
 - **Without an answer** the brief is there as well, for a model that proposes a model answer or criteria to an author.
 - `openBrief` gives `null` for a slot that is not an open one. The answers of an opinion question (`<astl-choice
   opinion>`) are ids of its options, so there is nothing to grade in them.

@@ -73,9 +73,10 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 - Nothing else in `player` imports `src/interaction/` (`@astl/player/interaction`: the controllers) or `src/board/`
   (`@astl/player/board`: the board of a drawing, made with them; `@astl/player/controls`: what it is worked with): they
   load with the element chunks that use them, never with the first load (the umbrella's `RUNTIME` group leaves them
-  out). Two exceptions: the scratchpads' module (`src/player/scratchpad.ts`) loads their board with `import()`, the
+  out). Three exceptions: the scratchpads' module (`src/player/scratchpad.ts`) loads their board with `import()`, the
   first time one opens, and the small pictures of what is on them with the first that has something on it; the module of
-  the figures authors draw (`src/player/figure.ts`), itself lazy, makes them with the same `src/board/picture.ts`.
+  the figures authors draw (`src/player/figure.ts`), itself lazy, makes them with the same `src/board/picture.ts`; that
+  of the music they write (`src/player/music.ts`), lazy too, puts its pictures together with `src/board/nodes.ts`.
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
@@ -128,9 +129,10 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   `alt`, `alt=""` for decoration; block `figure` directly on a page or in a column), figures and graphs their author
   drew (`astl-figure`, holding a drawing of core's `drawing` subpath, wherever an `img` stands: code that looks for
   pictures takes `PICTURES`; the engine writes the `alt` it lacks, `drawing-text.ts`; the player's `player/figure.ts` is
-  lazy) and components. A block with
-  `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
-  children in that text. One `UrlPolicy` for the engine, the player and the editor.
+  lazy), music they wrote (`astl-music`, holding ABC notation as core's `music` subpath reads it, a picture in the same
+  places; `music-text.ts` writes the `alt` it lacks; the player's `player/music.ts`, lazy, draws it from `src/music/`)
+  and components. A block with `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its
+  declared children are inline children in that text. One `UrlPolicy` for the engine, the player and the editor.
 - Authors' styles: `style` on any element, checked by `cleanStyle` (`@astl/core/declarations`, never in the player's
   first load) in the engine, again in the player's chunk (`player/styled.ts`), and at parse on the surface. Layouts:
   `astl-columns` with 2-4 `astl-column` on a page or in a frame. Frames: `astl-box` (title, tag, then a page's

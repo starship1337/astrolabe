@@ -35,6 +35,8 @@ import {
   isSafeUrl,
   isStyleTemplate,
   MATERIALS_TAG,
+  MUSIC_TAG,
+  type MusicKind,
   NOTE_TAG,
   type NormalisationProfile,
   PAGE_TAG,
@@ -57,12 +59,14 @@ import {
 } from '@astl/core';
 import { parseStyleColor } from '@astl/core/declarations';
 import type { DrawingItem } from '@astl/core/drawing';
+import type { Music } from '@astl/core/music';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
 import { drawingText, FIGURE_NAMESPACE } from './drawing-text.js';
 import { gradeKey, solutionOf } from './grade.js';
 import { createHmac, secretBytes } from './ids.js';
 import { engineMessages } from './messages.js';
+import { MUSIC_NAMESPACE, musicText } from './music-text.js';
 import { BUILT_IN_SLOT_KINDS, isProfile } from './slot-kinds.js';
 
 const MIN_SECRET_BYTES = 16;
@@ -95,6 +99,7 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   DIAGRAM_NODE_TAG,
   CHART_TAG,
   DRAWN_FIGURE_TAG,
+  MUSIC_TAG,
   ...HELP_TAGS,
   ...RUBRIC_TAGS,
   ...SCORE_BANDS_TAGS,
@@ -318,6 +323,8 @@ export function createEngine(options: EngineOptions): Engine {
     ...(latex === undefined ? {} : { latex }),
     drawingText: (items: readonly DrawingItem[], lang: string) =>
       drawingText(items, lang, i18n.translator(lang, FIGURE_NAMESPACE)),
+    musicText: (music: Music, kind: MusicKind, lang: string) =>
+      musicText(music, kind, lang, i18n.translator(lang, MUSIC_NAMESPACE)),
   };
 
   return {

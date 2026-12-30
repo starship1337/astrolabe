@@ -120,9 +120,10 @@ element where it changes alone says so with an `astl-change` event without answe
 something of the student's is no answer yet: `'sending'` for a file on its way, `'unkept'` for a recording they have not
 kept. The player then asks before it hands in without it.
 
-A picture in a child is an `<img>` or an [`<astl-figure>`](/reference/content-format/#figures-and-graphs), which its
-author drew. `PICTURES` of `@astl/core` selects both, and both say what they show in `alt`. A copy of a figure draws
-itself. Where it has to be small, `--astl-picture-height` on the element around it says how high it may be.
+A picture in a child is an `<img>`, an [`<astl-figure>`](/reference/content-format/#figures-and-graphs), which its
+author drew, or [`<astl-music>`](/reference/content-format/#music), which they wrote. `PICTURES` of `@astl/core` selects
+all three, and each says what it shows in `alt`. A copy of a figure or of music draws itself. Where it has to be small,
+`--astl-picture-height` on the element around it says how high it may be.
 
 ## 5. Editor descriptor
 

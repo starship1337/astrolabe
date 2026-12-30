@@ -3,7 +3,7 @@
  * inline script, no inline style and no eval. Their element chunks, and the editor's TipTap chunk, load with dynamic
  * import(), which `script-src 'self'` covers: same origin, from the bundle folder.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { scoreText } from './support/exercise.js';
 import { checkEach, player, questionChecks, waitReady } from './support/player.js';
@@ -136,14 +136,15 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
   // A view with no style and no layout never asks for them, nor one without hand-drawn marks, diagrams, charts,
-  // figures, drawing boards or formatted answers for theirs, nor a player that keeps nothing in the browser for what
-  // does.
+  // figures, music, drawing boards or formatted answers for theirs, nor a player that keeps nothing in the browser for
+  // what does.
   // (The module of formulas comes with help, as help texts may hold formulas.)
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/diagram-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/chart-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/figure-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/music-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/drawing-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/writing-'))).toBe(false);
   expect(scripts.some((script) => script.includes('/chunks/saved-'))).toBe(false);
@@ -692,6 +693,36 @@ test('Given the strict CSP, When a view has figures its author drew, Then their 
   // No board comes with them.
   expect(scripts.some((script) => script.includes('/chunks/board-'))).toBe(false);
   await player(page).locator('astl-gap input').first().fill('65');
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a view has music, Then its module comes with it, a song breaks at its bars on a phone with its words as large and whole, a metre stands in its sentence, and nothing is refused', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-music');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const music = (name: string | RegExp) => player(page).getByRole('img', { name });
+  const song = music(/^Music, treble clef, G major, 3\/4 time, tempo: Calmly, quarter note = 88, 8 bars\./);
+  const word = song.locator('svg text', { hasText: /^swims$/ });
+  const boxOf = async (what: Locator) => (await what.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const [wide, large] = [await boxOf(song), await boxOf(word)];
+  expect(wide.width).toBeGreaterThan(400);
+  expect(scripts.some((script) => script.includes('/chunks/music-'))).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await boxOf(song)).height).toBeGreaterThan(1.7 * wide.height);
+  expect((await boxOf(word)).height).toBeCloseTo(large.height, 0);
+  for (const text of await song.locator('svg text').all()) {
+    const box = await boxOf(text);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await expect(
+    player(page)
+      .getByText(/^The song is in/)
+      .getByRole('img', { name: '3/4' }),
+  ).toBeVisible();
+  await player(page).locator('astl-gap input').first().fill('3');
   expect(await violations(page)).toEqual([]);
 });
 

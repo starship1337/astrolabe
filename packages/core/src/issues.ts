@@ -74,6 +74,14 @@ export const EngineIssue = {
   FIGURE_INVALID: 'FIGURE_INVALID',
   /** A drawn figure (`astl-figure`) that holds no drawing, or one that cannot be read. It goes. */
   FIGURE_DRAWING_INVALID: 'FIGURE_DRAWING_INVALID',
+  /** Music (`astl-music`) without a note or a sign that can be drawn, or with too much notation. It goes. */
+  MUSIC_INVALID: 'MUSIC_INVALID',
+  /** A sign of its notation that is none, or is not drawn here, with its line (warning): the rest is drawn. */
+  MUSIC_SIGN: 'MUSIC_SIGN',
+  /** A bar longer or shorter than its metre (warning): it is drawn as it is written. */
+  MUSIC_BAR: 'MUSIC_BAR',
+  /** More syllables under a line of notes than notes (warning): the rest of them does not show. */
+  MUSIC_WORDS: 'MUSIC_WORDS',
   SCORING_MODE_INVALID: 'SCORING_MODE_INVALID',
   POINTS_INVALID: 'POINTS_INVALID',
   VERSION_UNSUPPORTED: 'VERSION_UNSUPPORTED',

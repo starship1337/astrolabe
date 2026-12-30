@@ -284,7 +284,8 @@ export function expectLayout(mounted: Mounted, where: string): void {
       `${name} inside its box (${Math.round(box.left)}..${Math.round(box.right)} in ${Math.round(bounds.left)}..${Math.round(bounds.right)})`,
     ).toBe(true);
     const style = getComputedStyle(el);
-    if (style.display === 'inline' || el.localName === 'input' || el.localName === 'svg') continue;
+    // A picture's words (a chart's, a figure's, those under the notes of music) have no box of their own to be cut by.
+    if (style.display === 'inline' || el.localName === 'input' || el instanceof SVGElement) continue;
     const hasText = [...el.childNodes].some(
       (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim(),
     );

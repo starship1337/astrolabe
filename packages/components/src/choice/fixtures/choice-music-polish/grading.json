@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "takt": "empty", "nuta": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "takt": "@takt/dobry", "nuta": "@nuta/druga" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "takt": "correct", "nuta": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "takt": "@takt/za-dlugi", "nuta": "@nuta/trzecia" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "takt": "incorrect", "nuta": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "takt": 1, "nuta": null },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "takt": "empty", "nuta": "empty" } }
+  }
+]

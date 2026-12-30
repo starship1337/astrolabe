@@ -144,6 +144,7 @@ export default defineConfig({
             'examples/player',
             'examples/notebook',
             'examples/figures',
+            'examples/music',
             'examples/reference-sheets',
             'examples/open-answers',
             'examples/scratchpad',

@@ -2,9 +2,9 @@
  * What the player puts under a question (its help, what to compare an open answer with): where it goes, and how it reads
  * what a checker sends to show there. A checker's response is read as hostile, like a view.
  */
-import { DRAWN_FIGURE_TAG, inertStyles, type UrlPolicy } from '@astl/core';
+import { inertStyles, PICTURE_TAGS, type UrlPolicy } from '@astl/core';
 import { cleanMath } from './math.js';
-import { cleanContent, loadFigures } from './view.js';
+import { cleanContent, loadPictures } from './view.js';
 
 /**
  * What holds blocks: a page, a column, a frame, a task, a sub-task, a step, what to get ready for steps or a margin
@@ -65,7 +65,7 @@ export const own = <T>(record: Readonly<Record<string, T>> | undefined, id: stri
 
 /**
  * Content from a checker (rich text of format 1) as clean live DOM in a `div`, or in the element `tag` names: cleaned
- * in an inert document like a view's content, without components or other custom elements but figures, and without
+ * in an inert document like a view's content, without components or other custom elements but pictures, and without
  * styles (the engine writes none into help; a `style` from elsewhere is parsed under its inert name, so a strict CSP
  * reports nothing, and goes).
  */
@@ -76,10 +76,10 @@ export function readContent(content: string, urlPolicy: UrlPolicy, tag: 'div' | 
   holder.append(template.content);
   cleanContent(holder, { manifests: new Map(), urlPolicy, math: cleanMath }, tag === 'span', false);
   for (const el of Array.from(holder.querySelectorAll('*')))
-    if (el.localName.includes('-') && el.localName !== DRAWN_FIGURE_TAG) el.remove();
+    if (el.localName.includes('-') && !PICTURE_TAGS.has(el.localName)) el.remove();
   const live = document.importNode(holder, true);
   live.className = 'help-content';
-  // A view may have no figure while its help has some.
-  void loadFigures(live);
+  // A view may have no figure and no music while its help has some.
+  void loadPictures(live);
   return live;
 }

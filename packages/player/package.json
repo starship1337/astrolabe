@@ -72,6 +72,11 @@
       "types": "./dist/player/figure.d.ts",
       "default": "./dist/player/figure.js"
     },
+    "./music": {
+      "@astl/source": "./src/player/music.ts",
+      "types": "./dist/player/music.d.ts",
+      "default": "./dist/player/music.js"
+    },
     "./steps": {
       "@astl/source": "./src/player/steps.ts",
       "types": "./dist/player/steps.d.ts",

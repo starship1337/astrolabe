@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "22e940268accb49e1a0e052d547b026787d1ae0e861803f0c04d29e090dfcce8",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kxf5bpqk52ypgq5df": {
+      "kind": "number",
+      "group": "kxf5bpqk52ypgq5df",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [3],
+        "tolerance": 0,
+        "lang": "en"
+      }
+    },
+    "krdynfjj3cgahlmqg": {
+      "kind": "number",
+      "group": "krdynfjj3cgahlmqg",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [2],
+        "tolerance": 0,
+        "lang": "en"
+      }
+    },
+    "k6zysncqo2zpydgrm": {
+      "kind": "text",
+      "group": "k6zysncqo2zpydgrm",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["G"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kdttrjmmb5q2gjzwu": {
+      "kind": "text",
+      "group": "kdttrjmmb5q2gjzwu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["C"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kxf5bpqk52ypgq5df",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kxf5bpqk52ypgq5df"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "krdynfjj3cgahlmqg",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["krdynfjj3cgahlmqg"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k6zysncqo2zpydgrm",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k6zysncqo2zpydgrm"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kdttrjmmb5q2gjzwu",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kdttrjmmb5q2gjzwu"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

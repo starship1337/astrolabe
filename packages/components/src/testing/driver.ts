@@ -16,6 +16,7 @@ import {
   type GroupVerdict,
   type Node,
   PICTURE_TAGS,
+  PICTURES,
   type PlayerElementApi,
   type Solution,
   type Translate,
@@ -268,7 +269,7 @@ export function shownChildren(element: Element, ...tags: readonly string[]): Che
   return [...element.querySelectorAll(selector)].map((child) => [
     `${child.localName} ${child.id} visible`,
     isVisible(child) &&
-      (text(child) !== '' || child.querySelector(':is(img, astl-figure):not([alt=""])') !== null),
+      (text(child) !== '' || child.querySelector(`:is(${PICTURES}):not([alt=""])`) !== null),
     true,
   ]);
 }

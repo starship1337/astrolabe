@@ -268,10 +268,10 @@ export const playerStyles: CSSResultGroup = [
       margin-block: 0 var(--astl-space-4);
       margin-inline: 0;
     }
-    .canvas figure :is(img, astl-figure) {
+    .canvas figure :is(img, astl-figure, astl-music) {
       display: block;
     }
-    .canvas astl-figure:not(:defined)::after {
+    .canvas :is(astl-figure, astl-music):not(:defined)::after {
       content: attr(alt);
     }
     .canvas figcaption {

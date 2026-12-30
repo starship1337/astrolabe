@@ -1,4 +1,4 @@
-import { DRAWN_FIGURE_TAG, type EditorStyleTarget, type EditorStyleTargetKind } from '@astl/core';
+import { DRAWN_FIGURE_TAG, type EditorStyleTarget, type EditorStyleTargetKind, MUSIC_TAG } from '@astl/core';
 
 /**
  * The event of a request for a style form or the rules (`detail.target`: the target at the cursor, or `rules`). It
@@ -12,11 +12,22 @@ export interface StyleOpen {
   readonly target: EditorStyleTargetKind | 'rules';
 }
 
-/** The message that names a target among those at the cursor: a figure its author drew takes a picture's styles, not its name. */
+/** How the messages name a picture that the player draws, by its tag. */
+const DRAWN: ReadonlyMap<string, string> = new Map([
+  [DRAWN_FIGURE_TAG, 'drawn'],
+  [MUSIC_TAG, 'music'],
+]);
+
+/** Whether a target is a picture that the player draws: it has a card of its own. */
+export const isDrawn = ({ tag }: Pick<EditorStyleTarget, 'tag'>): boolean => DRAWN.has(tag);
+
+/**
+ * The message that names a target among those at the cursor: a figure its author drew and music take a picture's styles,
+ * not its name.
+ */
 export function targetMessage(kind: EditorStyleTargetKind, targets: readonly EditorStyleTarget[]): string {
-  const drawn =
-    (kind === 'picture' || kind === 'figure') && targets.some(({ tag }) => tag === DRAWN_FIGURE_TAG);
-  return `style.target.${kind}${drawn ? '.drawn' : ''}`;
+  const drawn = kind === 'picture' || kind === 'figure' ? targets.find(isDrawn) : undefined;
+  return `style.target.${kind}${drawn === undefined ? '' : `.${DRAWN.get(drawn.tag)}`}`;
 }
 
 /**

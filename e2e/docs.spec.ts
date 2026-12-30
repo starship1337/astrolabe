@@ -239,6 +239,23 @@ test('Given the figures example, When a visitor reads the figures and answers, T
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 6, max: 6 }));
 });
 
+test('Given the music example, When a visitor reads the music and answers, Then the song, the rhythm and the notes in the text are drawn and named by what they show, and all of it grades', async ({
+  page,
+}) => {
+  await page.goto(docs('/examples/music/'));
+  const live = page.locator('astl-player[data-docs-live]');
+  const song = live.getByRole('img', { name: /^Music, treble clef, G major, 3\/4 time, tempo: Calmly/ });
+  await expect(song.locator('svg text', { hasText: 'Calmly' })).toBeVisible();
+  await expect(song.locator('svg text', { hasText: 'fish' })).toBeVisible();
+  await expect(
+    live.getByRole('img', { name: /^Rhythm, 4\/4 time\. Bar 1: 2 quarter notes/ }).locator('svg'),
+  ).toBeVisible();
+  const answers = live.locator('astl-gap input');
+  for (const [n, value] of ['3', '2', 'G', 'C'].entries()) await answers.nth(n).fill(value);
+  await checkEach(live);
+  await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 4, max: 4 }));
+});
+
 test('Given the scratchpads example, When a visitor sketches on the one for all of it, answers and reloads the page, Then the sketch and the answer are still there, and the last task has a scratchpad of its own', async ({
   page,
 }) => {

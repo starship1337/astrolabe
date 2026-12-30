@@ -72,6 +72,11 @@
       "types": "./dist/mathml.d.ts",
       "default": "./dist/mathml.js"
     },
+    "./music": {
+      "@astl/source": "./src/music.ts",
+      "types": "./dist/music.d.ts",
+      "default": "./dist/music.js"
+    },
     "./numbers": {
       "@astl/source": "./src/numbers.ts",
       "types": "./dist/numbers.d.ts",

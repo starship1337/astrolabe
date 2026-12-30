@@ -305,7 +305,14 @@ const baseSurfaceStyles: CSSResult = css`
     block-size: var(--astl-editor-control-icon-size, 0.875rem);
   }
   .astl-surface
-    :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title, .astl-help-free)[hidden] {
+    :is(
+      .astl-page-join,
+      .astl-page-delete,
+      .astl-page-add-title,
+      .astl-page-remove-title,
+      .astl-help-free,
+      .astl-picture-button
+    )[hidden] {
     display: none;
   }
   /* "Check this page" pressed: filled, with a tick beside its words, so the state shows without colour alone. */
@@ -1147,8 +1154,8 @@ const baseSurfaceStyles: CSSResult = css`
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
-  .astl-surface .astl-picture[style*='width'] :is(img, astl-figure),
-  .astl-surface .astl-figure[style*='width'] .astl-picture :is(img, astl-figure) {
+  .astl-surface .astl-picture[style*='width'] :is(img, astl-figure, astl-music),
+  .astl-surface .astl-figure[style*='width'] .astl-picture :is(img, astl-figure, astl-music) {
     --astl-picture-width: 100%;
     inline-size: 100%;
   }
@@ -1156,7 +1163,7 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-picture[data-astl-position='full'] {
     inline-size: fit-content;
   }
-  .astl-surface .astl-picture[style*='display'] :is(img, astl-figure) {
+  .astl-surface .astl-picture[style*='display'] :is(img, astl-figure, astl-music) {
     display: block;
   }
   .astl-surface .astl-figure > .astl-picture {
@@ -1178,6 +1185,13 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-figure-current .astl-picture-handle,
   .astl-surface .astl-figure.ProseMirror-selectednode .astl-picture-handle {
     display: block;
+  }
+  /* Music in a line of text stands on that line, as the player has it, and has the size of its letters. */
+  .astl-surface .astl-picture:has(> astl-music[kind='inline']) {
+    vertical-align: baseline;
+  }
+  .astl-surface .astl-picture:has(> astl-music[kind='inline']) .astl-picture-handle {
+    display: none;
   }
   .astl-surface .astl-picture-handle::after {
     content: '';

@@ -1,9 +1,10 @@
 /**
- * A figure its author drew stands wherever a picture does: each fixture with pictures, as it is and with a figure of
- * the same description in the place of each, says the same to its author and shows the same to its student, before and
- * after a hand-in. The same names, copies and look of every component, whatever it asks its pictures for.
+ * What the player draws, a figure and music, stands wherever a picture does: each fixture with pictures, as it is and
+ * with a figure or music of the same description in the place of each, says the same to its author and shows the same
+ * to its student, before and after a hand-in. The same names, copies and look of every component, whatever it asks its
+ * pictures for.
  */
-import { type Answers, PICTURE_TAGS, PRACTICE_POLICY } from '@astl/core';
+import { type Answers, DRAWN_FIGURE_TAG, MUSIC_TAG, PICTURE_TAGS, PRACTICE_POLICY } from '@astl/core';
 import { localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -21,20 +22,33 @@ import {
 
 const PICTURE = /<img\b[^>]*\balt="([^"]*)"[^>]*>/g;
 
-/** Its source with a figure in the place of each picture that says something, named as it is where a note names it. */
-function withFigures({ source }: Fixture): string {
+/** What stands in each of the player's pictures here. */
+const DRAWN = [
+  [DRAWN_FIGURE_TAG, DRAWINGS.sketch],
+  [MUSIC_TAG, 'M:3/4\nL:1/4\nK:C\nCEG|'],
+] as const;
+
+/** What comes before a picture drawn round: that of who speaks in a bubble, of a step. */
+const ROUND =
+  /<astl-bubble\b[^>]*>\s*$|<astl-step\b[^>]*>\s*(?:<astl-step-title>[^<]*<\/astl-step-title>)?\s*<(?:p|figure)>\s*$/;
+
+/**
+ * Its source with such a one in the place of each picture that says something, named as it is where a note names it.
+ * Music stays with the words: what is drawn round keeps its picture.
+ */
+function drawn({ source }: Pick<Fixture, 'source'>, tag: string, content: string): string {
   let n = 0;
-  return source.replace(PICTURE, (picture: string, alt: string) => {
-    if (alt.trim() === '') return picture;
+  return source.replace(PICTURE, (picture: string, alt: string, at: number) => {
+    if (alt.trim() === '' || (tag === MUSIC_TAG && ROUND.test(source.slice(0, at)))) return picture;
     const id = / id="([^"]*)"/.exec(picture)?.[1] ?? `swapped-${++n}`;
     const style = / style="[^"]*"/.exec(picture)?.[0] ?? '';
-    return `<astl-figure id="${id}" alt="${alt}"${style}>${DRAWINGS.sketch}</astl-figure>`;
+    return `<${tag} id="${id}" alt="${alt}"${style}>${content}</${tag}>`;
   });
 }
 
-const pictured = fixtures.filter((fixture) => withFigures(fixture) !== fixture.source);
+const pictured = fixtures.filter((fixture) => drawn(fixture, 'img', '') !== fixture.source);
 
-/** What the player and the element add to a picture and to a figure, each its own. */
+/** What the player and the element add to a picture, to a figure and to music, each its own. */
 const APART = [
   'src',
   'width',
@@ -43,6 +57,7 @@ const APART = [
   'decoding',
   'referrerpolicy',
   'drawing',
+  'music',
   'role',
   'aria-label',
 ];
@@ -50,7 +65,7 @@ const APART = [
 /** Where things stand: a picture that does not load is as high as a line of its description. */
 const MEASURED = ['style', 'viewBox', 'x1', 'x2', 'y1', 'y2'];
 
-/** All that an element holds, its shadow root too, a line for each node; a picture and a figure by what they show. */
+/** All that an element holds, its shadow root too, a line for each node; a picture of any kind by what it shows. */
 function treeOf(node: Node, depth = 0): string[] {
   const indent = '  '.repeat(depth);
   if (node.nodeType === Node.TEXT_NODE) {
@@ -114,21 +129,21 @@ it('meets a picture in every kind of place', () => {
 });
 
 describe.each(pictured)('$id', (fixture) => {
-  it('has the same issues with figures', async () => {
+  it.each(DRAWN)('has the same issues with %s', async (tag, content) => {
     const said = async (source: string) =>
       (await conformanceEngine().compile(source, { salt: CONFORMANCE_SALT })).issues.map(
-        ({ code, severity, at }) => [code, severity, at.path.replaceAll('astl-figure', 'img')],
+        ({ code, severity, at }) => [code, severity, at.path.replaceAll(tag, 'img')],
       );
-    expect(await said(withFigures(fixture))).toEqual(await said(fixture.source));
+    expect(await said(drawn(fixture, tag, content))).toEqual(await said(fixture.source));
   });
 
   if (!fixture.valid) return;
 
-  it('shows the same with figures', async () => {
+  it('shows the same with a figure and with music', async () => {
     const wrong = fixture.grading.find(
       ({ expect: { score }, answers }) => score === 0 && Object.keys(answers).length > 0,
     );
-    const [swapped, own] = [await shown(withFigures(fixture), wrong), await shown(fixture.source, wrong)];
-    expect(swapped).toEqual(own);
+    const own = await shown(fixture.source, wrong);
+    for (const [tag, content] of DRAWN) expect(await shown(drawn(fixture, tag, content), wrong)).toEqual(own);
   });
 });

@@ -51,14 +51,16 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       }
       // `@astl/player/interaction` and what is made with it, `@astl/player/board` and `@astl/player/controls`, are
       // subpaths of their own: they load with the element chunks that use them, never with the player, so nothing else
-      // in the player may import them, with two exceptions. The scratchpads' module loads their board the first time one
-      // opens, and the small pictures of what is on them with the first of those. The figures an author drew are such
-      // pictures, and their module comes with the first view that has one.
+      // in the player may import them, with three exceptions. The scratchpads' module loads their board the first time
+      // one opens, and the small pictures of what is on them with the first of those. The figures an author drew are
+      // such pictures, and their module comes with the first view that has one. So does the module of music, whose
+      // pictures are put together the same way.
       const opensBoard =
         (rel === 'player/scratchpad.ts' &&
           /^\.\.\/board\/(scratchpad|picture)\.js$/.test(spec) &&
           (m[2] !== undefined || /^\s*import type\s/.test(m[0]))) ||
-        (rel === 'player/figure.ts' && spec === '../board/picture.js');
+        (rel === 'player/figure.ts' && spec === '../board/picture.js') ||
+        (rel === 'player/music.ts' && spec === '../board/nodes.js');
       if (
         pkg === 'player' &&
         !opensBoard &&

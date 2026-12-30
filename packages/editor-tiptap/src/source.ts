@@ -13,9 +13,10 @@ import {
   INLINE_TAGS,
   INSTRUCTION_TAG,
   MATERIALS_TAG,
+  MUSIC_TAG,
   NOTE_FOR_ATTRIBUTE,
   NOTE_TAG,
-  PICTURE_TAGS,
+  ROUND_PICTURE_TAGS,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -39,7 +40,7 @@ export const BUBBLE_WORDS_CLASS = 'astl-bubble-words';
 /** The elements that have an id only for a margin note to point at them: all but those with an id of their own. */
 const BORROWERS: ReadonlySet<string> = new Set([
   ...BLOCK_TAGS,
-  ...[...INLINE_TAGS].filter((tag) => tag !== DRAWN_FIGURE_TAG),
+  ...[...INLINE_TAGS].filter((tag) => tag !== DRAWN_FIGURE_TAG && tag !== MUSIC_TAG),
   FIGURE_TAG,
   CAPTION_TAG,
   ...TABLE_TAGS,
@@ -101,10 +102,10 @@ export const firstIn = (element: Element): ChildNode | null =>
       (node.nodeType === globalThis.Node.TEXT_NODE && /[^ \t\n\f\r]/.test(node.textContent ?? '')),
   ) ?? null;
 
-/** The picture an element opens with, itself its first content: in a speech bubble, the speaker's own. */
-export function pictureFirstIn(element: Element): Element | null {
-  const first = firstIn(element) as Element | null;
-  return first !== null && PICTURE_TAGS.has(first.localName) ? first : null;
+/** The speaker's own picture in a speech bubble: the one it opens with, itself its first content. */
+export function faceFirstIn(bubble: Element): Element | null {
+  const first = firstIn(bubble) as Element | null;
+  return first !== null && ROUND_PICTURE_TAGS.has(first.localName) ? first : null;
 }
 
 /** The HTML of nodes made in `inert`. */
@@ -142,7 +143,7 @@ export function sourceOf(doc: PMNode): string {
   for (const list of content.querySelectorAll(`${STEPS_TAG} > .${STEP_LIST_CLASS}`))
     list.replaceWith(...list.childNodes);
   for (const words of content.querySelectorAll(`${BUBBLE_TAG} > .${BUBBLE_WORDS_CLASS}`)) {
-    const picture = words.previousSibling === null ? pictureFirstIn(words) : null;
+    const picture = words.previousSibling === null ? faceFirstIn(words) : null;
     if (picture !== null) {
       const span = inert.createElement('span');
       picture.replaceWith(span);

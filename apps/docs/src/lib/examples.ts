@@ -5,6 +5,7 @@
 import nodeServerExercise from '../../../../examples/node-server/exercise.html?raw';
 import notebookPage from '../../../../examples/notebook/index.html?raw';
 import staticPage from '../../../../examples/static-html/index.html?raw';
+import musicPage from '../../../../packages/components/src/gap/fixtures/gap-music/source.html?raw';
 import referencePages from '../../../../packages/components/src/gap/fixtures/gap-reference-pages/source.html?raw';
 
 /** The `<astl-doc>` of an HTML page, without the page's indentation. */
@@ -29,6 +30,9 @@ export const notebookExercise: string = docOf(notebookPage);
 
 /** Three pages of algebra with two reference sheets: a dataset of the repository (`gap-reference-pages`). */
 export const referenceExercise: string = referencePages.trim();
+
+/** A song in two verses, a rhythm to clap and notes in the text: a dataset of the repository (`gap-music`). */
+export const musicExercise: string = musicPage.trim();
 
 /** Figures and graphs its author drew: under a caption, as the options of two questions and in a sentence. */
 export const figuresExercise = `<astl-doc lang="en">

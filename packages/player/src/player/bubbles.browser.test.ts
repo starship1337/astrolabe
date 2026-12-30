@@ -143,6 +143,21 @@ describe('a speech bubble for a screen reader', () => {
       [['Ola'], ['A cat']],
     ]);
   });
+
+  it('Given music a bubble opens with, Then it is what they sing, as large as their words, and never their face', async () => {
+    const music = '<astl-music kind="inline" music="L:1/4&#10;B B B2" alt="A rhythm"></astl-music>';
+    const player = await mount(
+      doc(
+        `<p>${music}</p><astl-bubble speaker="Ola">${music}</astl-bubble><astl-bubble>${music}</astl-bubble>`,
+      ),
+      760,
+    );
+    const [alone, ...sung] = [...canvas(player).querySelectorAll('astl-music')];
+    expect(bubblesOf(player).map((bubble) => part(bubble, 'face'))).toEqual([null, null]);
+    expect(sung.map((one) => one.closest('.astl-bubble-words') !== null)).toEqual([true, true]);
+    for (const one of sung) expect(rect(one).width).toBeCloseTo(rect(alone as Element).width, 0);
+    expect(bubblesOf(player).map((bubble) => part(bubble, 'who').textContent)).toEqual(['Olasays:', '']);
+  });
 });
 
 describe('the look of a speech bubble', () => {

@@ -17,8 +17,7 @@ import {
   createI18n,
   MATERIALS_TAG,
   type MessageCatalog,
-  PICTURE_TAGS,
-  PICTURES,
+  ROUND_PICTURE_TAGS,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -216,16 +215,20 @@ export function watchSteps(steps: HTMLElement): () => void {
   };
 }
 
-/** Whether a block is a picture alone: one, one with a caption, or a paragraph that holds one and nothing else. */
+/** Selects a picture that a step may be drawn with. */
+const ROUND = [...ROUND_PICTURE_TAGS].join();
+
+/** Whether a block is such a picture alone: one, one with a caption, or a paragraph that holds one and nothing else. */
 function isPicture(block: Element | undefined): boolean {
   if (block === undefined) return false;
-  if (PICTURE_TAGS.has(block.localName) || block.localName === 'figure') return true;
+  if (block.matches(ROUND)) return true;
+  if (block.localName === 'figure') return [...block.children].some((el) => el.matches(ROUND));
   return (
     block.localName === 'p' &&
-    block.querySelectorAll(PICTURES).length === 1 &&
+    block.querySelectorAll(ROUND).length === 1 &&
     (block.textContent ?? '').trim() === '' &&
     [...block.querySelectorAll('*')].every(
-      (el) => PICTURE_TAGS.has(el.localName) || (!el.localName.includes('-') && el.localName !== 'math'),
+      (el) => el.matches(ROUND) || (!el.localName.includes('-') && el.localName !== 'math'),
     )
   );
 }

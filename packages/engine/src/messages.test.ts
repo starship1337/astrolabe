@@ -10,8 +10,9 @@ import { describe, expect, it } from 'vitest';
 import { FIGURE_NAMESPACE } from './drawing-text.js';
 import { createEngine } from './engine.js';
 import { engineMessages } from './messages.js';
+import { MUSIC_NAMESPACE } from './music-text.js';
 
-const [en, pl, enFigure, plFigure] = engineMessages;
+const [en, pl, enFigure, plFigure, enMusic, plMusic] = engineMessages;
 
 /** Parameters every engine code is reported with. */
 const PARAMS: Record<string, string[]> = {
@@ -66,6 +67,10 @@ const PARAMS: Record<string, string[]> = {
   IMG_ALT_MISSING: [],
   FIGURE_INVALID: [],
   FIGURE_DRAWING_INVALID: ['max'],
+  MUSIC_INVALID: ['max'],
+  MUSIC_SIGN: ['line', 'problem', 'sign'],
+  MUSIC_BAR: ['bar', 'has', 'line', 'metre'],
+  MUSIC_WORDS: ['line', 'sign'],
   SCORING_MODE_INVALID: ['mode', 'modes', 'tag'],
   POINTS_INVALID: ['value'],
   VERSION_UNSUPPORTED: ['tag', 'version'],
@@ -97,13 +102,19 @@ describe('engine messages', () => {
   it('Polish matches English: keys, parameters, syntax and every Polish plural category', () => {
     if (en === undefined || pl === undefined) throw new Error('missing catalog');
     expect(compareCatalogs(en, pl)).toEqual([]);
-    // The words a figure is described with.
-    if (enFigure === undefined || plFigure === undefined) throw new Error('missing catalog');
-    expect([enFigure, plFigure].map(({ namespace, locale }) => [namespace, locale])).toEqual([
-      [FIGURE_NAMESPACE, 'en'],
-      [FIGURE_NAMESPACE, 'pl'],
-    ]);
-    expect(compareCatalogs(enFigure, plFigure)).toEqual([]);
+    // The words a figure and music are described with.
+    for (const [namespace, ...words] of [
+      [FIGURE_NAMESPACE, enFigure, plFigure],
+      [MUSIC_NAMESPACE, enMusic, plMusic],
+    ] as const) {
+      const [first, second] = words;
+      if (first === undefined || second === undefined) throw new Error('missing catalog');
+      expect([first, second].map((catalog) => [catalog.namespace, catalog.locale])).toEqual([
+        [namespace, 'en'],
+        [namespace, 'pl'],
+      ]);
+      expect(compareCatalogs(first, second)).toEqual([]);
+    }
   });
 
   it('uses no em dash and the right quotes', () => {

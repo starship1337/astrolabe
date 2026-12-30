@@ -530,7 +530,7 @@ const styledSheet = css`
   .canvas[data-tight] [style*='margin']:not([style*='auto']) {
     margin-inline: 0 !important;
   }
-  .canvas[data-tight] :is(img, astl-figure)[style*='float'] {
+  .canvas[data-tight] :is(img, astl-figure, astl-music)[style*='float'] {
     display: block;
   }
 `.styleSheet;

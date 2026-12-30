@@ -85,8 +85,8 @@ export function boxCss(scope: string, hc: string | null): string {
     'margin-block:0 var(--astl-space-3);color:var(--astl-box-color);font-family:var(--astl-font-display);' +
     'font-size:1.05em;font-weight:700;line-height:1.3}' +
     `${b}>astl-box-title>.astl-box-text{min-inline-size:0}` +
-    // A figure is drawn for the page's ground, not for a title's.
-    `${b}>astl-box-title astl-figure{background:var(--astl-surface)}` +
+    // A figure is drawn for the page's ground, not for a title's; so is music.
+    `${b}>astl-box-title :is(astl-figure,astl-music){background:var(--astl-surface)}` +
     `${b}>astl-box-title>.astl-box-icon{flex:none;inline-size:1.3em;block-size:1.3em;fill:none;` +
     'stroke:currentcolor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
     `${b} astl-box-tag{padding-block:.05em;padding-inline:.5em;border:var(--astl-box-line) solid currentcolor;` +

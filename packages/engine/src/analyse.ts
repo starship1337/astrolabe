@@ -106,6 +106,9 @@ import {
   MIN_COLUMNS,
   MIN_DIAGRAM_NODES,
   MODEL_ANSWER_TAG,
+  MUSIC_KINDS,
+  MUSIC_TAG,
+  type MusicKind,
   maxAnswerLength,
   NOTE_FOR_ATTRIBUTE,
   NOTE_KINDS,
@@ -124,6 +127,7 @@ import {
   REFERENCE_ATTRIBUTES,
   REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
+  ROUND_PICTURE_TAGS,
   RUBRIC_TAG,
   RUBRIC_TAGS,
   RULE_TAG,
@@ -186,6 +190,7 @@ import {
 } from '@astl/core/declarations';
 import { type DrawingItem, readDrawing, writeDrawing } from '@astl/core/drawing';
 import { isMathTag, MATH_EMPTY_TAGS, MATH_TOKEN_TAGS, mathAttribute } from '@astl/core/mathml';
+import { MAX_MUSIC_LENGTH, type Music, readMusic } from '@astl/core/music';
 import { parseNumber } from '@astl/core/numbers';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
@@ -210,6 +215,18 @@ const TEXT_PARENTS: ReadonlySet<string> = new Set([
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
+/** Inline elements whose text is no words: out of place they go with it. */
+const HELD_WHOLE: ReadonlySet<string> = new Set([MATH_TAG, LATEX_TAG, DRAWN_FIGURE_TAG, MUSIC_TAG]);
+
+/** The most warnings about one music: with a wrong unit of length every bar of it has one. */
+const MOST_MUSIC_PROBLEMS = 20;
+
+/** How much is in a bar, `has` notes of its metre's unit, written as the metre is: 5/8 where two and a half fill it. */
+function barLength(has: number, unit: number): string {
+  let parts = 1;
+  while (parts < 64 && Math.abs(has * parts - Math.round(has * parts)) > 1e-3) parts++;
+  return `${Math.round(has * parts)}/${unit * parts}`;
+}
 
 /** The attributes of `<astl-style>`. */
 const RULE_ATTRIBUTES: readonly string[] = ['name', 'label', 'for', 'style'];
@@ -395,6 +412,8 @@ export interface AnalyseOptions {
   readonly latexLoading?: 'unchecked' | 'unavailable';
   /** What a figure without an `alt` shows, in words of `lang` (`drawingText`). */
   readonly drawingText: (items: readonly DrawingItem[], lang: string) => string;
+  /** What music without an `alt` shows, in words of `lang` (`musicText`). */
+  readonly musicText: (music: Music, kind: MusicKind, lang: string) => string;
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -1378,6 +1397,7 @@ class Analyser {
     if (tag === MATH_TAG) return this.visitMath(el, scope, where);
     if (tag === LATEX_TAG) return this.visitLatex(el, scope, where);
     if (tag === DRAWN_FIGURE_TAG) return this.visitDrawnFigure(el, scope, where);
+    if (tag === MUSIC_TAG) return this.visitMusic(el, scope, where);
     if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
     if (tag === INK_TAG) return this.visitInk(el, scope, place, where);
     // A mark holds text and formatting: a link or a picture in it goes, the link's text staying.
@@ -1559,8 +1579,8 @@ class Analyser {
     const read = (nodes: readonly Node[]): void => {
       for (const node of nodes) {
         if (node.type === 'text') text += node.value;
-        else if (node.tag === MATH_TAG || node.tag === LATEX_TAG || node.tag === DRAWN_FIGURE_TAG) {
-          // A formula's text alone would read wrong (38 for three eighths), a drawing's is JSON: each goes whole.
+        else if (HELD_WHOLE.has(node.tag)) {
+          // A formula's text alone would read wrong (38 for three eighths), a drawing's is JSON, music's its notation.
           this.add(EngineIssue.PLACEMENT_INVALID, { tag: node.tag }, at);
         } else {
           this.add(EngineIssue.ELEMENT_REMOVED, { tag: node.tag }, at, 'warning');
@@ -1729,26 +1749,38 @@ class Analyser {
   }
 
   /**
-   * A figure its author drew: where a formula may stand, and so wherever a picture does; out of place it goes whole,
-   * its text being JSON. The view holds the drawing read and written anew (`drawing`) and what it shows in words
-   * (`alt`): the author's own, else as the drawing tells it in the language of the place. A drawing that cannot be read
-   * is an error and goes. Its id is checked as any element's and no view holds it.
+   * A picture its author drew or wrote, a figure or music: where a formula may stand, and so wherever a picture does;
+   * out of place it goes whole (null), its text being no words. Its id is checked as any element's and no view holds
+   * it, nor does a source have the attribute that a view keeps it in.
    */
-  private visitDrawnFigure(el: ElementNode, scope: Scope, where: Where): Node[] {
-    const id = own(el.attrs, 'id');
+  private pictureOf(
+    { tag, attrs: { id, ...given } }: ElementNode,
+    keptIn: string,
+    scope: Scope,
+    where: Where,
+  ): { readonly at: Where; readonly attrs: Record<string, string> } | null {
     const at: Where = { ...where, element: id ?? null };
     if (!this.formulaPlace(scope)) {
-      this.add(EngineIssue.PLACEMENT_INVALID, { tag: DRAWN_FIGURE_TAG }, at);
-      return [];
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag }, at);
+      return null;
     }
-    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: DRAWN_FIGURE_TAG }, at);
-    else this.sourceId(id, DRAWN_FIGURE_TAG, at);
-    const { id: _, drawing: handwritten, ...written } = el.attrs;
-    if (handwritten !== undefined) {
-      const params = { tag: DRAWN_FIGURE_TAG, attribute: 'drawing' };
-      this.add(EngineIssue.ATTRIBUTE_REMOVED, params, at, 'warning');
-    }
-    const attrs = this.richAttributes(element(DRAWN_FIGURE_TAG, written, []), at, scope);
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag }, at);
+    else this.sourceId(id, tag, at);
+    const { [keptIn]: handwritten, ...written } = given;
+    if (handwritten !== undefined)
+      this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag, attribute: keptIn }, at, 'warning');
+    return { at, attrs: this.richAttributes(element(tag, written, []), at, scope) };
+  }
+
+  /**
+   * A figure its author drew. The view holds the drawing read and written anew (`drawing`) and what it shows in words
+   * (`alt`): the author's own, else as the drawing tells it in the language of the place. A drawing that cannot be read
+   * is an error and goes.
+   */
+  private visitDrawnFigure(el: ElementNode, scope: Scope, where: Where): Node[] {
+    const picture = this.pictureOf(el, 'drawing', scope, where);
+    if (picture === null) return [];
+    const { at, attrs } = picture;
     const paper = own(attrs, PAPER_ATTRIBUTE);
     if (paper !== undefined && !(PAPERS as readonly string[]).includes(paper))
       this.invalid(DRAWN_FIGURE_TAG, PAPER_ATTRIBUTE, paper, 'enum', PAPERS, at);
@@ -1773,6 +1805,52 @@ class Analyser {
     }
     const alt = own(attrs, 'alt')?.trim() || this.options.drawingText(items, languageOf(attrs, scope).lang);
     return [element(DRAWN_FIGURE_TAG, { ...attrs, drawing: writeDrawing(items), alt }, [])];
+  }
+
+  /**
+   * Music its author wrote. The view holds the notation as it is drawn (`music`) and what it shows in words (`alt`), as
+   * a drawn figure does. What cannot be read of it is left out with a warning that says the line, and nothing else goes
+   * with it; only notation without anything to draw is an error.
+   */
+  private visitMusic(el: ElementNode, scope: Scope, where: Where): Node[] {
+    const picture = this.pictureOf(el, 'music', scope, where);
+    if (picture === null) return [];
+    const { at, attrs } = picture;
+    const kind = MUSIC_KINDS.find((one) => one === (own(attrs, 'kind') ?? 'staff'));
+    if (kind === undefined) this.invalid(MUSIC_TAG, 'kind', attrs.kind ?? '', 'enum', MUSIC_KINDS, at);
+    // A staff is the default, which a view never writes.
+    if (kind === undefined || kind === 'staff') delete attrs.kind;
+    let text = '';
+    const read = (nodes: readonly Node[]): void => {
+      for (const node of nodes) {
+        if (node.type === 'text') text += node.value;
+        else {
+          // `A<B c` is notation for a dotted pair, and in HTML the beginning of an element.
+          const line = text.replace(/^(?:[^\S\n]*\n)+/, '').split('\n').length;
+          this.add(EngineIssue.MUSIC_SIGN, { line, problem: 'markup', sign: `<${node.tag}` }, at, 'warning');
+          read(node.children);
+        }
+      }
+    };
+    read(el.children);
+    const { music, problems, abc } = readMusic(text);
+    for (const { kind: problem, line, sign: written, bar } of problems.slice(0, MOST_MUSIC_PROBLEMS)) {
+      // Without its second quotation mark a text is all the rest of its line.
+      const sign = written.length > 40 ? `${written.slice(0, 40)}…` : written;
+      if (bar !== undefined) {
+        const { beats, unit } = bar.metre;
+        const params = { line, bar: bar.number, has: barLength(bar.has, unit), metre: `${beats}/${unit}` };
+        this.add(EngineIssue.MUSIC_BAR, params, at, 'warning');
+      } else if (problem === 'words') this.add(EngineIssue.MUSIC_WORDS, { line, sign }, at, 'warning');
+      else this.add(EngineIssue.MUSIC_SIGN, { line, problem, sign }, at, 'warning');
+    }
+    if (music === null) {
+      this.add(EngineIssue.MUSIC_INVALID, { max: MAX_MUSIC_LENGTH }, at);
+      return [];
+    }
+    const { lang } = languageOf(attrs, scope);
+    const alt = own(attrs, 'alt')?.trim() || this.options.musicText(music, kind ?? 'staff', lang);
+    return [element(MUSIC_TAG, { ...attrs, music: abc, alt }, [])];
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
@@ -2141,7 +2219,7 @@ class Analyser {
     const children = this.visitNodes(el, words, place.path);
     const first = children.find((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
     const face =
-      first?.type === 'element' && PICTURE_TAGS.has(first.tag) ? own(first.attrs, 'alt') : undefined;
+      first?.type === 'element' && ROUND_PICTURE_TAGS.has(first.tag) ? own(first.attrs, 'alt') : undefined;
     if (speaker === '' && (face ?? '').trim() === '')
       this.add(EngineIssue.BUBBLE_SPEAKER_MISSING, {}, where, 'warning');
     return [element(BUBBLE_TAG, attrs, children)];

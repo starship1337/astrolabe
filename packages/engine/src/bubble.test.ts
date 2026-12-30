@@ -49,6 +49,7 @@ const engine = createEngine({
 const GAP = (id = 'g1') => `<x-blank id="${id}" answer="cat"></x-blank>`;
 const FACE = (alt = 'A girl') => `<img src="https://example.org/ola.png" alt="${alt}">`;
 const DRAWN = `<astl-figure id="f1" alt="A girl">${DRAWINGS.sketch}</astl-figure>`;
+const SONG = '<astl-music id="s1" kind="inline" alt="Ola\'s song">B2</astl-music>';
 const doc = (body: string) => `<astl-doc lang="en">${body}</astl-doc>`;
 const bubble = (inner: string, attrs = ' speaker="Ola"') => `<astl-bubble${attrs}>${inner}</astl-bubble>`;
 const issues = (source: string) => engine.validate(source).issues;
@@ -159,6 +160,7 @@ describe('speech bubbles', () => {
     ['a picture after the words', bubble(`Hello. ${FACE()}`, ''), false],
     ['a figure after the words', bubble(`Hello. ${DRAWN}`, ''), false],
     ['a picture in formatting: one of the words', bubble(`<span>${FACE()}</span> Hello.`, ''), false],
+    ['music before the words: what they sing', bubble(`${SONG}Hello.`, ''), false],
   ])('Given a bubble with %s, Then it says who speaks: or a warning asks', (_what, source, says) => {
     const found = issues(asked(source)).map((i) => [i.code, i.severity, i.at.path]);
     expect(found).toEqual(

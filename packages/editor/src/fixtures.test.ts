@@ -122,9 +122,10 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
     // A Check element's own field: no component has it.
     case 'check-targets':
       return [];
-    // A badge's own text and a figure's drawing, written back as they are.
+    // A badge's own text, a figure's drawing and the notes of music, written back as they are.
     case 'text':
     case 'drawing':
+    case 'music':
       return [{ kind: 'text', value: field.value }];
     case 'attribute':
       return [
@@ -226,8 +227,14 @@ describe.each(fixtures)('$id', (fixture) => {
         'style-template',
       ]);
       for (const field of model?.fields ?? []) {
-        // A Check element's, a badge's and a figure's own fields: no component has them.
-        if (field.kind === 'check-targets' || field.kind === 'text' || field.kind === 'drawing') continue;
+        // A Check element's, a badge's, a figure's and music's own fields: no component has them.
+        if (
+          field.kind === 'check-targets' ||
+          field.kind === 'text' ||
+          field.kind === 'drawing' ||
+          field.kind === 'music'
+        )
+          continue;
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         const kids = (tag: string) => childrenWith(el, tag);
         if (field.kind === 'text-list') {
@@ -329,8 +336,14 @@ describe.each(fixtures)('$id', (fixture) => {
       const html = source.slice(scanned.start, scanned.end);
       const model = pl.inspect(html);
       for (const field of model?.fields ?? []) {
-        // A Check element's, a badge's and a figure's own fields: no component has them.
-        if (field.kind === 'check-targets' || field.kind === 'text' || field.kind === 'drawing') continue;
+        // A Check element's, a badge's, a figure's and music's own fields: no component has them.
+        if (
+          field.kind === 'check-targets' ||
+          field.kind === 'text' ||
+          field.kind === 'drawing' ||
+          field.kind === 'music'
+        )
+          continue;
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         if (field.kind === 'text-list') {
           const added = pl.update(html, {

@@ -148,12 +148,12 @@ document.querySelector('astl-toolbar')!.featured = ['astl-gap', 'astl-choice']; 
 | `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?, selection?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use, and `{{selection}}` the selected text), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue, source?)` (with the document, a component named by its block's number on its page, or in text by its number among its type, never by its id; with `{ page: false }` without its page), `assignIds(source)`, `outline(source)` (pages and their blocks, and the reference sheets), `preview(source)`, `t(namespace, key)` |
 | `<astl-toolbar>` | A word processor's toolbar: text style, marks, link, lists (each when the adapter can), the `featured` inserts as buttons, "Elements" and "Templates" (the insert menu in a searchable popover, components and content or the starters), the types' commands, the views you give it (`views`, `view`: two or more make a radio group that fires `astl-toolbar-view`) and undo and redo. One tab stop with the arrow keys; a press never moves the cursor |
 | `<astl-inspector>` actions | With an adapter that has `getCursor` and `moveBlock` or `removeBlock`, the inspector's head offers "Move up", "Move down" and "Delete" for the block component with the cursor |
-| `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset`, your library with `pickPicture` or an address, alt text, caption; "Figure or graph", drawn on the board of `<astl-figure-dialog>`), the ones in `groups`; a press inserts at the cursor. The descriptions are `menuMessages` of `createAuthoring`, loaded when the menu first opens |
+| `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset`, your library with `pickPicture` or an address, alt text, caption; "Figure or graph", drawn on the board of `<astl-figure-dialog>`; "Music", written in its card), the ones in `groups`; a press inserts at the cursor. The descriptions are `menuMessages` of `createAuthoring`, loaded when the menu first opens |
 | `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points, zones and pins on a picture. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
 | `<astl-issues>` | Live validation in the UI language (300 ms after the last change), errors first; selecting an issue calls `adapter.select(id)` |
 | `<astl-preview>` | Compiles with the engine you gave `createAuthoring` plus a random per-session salt (preview ids never match published views) and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead |
 | `createTextareaAdapter(textarea)` | Reference adapter: edits the source as text, keeps your formatting, finds elements by id |
-| `scanElements(source)` | Pages, components and figures with their offsets in the text, for text-based adapters; tolerant of comments, quoting, case and unclosed tags |
+| `scanElements(source)` | Pages, components, figures and music with their offsets in the text, for text-based adapters; tolerant of comments, quoting, case and unclosed tags |
 
 Use as many pieces as you like; each element only needs its `authoring` and `adapter` properties. Pictures pasted
 or dropped into your editor are your editor's to handle: hand the file to `<astl-picture-dialog>`'s `ask({ file })`,
@@ -206,9 +206,10 @@ caret changes.
 1. Map component elements to your editor's model. Each manifest tells you how: `display: 'inline'` (a gap) is an
    inline atom; `display: 'block'` (a closed question) is a block whose `content: 'inline'` children (prompt, options)
    are editable rich text; private `content: 'text'` children (accepted alternatives) and private attributes are data
-   the inspector edits. A [figure](/reference/content-format/#figures-and-graphs) (`<astl-figure>`) is an inline atom
-   too, wherever a picture may stand. `loadFigures(element)` of `@astl/player/figure` draws the ones in an element, from
-   their `drawing` attribute.
+   the inspector edits. A [figure](/reference/content-format/#figures-and-graphs) (`<astl-figure>`) and
+   [music](/reference/content-format/#music) (`<astl-music>`) are inline atoms too, wherever a picture may stand.
+   `loadFigures(element)` of `@astl/player/figure` draws the figures in an element, from their `drawing` attribute, and
+   `loadMusic(element)` of `@astl/player/music` the music, from its `music`.
 2. Serialise your document to the content format in `getSource()` and parse it back in `setSource()`.
 3. Implement `getElement` / `replaceElement` for one component by id (the inspector uses them). A cursor inside the
    element stays inside it through `replaceElement`: the inspector writes while the author types in the card (a hint,

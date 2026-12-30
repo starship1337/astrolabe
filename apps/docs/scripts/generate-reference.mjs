@@ -819,8 +819,10 @@ function contentFormatPartials(slugOf) {
       .map((tag) => `${codes(core.TAG_ATTRIBUTES[tag])} on ${code(tag)}`)
       .join('; ') || 'none';
   const blocks = [...core.BLOCK_TAGS];
-  // A drawn figure has a row of its own: what an author writes of it is not what a view holds.
-  const inline = [...core.INLINE_TAGS].filter((tag) => tag !== core.DRAWN_FIGURE_TAG);
+  // A drawn figure and music have rows of their own: what an author writes of them is not what a view holds.
+  const inline = [...core.INLINE_TAGS].filter(
+    (tag) => tag !== core.DRAWN_FIGURE_TAG && tag !== core.MUSIC_TAG,
+  );
   write(
     join(outDir, '_rich-text.md'),
     [
@@ -831,7 +833,7 @@ function contentFormatPartials(slugOf) {
           ['Blocks', codes(blocks), attributesOf(blocks)],
           [
             'Picture with a caption (a block)',
-            `${code(core.FIGURE_TAG)}: one ${code('img')} or ${code(core.DRAWN_FIGURE_TAG)} and at most one ${code(core.CAPTION_TAG)}`,
+            `${code(core.FIGURE_TAG)}: one ${code('img')}, ${code(core.DRAWN_FIGURE_TAG)} or ${code(core.MUSIC_TAG)} and at most one ${code(core.CAPTION_TAG)}`,
             'none',
           ],
           [
@@ -844,6 +846,11 @@ function contentFormatPartials(slugOf) {
             'Figure or graph (inline)',
             `${code(core.DRAWN_FIGURE_TAG)} holding a drawing; see [Figures and graphs](/reference/content-format/#figures-and-graphs)`,
             `${codes(['id', 'alt', core.PAPER_ATTRIBUTE])}`,
+          ],
+          [
+            'Music (inline)',
+            `${code(core.MUSIC_TAG)} holding ABC notation; see [Music](/reference/content-format/#music)`,
+            `${codes(['id', 'alt', 'kind'])}`,
           ],
           [
             'Formula (inline)',

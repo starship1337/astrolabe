@@ -98,6 +98,7 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   InspectorFieldModel: 'inspector model, inside the kit',
   InspectorModel: 'inspector model, inside the kit',
   InspectorOption: 'inspector model, inside the kit',
+  MusicFieldModel: 'inspector model, inside the kit',
   NumberFieldModel: 'inspector model, inside the kit',
   PicturePointModel: 'inspector model, inside the kit',
   PicturePointsFieldModel: 'inspector model, inside the kit',

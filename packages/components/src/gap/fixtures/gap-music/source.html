@@ -1,0 +1,44 @@
+<astl-doc lang="en">
+  <h2>Sing and clap</h2>
+  <figure>
+    <astl-music id="song">
+M:3/4
+L:1/4
+Q:"Calmly" 1/4=88
+K:G
+"G"D G A | "D"B2 A | "C"G E G | "D"F3 |
+w: 1.~Lit-tle fish swims to the big blue sea,
+w: 2.~Lit-tle ship sails un-der sum-mer skies,
+"G"D G A | "D"B2 A | "D7"G2 F | "G"G3 |]
+w: o-ver waves and home to me.
+w: o-ver waves a sea-gull flies.
+    </astl-music>
+    <figcaption>A song in two verses</figcaption>
+  </figure>
+  <p>The song is in <astl-music id="metre" kind="inline">M:3/4</astl-music> time: each bar has
+    <astl-gap id="beats" type="number" answer="3"></astl-gap> beats.</p>
+  <figure>
+    <astl-music id="clap" kind="rhythm">
+M:4/4
+L:1/8
+B2 B2 BB B2 | B2 z2 BBBB | B4 z4 |]
+    </astl-music>
+    <figcaption>A rhythm to clap</figcaption>
+  </figure>
+  <p>How many <astl-music id="quarter" kind="inline" alt="quarter notes">B2</astl-music> last as long as one
+    <astl-music id="half" kind="inline">B4</astl-music> of the rhythm?
+    <astl-gap id="quarters" type="number" answer="2"></astl-gap></p>
+  <table>
+    <thead><tr><th>Note</th><th>Its name</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><astl-music id="line" alt="Treble clef, a note on the second line from the bottom">G2</astl-music></td>
+        <td><astl-gap id="name-1" answer="G"></astl-gap></td>
+      </tr>
+      <tr>
+        <td><astl-music id="space" alt="Treble clef, a note in the third space from the bottom">c2</astl-music></td>
+        <td><astl-gap id="name-2" answer="C"></astl-gap></td>
+      </tr>
+    </tbody>
+  </table>
+</astl-doc>

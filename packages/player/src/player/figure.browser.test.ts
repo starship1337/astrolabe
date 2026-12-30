@@ -148,7 +148,7 @@ describe('a figure in a view', () => {
     // The rule for an element that is not defined: this browser has defined it by now.
     const rule = [...(player.shadowRoot?.adoptedStyleSheets ?? [])]
       .flatMap((sheet) => [...sheet.cssRules])
-      .find((one) => one.cssText.includes('astl-figure:not(:defined)'));
+      .find((one) => /astl-figure[^{]*:not\(:defined\)/.test(one.cssText));
     expect(rule?.cssText).toContain('content: attr(alt)');
   });
 });

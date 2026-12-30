@@ -1,9 +1,16 @@
 /**
  * The picture at the cursor, in text (`astlPicture`) or a figure's (`astlFigure`, whose content is its caption): what a
  * host reads of it and changes (`EditorStyles.picture`, `editPicture`), and the bar with its buttons on the surface. A
- * figure its author drew (`astl-figure`) stands in the same nodes and is handled as a picture is.
+ * figure its author drew (`astl-figure`) and music (`astl-music`) stand in the same nodes and are handled as pictures.
  */
-import type { EditorPictureEdit, EditorPictureState, MessageParams } from '@astl/core';
+import {
+  DRAWN_FIGURE_TAG,
+  type EditorPictureEdit,
+  type EditorPictureState,
+  type MessageParams,
+  MUSIC_KINDS,
+  MUSIC_TAG,
+} from '@astl/core';
 import { type Authoring, EDITOR_NAMESPACE, positionOf, widthPercent } from '@astl/editor';
 import { type Editor, Extension } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
@@ -24,22 +31,52 @@ export interface PictureAt {
   readonly holder: 'attributes' | 'picture';
 }
 
+/** A kind of picture that the player draws. */
+interface DrawnKind {
+  readonly tag: typeof DRAWN_FIGURE_TAG | typeof MUSIC_TAG;
+  /** Where a node keeps what it is drawn from, its text in a source: in the attribute that a view has it in. */
+  readonly name: 'drawing' | 'music';
+}
+
+/** The pictures that the player draws. */
+export const DRAWN: readonly DrawnKind[] = [
+  { tag: DRAWN_FIGURE_TAG, name: 'drawing' },
+  { tag: MUSIC_TAG, name: 'music' },
+];
+
+/** One of them, with what it is drawn from. */
+export interface Drawn extends DrawnKind {
+  readonly content: string;
+}
+
+/** What the player draws for a node of these attributes, or for the speaker's picture of a bubble (`face`); or null. */
+export function drawnOf(attrs: Readonly<Record<string, unknown>> | null | undefined): Drawn | null {
+  for (const one of DRAWN) {
+    const content = attrs?.[one.name];
+    if (typeof content === 'string') return { ...one, content };
+  }
+  return null;
+}
+
 /**
- * Where a node keeps the own attributes of the figure its author drew (`astl-figure`), its id among them; null for any
- * other node, a picture's too. The drawing itself is in the node's `drawing`.
+ * Where a node keeps the own attributes of a picture that the player draws (`drawnOf`), its id among them; null for any
+ * other node, an image's too.
  */
 export const drawnIn = (node: PMNode): PictureAt['holder'] | null =>
-  typeof node.attrs.drawing !== 'string' ? null : node.type.name === FIGURE ? 'picture' : 'attributes';
+  drawnOf(node.attrs) === null ? null : node.type.name === FIGURE ? 'picture' : 'attributes';
 
-/**
- * Where a node keeps the id of a figure its author drew: as `drawnIn`, or in a speech bubble's `face`, when it is the
- * picture of who speaks, its `drawing` among its attributes there.
- */
+/** What the player draws for a node, or for who speaks in it (a bubble's `face`). */
+const drawnFor = (node: PMNode): Drawn | null =>
+  drawnOf(node.attrs) ?? drawnOf(node.attrs.face as Attributes | null | undefined);
+
+/** The tag of the picture that the player draws for a node, or for who speaks in it; null for none. */
+export const drawnTag = (node: PMNode): string | null => drawnFor(node)?.tag ?? null;
+
+/** Where a node keeps the id of a picture that the player draws: as `drawnIn`, or in a bubble's `face`. */
 export const drawnIdIn = (node: PMNode): PictureAt['holder'] | 'face' | null =>
-  drawnIn(node) ??
-  ((node.attrs.face as Attributes | null | undefined)?.drawing === undefined ? null : 'face');
+  drawnIn(node) ?? (drawnFor(node) === null ? null : 'face');
 
-/** The attributes of the element a node stands for: its own, or those of the drawn figure in a `<figure>`. */
+/** The attributes of the element a node stands for: its own, or those of the picture drawn in a `<figure>`. */
 export const elementAttributes = (node: PMNode): Attributes | undefined =>
   node.attrs[drawnIn(node) ?? 'attributes'] as Attributes | undefined;
 
@@ -59,7 +96,7 @@ export function pictureAt(state: Pick<EditorState, 'selection'>): PictureAt | nu
   return null;
 }
 
-/** The picture at `at` as a host shows it (`EditorStyles.picture`); null for a drawn figure, which has a card. */
+/** The picture at `at` as a host shows it (`EditorStyles.picture`); null for one the player draws, which has a card. */
 export function pictureState({ node, holder }: PictureAt): EditorPictureState | null {
   if (drawnIn(node) !== null) return null;
   const { src, alt } = node.attrs[holder] as Attributes;
@@ -81,9 +118,26 @@ export function pictureText(authoring: Authoring, alt: string | undefined): stri
   return alt === '' ? t('surface.picture.decorative') : t('surface.picture.alt', { alt });
 }
 
-/** What students hear of a drawn figure: the alt text it has, else what it shows, in the language `lang` of its place. */
-export const figureAlt = (authoring: Authoring, own: Attributes, drawing: string, lang: string): string =>
-  own.alt?.trim() || authoring.figureText(drawing, own.lang ?? lang);
+/** What students hear of what the player draws: the alt text it has, else what it shows, in the language of its place. */
+export function drawnAlt(
+  authoring: Authoring,
+  own: Attributes,
+  { tag, content }: Drawn,
+  lang: string,
+): string {
+  const said = own.lang ?? lang;
+  const kind = MUSIC_KINDS.find((one) => one === own.kind) ?? 'staff';
+  return (
+    own.alt?.trim() ||
+    (tag === MUSIC_TAG ? authoring.musicText(content, kind, said) : authoring.figureText(content, said))
+  );
+}
+
+/** Whether it is music in a line of text: that stands in its line, as large as the letters there, whatever its style. */
+const isInline = ({ node, holder }: PictureAt): boolean =>
+  drawnTag(node) === MUSIC_TAG &&
+  holder === 'attributes' &&
+  (node.attrs[holder] as Attributes).kind === 'inline';
 
 /** The language of the content that `el`, a part of the surface, is in. */
 export const languageAt = (el: Element): string => el.closest('[lang]')?.getAttribute('lang') ?? '';
@@ -164,21 +218,21 @@ export function picturesExtension(
             );
             const update = () => {
               const at = pictureAt(view.state);
-              bar.hidden = at === null;
-              if (at === null) return;
+              bar.hidden = at === null || isInline(at);
+              if (at === null || bar.hidden) return;
               change.hidden = edit(editor, at) === null;
               const { style = '' } = at.node.attrs.attributes as Attributes;
               const said = placeLabel(t, positionOf(style), widthPercent(style));
               place.textContent = said.text;
               place.setAttribute('aria-label', said.label);
               const own = at.node.attrs[at.holder] as Attributes;
-              const { drawing } = at.node.attrs;
-              bar.setAttribute(
-                'aria-label',
-                typeof drawing === 'string'
-                  ? t('surface.figure.alt', { alt: figureAlt(authoring, own, drawing, languageAt(view.dom)) })
-                  : pictureText(authoring, own.alt),
-              );
+              const drawn = drawnOf(at.node.attrs);
+              const alt = drawn === null ? '' : drawnAlt(authoring, own, drawn, languageAt(view.dom));
+              // What music says in words begins with "Music".
+              const music = drawn?.tag === MUSIC_TAG;
+              const name =
+                drawn === null ? pictureText(authoring, own.alt) : t('surface.figure.alt', { alt });
+              bar.setAttribute('aria-label', music ? alt : name);
             };
             update();
             view.dom.after(bar);

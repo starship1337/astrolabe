@@ -20,7 +20,8 @@
  *
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them), but for
- * the figures authors draw (`<astl-figure>`), which the player's own element draws there too.
+ * the figures authors draw (`<astl-figure>`) and their music (`<astl-music>`), which the player's own elements draw there
+ * too.
  */
 import {
   BADGE_ATTRIBUTES,
@@ -47,7 +48,6 @@ import {
   childTagConflict,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
-  DRAWN_FIGURE_TAG,
   directionOf,
   EDITOR_CHART_ATTRIBUTES,
   type EditorDescriptor,
@@ -75,6 +75,7 @@ import {
   MAX_TASK_LEVEL,
   type MessageParams,
   MIN_COLUMNS,
+  MUSIC_TAG,
   NOTE_FOR_ATTRIBUTE,
   NOTE_TAG,
   PAGE_CHECK_ATTRIBUTE,
@@ -109,6 +110,7 @@ import {
 } from '@astl/core';
 import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
 import { readDrawing } from '@astl/core/drawing';
+import { readMusic } from '@astl/core/music';
 import {
   type Authoring,
   EDITOR_NAMESPACE,
@@ -220,10 +222,14 @@ import {
 } from './notes.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import {
+  DRAWN,
+  type Drawn,
+  drawnAlt,
   drawnIdIn,
   drawnIn,
+  drawnOf,
+  drawnTag,
   FIGURE,
-  figureAlt,
   languageAt,
   PICTURE,
   type PictureAt,
@@ -237,9 +243,9 @@ import {
   BORROWED_ID,
   BUBBLE_WORDS_CLASS,
   borrowedId,
+  faceFirstIn,
   firstIn,
   inert,
-  pictureFirstIn,
   STEP_LIST_CLASS,
 } from './source.js';
 import { keepBoxesWhole, lineAtEnd, SPANS } from './spans.js';
@@ -963,7 +969,7 @@ function moveHelpIn(editor: Editor, pos: number, target: number, change: Surface
     [...dom.children].forEach((block, i) => {
       if (i > 0) inline.append(inert.createElement('br'));
       if (block.localName === 'p') inline.append(...block.childNodes);
-      // A figure is its picture and its caption's words: what a drawn one holds is its drawing.
+      // A figure is its picture and its caption's words: what a drawn one holds is its drawing, or its notes.
       else if (block.localName === FIGURE_TAG) {
         [...block.children].forEach((part, j) => {
           if (j > 0) inline.append(' ');
@@ -2348,14 +2354,14 @@ const PICTURE_ATTRIBUTES: ReadonlySet<string> = new Set([
   CLASS_ATTRIBUTE,
 ]);
 
-/** What a figure its author drew keeps besides its drawing: its id, and what the format allows on it. */
-const DRAWN_ATTRIBUTES: ReadonlySet<string> = new Set([
-  'id',
-  'alt',
-  PAPER_ATTRIBUTE,
-  ...CONTENT_ATTRIBUTES,
-  CLASS_ATTRIBUTE,
-]);
+/** What a picture that the player draws keeps besides its content: its id, and what the format allows on it. */
+const DRAWN_ATTRIBUTES: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  DRAWN.map(({ tag, name }) => {
+    // The attribute a view has the content in is no part of a source.
+    const own = (TAG_ATTRIBUTES[tag] ?? []).filter((one) => one !== name);
+    return [tag, new Set(['id', ...own, ...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE])];
+  }),
+);
 
 const only =
   (names: ReadonlySet<string>) =>
@@ -2364,10 +2370,8 @@ const only =
       ? {}
       : Object.fromEntries(Object.entries(attributesOf(el)).filter(([name]) => names.has(name)));
 
-const ofPicture = only(PICTURE_ATTRIBUTES);
-const ofDrawn = only(DRAWN_ATTRIBUTES);
 const pictureAttributesOf = (el: Element | null): Attributes =>
-  el?.localName === DRAWN_FIGURE_TAG ? ofDrawn(el) : ofPicture(el);
+  only(DRAWN_ATTRIBUTES.get(el?.localName ?? '') ?? PICTURE_ATTRIBUTES)(el);
 /** What a figure, its caption and a rule keep: what the format allows on all of rich text, and an id for a note. */
 const plainOf = only(new Set(['id', ...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
 
@@ -2551,65 +2555,89 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div') {
   return { dom, render };
 }
 
-/** The drawing of a figure its author drew, as written in it; null for a picture. */
-const drawingOf = (el: Element | null | undefined): string | null =>
-  el?.localName === DRAWN_FIGURE_TAG ? (el.textContent ?? '') : null;
+/** What a picture is drawn from, as written in it, by the attribute a node keeps it in; none for an image. */
+const contentOf = (el: Element | null): Attributes =>
+  Object.fromEntries(
+    DRAWN.filter(({ tag }) => tag === el?.localName).map(({ name }) => [name, el?.textContent ?? '']),
+  );
 
-/** The source of what a picture's node shows: an image, or a drawn figure with its drawing. */
-const pictureSpec = (attributes: Attributes, drawing: string | null): DOMOutputSpec =>
-  drawing === null ? ['img', { ...attributes }] : [DRAWN_FIGURE_TAG, { ...attributes }, drawing];
+/** The attributes a node keeps that in, of the picture that `pictureIn` finds in its element. */
+const drawnAttributes = (pictureIn: (el: HTMLElement) => Element | null) =>
+  Object.fromEntries(
+    DRAWN.map(({ name }) => [
+      name,
+      {
+        default: null,
+        rendered: false,
+        parseHTML: (el: HTMLElement) => contentOf(pictureIn(el))[name] ?? null,
+      },
+    ]),
+  );
+
+/** The source of what a picture's node shows: an image, or what the player draws, with its content. */
+const pictureSpec = (attributes: Attributes, drawn: Drawn | null): DOMOutputSpec =>
+  drawn === null ? ['img', { ...attributes }] : [drawn.tag, { ...attributes }, drawn.content];
+
+/** Whether there is something to draw in it. */
+const canDraw = ({ tag, content }: Drawn): boolean =>
+  tag === MUSIC_TAG ? readMusic(content).music !== null : readDrawing(content) !== null;
+
+/** What an author reads in the place of one with nothing to draw. */
+const brokenText = (authoring: Authoring, { tag }: Drawn): string =>
+  authoring.t(EDITOR_NAMESPACE, tag === MUSIC_TAG ? 'surface.music.broken' : 'surface.figure.broken');
 
 /**
- * Shows a drawing in `figure`, the player's element in `place`, which loads the first time one shows, named by what
- * students hear of it. In a moment: the view is on the page then, in the language of its place.
+ * Draws in `picture`, the player's element in `place`, which loads the first time one shows, named by what students
+ * hear of it. In a moment: the view is on the page then, in the language of its place.
  */
-function showDrawing(
+function draw(
   authoring: Authoring,
-  figure: Element,
+  picture: Element,
   place: Element,
   attributes: Attributes,
-  drawing: string,
+  drawn: Drawn,
 ): void {
-  mirror(figure, attributes, [PAPER_ATTRIBUTE, 'lang']);
+  mirror(picture, attributes, [PAPER_ATTRIBUTE, 'kind', 'lang']);
   queueMicrotask(() => {
-    figure.setAttribute('alt', figureAlt(authoring, attributes, drawing, languageAt(place)));
-    figure.setAttribute('drawing', drawing);
-    void import('@astl/player/figure').then(({ loadFigures }) => loadFigures(place));
+    picture.setAttribute('alt', drawnAlt(authoring, attributes, drawn, languageAt(place)));
+    picture.setAttribute(drawn.name, drawn.content);
+    if (drawn.tag === MUSIC_TAG) void import('@astl/player/music').then(({ loadMusic }) => loadMusic(place));
+    else void import('@astl/player/figure').then(({ loadFigures }) => loadFigures(place));
   });
 }
 
 /**
- * A figure its author drew, as the page has it (`showDrawing`). A drawing that cannot be read says so in its place, as a
- * picture that cannot show does.
+ * A picture that the player draws, as the page has it (`draw`). One with nothing to draw says so in its place, as an
+ * image that cannot show does.
  */
-function drawnView(authoring: Authoring, tag: 'span' | 'div') {
-  const dom = document.createElement(tag);
+function drawnView(authoring: Authoring, element: 'span' | 'div', tag: Drawn['tag']) {
+  const dom = document.createElement(element);
   dom.className = 'astl-picture';
   dom.contentEditable = 'false';
-  const figure = document.createElement(DRAWN_FIGURE_TAG);
+  const picture = document.createElement(tag);
   const label = document.createElement('span');
   label.className = 'astl-picture-alt';
-  const paint = painter(dom, DRAWN_FIGURE_TAG);
-  const render = (attributes: Attributes, drawing: string) => {
+  const paint = painter(dom, tag);
+  const render = (attributes: Attributes, drawn: Drawn) => {
     paint(attributes);
-    if (readDrawing(drawing) === null) {
-      label.textContent = authoring.t(EDITOR_NAMESPACE, 'surface.figure.broken');
-      figure.remove();
+    if (!canDraw(drawn)) {
+      label.textContent = brokenText(authoring, drawn);
+      picture.remove();
       dom.prepend(label);
       return;
     }
     label.remove();
-    dom.prepend(figure);
-    showDrawing(authoring, figure, dom, attributes, drawing);
+    dom.prepend(picture);
+    draw(authoring, picture, dom, attributes, drawn);
   };
   return { dom, render };
 }
 
-/** The view of a picture's node: of the image, or of the drawn figure, in it. */
-function shownIn(authoring: Authoring, tag: 'span' | 'div', drawing: unknown) {
-  if (typeof drawing !== 'string') return pictureView(authoring, tag);
-  const { dom, render } = drawnView(authoring, tag);
-  return { dom, render: (attributes: Attributes, now: unknown) => render(attributes, now as string) };
+/** The view of a picture's node: of the image, or of what the player draws, in it. */
+function shownIn(authoring: Authoring, element: 'span' | 'div', drawn: Drawn | null) {
+  if (drawn === null) return pictureView(authoring, element);
+  const { dom, render } = drawnView(authoring, element, drawn.tag);
+  return { dom, render: (attributes: Attributes, now: Drawn | null) => render(attributes, now ?? drawn) };
 }
 
 /**
@@ -2721,11 +2749,16 @@ async function editFigure(editor: Editor, hooks: PictureHooks, { pos, node, hold
   editor.view.focus();
 }
 
-/** What changes the picture at `at`: its dialog, or the board for a drawn figure. Null where there is none. */
+/**
+ * What changes the picture at `at`: its dialog, or the board for a drawn figure. Null where there is none: music is
+ * written in its card.
+ */
 function editing(editor: Editor, hooks: PictureHooks | undefined, at: PictureAt): (() => void) | null {
   if (hooks === undefined) return null;
-  if (drawnIn(at.node) === null) return () => void editPicture(editor, hooks, at);
-  return hooks.figure === undefined ? null : () => void editFigure(editor, hooks, at);
+  const tag = drawnTag(at.node);
+  if (tag === null) return () => void editPicture(editor, hooks, at);
+  if (tag === MUSIC_TAG || hooks.figure === undefined) return null;
+  return () => void editFigure(editor, hooks, at);
 }
 
 /** A new line of text after the figure at `at`, the cursor in it. */
@@ -2739,8 +2772,8 @@ function lineAfter(editor: Editor, { pos, node }: PictureAt): boolean {
 }
 
 /**
- * A picture in text, a prompt or an option, or a figure its author drew there: an inline atom keeping the attributes,
- * and the drawing, as data.
+ * A picture in text, a prompt or an option, a figure its author drew there or music: an inline atom keeping the
+ * attributes, and what it is drawn from, as data.
  */
 function pictureNode(authoring: Authoring): Node {
   return Node.create({
@@ -2752,19 +2785,20 @@ function pictureNode(authoring: Authoring): Node {
     draggable: true,
     addAttributes: () => ({
       attributes: { default: {}, rendered: false, parseHTML: pictureAttributesOf },
-      drawing: { default: null, rendered: false, parseHTML: drawingOf },
+      ...drawnAttributes((el) => el),
     }),
     parseHTML: () => [...PICTURE_TAGS].map((tag) => ({ tag })),
-    renderHTML: ({ node }) => pictureSpec(node.attrs.attributes, node.attrs.drawing),
+    renderHTML: ({ node }) => pictureSpec(node.attrs.attributes, drawnOf(node.attrs)),
     addNodeView:
       () =>
       ({ node, getPos, editor }) => {
-        const view = shownIn(authoring, 'span', node.attrs.drawing);
+        const view = shownIn(authoring, 'span', drawnOf(node.attrs));
         const line = () => pictureLine(editor);
         const place = placeTools(authoring, view.dom, { editor, getPos, box: view.dom, line });
-        const render = ({ attributes, drawing }: Record<string, unknown>) => {
-          view.render(attributes as Attributes, drawing);
-          place((attributes as Attributes).style);
+        const render = (attrs: Record<string, unknown>) => {
+          const attributes = attrs.attributes as Attributes;
+          view.render(attributes, drawnOf(attrs));
+          place(attributes.style);
         };
         render(node.attrs);
         return {
@@ -2776,18 +2810,18 @@ function pictureNode(authoring: Authoring): Node {
   });
 }
 
-/** The update of a picture's view, which keeps to what it was made for: an image, or a drawn figure. */
+/** The update of a picture's view, which keeps to what it was made for: an image, a drawn figure or music. */
 const sameKind =
   (made: PMNode, render: (next: PMNode) => void) =>
   (next: PMNode): boolean => {
-    if (next.type !== made.type || (drawnIn(next) === null) !== (drawnIn(made) === null)) return false;
+    if (next.type !== made.type || drawnTag(next) !== drawnTag(made)) return false;
     render(next);
     return true;
   };
 
 /**
- * A figure: a block whose editable content is its caption, with its picture's attributes as data (`picture`; and
- * `drawing`, for one its author drew), the attributes of the figure and of the caption as written, and whether the
+ * A figure: a block whose editable content is its caption, with its picture's attributes as data (`picture`; and what it
+ * is drawn from, for one the player draws), the attributes of the figure and of the caption as written, and whether the
  * caption comes first. An empty caption is left out of the source.
  */
 function figureNode(authoring: Authoring): Node {
@@ -2807,7 +2841,7 @@ function figureNode(authoring: Authoring): Node {
         rendered: false,
         parseHTML: (el: HTMLElement) => pictureAttributesOf(pictureIn(el)),
       },
-      drawing: { default: null, rendered: false, parseHTML: (el: HTMLElement) => drawingOf(pictureIn(el)) },
+      ...drawnAttributes(pictureIn),
       caption: { default: {}, rendered: false, parseHTML: (el: HTMLElement) => plainOf(caption(el)) },
       captionFirst: {
         default: false,
@@ -2822,7 +2856,7 @@ function figureNode(authoring: Authoring): Node {
       },
     ],
     renderHTML: ({ node }) => {
-      const picture = pictureSpec(node.attrs.picture, node.attrs.drawing);
+      const picture = pictureSpec(node.attrs.picture, drawnOf(node.attrs));
       if (node.content.size === 0) return [FIGURE_TAG, { ...node.attrs.attributes }, picture];
       const text: DOMOutputSpec = [CAPTION_TAG, { ...node.attrs.caption }, 0];
       return [
@@ -2836,14 +2870,14 @@ function figureNode(authoring: Authoring): Node {
       ({ node, getPos, editor }) => {
         const dom = document.createElement(FIGURE_TAG);
         dom.className = 'astl-figure';
-        const picture = shownIn(authoring, 'div', node.attrs.drawing);
+        const picture = shownIn(authoring, 'div', drawnOf(node.attrs));
         const line = () => pictureLine(editor);
         const place = placeTools(authoring, picture.dom, { editor, getPos, box: dom, line });
         const contentDOM = document.createElement(CAPTION_TAG);
         dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
         const [paintFigure, paintCaption] = [painter(dom, FIGURE_TAG), painter(contentDOM, CAPTION_TAG)];
         const render = (attrs: Record<string, unknown>) => {
-          picture.render(attrs.picture as Attributes, attrs.drawing);
+          picture.render(attrs.picture as Attributes, drawnOf(attrs));
           place((attrs.attributes as Attributes).style);
           paintFigure(attrs.attributes as Attributes);
           paintCaption(attrs.caption as Attributes);
@@ -3855,22 +3889,23 @@ const bubbleView =
     const showSpeaker = (name: string, face: Attributes | null) => {
       who.replaceChildren();
       if (face !== null) {
-        const { src = '', alt = '', drawing } = face;
-        const tag = drawing === undefined ? 'img' : DRAWN_FIGURE_TAG;
+        const { src = '', alt = '' } = face;
+        const drawn = drawnOf(face);
+        const tag = drawn?.tag ?? 'img';
         const shown =
-          drawing === undefined
+          drawn === null
             ? src.trim() !== '' && authoring.urlPolicy(src, { tag: 'img', attribute: 'src' })
-            : readDrawing(drawing) !== null;
+            : canDraw(drawn);
         const picture = document.createElement(shown ? tag : 'span');
         painter(picture, tag)(face);
         picture.classList.add('astl-bubble-face');
         who.append(picture);
         if (picture instanceof HTMLImageElement)
           Object.assign(picture, { draggable: false, referrerPolicy: 'no-referrer', alt, src });
-        else if (shown) showDrawing(authoring, picture, who, face, drawing as string);
-        else if (drawing === undefined)
+        else if (drawn === null)
           picture.title = `${pictureText(authoring, alt)} ${t('surface.picture.blocked')}`;
-        else picture.title = t('surface.figure.broken');
+        else if (shown) draw(authoring, picture, who, face, drawn);
+        else picture.title = brokenText(authoring, drawn);
       }
       if (name === '' && face !== null) return;
       const label = part('span', 'name', who);
@@ -3920,7 +3955,7 @@ const bubbleView =
 
 /**
  * A speech bubble (`<astl-bubble>`): text, as a paragraph holds it, with the speaker's picture, which it opens with in a
- * source, as data (`face`; a figure its author drew has its `drawing` there). Isolating, outside the `block` group: it
+ * source, as data (`face`, with what it is drawn from for one the player draws). Isolating, outside the `block` group: it
  * goes where the format lets one stand, and no list, quote or heading is made of it. The keys make a dialogue of bubbles:
  * Enter goes on in the answer, the next bubble, on the other side, and in an empty one ends the dialogue; Backspace takes
  * an empty bubble away and joins one to the bubble right before it, as Delete does with the one after it (`bubbles.ts`).
@@ -3936,10 +3971,8 @@ const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
         default: null,
         rendered: false,
         parseHTML: (el: HTMLElement) => {
-          const picture = pictureFirstIn(el);
-          if (picture === null) return null;
-          const drawing = drawingOf(picture);
-          return { ...pictureAttributesOf(picture), ...(drawing === null ? {} : { drawing }) };
+          const picture = faceFirstIn(el);
+          return picture === null ? null : { ...pictureAttributesOf(picture), ...contentOf(picture) };
         },
       },
     }),
@@ -3964,7 +3997,7 @@ const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
         // read by now (the element is the parser's own copy).
         contentElement: (dom) => {
           const bubble = dom as HTMLElement;
-          pictureFirstIn(bubble)?.remove();
+          faceFirstIn(bubble)?.remove();
           return bubble.querySelector<HTMLElement>(`:scope > .${BUBBLE_WORDS_CLASS}`) ?? bubble;
         },
       },
@@ -3972,11 +4005,13 @@ const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
       { tag: BUBBLE_TAG, skip: true, priority: 40 },
     ],
     renderHTML: ({ node }) => {
-      const { drawing, ...face } = (node.attrs.face ?? {}) as Attributes;
+      const face = (node.attrs.face ?? {}) as Attributes;
+      const drawn = drawnOf(face);
+      const own = Object.fromEntries(Object.entries(face).filter(([name]) => name !== drawn?.name));
       return [
         BUBBLE_TAG,
         { ...node.attrs.attributes },
-        ...(node.attrs.face === null ? [] : [pictureSpec(face, drawing ?? null)]),
+        ...(node.attrs.face === null ? [] : [pictureSpec(own, drawn)]),
         ['span', { class: BUBBLE_WORDS_CLASS }, 0],
       ];
     },
@@ -5571,7 +5606,8 @@ function idsIn(doc: PMNode): Set<string> {
  * Picture files pasted or dropped go through the host's upload and the picture dialog (`hooks`), which asks for the
  * alt text; without an upload nothing is inserted and `hooks.refuse` says why. Pasted with text (a word processor's
  * copy), they paste as rich text. Enter on a picture, or in a figure's caption, edits the picture's address and alt
- * text; on a figure its author drew it opens the board, and in its caption goes on to a new line under it.
+ * text; on a figure its author drew it opens the board. In the caption of what the player draws (a figure, music) it goes
+ * on to a new line under it.
  */
 function pastedIdsExtension(
   authoring: Authoring,
@@ -5580,7 +5616,7 @@ function pastedIdsExtension(
 ): Extension {
   // Check elements share the namespace: a pasted one whose id is taken gets `check-<n>`.
   const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
-  const tagOf = (node: PMNode) => (drawnIdIn(node) === null ? tags.get(node.type.name) : DRAWN_FIGURE_TAG);
+  const tagOf = (node: PMNode) => drawnTag(node) ?? tags.get(node.type.name);
   const prefixOf = (node: PMNode): string => {
     const tag = tagOf(node);
     if (tag === undefined) return node.type.name === SHEET ? 'reference' : 'page';
@@ -5595,7 +5631,7 @@ function pastedIdsExtension(
       // Starting in a pasted range: pasted, or the second half of a page the paste split (it has the page's id).
       const pasted = ranges.some(([from, to]) => pos >= from && pos < to);
       owners.push({ node, pos, pasted });
-      // Components do not nest, but a prompt or an option holds figures.
+      // Components do not nest, but a prompt or an option holds figures and music.
       return true;
     });
     const idOf = (node: PMNode) =>
@@ -5650,7 +5686,7 @@ function pastedIdsExtension(
         Enter: ({ editor }) => {
           const at = pictureAt(editor.state);
           if (at === null) return false;
-          // That of a drawn figure is written right after the figure was drawn, and then the text goes on.
+          // That of what the player draws is written right after it went in, and then the text goes on.
           const whole = editor.state.selection instanceof NodeSelection;
           if (!whole && drawnIn(at.node) !== null) return lineAfter(editor, at);
           const change = editing(editor, hooks, at);

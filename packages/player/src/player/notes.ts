@@ -22,11 +22,11 @@ import {
   CHECK_TAG,
   COLUMN_TAG,
   createI18n,
-  DRAWN_FIGURE_TAG,
   type MessageCatalog,
   NOTE_FOR_ATTRIBUTE,
   NOTE_TAG,
   PAGE_TAG,
+  PICTURES,
   STEPS_TAG,
   type Translate,
 } from '@astl/core';
@@ -204,7 +204,7 @@ interface Thing {
 }
 
 /** Looked at as one, not at what is in them. A component has its format version in every view, `v`. */
-const WHOLE = `[v],img,hr,math,${DRAWN_FIGURE_TAG},${CHART_TAG},.astl-table`;
+const WHOLE = `[v],${PICTURES},hr,math,${CHART_TAG},.astl-table`;
 /** Not there for the eyes, or no part of what a note stands beside. */
 const ASIDE = `${IN_MARGIN},.astl-vh`;
 

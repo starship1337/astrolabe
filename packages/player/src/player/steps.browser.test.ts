@@ -232,6 +232,39 @@ describe('steps with pictures', () => {
     expect(rect(step.querySelector('astl-choice')).left).toBeCloseTo(rect(step).left, 0);
     expect(rect(step.querySelector('astl-choice')).right).toBeCloseTo(rect(step).right, 0);
   });
+
+  it.each([760, 390])(
+    'Given music that opens a step, on a page %i px wide, Then it stays with the words, as large as they are, under a number in a ring',
+    async (width) => {
+      const music = '<astl-music kind="rhythm" music="L:1/4&#10;B B B2" alt="A rhythm"></astl-music>';
+      const step = (opens: string) =>
+        `<astl-step><astl-step-title>Clap</astl-step-title>${opens}<p>Twice.</p></astl-step>`;
+      const player = await mount(
+        doc(
+          `<p>${music}</p><astl-steps variant="pictures">${step(`<p>${music}</p>`)}` +
+            `${step(`<figure>${music}<figcaption>A rhythm</figcaption></figure>`)}</astl-steps>`,
+        ),
+        width,
+      );
+      const [alone, ...inSteps] = [...canvas(player).querySelectorAll('astl-music')];
+      expect(inSteps).toHaveLength(2);
+      const ems = (one: Element | undefined) =>
+        rect(one).width / px(getComputedStyle((one as Element).parentElement as Element).fontSize);
+      for (const one of inSteps) {
+        // Not to a pixel: the lines of a staff stand on whole ones, whatever the text's size.
+        expect(Math.abs(ems(one) / ems(alone) - 1)).toBeLessThan(0.1);
+        expect(getComputedStyle(one).borderRadius).toBe('0px');
+      }
+      const items = itemsOf(stepsOf(player));
+      for (const [i, item] of items.entries()) {
+        const ring = before(item);
+        expect([px(ring.width), px(ring.height)]).toEqual(width === 760 ? [128, 128] : [112, 112]);
+        expect(item.querySelector('.astl-step-picture')).toBeNull();
+        expect(rect(inSteps[i]).top).toBeGreaterThan(rect(titlesOf(stepsOf(player))[i]).bottom - 1);
+      }
+      expectNoOverflow(canvas(player));
+    },
+  );
 });
 
 describe('a strip of steps', () => {

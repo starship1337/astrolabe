@@ -1,0 +1,47 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": { "beats": "empty", "quarters": "empty", "name-1": "empty", "name-2": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "beats": "3", "quarters": "2", "name-1": "G", "name-2": "c" },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": { "beats": "correct", "quarters": "correct", "name-1": "correct", "name-2": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "beats": "4", "quarters": "4", "name-1": "E", "name-2": "A" },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "beats": "incorrect",
+        "quarters": "incorrect",
+        "name-1": "incorrect",
+        "name-2": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "beats": 3, "quarters": null, "name-1": ["G"], "name-2": {} },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": { "beats": "empty", "quarters": "empty", "name-1": "empty", "name-2": "empty" }
+    }
+  }
+]

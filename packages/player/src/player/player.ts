@@ -25,7 +25,6 @@ import {
   createI18n,
   DIAGRAM_NODE_TAG,
   DIAGRAM_TAG,
-  DRAWN_FIGURE_TAG,
   directionOf,
   type ErrorDetail,
   fitsAnswer,
@@ -44,6 +43,7 @@ import {
   negotiateLocale,
   OPEN_SLOT_KIND,
   type PageDetail,
+  PICTURE_TAGS,
   type PlayerElementApi,
   PlayerEvent,
   PRACTICE_POLICY,
@@ -100,7 +100,7 @@ import {
   isStyled,
   isView,
   LoadError,
-  loadFigures,
+  loadPictures,
   readView,
   sha256Hex,
   viewTags,
@@ -1392,7 +1392,7 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
-    const figuring = loadFigures(fragment);
+    const picturing = loadPictures(fragment);
     // And for formulas, their cleaning and their look: without their module they go, as markup the player cannot check.
     const mathing =
       fragment.querySelector(MATH_TAG) !== null
@@ -1444,7 +1444,7 @@ export class AstlPlayer extends LitElement {
     const bubbles = await bubbling;
     const notes = await noting;
     const chart = await charting;
-    await figuring;
+    await picturing;
     const math = await mathing;
     const words = await wording;
     const ties = await tying;
@@ -1755,10 +1755,10 @@ export class AstlPlayer extends LitElement {
       }
       // A Check element is no component: the help module draws it. A badge holds text, a frame's head, a task's and a
       // step's inline text, drawn by the modules of styles and of steps; a mark holds text and formatting, and a figure
-      // is a drawing: each draws in its own module.
+      // and music are drawings: each draws in its own module.
       if (
         tag === CHECK_TAG ||
-        tag === DRAWN_FIGURE_TAG ||
+        PICTURE_TAGS.has(tag) ||
         tag === BADGE_TAG ||
         tag === INK_TAG ||
         tag === BOX_TITLE_TAG ||

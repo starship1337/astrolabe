@@ -46,6 +46,9 @@
 // - The figures an author drew (player/figure.ts, with the pictures of drawings) are in the player's first load only
 //   behind a dynamic import: they come with the views that have any, without the board. astrolabe-player.js must reach
 //   them, or the marker is stale.
+// - The music an author wrote (player/music.ts, how it is drawn in player/src/music/ and the notation it is read from,
+//   core's music.ts) is in the player's first load only behind a dynamic import: it comes with the views that have some.
+//   astrolabe-player.js must reach it, or the markers are stale.
 // - The player's steps (their list and how a row of them fits: player/steps.ts) are in its first load only behind a
 //   dynamic import: they come with the views that have them. astrolabe-player.js must reach them, or the marker is
 //   stale.
@@ -80,7 +83,7 @@
 //   the player's (the drawing element with its board has a budget of its own), what the first axes and the first figure
 //   add to a board, what styles and layouts, the help, rubrics, books, the table of contents, reference sheets, the
 //   scratchpad (closed and opened), what `persist` keeps, the editor of a formatted answer (and the first drawing in
-//   one), hand-drawn marks, diagrams, charts, drawn figures, steps, speech bubbles, margin notes, the words around
+//   one), hand-drawn marks, diagrams, charts, drawn figures, music, steps, speech bubbles, margin notes, the words around
 //   fields, tied words and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { existsSync, readFileSync } from 'node:fs';
@@ -203,8 +206,10 @@ const BUDGETS = {
   // notebook look, the host's place for them given to every element, asking before a hand-in while one is on its way, in
   // en and pl) came to 136.2 / 46.6. The rest of it comes with the element. 136.5 raw until 2026-12-30: recordings (one
   // more type among the lazy elements and in the notebook look, asking before a hand-in for one that was not kept) came to
-  // 136.6. The rest of them comes with their element.
-  firstLoad: { raw: 136.75 * KIB, gzip: 46.75 * KIB },
+  // 136.6. The rest of them comes with their element. 136.75 / 46.75 until 2026-12-30: music (its names and four issue
+  // codes in the format, keeping one in the cleaning, the import of its module) came to 137.1 / 46.9. The rest of it
+  // comes with the views that have any (`music` below).
+  firstLoad: { raw: 137.25 * KIB, gzip: 47 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -482,8 +487,10 @@ const BUDGETS = {
   // parts of a shape; what shows a table or a picture of the inspector) came to 1015.6 / 318.9 with a type more.
   // 740.75 / 231.5 until 2026-12-30: margin notes (the engine's reading of what one points at, by an id that any element
   // may have for it, and its issue in en and pl, their entry in the insert menu, the names of what they point at in en
-  // and pl) came to 1022.1 / 321.5. Their fields load with the style form.
-  editorFirstLoad: (types) => ({ raw: (747.25 + 11 * types) * KIB, gzip: (234.25 + 3.5 * types) * KIB }),
+  // and pl) came to 1022.1 / 321.5. Their fields load with the style form. 747.25 / 234.25 until 2026-12-30: music (the
+  // reader of its notation, the engine's words for what it shows and its four issues in en and pl, its card and its
+  // entries in the insert menu) came to 1066.1 / 337.5. What draws it loads with the first one there is.
+  editorFirstLoad: (types) => ({ raw: (769.25 + 11 * types) * KIB, gzip: (243.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -500,8 +507,9 @@ const BUDGETS = {
   // 2026-12-07: a table's caption over the part that scrolls (0.12.1) and a note's title in ink came to 37.0 / 12.3,
   // a few bytes over. 37.5 / 12.5 until 2026-12-16: a picture's width written as it is with its cap beside it, and a
   // narrow player's limit in each side padding an author wrote, came to 37.6 / 12.5. 38 / 12.75 until 2026-12-22:
-  // paper, columns and layouts in a reference sheet came to 38.3 / 12.6.
-  styled: { raw: 38.5 * KIB, gzip: 12.75 * KIB },
+  // paper, columns and layouts in a reference sheet came to 38.3 / 12.6. 38.5 / 12.75 until 2026-12-30: music where a
+  // picture may stand (in a frame, in a row of pictures) came to a byte over it.
+  styled: { raw: 38.75 * KIB, gzip: 13 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -617,6 +625,9 @@ const BUDGETS = {
   // drawing that has some: core's graph.ts and figure.ts, without the board's panels. Measured 46.9 / 19.2 on 2026-12-27.
   // 47 raw until 2026-12-30: a degree sign that follows nothing (the reader of formulas) came to a few bytes over it.
   drawn: { raw: 47.25 * KIB, gzip: 19.25 * KIB },
+  // Everything a view with music downloads after the first load: its element, the reader of its notation, and what lays
+  // it out and draws it, with the outlines of its signs. Measured 42.0 / 19.0 on 2026-12-30.
+  music: { raw: 42.25 * KIB, gzip: 19.25 * KIB },
   // Everything a view with steps downloads after the first load: their module, which makes them a list for screen
   // readers and fits a row of them, or a strip with its titles, to the room they have, their words in en and pl, and
   // their stylesheet (tokens' steps.ts). Measured 13.4 / 4.8 on 2026-12-24. 13.75 / 5 until 2026-12-27: a figure as
@@ -786,8 +797,8 @@ const BUDGETS = {
   // from students (the element that sends one and shows it, its definition with its issues, its card, their strings in en
   // and pl) came to 2784.1 / 821.9. 2784.5 / 822.25 until 2026-12-30: recordings (the element with the browser's
   // recorder, what it plays and the drawing of a sound, its definition, its card, their strings in en and pl) came to
-  // 2806.7 / 829.0.
-  standalone: { raw: 2807.25 * KIB, gzip: 829.5 * KIB },
+  // 2806.7 / 829.0. 2807.25 / 829.5 until 2026-12-30: music (see `editorFirstLoad` and `music`) came to 2867.2 / 853.0.
+  standalone: { raw: 2867.75 * KIB, gzip: 853.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -808,6 +819,12 @@ const DIAGRAM_SOURCES = [['the diagrams', /\/player\/src\/player\/diagram\.ts$/]
 const CHART_SOURCES = [['the charts', /\/player\/src\/player\/chart\.ts$/]];
 /** The figures an author drew: loaded with a view that has any, never up front. */
 const DRAWN_SOURCES = [['the drawn figures', /\/player\/src\/player\/figure\.ts$/]];
+/** Music: loaded with a view that has some, never up front. */
+const MUSIC_SOURCES = [
+  ['the element of music', /\/player\/src\/player\/music\.ts$/],
+  ['the drawing of music', /\/player\/src\/music\//],
+  ['the notation of music', /\/core\/src\/music\.ts$/],
+];
 const STEPS_SOURCES = [['the steps', /\/player\/src\/player\/steps\.ts$/]];
 const BUBBLE_SOURCES = [['the speech bubbles', /\/player\/src\/player\/bubbles\.ts$/]];
 const NOTE_SOURCES = [['the margin notes', /\/player\/src\/player\/notes\.ts$/]];
@@ -1016,6 +1033,12 @@ if (markers(closure(player, false), DRAWN_SOURCES).length > 0) {
 }
 if (markers(closure(player, true), DRAWN_SOURCES).length !== DRAWN_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the drawn figures: update the check');
+}
+if (markers(closure(player, false), MUSIC_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads music up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), MUSIC_SOURCES).length !== MUSIC_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the music: update the check');
 }
 if (markers(closure(player, false), STEPS_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the steps up front, not behind a dynamic import');
@@ -1300,6 +1323,14 @@ for (const key of drawn) {
   if (markers(closure(key, false), BOARD_SOURCES).length > 0) {
     problems.push('the figures an author drew bring the board');
   }
+}
+const music = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/music.ts'));
+if (music.length === 0) problems.push('astrolabe-player.js has no chunk of music');
+for (const key of music) {
+  const adding = adds(key, player);
+  line('  + music', adding.text);
+  over('music', adding, BUDGETS.music);
+  if (markers(closure(key, false), BOARD_SOURCES).length > 0) problems.push('music brings the board');
 }
 const steps = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/steps.ts'));
 if (steps.length === 0) problems.push('astrolabe-player.js has no chunk of steps');

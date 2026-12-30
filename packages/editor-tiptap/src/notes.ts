@@ -9,7 +9,6 @@
  * split in two, the first with words keeps it; and a note copied with what it points at points at the copy.
  */
 import {
-  DRAWN_FIGURE_TAG,
   type EditorNoteEdit,
   type EditorNoteState,
   type EditorNoteTarget,
@@ -44,7 +43,7 @@ import {
 } from './blocks.js';
 import { CHART } from './charts.js';
 import { DIAGRAM, isDiagramNode } from './diagrams.js';
-import { drawnIdIn, drawnIn, FIGURE, PICTURE } from './pictures.js';
+import { drawnIdIn, drawnIn, drawnTag, FIGURE, PICTURE } from './pictures.js';
 import { SCORE_BANDS } from './score-bands.js';
 import { BORROWED_ID, borrowedId, borrowsId } from './source.js';
 import { reaches } from './spans.js';
@@ -210,7 +209,7 @@ export function targetsAt(doc: PMNode, pos: number, words: ComponentWords): Targ
   const out: Target[] = [];
   const add = (node: PMNode, from: number, tag: string, text: string, listed: boolean) => {
     const drawn = drawnIn(node);
-    // Of a figure its author drew, the drawing's own id comes first.
+    // Of a figure its author drew, and of music, its own id comes first.
     // That of a speaker's picture says which bubble it is only when a note names it: a drawn one always has an id.
     const places = (drawn === null ? PLACES : ([drawn, ...PLACES] as const)).filter(
       (place) => place !== 'face' || names.has(idIn(node, place)),
@@ -249,7 +248,7 @@ export function targetsAt(doc: PMNode, pos: number, words: ComponentWords): Targ
       const text = said(node);
       const isLine = node.type.name === 'paragraph' || node.type.name === 'heading';
       const listed = LISTED.has(node.type.name) && !(isLine && (whole || !saysMore(text)));
-      add(node, from, drawnIn(node) === null ? tagOf(node) : DRAWN_FIGURE_TAG, text, listed);
+      add(node, from, drawnIn(node) === null ? tagOf(node) : (drawnTag(node) ?? ''), text, listed);
       walk(node, from + 1, whole || WHOLE.has(node.type.name));
     });
   };

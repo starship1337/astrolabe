@@ -282,6 +282,26 @@ describe('view guard for third-party definitions', () => {
       /private data \(@answer\)/,
     ],
     [
+      'music without a note in the prompt',
+      withPrompt(element('astl-music', { music: 'M:', alt: 'A song' })),
+      /writes <astl-music> without music or alt inside <x-prompt>/,
+    ],
+    [
+      'music without words in the prompt',
+      withPrompt(element('astl-music', { music: 'C D' })),
+      /writes <astl-music> without music or alt inside <x-prompt>/,
+    ],
+    [
+      'music with the source still in it in the prompt',
+      withPrompt(element('astl-music', { music: 'C D', alt: 'A' }, [text('C D')])),
+      /writes content in <astl-music> inside <x-prompt>/,
+    ],
+    [
+      'the answer in the words of music',
+      withPrompt(element('astl-music', { music: 'C D', alt: 'a cat' })),
+      /private data \(@answer\)/,
+    ],
+    [
       'a figure in the prompt',
       withPrompt(element('figure', {}, [element('img', { src: 'https://x.org/a.png', alt: '' })])),
       /writes <figure> inside <x-prompt>/,

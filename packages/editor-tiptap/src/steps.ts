@@ -10,6 +10,7 @@ import {
   type EditorStepsEdit,
   type EditorStepsState,
   MAX_BADGE_PALETTE,
+  MUSIC_TAG,
   STEPS_VARIANTS,
 } from '@astl/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
@@ -39,7 +40,7 @@ import {
 import { CHART } from './charts.js';
 import { DIAGRAM } from './diagrams.js';
 import { BOX_EMPTY } from './frames.js';
-import { FIGURE, PICTURE } from './pictures.js';
+import { drawnTag, FIGURE, PICTURE } from './pictures.js';
 import { TABLE } from './tables.js';
 
 type Attributes = Record<string, string>;
@@ -255,14 +256,17 @@ export function currentStepsAt(
   return null;
 }
 
-/** Whether a block is a picture alone, as the player reads it: a figure, or a paragraph with one picture in it. */
+/**
+ * Whether a block is the picture of a step, as the player reads it: a figure, or a paragraph with one picture in it.
+ * Music stays with the words.
+ */
 function isPicture(block: PMNode): boolean {
-  if (block.type.name === FIGURE) return true;
+  if (block.type.name === FIGURE) return drawnTag(block) !== MUSIC_TAG;
   if (block.type.name !== 'paragraph') return false;
   let pictures = 0;
   return (
     block.children.every((child) => {
-      if (child.type.name === PICTURE) pictures++;
+      if (child.type.name === PICTURE && drawnTag(child) !== MUSIC_TAG) pictures++;
       else return child.type.name === 'hardBreak' || (child.isText && child.text?.trim() === '');
       return true;
     }) && pictures === 1

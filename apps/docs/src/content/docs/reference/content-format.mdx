@@ -155,10 +155,10 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - Besides `style` and `class`, as on any element, nothing else stays: `srcset`, `loading`, `title` and event handlers
   are removed (`ATTRIBUTE_REMOVED`). The player adds `loading="lazy"` and `decoding="async"`.
 - `<figure>` is a block for a picture with a caption: directly on a page (or in the document, or in a column of a
-  layout), like a block component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>` or
-  [`<astl-figure>`](#figures-and-graphs) and at most one `<figcaption>`, before or after it, and nothing else
-  (`FIGURE_INVALID`). In a prompt, an option or a card a figure is unwrapped (`ELEMENT_REMOVED`): use the picture alone
-  there, the option's text is its caption.
+  layout), like a block component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>`,
+  [`<astl-figure>`](#figures-and-graphs) or [`<astl-music>`](#music) and at most one `<figcaption>`, before or after it,
+  and nothing else (`FIGURE_INVALID`). In a prompt, an option or a card a figure is unwrapped (`ELEMENT_REMOVED`): use
+  the picture alone there, the option's text is its caption.
 - `<figcaption>` holds rich inline text, inline components included (a gap in a caption). Outside a figure it is
   unwrapped.
 - The player shows a picture in text as `display: var(--astl-picture-display, inline)`, never wider than its column;
@@ -216,6 +216,86 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   blue, red and green. Under forced colours it is drawn in the system's.
 - **It is public, all of it.** The view holds the whole drawing. The formula of an `unnamed` graph is not shown or
   described, but whoever reads the page's source finds it: where that is the answer, draw the graph through points.
+
+### Music
+
+```html
+<figure>
+  <astl-music id="song">
+M:3/4
+L:1/4
+K:G
+"G"D G A | "D"B2 A | "C"G E G | "D"F3 |]
+w: Lit-tle fish swims to the big blue sea.
+  </astl-music>
+  <figcaption>A song in G major</figcaption>
+</figure>
+<p>The song is in <astl-music id="metre" kind="inline">M:3/4</astl-music> time: each bar has
+  <astl-gap id="beats" type="number" answer="3"></astl-gap> beats.</p>
+
+<p><astl-music id="clap" kind="rhythm">
+M:4/4
+L:1/8
+B2 B2 BB B2 | B2 z2 B4 |]
+</astl-music></p>
+<p>This rhythm has <astl-gap id="rests" type="number" answer="1"></astl-gap> rest.</p>
+```
+
+- `<astl-music>` is music the author writes: a song with its words and the names of its chords, a rhythm to clap, a
+  metre or a single note in a sentence. The player draws it. It makes no sound: a recording goes in
+  [`<astl-audio>`](/reference/components/astl-audio/). Authors write it [in the editor](/reference/editor/#music), which
+  shows the music as they type. There is [a live example](/examples/music/).
+- It holds the notation alone, as text: the part of [ABC](https://abcnotation.com/wiki/abc:standard:v2.1) in the table
+  below, at most 10,000 characters. In it `<` is written `&lt;` and `&` is `&amp;`, as anywhere in HTML.
+- `kind` is the look. `staff`, the default: on five lines, with the clef and the key. `rhythm`: the notes, rests and bar
+  lines alone, all at one height whatever their letters are. `inline`: such a rhythm, or a metre alone, in a line of
+  text, as large as the letters around it and always on that one line; do not end a sentence with a note, as the full
+  stop after it would look like its dot. Another value is `ATTRIBUTE_INVALID`.
+- It is inline and stands wherever a [picture](#pictures) does: in text, headings, list items, captions, table cells and
+  links, in the rich children of components (prompts, options, cards), in reference sheets and in help. In a `<figure>`
+  it takes the place of the `<img>`. Where only plain text stands (accepted alternatives, the options of a select) it is
+  `PLACEMENT_INVALID`.
+- `id` is required, as on any element an editor selects (`ID_MISSING`, `ID_DUPLICATE`); no view holds it.
+- `alt` says what the music shows, for whoever cannot see it. Without it, the engine describes the notes: "Music, treble
+  clef, G major, 3/4 time. Bar 1: quarter notes D, G, A." and so on, then the chords and the words. Where there are more
+  than 16 notes and rests, it says how many bars there are instead. Write your own where the description would give an
+  answer away, as with the name of a note to read, where the point is how high a note is, which it does not say, or where
+  a sentence needs another form of the words: "How many quarter notes last as long as one half note?"
+- The description is in the language of its place (`lang`), in English or Polish. In any other language it is in English,
+  until the host adds a [catalog](/guides/i18n/#catalogs) for it.
+- **A slip costs one sign, not the exercise.** What is no notation or is not drawn here (`MUSIC_SIGN`), a bar that is
+  not as long as its metre (`MUSIC_BAR`) and more syllables than notes (`MUSIC_WORDS`) are warnings that name the line,
+  the first one with something in it being line 1. Everything else is drawn. The first bar, the last one and those
+  beside a repeat may be shorter. Music in which there is nothing to draw is an error (`MUSIC_INVALID`).
+- Its size is that of the text around it: the words under the notes are as large, and a staff is 2.4em high. Each line
+  of the notation starts a line of music, as wide as its notes need. In a narrower column it breaks at its bar lines,
+  and the clef and the key come again. A bar wider than the column is drawn smaller, its words no smaller than 14
+  pixels, and then broken between two notes; only notes under one beam stay together, however small that makes them. In
+  a table's cell bars stay whole: a table without the room for them scrolls. `width` in its `style` sizes it as it does
+  a picture: the staffs go on to its end.
+- It takes the ink of its place, in every theme and under forced colours. It runs from left to right in any language.
+- **It is public, all of it.** The view holds the notation, `G2` for a note on the second line. The name of a note a
+  student has to read is in the page's source, whatever the `alt` says.
+
+| To write | Notation |
+|---|---|
+| Notes | `C D E F G A B` from middle C up, `c d e f g a b` an octave higher. After a letter `,` is an octave lower and `'` one higher: `C,`, `c'`. The note that German and Polish call H is `B`, and their B is `_B` |
+| Sharps, flats and naturals | before the note: `^F`, `_B`, `=F`, and double `^^F`, `__B`. Those of the key stand at the clef |
+| Lengths | the unit in `L:1/4`, a quarter note, and a number after the note: `C2` twice as long, `C/2` or `C/` half as long, `C3/2` one and a half times. Without `L:` the unit is an eighth note, in a metre shorter than 3/4 a sixteenth |
+| Rests | `z`, with a length as a note has. `Z` is a rest for a whole bar, `x` one that nobody sees |
+| Beams | short notes with no space between them share one: `CD EF` |
+| Bar lines | `\|`, `\|\|`, and `\|]` at the end. `\|:` and `:\|` around what is played again, `\|1` and `:\|2` before its two endings |
+| Notes on one stem | `[CEG]2` |
+| Ties and slurs | `C2-C2`, `(CDE)` |
+| Triplets | `(3CDE`, and so the other tuplets, `(2` to `(9` |
+| Dotted pairs | `C>D`: the first note is one and a half times as long, the second half as long. `C&lt;D` is the other way round |
+| Over a note | the name of a chord `"G7"`, or words `"^clap"`, before it |
+| Metre and key | `M:3/4`, `M:C`, `M:C\|`. `K:G`, `K:F#m`, with `bass` for the bass clef: `K:F bass`. On lines of their own, or in brackets among the notes: `[M:2/4]` |
+| Tempo | `Q:1/4=88`, `Q:"Calmly"`, or both |
+| Words | a line `w:` under the line of notes, a syllable for each: a space or `-` after a syllable, `~` for a space inside one, `*` for a note without one, `_` for one that is held. A second `w:` line is a second verse |
+
+What ABC says about a tune (`T:`, `C:` and the like) is left out: a title stands on the page or in the caption. `%`
+starts a comment. Ornaments, grace notes, dynamics and a second voice are not drawn (`MUSIC_SIGN`).
 
 ### Horizontal rules
 
@@ -908,9 +988,9 @@ anything.
   right above it there.
 - `variant` is the look. `list` (the default): the numbers in circles down the side. `pictures`: the steps in a row,
   joined by arrows, each under its picture, which is the picture or the figure the step opens with (after its title),
-  drawn round and at one size whatever its own; a step without one shows its number that large. `strip`: the titles in a
-  row of arrow-shaped boxes, over a card for each step with something under its title. Another value is
-  `ATTRIBUTE_INVALID`.
+  drawn round and at one size whatever its own; a step without one shows its number that large. [Music](#music) is not
+  drawn round: it stays with the words. `strip`: the titles in a row of arrow-shaped boxes, over a card for each step
+  with something under its title. Another value is `ATTRIBUTE_INVALID`.
 - `palette` on a step, 1 to 8, is its colour of the author palette in a strip; without it the steps take the colours in
   turn. The other looks do not use it.
 - A row is there only where all of it fits, a strip's titles on two lines at most: elsewhere, and always on a phone, the
@@ -942,7 +1022,8 @@ anything.
   a block component is `PLACEMENT_INVALID`.
 - `speaker` is the name of who speaks. A picture the bubble opens with, an `<img>` or an `<astl-figure>` before any word,
   is theirs: the player shows it in a round beside the bubble, at one size whatever its own, with the name under it.
-  Without a picture the name stands there. A picture that opens the words, not the speaker's, goes in a `<span>`.
+  Without a picture the name stands there. A picture that opens the words, not the speaker's, goes in a `<span>`;
+  [music](#music) is always part of the words.
 - Screen readers say who speaks, then the words as a quotation ("Ola says:"), so a bubble needs a name, or a picture whose
   `alt` tells who it shows; with neither there is the warning `BUBBLE_SPEAKER_MISSING`. Beside a name the picture's `alt`
   may be empty.
