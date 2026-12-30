@@ -24,6 +24,7 @@
   "help.whyQuestion": "Explanation for this question",
   "help.whyPage": "Explanation for this page",
   "help.whyTask": "Explanation for this task",
+  "help.advice": "Advice:",
   "help.closeHint": "Close the hint",
   "help.closeWhy": "Close the explanation",
   "error.hints_not_allowed": "Hints are not available in this exercise.",

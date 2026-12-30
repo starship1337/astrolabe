@@ -56,6 +56,13 @@ export const HELP_ATTRIBUTES: readonly string[] = [
   'feedback',
 ];
 
+/**
+ * The view attribute of a document or a page with advice by its score (score-bands.ts), so that a player gives the page
+ * a Check and says which check completes the exercise (`CheckRequest.complete`). As the attributes of help: sources never
+ * carry it, the engine writes it, the player reads it.
+ */
+export const SCORE_BANDS_ATTRIBUTE = 'score-bands';
+
 /** A feedback text as a student gets it: the variant of the verdict and the author's text (HTML of format 1). */
 export interface Feedback {
   /** The verdict's variant; its text is the `incorrect` one when a partial verdict has none of its own. */

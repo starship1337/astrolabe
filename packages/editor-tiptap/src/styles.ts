@@ -10,6 +10,7 @@ import {
   inkCss,
   mathCss,
   nativeSelectCss,
+  PALETTE,
   stepsCss,
   tableCss,
   taskCss,
@@ -18,6 +19,11 @@ import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
 export const SURFACE_CLASS = 'astl-surface';
+
+/** The palette colour of a band of scores (`data-band`): beside its text and on the bar. */
+const bandPalette = unsafeCSS(
+  PALETTE.map((color, i) => `.astl-surface [data-band='${i + 1}']{--band:var(--astl-${color})}`).join(''),
+);
 
 /**
  * The surface's own stylesheet, adopted by the document (or shadow root) that holds `<astl-editor>`, since the surface
@@ -776,6 +782,7 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-help-head select {
     box-sizing: border-box;
+    max-inline-size: 100%;
     min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     padding-block: 0;
     padding-inline: var(--astl-space-2);
@@ -826,6 +833,100 @@ const baseSurfaceStyles: CSSResult = css`
     block-size: 0;
     color: var(--astl-ink-muted);
     pointer-events: none;
+  }
+  /* Advice by score: the bar of its bands from 0 to 100% with a mark where each begins, then each band beside a stripe
+     in its colour, its line of numbers, its text. A score in no band leaves the bar empty there. */
+  .astl-surface .astl-band {
+    margin-block: var(--astl-space-2);
+    padding-inline-start: var(--astl-space-2);
+    border-inline-start: 0.375rem solid var(--band);
+  }
+  ${bandPalette}
+  .astl-surface .astl-bands-scale {
+    margin-block-start: var(--astl-space-1);
+    color: var(--astl-ink-muted);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-small);
+    font-style: normal;
+    font-weight: 400;
+  }
+  .astl-surface .astl-bands-bar {
+    position: relative;
+    overflow: hidden;
+    block-size: 0.875rem;
+    border: 1px solid var(--astl-outline);
+    border-radius: var(--astl-radius-pill);
+    background: var(--astl-surface);
+  }
+  .astl-surface .astl-bands-bar > span {
+    position: absolute;
+    inset-block: 0;
+    background: var(--band);
+    forced-color-adjust: none;
+  }
+  .astl-surface .astl-bands-bar > span + span {
+    border-inline-start: 2px solid var(--astl-surface);
+  }
+  .astl-surface .astl-bands-marks {
+    position: relative;
+    block-size: 1.5em;
+  }
+  /* A mark, as wide as nothing, stands at its percentage with its words centred; the first and last stay on the bar. */
+  .astl-surface .astl-bands-marks > span {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .astl-surface .astl-bands-marks > span:first-child {
+    justify-content: flex-start;
+  }
+  .astl-surface .astl-bands-marks > span:last-child {
+    justify-content: flex-end;
+  }
+  @container (max-inline-size: 34rem) {
+    .astl-surface .astl-bands-marks > [data-near] {
+      display: none;
+    }
+  }
+  .astl-surface .astl-band label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--astl-space-1);
+    font-weight: 400;
+  }
+  .astl-surface .astl-band input {
+    box-sizing: border-box;
+    inline-size: 4.5em;
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--astl-space-2);
+    border: 1px solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+  }
+  .astl-surface .astl-band input:focus-visible {
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
+  }
+  /* The only band goes with its box. */
+  .astl-surface .astl-band[data-only] .astl-help-remove {
+    display: none;
+  }
+  .astl-surface .astl-bands-notes {
+    display: grid;
+    gap: var(--astl-space-1);
+    margin-block: var(--astl-space-2) var(--astl-space-1);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-small);
+    font-style: normal;
+    line-height: 1.4;
+  }
+  .astl-surface .astl-bands-notes:empty {
+    display: none;
   }
   /* A frame's tags: the help for students its component has, small pills in its tab. Each is a 24px target that keeps
      the tab as high as its line; its focus ring hugs the pill, so it stays off the tab's line above when the tab wraps. */

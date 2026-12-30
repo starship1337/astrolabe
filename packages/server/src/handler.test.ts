@@ -937,3 +937,70 @@ describe('rubrics of open answers', () => {
     await expectProblem(await quiet.post('check', { answers: {}, element: quiet.spoons }), 'not_found', 404);
   });
 });
+
+describe('advice by score', () => {
+  const advised = (policy: AttemptPolicy = PRACTICE_POLICY) =>
+    setup(policy, { fixture: getFixture('gap/gap-score-bands-polish') });
+  const refs = async () => ({
+    warsaw: await resolveRef('warsaw'),
+    prague: await resolveRef('prague'),
+    vistula: await resolveRef('vistula'),
+    p1: await resolveRef('page:p1'),
+  });
+  /** Three of five: 60%, in the band from 50 to 84, and two of three on the first page. */
+  const three = async () => {
+    const { warsaw, prague, vistula } = await refs();
+    return { [warsaw]: 'Warszawa', [prague]: 'Praga', [vistula]: 'Wisła' };
+  };
+  const MIDDLE = expect.stringMatching(/^<p>Nieźle, większość już umiesz/);
+  const PAGE = '<p>Stolice sąsiadów już znasz. Czas na rzeki.</p>';
+
+  it('a hand-in brings the one text for the score of the document and of the page, in a test too', async () => {
+    const { p1 } = await refs();
+    for (const policy of [PRACTICE_POLICY, TEST_POLICY]) {
+      const { post, memory, attempt } = await advised(policy);
+      const body = await expectJson(await post('submit', { answers: await three() }));
+      expect(body.advice, policy.mode).toEqual({ document: MIDDLE, pages: { [p1]: PAGE } });
+      expect((await memory.submission(attempt.id))?.response, policy.mode).toEqual(body);
+    }
+    const silent = await advised({ ...TEST_POLICY, reveal: 'nothing' });
+    expect(await expectJson(await silent.post('submit', { answers: await three() }))).not.toHaveProperty(
+      'advice',
+    );
+  });
+
+  it('a check that completes the others brings the document’s, by all the answers sent, counted once', async () => {
+    const { post, memory, attempt } = await advised();
+    const { vistula } = await refs();
+    const some = { answers: await three(), element: vistula };
+    expect(await expectJson(await post('check', some))).not.toHaveProperty('advice');
+    expect(await expectJson(await post('check', { ...some, complete: false }))).not.toHaveProperty('advice');
+    const body = await expectJson(await post('check', { ...some, complete: true }));
+    expect((body.result as GradeResult).groups.map((g) => g.id)).toEqual([vistula]);
+    expect(body.advice).toEqual({ document: MIDDLE });
+    expect((await memory.get(attempt.id))?.checksUsed).toBe(3);
+  });
+
+  it('complete is true or false: 400 for anything else', async () => {
+    const { post } = await advised();
+    for (const complete of ['true', 1, null, {}])
+      await expectProblem(await post('check', { answers: {}, complete }), 'invalid_request', 400);
+  });
+
+  it('counts the hints this attempt used', async () => {
+    const { post } = await advised();
+    const { warsaw, prague, vistula } = await refs();
+    const request = {
+      answers: { [warsaw]: 'Warszawa', [prague]: 'Praga', [vistula]: 'Wisła' },
+      element: vistula,
+      complete: true,
+    };
+    await post('hint', { element: vistula });
+    expect((await expectJson(await post('check', request))).advice).toEqual({ document: MIDDLE });
+    // 1.5 of 5 points is 30%, where two of five would be 40%.
+    const { [prague]: _, ...fewer } = request.answers;
+    expect((await expectJson(await post('check', { ...request, answers: fewer }))).advice).toEqual({
+      document: '<p>Powtórz lekcje 1-3 i spróbuj jeszcze raz.</p>',
+    });
+  });
+});

@@ -167,12 +167,13 @@ describe('httpChecker', () => {
     }
   });
 
-  it('passes feedback, explanations and rubrics on when they are objects', async () => {
+  it('passes feedback, explanations, rubrics and advice on when they are objects', async () => {
     const feedback = { kd3f: { variant: 'partial', html: '<p>Almost.</p>' } };
     const explanations = { kd3f: 'Because.' };
     const rubrics = { kd4f: { modelAnswer: 'So.', criteria: [] } };
+    const advice = { document: '<p>Go on.</p>', pages: { k7q2: '<p>Look again.</p>' } };
     const { fetch } = fakeFetch(() =>
-      json({ result: RESULT, checksLeft: null, feedback, explanations, rubrics }),
+      json({ result: RESULT, checksLeft: null, feedback, explanations, rubrics, advice }),
     );
     expect(await httpChecker({ endpoint: '/a', fetch }).check({ answers: {}, element: 'kd3f' })).toEqual({
       result: RESULT,
@@ -180,9 +181,10 @@ describe('httpChecker', () => {
       feedback,
       explanations,
       rubrics,
+      advice,
     });
     const none = fakeFetch(() =>
-      json({ result: RESULT, checksLeft: null, feedback: [], explanations: 'x', rubrics: null }),
+      json({ result: RESULT, checksLeft: null, feedback: [], explanations: 'x', rubrics: null, advice: 'y' }),
     );
     expect(await httpChecker({ endpoint: '/a', fetch: none.fetch }).check({ answers: {} })).toEqual({
       result: RESULT,

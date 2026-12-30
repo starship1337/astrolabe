@@ -14,6 +14,8 @@ export interface KeySecrets {
   readonly help: readonly string[];
   /** Model answers and the HTML of criteria: only where the policy lets them through. */
   readonly rubrics: readonly string[];
+  /** The HTML of the advice by score: only as the one text for the score a response brings. */
+  readonly advice: readonly string[];
   /** Grader's notes: never. */
   readonly notes: readonly string[];
 }
@@ -41,7 +43,9 @@ export function keySecrets(key: AnswerKey): KeySecrets {
     ...(r.modelAnswer === null ? [] : [r.modelAnswer]),
   ]);
   const notes = found.flatMap((r) => (r.graderNote === null ? [] : [r.graderNote]));
-  return { texts, correctOptions, help, rubrics, notes };
+  const { document = [], pages = {} } = key.scoreBands ?? {};
+  const advice = [...document, ...Object.values(pages).flat()].map((band) => band.html);
+  return { texts, correctOptions, help, rubrics, advice, notes };
 }
 
 /**
@@ -106,6 +110,8 @@ export function findLeaks(body: string, secrets: KeySecrets, options: LeakOption
       secrets.rubrics.some((r) => text.includes(r))
     )
       leaks.push(`${path}: text of a rubric`);
+    if (!path.startsWith('advice.') && secrets.advice.some((a) => text.includes(a)))
+      leaks.push(`${path}: advice by score`);
     if (secrets.notes.some((note) => text.includes(note))) leaks.push(`${path}: a grader's note`);
   };
   const walk = (value: unknown, path: string): void => {

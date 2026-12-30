@@ -122,10 +122,14 @@ import {
   RUBRIC_TAG,
   RUBRIC_TAGS,
   RULE_TAG,
+  SCORE_BAND_TAG,
+  SCORE_BANDS_SCOPES,
+  SCORE_BANDS_TAG,
   SCORING_ATTRIBUTES,
   SCRATCHPAD_ATTRIBUTE,
   SCRATCHPAD_GRAPHS_ATTRIBUTE,
   SCRATCHPAD_SWITCH,
+  type ScoreBand,
   type Severity,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -138,6 +142,7 @@ import {
   SUBTASK_LEVELS,
   SUBTASK_TAG,
   SUPPORTED_FORMATS,
+  scoreBandFaults,
   TABLE_BODY_TAG,
   TABLE_CAPTION_TAG,
   TABLE_CELL_TAG,
@@ -281,12 +286,19 @@ export interface RubricRecord {
   readonly graderNote: string | null;
 }
 
+/** A band of `astl-score-bands` as the source has it: its percentages and its sanitised text. */
+export interface ScoreBandRecord extends ScoreBand {
+  readonly content: readonly Node[];
+}
+
 export interface PageRecord {
   /** null for the implicit page of a document without pages. */
   readonly sourceId: string | null;
   readonly label: string | null;
   /** The help placed directly on the page, taken out of it; null for none. */
   readonly help: HelpRecord | null;
+  /** The advice by the page's score, taken out of it; empty for none. */
+  readonly scoreBands: readonly ScoreBandRecord[];
 }
 
 /** A reference sheet (`astl-reference`), taken out of the tree: it is no page, nor part of one. */
@@ -317,6 +329,8 @@ export interface DocRecord {
   readonly paper: Paper;
   readonly explicitPages: boolean;
   readonly pages: readonly PageRecord[];
+  /** The advice by the score of the whole document, taken out of the page it stands on; empty for none. */
+  readonly scoreBands: readonly ScoreBandRecord[];
   /** In source order. */
   readonly references: readonly ReferenceRecord[];
   /** The `style` of the implicit page of a document without pages, which only the view has: its rule's, or null. */
@@ -398,6 +412,12 @@ interface HelpParts {
   explanation: readonly Node[] | null;
   readonly feedback: Partial<Record<FeedbackVariant, readonly Node[]>>;
   readonly where: { readonly tag: string; readonly at: Where }[];
+}
+
+/** An `astl-score-bands` as read: with nothing to grade where its points come from, nothing could ever show it. */
+interface ScoreBandsParts {
+  readonly bands: readonly ScoreBandRecord[];
+  readonly at: Where;
 }
 
 const noHelp = (): HelpParts => ({ hints: [], explanation: null, feedback: {}, where: [] });
@@ -737,6 +757,8 @@ class Analyser {
   private readonly gradedPages = new Set<number>();
   /** The help placed directly on each page, by page index. */
   private readonly pageHelp = new Map<number, HelpParts>();
+  /** The advice by score: of each page, by page index, and of the document. */
+  private readonly scoreBands = new Map<number | typeof DOC_TAG, ScoreBandsParts>();
   private explicitPages = false;
   /** How the tasks are numbered (`task-numbering`), and the number of the last one so far. */
   private taskNumbering: (typeof TASK_NUMBERINGS)[number] = 'page';
@@ -776,6 +798,7 @@ class Analyser {
     const open = [...options.definitions.values()].filter(({ manifest }) => takesRubric(manifest));
     if (open.length > 0) this.owners.set(RUBRIC_TAG, open.map(({ manifest }) => manifest.tag).join(', '));
     for (const tag of RUBRIC_TAGS) if (tag !== RUBRIC_TAG) this.owners.set(tag, RUBRIC_TAG);
+    this.owners.set(SCORE_BAND_TAG, SCORE_BANDS_TAG);
   }
 
   run(source: string): Analysis {
@@ -896,7 +919,8 @@ class Analyser {
         const index = pages.length;
         const page = this.visitPage(el, index, place, base);
         const help = this.pageHelpOf(index);
-        if (help !== null && own(el.attrs, PAGE_CHECK_ATTRIBUTE) === undefined) {
+        const scoreBands = this.scoreBandsOf(index);
+        if ((help !== null || scoreBands.length > 0) && own(el.attrs, PAGE_CHECK_ATTRIBUTE) === undefined) {
           const where: Where = {
             order: place.order,
             page: own(el.attrs, 'id') ?? null,
@@ -911,14 +935,20 @@ class Analyser {
             'warning',
           );
         }
-        pages.push({ sourceId: own(el.attrs, 'id') ?? null, label: own(el.attrs, 'label') ?? null, help });
+        pages.push({
+          sourceId: own(el.attrs, 'id') ?? null,
+          label: own(el.attrs, 'label') ?? null,
+          help,
+          scoreBands,
+        });
         pageNodes.set(page, index);
         return [page];
       });
     } else {
       children = this.visitNodes(body, scope, DOC_TAG, sheet);
-      pages.push({ sourceId: null, label: null, help: this.pageHelpOf(0) });
+      pages.push({ sourceId: null, label: null, help: this.pageHelpOf(0), scoreBands: [] });
     }
+    const scoreBands = this.scoreBandsOf(DOC_TAG);
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
     else if (this.componentCount === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
@@ -933,6 +963,7 @@ class Analyser {
       paper: this.docPaper,
       explicitPages: explicit,
       pages,
+      scoreBands,
       references,
       pageStyle: own(implicit, 'style') ?? null,
       pageNodes,
@@ -1246,18 +1277,19 @@ class Analyser {
     if (HELP_TAGS.has(tag)) {
       const host = scope.host;
       const own = host !== null && directlyIn(host, scope);
-      const onPage =
-        host === null &&
-        scope.help === null &&
-        (scope.parent === PAGE_TAG || (scope.parent === DOC_TAG && !this.explicitPages));
       const task =
         host === null && scope.help === null && scope.parent === TASK_TAG ? scope.taskHelp : undefined;
       if (own) this.visitHelp(el, scope, place, where, host.help, host);
       else if (scope.reference !== null) this.refuse(tag, scope.reference, where);
-      else if (onPage) this.visitHelp(el, scope, place, where, this.pageHelpParts(scope.pageIndex), null);
+      else if (this.onPage(scope))
+        this.visitHelp(el, scope, place, where, this.pageHelpParts(scope.pageIndex), null);
       else if (task !== undefined) this.visitHelp(el, scope, place, where, task, null);
       // Misplaced help goes with its content: it may hold the answer, and must not reach the view.
       else this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+      return [];
+    }
+    if (tag === SCORE_BANDS_TAG) {
+      this.visitScoreBands(el, scope, place, where);
       return [];
     }
     if (tag === RUBRIC_TAG && scope.host !== null && directlyIn(scope.host, scope)) {
@@ -3000,6 +3032,15 @@ class Analyser {
     return element(child.tag, attrs, this.visitNodes(child, inner, place.path));
   }
 
+  /** Directly on a page, or in a document without pages: where a page's own help and advice by score stand. */
+  private onPage(scope: Scope): boolean {
+    return (
+      scope.host === null &&
+      scope.help === null &&
+      (scope.parent === PAGE_TAG || (scope.parent === DOC_TAG && !this.explicitPages))
+    );
+  }
+
   private pageHelpParts(index: number): HelpParts {
     const known = this.pageHelp.get(index);
     if (known !== undefined) return known;
@@ -3087,6 +3128,76 @@ class Analyser {
       parts.feedback[when] = content;
     } else parts.hints.push({ content, cost, importance });
     parts.where.push({ tag, at: where });
+  }
+
+  /**
+   * Advice by score, where a page's help stands and never into the tree (compile puts it into the key): bands of whole
+   * percentages, each with a text as help has one. What is wrong with their ranges is told once every one is read, an
+   * empty band's included: that its text is missing is said of it already.
+   */
+  private visitScoreBands(el: ElementNode, scope: Scope, place: Place, where: Where): void {
+    const tag = el.tag;
+    if (scope.reference !== null) {
+      this.refuse(tag, scope.reference, where);
+      return;
+    }
+    if (!this.onPage(scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+      return;
+    }
+    this.onlyAttributes(el, ['score'], where);
+    const written = own(el.attrs, 'score') ?? SCORE_BANDS_SCOPES[0];
+    const score = SCORE_BANDS_SCOPES.find((name) => name === written);
+    if (score === undefined) this.invalid(tag, 'score', written, 'enum', SCORE_BANDS_SCOPES, where);
+    const errorsBefore = this.errors;
+    const ranges: ScoreBand[] = [];
+    const bands: ScoreBandRecord[] = [];
+    const children = this.visitNodes(el, scope, place.path, (child, childPlace) => {
+      const at = this.where(scope, childPlace, child.tag);
+      if (child.tag !== SCORE_BAND_TAG) {
+        this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: child.tag }, at);
+        return [];
+      }
+      this.onlyAttributes(child, ['min', 'max'], at);
+      const range = { min: own(child.attrs, 'min') ?? '0', max: own(child.attrs, 'max') ?? '100' };
+      const [min, max] = [parseIntegerValue(range.min), parseIntegerValue(range.max)];
+      const content = this.visitKeySide(child, scope, childPlace, 'flow', null);
+      if (min === null || max === null || min < 0 || max > 100 || min > max)
+        this.add(EngineIssue.SCORE_BAND_RANGE_INVALID, range, at);
+      else ranges.push({ min, max });
+      if (isBlank(content)) this.add(EngineIssue.HELP_EMPTY, { tag: child.tag }, at, 'warning');
+      else if (min !== null && max !== null) bands.push({ min, max, content });
+      return [];
+    });
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value)))
+      this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: 'text' }, where);
+    if (this.errors === errorsBefore && ranges.length > 0) {
+      const { overlaps, gaps } = scoreBandFaults(ranges);
+      const told = (range: ScoreBand): IssueParams => ({
+        ...range,
+        one: range.min === range.max ? 'yes' : 'no',
+      });
+      for (const range of overlaps) this.add(EngineIssue.SCORE_BANDS_OVERLAP, told(range), where);
+      for (const range of gaps) this.add(EngineIssue.SCORE_BANDS_GAP, told(range), where, 'warning');
+    }
+    if (ranges.length === 0 && this.errors === errorsBefore)
+      this.add(EngineIssue.HELP_EMPTY, { tag }, where, 'warning');
+    if (score === undefined) return;
+    // A document without pages is its own page: whose score it is makes no difference there.
+    const of = score === 'page' && this.explicitPages ? scope.pageIndex : DOC_TAG;
+    if (this.scoreBands.has(of))
+      this.add(EngineIssue.SCORE_BANDS_DUPLICATE, { score: of === DOC_TAG ? 'document' : 'page' }, where);
+    else this.scoreBands.set(of, { bands, at: where });
+  }
+
+  /** The advice by the score of a page or the document, once that is read: with no points there, none could show. */
+  private scoreBandsOf(of: number | typeof DOC_TAG): readonly ScoreBandRecord[] {
+    const parts = this.scoreBands.get(of);
+    if (parts === undefined) return [];
+    if (of === DOC_TAG ? this.gradedPages.size > 0 : this.gradedPages.has(of)) return parts.bands;
+    const params = { score: of === DOC_TAG ? 'document' : 'page' };
+    this.add(EngineIssue.SCORE_BANDS_UNGRADED, params, parts.at, 'warning');
+    return [];
   }
 
   /** Content that goes into the key, of `host` or of a page: without components, and without styles (`inline`). */

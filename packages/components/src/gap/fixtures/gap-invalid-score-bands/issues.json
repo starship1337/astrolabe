@@ -1,0 +1,87 @@
+[
+  {
+    "code": "SCORE_BANDS_OVERLAP",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p1 > astl-score-bands[1]"
+  },
+  {
+    "code": "SCORE_BANDS_GAP",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > astl-score-bands[1]"
+  },
+  {
+    "code": "HELP_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > astl-score-bands[1] > astl-score-band[3]"
+  },
+  {
+    "code": "SCORE_BANDS_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p1 > astl-score-bands[2]"
+  },
+  {
+    "code": "PAGE_HELP_UNCHECKED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p2"
+  },
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1]"
+  },
+  {
+    "code": "CHILD_UNEXPECTED",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1]"
+  },
+  {
+    "code": "SCORE_BAND_RANGE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1] > astl-score-band[1]"
+  },
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1] > astl-score-band[2]"
+  },
+  {
+    "code": "SCORE_BAND_RANGE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1] > astl-score-band[2]"
+  },
+  {
+    "code": "SCORE_BAND_RANGE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1] > astl-score-band[3]"
+  },
+  {
+    "code": "CHILD_UNEXPECTED",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[1] > p[1]"
+  },
+  {
+    "code": "HELP_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p2 > astl-score-bands[2]"
+  },
+  {
+    "code": "SCORE_BANDS_UNGRADED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p3 > astl-score-bands[1]"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p3 > astl-score-bands[2]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p3 > astl-columns[1] > astl-column[1] > astl-score-bands[1]"
+  },
+  {
+    "code": "CHILD_OUTSIDE",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p3 > astl-score-band[1]"
+  }
+]

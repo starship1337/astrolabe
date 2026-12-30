@@ -133,7 +133,7 @@ inside it: [the inspector](#the-inspector), and its help for students as `inspec
 `inspector-rubric-picture`, `inspector-rubric-tool`, `inspector-rubric-add`, `inspector-rubric-remove`,
 `inspector-rubric-total` and `inspector-rubric-clear`: [Grading an open answer](#grading-an-open-answer); and
 `inspector-check-targets` and `inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview` (with its player's help parts
-`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-hint-key`, `preview-hint-button-key`, `preview-hint-label-key`, `preview-hint-star`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows), and its [rubric parts](/reference/player/#parts) as `preview-rubric`, `preview-rubric-actions` ... `preview-rubric-missing`). The insert menus have no part of their own:
+`preview-help`, `preview-check`, `preview-check-summary`, `preview-advice`, `preview-advice-icon`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-hint-key`, `preview-hint-button-key`, `preview-hint-label-key`, `preview-hint-star`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows), and its [rubric parts](/reference/player/#parts) as `preview-rubric`, `preview-rubric-actions` ... `preview-rubric-missing`). The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
@@ -470,6 +470,24 @@ question with an explanation takes no second one, and says so in the list. The p
 exercise under `PRACTICE_POLICY`: a Check for each question, hints, feedback and "Why?" as students get them. A host
 whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
 what they get.
+
+### Advice by score
+
+"Elements" has "Advice by score" ("Rada zależna od wyniku"): the [bands of
+scores](/reference/content-format/#advice-by-score) with a text for each. It goes on the page itself, after the block
+with the cursor, with two empty bands, below half of the points and from half up, and the cursor in the first. It is by
+the points of the whole exercise; where there is such advice already, by those of its page. A reference sheet has no
+points, so the menu leaves it out there.
+
+- **The box** says whose points it goes by, in a select. Under it a bar shows the bands from 0 to 100%, in the colours of
+  the stripes beside their texts. Each band has two fields, where it begins and ends, and its text, written in place
+  like any other. A field is written once it is left; beyond the scale it takes its end.
+- **"Add a band"** makes one for the lowest scores that have none, else for the upper half of the widest band. A cross
+  takes a band away, as Backspace or Delete does an empty one; the cross in the box's head takes away the whole advice.
+- **Scores in two bands or in none** are said in the box at once, in the words of the issues (`SCORE_BANDS_OVERLAP`,
+  `SCORE_BANDS_GAP`), until they fit.
+- **For a host's own insert menu**: `insertScoreBands(adapter)` (from `@astl/astrolabe/editor`, or `@astl/editor`) does the
+  same, with the kit's messages `insert.scoreBands` and `insert.scoreBands.description` for its label and line.
 
 ### Grading an open answer
 

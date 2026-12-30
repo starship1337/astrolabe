@@ -177,11 +177,12 @@ const MAX_CHECK_ELEMENTS = 1000;
  */
 function parseRequest(action: Action, value: unknown): Parsed | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const { answers, page, element, elements, scratchpads } = value as {
+  const { answers, page, element, elements, complete, scratchpads } = value as {
     answers?: unknown;
     page?: unknown;
     element?: unknown;
     elements?: unknown;
+    complete?: unknown;
     scratchpads?: unknown;
   };
   const optional = (v: unknown) => v === undefined || typeof v === 'string';
@@ -201,11 +202,13 @@ function parseRequest(action: Action, value: unknown): Parsed | null {
       elements.every((id) => typeof id === 'string'));
   if (!optional(page) || !optional(element) || !list) return null;
   if ([page, element, elements].filter((scope) => scope !== undefined).length > 1) return null;
+  if (complete !== undefined && typeof complete !== 'boolean') return null;
   const request: CheckRequest = {
     answers,
     ...(page === undefined ? {} : { page: page as string }),
     ...(element === undefined ? {} : { element: element as string }),
     ...(elements === undefined ? {} : { elements: elements as string[] }),
+    ...(complete === undefined ? {} : { complete }),
   };
   return { action, request };
 }
@@ -251,9 +254,9 @@ function pastDeadline(policy: AttemptPolicy, now: number, grace = 0): boolean {
 
 /**
  * Creates the grading endpoint. It answers only protocol-1 requests and never sends key data: check responses carry
- * the GradeResult, hints go out one at a time when the policy offers them, feedback, explanations and rubrics (without
- * their points and grader's notes) when the policy shows them (`helpShown`), and solutions with a submit only when the
- * attempt's policy reveals answers.
+ * the GradeResult and the advice for its score, hints go out one at a time when the policy offers them, feedback,
+ * explanations and rubrics (without their points and grader's notes) when the policy shows them (`helpShown`), and
+ * solutions with a submit only when the attempt's policy reveals answers.
  */
 export function createGradingHandler(options: GradingHandlerOptions): GradingHandler {
   const { engine, attempts } = options;
@@ -297,10 +300,11 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
             ? { elements }
             : {};
     const result = engine.grade(key, request.answers, { ...scope, ...hintsOf(counted) });
+    const whole = request.complete ? engine.grade(key, request.answers, hintsOf(counted)) : undefined;
     return json({
       result,
       checksLeft: max === null ? null : Math.max(0, max - counted.checksUsed),
-      ...resultHelp(key, result, helpShown(policy, 'check'), element ?? elements),
+      ...resultHelp(key, result, helpShown(policy, 'check'), element ?? elements, whole),
     });
   }
 

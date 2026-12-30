@@ -65,6 +65,7 @@ export type {
   HintRequest,
   HintResponse,
   ResultHelp,
+  ScoreAdvice,
   SubmitRequest,
   SubmitResponse,
 } from './checker.js';
@@ -89,6 +90,8 @@ export type {
   KeyHelp,
   KeyHint,
   KeyRubric,
+  KeyScoreBand,
+  KeyScoreBands,
   KeySlot,
   Metadata,
   PageMetadata,
@@ -260,6 +263,7 @@ export {
   HELP_TAGS,
   HINT_IMPORTANCES,
   HINT_TAG,
+  SCORE_BANDS_ATTRIBUTE,
 } from './help.js';
 export type { CatalogProblem } from './i18n/check.js';
 export { checkCatalog, compareCatalogs } from './i18n/check.js';
@@ -344,6 +348,15 @@ export {
   RUBRIC_TAGS,
   unindented,
 } from './rubric.js';
+export type { ScoreBand, ScoreBandFaults, ScoreBandsScope } from './score-bands.js';
+export {
+  SCORE_BAND_TAG,
+  SCORE_BANDS_SCOPES,
+  SCORE_BANDS_TAG,
+  SCORE_BANDS_TAGS,
+  scoreBandFaults,
+  scoreBandOf,
+} from './score-bands.js';
 export type { ScoringGroup, ScoringItem, ScoringRule } from './scoring.js';
 export { groupMax, itemCount, SCORING_RULES } from './scoring.js';
 export type { GradeContext, NormalisationProfile, SlotKind } from './slots.js';

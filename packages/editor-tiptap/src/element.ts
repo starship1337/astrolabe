@@ -514,6 +514,8 @@ const PREVIEW_PARTS = [
   'help',
   'check',
   'check-summary',
+  'advice',
+  'advice-icon',
   'help-actions',
   'check-button',
   'hint-offer',

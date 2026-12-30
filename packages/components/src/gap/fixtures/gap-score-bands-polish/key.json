@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "f21178f3422a1d61bdffa7ebead9ee97224524eaee4a2a81d26ea40e6f29f855",
+  "pages": ["korgugj5gwfme5mjs", "kuc7wahlgmjngxn5h"],
+  "slots": {
+    "k2awkidfbjifclmg6": {
+      "kind": "text",
+      "group": "k2awkidfbjifclmg6",
+      "page": "korgugj5gwfme5mjs",
+      "key": {
+        "accept": ["Warszawa"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "katm67ditr5as5bol": {
+      "kind": "text",
+      "group": "katm67ditr5as5bol",
+      "page": "korgugj5gwfme5mjs",
+      "key": {
+        "accept": ["Praga", "Praha"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kenvfph3afdwaoqzy": {
+      "kind": "text",
+      "group": "kenvfph3afdwaoqzy",
+      "page": "korgugj5gwfme5mjs",
+      "key": {
+        "accept": ["Bratysława"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k35lg2qexasfrmv6i": {
+      "kind": "text",
+      "group": "k35lg2qexasfrmv6i",
+      "page": "kuc7wahlgmjngxn5h",
+      "key": {
+        "accept": ["Wisła"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kuvs2ombwgux5zg6i": {
+      "kind": "text",
+      "group": "kuvs2ombwgux5zg6i",
+      "page": "kuc7wahlgmjngxn5h",
+      "key": {
+        "accept": ["Wrocław"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "k2awkidfbjifclmg6",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k2awkidfbjifclmg6"],
+      "page": "korgugj5gwfme5mjs"
+    },
+    {
+      "id": "katm67ditr5as5bol",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["katm67ditr5as5bol"],
+      "page": "korgugj5gwfme5mjs"
+    },
+    {
+      "id": "kenvfph3afdwaoqzy",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kenvfph3afdwaoqzy"],
+      "page": "korgugj5gwfme5mjs"
+    },
+    {
+      "id": "k35lg2qexasfrmv6i",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k35lg2qexasfrmv6i"],
+      "page": "kuc7wahlgmjngxn5h"
+    },
+    {
+      "id": "kuvs2ombwgux5zg6i",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kuvs2ombwgux5zg6i"],
+      "page": "kuc7wahlgmjngxn5h"
+    }
+  ],
+  "help": {
+    "k35lg2qexasfrmv6i": {
+      "hints": [
+        {
+          "html": "Płynie przez Kraków.",
+          "cost": 0.5
+        }
+      ],
+      "explanation": null,
+      "feedback": {}
+    }
+  },
+  "scoreBands": {
+    "document": [
+      {
+        "min": 0,
+        "max": 49,
+        "html": "<p>Powtórz lekcje 1-3 i spróbuj jeszcze raz.</p>"
+      },
+      {
+        "min": 50,
+        "max": 84,
+        "html": "<p>Nieźle, większość już umiesz. Zanim pójdziesz dalej:</p><ul><li><p>przejrzyj zadania z błędem,</p></li><li><p>przeczytaj jeszcze raz lekcję 3.</p></li></ul>"
+      },
+      {
+        "min": 85,
+        "max": 100,
+        "html": "<p>Świetnie, możesz iść dalej!</p>"
+      }
+    ],
+    "pages": {
+      "korgugj5gwfme5mjs": [
+        {
+          "min": 0,
+          "max": 49,
+          "html": "<p>Zajrzyj do <strong>atlasu</strong> i spróbuj jeszcze raz.</p>"
+        },
+        {
+          "min": 50,
+          "max": 100,
+          "html": "<p>Stolice sąsiadów już znasz. Czas na rzeki.</p>"
+        }
+      ]
+    }
+  }
+}

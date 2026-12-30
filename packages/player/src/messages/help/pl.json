@@ -24,6 +24,7 @@
   "help.whyQuestion": "Wyjaśnienie do tego pytania",
   "help.whyPage": "Wyjaśnienie do tej strony",
   "help.whyTask": "Wyjaśnienie do tego zadania",
+  "help.advice": "Rada:",
   "help.closeHint": "Zamknij podpowiedź",
   "help.closeWhy": "Zamknij wyjaśnienie",
   "error.hints_not_allowed": "W tym zadaniu nie ma podpowiedzi.",

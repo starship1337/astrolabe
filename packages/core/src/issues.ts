@@ -108,6 +108,16 @@ export const EngineIssue = {
   FEEDBACK_DUPLICATE: 'FEEDBACK_DUPLICATE',
   /** Two explanations in one interaction or page. */
   EXPLANATION_DUPLICATE: 'EXPLANATION_DUPLICATE',
+  /** Advice by score (`astl-score-bands`) where there are no points to get, on its page or in the document: it goes. */
+  SCORE_BANDS_UNGRADED: 'SCORE_BANDS_UNGRADED',
+  /** Two `astl-score-bands` for one score, a page's or the document's. */
+  SCORE_BANDS_DUPLICATE: 'SCORE_BANDS_DUPLICATE',
+  /** A band whose `min` and `max` are no whole percentages from 0 to 100, or the wrong way round. */
+  SCORE_BAND_RANGE_INVALID: 'SCORE_BAND_RANGE_INVALID',
+  /** Percentages in more than one band: which text would show is anyone's guess. */
+  SCORE_BANDS_OVERLAP: 'SCORE_BANDS_OVERLAP',
+  /** Percentages in no band: a student with such a score gets no advice (warning). */
+  SCORE_BANDS_GAP: 'SCORE_BANDS_GAP',
   /** A rubric (`astl-rubric`) in a question that takes no open answer, or shows a worked example: it goes (warning). */
   RUBRIC_NOT_OPEN: 'RUBRIC_NOT_OPEN',
   /** A rubric without criteria: students have a model answer at most, and nothing to go through (warning). */

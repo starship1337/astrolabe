@@ -66,8 +66,28 @@ export interface SummaryShown {
   /** The practice-only line: nothing graded and nothing for the teacher. */
   readonly practice: string | null;
   readonly passed: string | null;
+  /** The author's advice for the score of the whole document, if the response brought any. */
+  readonly advice: string | null;
   /** The "handed in, results later" text when nothing is revealed. */
   readonly later: string | null;
+}
+
+const BLOCKS = 'p, li, h2, h3, h4, td, th';
+
+/** What an author's content says, block by block: the text of each block that holds no other. */
+function wordsOf(content: ParentNode & Node): string {
+  const blocks = [...content.querySelectorAll(BLOCKS)].filter((block) => !block.querySelector(BLOCKS));
+  const said = (blocks.length === 0 ? [content] : blocks).map((block) => block.textContent);
+  return said.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/** What the advice for the whole document says, as the response has it. */
+function adviceOf(response: CheckResponse | SubmitResponse): string | null {
+  const html = response.advice?.document;
+  if (html === undefined) return null;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  return wordsOf(template.content);
 }
 
 export function readSummary(root: ShadowRoot): SummaryShown | null {
@@ -78,6 +98,7 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
     (line) => section.querySelector(line),
   );
   const said = (line: Element | null | undefined) => (line ? text(line) : null);
+  const advice = section.querySelector('[part="advice"] > .canvas');
   return {
     title: text(section.querySelector('.result-title')),
     score: score === null ? null : text(score),
@@ -90,6 +111,7 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
     compared: said(compared),
     practice: said(practice),
     passed: said(passed),
+    advice: advice && wordsOf(advice),
     later: score || teacher || compared || practice ? null : text(section.querySelector('p')),
   };
 }
@@ -127,7 +149,7 @@ function comparedOf(
  * The summary and the live-region announcement the player chrome shows for a response to `answers`, in its UI locale.
  * With open slots, a line about the teacher's answers (in a check only for those that nothing came to compare with);
  * with nothing graded beside them, no score; with nothing graded and no open slots, the practice-only line instead of a
- * score.
+ * score. The author's advice for the score, where the response has any, comes last.
  */
 export function expectedSummary(
   response: CheckResponse | SubmitResponse,
@@ -153,6 +175,7 @@ export function expectedSummary(
         compared: null,
         practice: null,
         passed: null,
+        advice: null,
         later,
       },
       announcement: later,
@@ -171,6 +194,7 @@ export function expectedSummary(
           ? t('result.teacher.sent')
           : t('result.teacher.count', { count: open.answered });
   const practice = scored || open.slots > 0 ? null : t('result.practice');
+  const advice = adviceOf(response);
   const shown = scored ? VERDICTS.filter((v) => result.counts[v] > 0) : [];
   const announcement = [
     ...(scored ? [t('result.announce', { score: scoreText(t, result) })] : []),
@@ -179,6 +203,7 @@ export function expectedSummary(
     ...(compared === null ? [] : [compared.text]),
     ...(practice === null ? [] : [practice]),
     ...(passedText === null ? [] : [passedText]),
+    ...(advice === null ? [] : [advice]),
   ].join(' ');
   return {
     summary: {
@@ -194,6 +219,7 @@ export function expectedSummary(
       compared: compared?.text.replace(/\s+/g, ' ') ?? null,
       practice,
       passed: passedText,
+      advice,
       later: null,
     },
     announcement,

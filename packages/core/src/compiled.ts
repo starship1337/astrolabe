@@ -8,6 +8,7 @@ import type { DocKind } from './content.js';
 import type { FeedbackVariant } from './help.js';
 import type { JsonObject } from './json.js';
 import type { Criterion } from './rubric.js';
+import type { ScoreBand } from './score-bands.js';
 import type { ScoringGroup } from './scoring.js';
 
 export const KEY_FORMAT_VERSION = 1;
@@ -57,6 +58,19 @@ export interface KeyRubric {
   readonly graderNote: string | null;
 }
 
+/** The text for a band of scores (see score-bands.ts), HTML of format 1. */
+export interface KeyScoreBand extends ScoreBand {
+  readonly html: string;
+}
+
+/** The advice by score: key-side, as it may say what the answers are. Only the parts there are. */
+export interface KeyScoreBands {
+  /** By the points of the whole document. */
+  readonly document?: readonly KeyScoreBand[];
+  /** By the points of a page, by view page id. */
+  readonly pages?: Readonly<Record<string, readonly KeyScoreBand[]>>;
+}
+
 export interface AnswerKey {
   readonly format: typeof KEY_FORMAT_VERSION;
   /** Content language of the document. Slots inherit it unless their key says otherwise. */
@@ -71,6 +85,8 @@ export interface AnswerKey {
   readonly help?: Readonly<Record<string, KeyHelp>>;
   /** Rubrics by the view id of their open answer; absent when the source has none. */
   readonly rubrics?: Readonly<Record<string, KeyRubric>>;
+  /** Advice by score; absent when the source has none. */
+  readonly scoreBands?: KeyScoreBands;
 }
 
 export interface PageMetadata {
@@ -145,6 +161,7 @@ export function isAnswerKey(value: unknown): value is AnswerKey {
     Array.isArray(v.groups) &&
     Array.isArray(v.pages) &&
     (v.help === undefined || (typeof v.help === 'object' && v.help !== null)) &&
-    (v.rubrics === undefined || (typeof v.rubrics === 'object' && v.rubrics !== null))
+    (v.rubrics === undefined || (typeof v.rubrics === 'object' && v.rubrics !== null)) &&
+    (v.scoreBands === undefined || (typeof v.scoreBands === 'object' && v.scoreBands !== null))
   );
 }

@@ -426,6 +426,7 @@ describe('<astl-insert-menu>', () => {
       'hint',
       'explanation',
       'feedback',
+      'score-bands',
       'check',
       'page-break',
       'task',

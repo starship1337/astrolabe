@@ -1,0 +1,127 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "warsaw": "empty",
+        "prague": "empty",
+        "bratislava": "empty",
+        "vistula": "empty",
+        "wroclaw": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "warsaw": "Warszawa",
+      "prague": "Praha",
+      "bratislava": "Bratysława",
+      "vistula": "Wisła",
+      "wroclaw": "Wrocław"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "warsaw": "correct",
+        "prague": "correct",
+        "bratislava": "correct",
+        "vistula": "correct",
+        "wroclaw": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "warsaw": "Kraków",
+      "prague": "Brno",
+      "bratislava": "Koszyce",
+      "vistula": "Odra",
+      "wroclaw": "Toruń"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "warsaw": "incorrect",
+        "prague": "incorrect",
+        "bratislava": "incorrect",
+        "vistula": "incorrect",
+        "wroclaw": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "warsaw": ["Warszawa"], "prague": null },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "warsaw": "empty",
+        "prague": "empty",
+        "bratislava": "empty",
+        "vistula": "empty",
+        "wroclaw": "empty"
+      }
+    }
+  },
+  {
+    "name": "three of five, the band in the middle",
+    "answers": {
+      "warsaw": "Warszawa",
+      "prague": "Praga",
+      "bratislava": "Koszyce",
+      "vistula": "Wisła"
+    },
+    "expect": {
+      "score": 3,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "warsaw": "correct",
+        "prague": "correct",
+        "bratislava": "incorrect",
+        "vistula": "correct",
+        "wroclaw": "empty"
+      }
+    }
+  },
+  {
+    "name": "a hint takes the score into the band below",
+    "hintsUsed": { "vistula": 1 },
+    "answers": { "warsaw": "Warszawa", "prague": "Praga", "vistula": "Wisła" },
+    "expect": {
+      "score": 2.5,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "warsaw": "correct",
+        "prague": "correct",
+        "bratislava": "empty",
+        "vistula": "correct",
+        "wroclaw": "empty"
+      }
+    }
+  },
+  {
+    "name": "the first page alone, one of three",
+    "page": "page:p1",
+    "answers": { "warsaw": "Warszawa" },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "warsaw": "correct", "prague": "empty", "bratislava": "empty" }
+    }
+  }
+]

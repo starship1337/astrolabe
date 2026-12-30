@@ -515,13 +515,25 @@ function icon(name: keyof typeof ICONS | SVGTemplateResult): SVGSVGElement {
   return svg;
 }
 
+/** An issue said on the surface: its severity in a `word` for a screen reader, then the sentence, after an icon. */
+export function noteDom(severity: Severity, word: string, sentence: string): HTMLElement {
+  const note = Object.assign(document.createElement('div'), { className: 'astl-frame-note' });
+  note.dataset.severity = severity;
+  const level = Object.assign(document.createElement('span'), { className: 'astl-vh', textContent: word });
+  const said = Object.assign(document.createElement('span'), {
+    className: 'astl-frame-note-text',
+    textContent: sentence,
+  });
+  note.append(icon(severity), level, said);
+  return note;
+}
+
 /**
  * Undo or redo pressed on one of the surface's own controls (a marker, "Add option"), which ProseMirror leaves alone:
- * the editor's history, the focus back in the text first (the control may be gone after). A text field keeps its own.
+ * the editor's history, the focus back in the text first (the control may be gone after).
  */
 export function historyKey(view: EditorView, event: KeyboardEvent): void {
-  const target = event.target as HTMLElement;
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || target.localName === 'input') return;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
   const command = key === 'z' ? (event.shiftKey ? redo : undo) : key === 'y' && !event.shiftKey ? redo : null;
   if (command === null) return;
@@ -704,7 +716,7 @@ export function blocksExtension(
     }
   };
 
-  /** A frame's issues: the severity word for a screen reader, then the sentence, after an icon. */
+  /** A frame's issues. */
   const notesDom = (
     severity: Severity,
     notes: readonly (readonly [Severity, string])[],
@@ -717,16 +729,7 @@ export function blocksExtension(
     });
     dom.contentEditable = 'false';
     if (place !== '') dom.style.cssText = withoutBlockEnd(place);
-    for (const [level, sentence] of notes) {
-      const note = dom.appendChild(document.createElement('div'));
-      note.className = 'astl-frame-note';
-      note.dataset.severity = level;
-      const word = Object.assign(document.createElement('span'), { className: 'astl-vh' });
-      word.textContent = t(`severity.${level}`);
-      const said = Object.assign(document.createElement('span'), { className: 'astl-frame-note-text' });
-      said.textContent = sentence;
-      note.append(icon(level), word, said);
-    }
+    for (const [level, sentence] of notes) dom.append(noteDom(level, t(`severity.${level}`), sentence));
     return dom;
   };
 

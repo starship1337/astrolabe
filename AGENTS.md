@@ -151,6 +151,12 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   `KeyHelp.elements`, its questions; shown in that Check's row). Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
   optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
+- Advice by score: `astl-score-bands` (`score`: `document` or `page`) on a page, where its help stands, with
+  `astl-score-band` (`min`, `max`, whole percentages): the text for a score. Key-side data like help
+  (`AnswerKey.scoreBands`, a bare `score-bands` in the view on the page or `astl-doc`), without a field in the policy: a
+  checker sends it (`ResultHelp.advice`) with every score a student sees. Where no check has the whole score, the one that
+  gives the last question its result says `CheckRequest.complete`. Core's `scoreBandFaults` finds overlaps and gaps for
+  the engine's issues and the editor's box alike.
 - Rubrics: `astl-rubric` (`points`) directly in an ungraded component with a slot, with `astl-criterion` (`id`, `points`),
   one `astl-model-answer` (an answer of the question's slot as text, never HTML) and one `astl-grader-note`. Key-side data
   like help: `AnswerKey.rubrics`; the view says only what there is (`rubric="criteria model-answer"`). `AttemptPolicy.rubrics`

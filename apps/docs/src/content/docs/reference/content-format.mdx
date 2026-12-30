@@ -1,6 +1,6 @@
 ---
 title: "Content format 1"
-description: "The HTML format of exercises: document, pages, reference sheets, ids, rich text, components, scoring, help for students, rubrics for open answers, checks for several questions, view and answer key."
+description: "The HTML format of exercises: document, pages, reference sheets, ids, rich text, components, scoring, help for students, advice by score, rubrics for open answers, checks for several questions, view and answer key."
 sidebar:
   label: Content format
 ---
@@ -1174,6 +1174,49 @@ directly in a task with `check` (the task's help).
   on a page without `check` is the warning `PAGE_HELP_UNCHECKED`, and stays; help in a task without `check` is the
   warning `TASK_HELP_UNCHECKED`, and goes. Help anywhere else is `PLACEMENT_INVALID`.
 
+## Advice by score
+
+What to do next, by how many of the points a student got: a text for each band of scores, by the points of the whole
+document or of one page. It shows with the result.
+
+```html
+<astl-page id="capitals" label="Capitals" check>
+  <p>The capital of Poland is <astl-gap id="g1" answer="Warsaw"></astl-gap>.</p>
+  <p>The capital of Slovakia is <astl-gap id="g2" answer="Bratislava"></astl-gap>.</p>
+  <astl-score-bands>
+    <astl-score-band max="49"><p>Go over lessons 1 to 3 and try again.</p></astl-score-band>
+    <astl-score-band min="50" max="99">
+      <p>Most of it is there. Before you go on:</p>
+      <ul><li>look at what went wrong,</li><li>read lesson 3 again.</li></ul>
+    </astl-score-band>
+    <astl-score-band min="100"><p>Well done, you can go on!</p></astl-score-band>
+  </astl-score-bands>
+</astl-page>
+```
+
+| Element | Attributes | What it is |
+|---|---|---|
+| `<astl-score-bands>` | `score`: whose points its bands go by, `document` (the default) or `page`, the page it stands on | The advice for one score: one for the whole document at most, and one for each page |
+| `<astl-score-band>` | `min` and `max`: whole percentages of the points, both in the band; without them `0` and `100` | The text for these scores: rich text, as in a page's help |
+
+- **Where.** Where a page's help stands: directly on a page, or in `<astl-doc>` without pages (there a page's points are
+  the document's). The advice for the whole document may stand on any page; students see it with the result, not there.
+- **Bands.** Each percentage belongs to one band. A score counts by the whole percentages it has reached: 49.9% is 49,
+  so nothing falls between `max="49"` and `min="50"`.
+- **Points** are those of the grading, with partial points and what hints took off. An open answer adds none.
+- **When.** With every score a student sees; no field of the policy turns it on
+  ([the protocol](/reference/protocol/#advice-by-score)). In a test it comes with the score after the hand-in. In
+  practice a page's advice comes with a check of the page, so the page needs its own Check: without `check` the player
+  adds it, with the warning `PAGE_HELP_UNCHECKED`, as for a page's help. The document's comes once every question has
+  its result, or with a check of everything.
+- **The view keeps none of it.** Advice may give answers away, so compiling moves it into the key (`scoreBands`, below);
+  the view only says that there is some: a bare `score-bands` on the page, or on `<astl-doc>`.
+- **Issues.** Errors are `SCORE_BANDS_OVERLAP` (scores in more than one band), `SCORE_BAND_RANGE_INVALID` (not whole
+  percentages from 0 to 100, or the lower one after the higher) and `SCORE_BANDS_DUPLICATE` (a second one for the same
+  points). Warnings are `SCORE_BANDS_GAP` (scores in no band: students with one see no advice), `SCORE_BANDS_UNGRADED`
+  (no points to get there: it is left out) and `HELP_EMPTY` (a band with no text). Anywhere else it is
+  `PLACEMENT_INVALID`; a band by itself is `CHILD_OUTSIDE`.
+
 ## Rubrics for open answers
 
 A question students answer in their own words or with a drawing (`<astl-long-answer>`, `<astl-drawing>`) can hold a
@@ -1337,6 +1380,10 @@ html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the vi
 element, also has `"elements"`: the view ids of the questions that Check has. Only the checker reads it, to send what
 the policy allows; the key of a source without help has no `help`. A grader older than 0.27 serves a task's hints
 for free and never sends its feedback or explanation: upgrade the grader before the views.
+
+A key whose source has advice by score also holds `scoreBands`: `{ "document": [{ "min", "max", "html" }], "pages": {
+"<page id>": [...] } }`, each part only where there is some. A grader older than 0.39 sends none of it: students then
+see their result without the advice.
 
 A key whose source has rubrics also holds `rubrics`, by the question's id: `{ "points", "criteria": [{ "id", "html",
 "points" }], "modelAnswer": text or null, "graderNote": text or null }`. A grader older than 0.34 sends none of it and

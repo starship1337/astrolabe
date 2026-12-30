@@ -45,6 +45,10 @@
  * The texts come with check and submit responses as the policy says (`helpShown` in the engine); the view only says
  * what there is (`HELP_ATTRIBUTES`). A row next to a floated or placed interaction floats with it, below it.
  *
+ * The advice by score (`@astl/core` score-bands.ts) is a box alike in both its places: a page's in its row, after a
+ * check of the page or of everything; the document's in the result, after a hand-in, a check of everything or the check
+ * that gives the last question its result, which says so (`Help.asking`).
+ *
  * What a checker sends is read as hostile, like a view: counts are checked and the HTML is cleaned like view content.
  */
 import {
@@ -54,12 +58,14 @@ import {
   CHECK_TAG,
   type Checker,
   CheckerError,
+  type CheckRequest,
   type CheckResponse,
   type CheckTree,
   type ComponentManifest,
   checkFor,
   checkParts,
   createI18n,
+  DOC_TAG,
   type ElementHelp,
   FEEDBACK_VARIANTS,
   type Feedback,
@@ -73,6 +79,8 @@ import {
   PAGE_CHECK_ATTRIBUTE,
   type PlayerElementApi,
   planChecks,
+  SCORE_BANDS_ATTRIBUTE,
+  type ScoreAdvice,
   type SubmitResponse,
   TASK_TAG,
   type Translate,
@@ -141,6 +149,18 @@ export interface Help {
   destroy(): void;
   /** Draws the rows again: the host changed where hints go. */
   refresh(): void;
+  /**
+   * What to ask a checker: the check itself or, where it gives the last questions without a result theirs and the
+   * document has advice by its score, one that says it completes the others (`CheckRequest.complete`).
+   */
+  asking(request: CheckRequest): CheckRequest;
+  /** The document's advice a response brings, to show with its result, and what to say of it; null for none. */
+  advice(response: CheckResponse | SubmitResponse): Advice | null;
+}
+
+export interface Advice {
+  readonly view: TemplateResult;
+  readonly text: string;
 }
 
 const COST = /^(?:0|1|0?\.\d{1,6}|1\.0{1,6})$/;
@@ -254,6 +274,8 @@ interface Row {
   verdict: GroupVerdict | null;
   feedback: HTMLElement | null;
   explanation: HTMLElement | null;
+  /** A page's advice for its score, from its check, one of everything or the hand-in. */
+  advice: HTMLElement | null;
   /** A field's number among the fields in lines of text, for its "Dlaczego?" with it; 0 for anything else. */
   readonly field: number;
   /** Its explanation with the field (`hintPosition` `top`) is open under the field's line. */
@@ -340,8 +362,17 @@ const GLYPHS = {
   bubble: svg`<path d="M3.5 4.5h13v8.5h-7l-4 3.5v-3.5h-2z"></path>`,
 } as const;
 
-/** Before the words of an important hint: the star of the frames' icons, filled. */
-const STAR = html`<svg class="help-star" part="hint-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z"></path></svg>`;
+/** The star of the frames' icons: filled before the words of an important hint, drawn in line with advice by score. */
+const star = (part: string): TemplateResult =>
+  html`<svg class="help-star" part=${part} viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z"></path></svg>`;
+const STAR = star('hint-star');
+
+/** What advice says, for a screen reader: its text, its blocks parted, which it would run together. */
+function said(advice: HTMLElement): string {
+  const copy = advice.cloneNode(true) as HTMLElement;
+  for (const block of copy.querySelectorAll('p, li, h2, h3, h4, td, th, br')) block.after(' ');
+  return copy.textContent.replace(/\s+/g, ' ').trim();
+}
 
 /** The block a word's line is in: its nearest container that is no inline box (a paragraph, a list item, a cell). */
 function blockOf(word: Element): Element {
@@ -416,6 +447,7 @@ export function mountHelp(host: HelpHost): Help {
       verdict: null,
       feedback: null,
       explanation: null,
+      advice: null,
       whyOpen: false,
       hintsOpen: false,
     };
@@ -507,7 +539,8 @@ export function mountHelp(host: HelpHost): Help {
   host.pages.forEach((page, index) => {
     if (page.localName !== 'astl-page') return;
     // A page with help and without `check` (a 0.1 source) gets its Check all the same: its help needs a check.
-    const offer = readHelp(page);
+    // So does one with advice by its own score.
+    const offer = readHelp(page) ?? (page.hasAttribute(SCORE_BANDS_ATTRIBUTE) ? NO_HELP : null);
     const checked = each && (offer !== null || page.hasAttribute(PAGE_CHECK_ATTRIBUTE));
     if (offer === null && !checked) return;
     const entry = row(page, offer ?? NO_HELP, {
@@ -608,11 +641,11 @@ export function mountHelp(host: HelpHost): Help {
     checkRow(box, run, null, null, true);
   }
 
-  const content = (value: unknown, entry: Row): HTMLElement | null => {
+  const content = (value: unknown, { lang, dir }: Pick<Row, 'lang' | 'dir'>): HTMLElement | null => {
     if (typeof value !== 'string') return null;
     const shown = readContent(value, host.urlPolicy);
-    if (entry.lang) shown.lang = entry.lang;
-    if (entry.dir) shown.dir = entry.dir;
+    if (lang) shown.lang = lang;
+    if (dir) shown.dir = dir;
     // A view may have no formula while its help has some.
     if (shown.querySelector('math') !== null) adoptMathSheet(host.root);
     return shown;
@@ -635,7 +668,27 @@ export function mountHelp(host: HelpHost): Help {
         : overall(verdicts);
       entry.feedback = isFeedback(feedback) ? content(feedback.html, entry) : null;
       entry.explanation = content(own(response.explanations, entry.id), entry) ?? entry.explanation;
+      entry.advice = content(own(response.advice?.pages, entry.id), entry);
     }
+  };
+
+  /** A box of advice by score, in a page's row and in the result. Its text is content, whatever it stands beside. */
+  const adviceView = (advice: HTMLElement): TemplateResult =>
+    html`<div class="help-advice" part="advice">
+      ${star('advice-icon')}<span class="astl-vh">${t('help.advice')}</span>
+      <div class="canvas">${advice}</div>
+    </div>`;
+  const doc = host.pages[0]?.closest<HTMLElement>(DOC_TAG) ?? null;
+  /** The document's advice as last read, so drawing the result again keeps its text in place. */
+  let read: { readonly html: string; readonly advice: Advice | null } | null = null;
+  const advice = (response: CheckResponse | SubmitResponse): Advice | null => {
+    const html = response.advice?.document;
+    if (typeof html !== 'string') return null;
+    if (read?.html !== html) {
+      const text = content(html, { lang: doc?.lang ?? '', dir: doc?.dir ?? '' });
+      read = { html, advice: text && { view: adviceView(text), text: said(text) } };
+    }
+    return read.advice;
   };
 
   /**
@@ -1281,12 +1334,15 @@ export function mountHelp(host: HelpHost): Help {
         ? nothing
         : html`<span class="help-hint" part="hint-offer">${button(round)}${costView}</span>`;
     const rowWhy = entry.explanation !== null && !why;
-    // A task's row: how its questions came out, after its Check, as a Check element's row says it.
-    const summary = check && entry.targets !== null ? summaryOf(entry.targets) : null;
+    // How its questions came out, after its Check, as a Check element's row says it: a task's row, and a page's with the
+    // advice for how they did.
+    const counted = entry.targets ?? (entry.advice === null ? null : asked(entry.slots).map(({ id }) => id));
+    const summary = check && counted !== null ? summaryOf(counted) : null;
     const summaryId = `astl-help-summary-${rows.indexOf(entry)}`;
     const shows =
       check ||
       entry.feedback !== null ||
+      entry.advice !== null ||
       rowWhy ||
       (top === null && (next !== null || entry.hints.length > 0));
     entry.box.hidden = !shows && (top !== null || entry.problem === null);
@@ -1347,6 +1403,7 @@ export function mountHelp(host: HelpHost): Help {
             ${renderVerdict(entry.verdict, t, { lang: locale, hiddenWord: entry.ownVerdict })}${entry.feedback}
           </div>`
     }
+    ${entry.advice === null ? nothing : adviceView(entry.advice)}
     ${
       !rowWhy
         ? nothing
@@ -1367,8 +1424,14 @@ export function mountHelp(host: HelpHost): Help {
    */
   const latest = new Map<Row, readonly GroupResult[]>();
   const questions = each ? rows.filter((r) => r.groups.length > 0 && r.targets === null) : [];
+  /** The questions with a slot among these. */
+  const asked = (slots: ReadonlySet<string>): Row[] =>
+    questions.filter((entry) => [...entry.slots].some((id) => slots.has(id)));
   let composed = false;
+  /** What the latest check brought for the whole result, which is that of the check that completed it. */
+  let whole: ScoreAdvice | undefined;
   const take = (response: CheckResponse | SubmitResponse, only: ReadonlySet<string> | null = null): void => {
+    whole = response.advice;
     for (const entry of questions) {
       if (only !== null && !only.has(entry.id)) continue;
       const own = response.result?.groups.filter((g) => entry.groups.includes(g.id)) ?? [];
@@ -1397,7 +1460,11 @@ export function mountHelp(host: HelpHost): Help {
       counts,
     };
     composed = true;
-    return host.overall({ result, checksLeft: controller.checksLeft });
+    return host.overall({
+      result,
+      checksLeft: controller.checksLeft,
+      ...(whole === undefined ? {} : { advice: whole }),
+    });
   };
   const say = (...parts: readonly (string | null | undefined)[]): void => {
     const text = parts.filter(Boolean).join(' ');
@@ -1442,18 +1509,20 @@ export function mountHelp(host: HelpHost): Help {
       take(change.response);
       // What the page's check says: its feedback text, else how its questions came out.
       const counts = change.response.result.counts;
+      const row = rows.find((r) => r.id === change.id);
       const page =
-        told(rows.find((r) => r.id === change.id)) ??
+        told(row) ??
         VERDICT_ORDER.flatMap((v) =>
           counts[v] > 0 ? [t('result.countAnnounce', { verdict: t(`verdict.${v}`), count: counts[v] })] : [],
         ).join(' ');
-      say(page, host.compared(change.response), compose());
+      say(page, row?.advice && said(row.advice), host.compared(change.response), compose());
     } else if (change.type === 'answers') {
       const changed = Object.keys(change.answers);
       for (const entry of rows) {
         if (changed.some((id) => entry.slots.has(id))) {
           entry.verdict = null;
           entry.feedback = null;
+          entry.advice = null;
           latest.delete(entry);
         }
       }
@@ -1465,6 +1534,7 @@ export function mountHelp(host: HelpHost): Help {
         entry.verdict = null;
         entry.feedback = null;
         entry.explanation = null;
+        entry.advice = null;
       }
     }
     update();
@@ -1490,6 +1560,18 @@ export function mountHelp(host: HelpHost): Help {
       }
     },
     refresh: update,
+    asking(request) {
+      if (doc?.hasAttribute(SCORE_BANDS_ATTRIBUTE) !== true) return request;
+      const { page, element, elements } = request;
+      const slots = page === undefined ? [] : (controller.pages.find((p) => p.id === page)?.slotIds ?? []);
+      const now =
+        page === undefined
+          ? questions.filter(({ id }) => id === element || elements?.includes(id))
+          : asked(new Set(slots));
+      const last = now.length > 0 && questions.every((entry) => now.includes(entry) || latest.has(entry));
+      return last ? { ...request, complete: true } : request;
+    },
+    advice,
   };
 }
 
@@ -1823,6 +1905,49 @@ const helpSheet = css`
   .help-feedback[data-own] > .help-content {
     flex: 1;
     min-inline-size: 0;
+  }
+  .help-advice {
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    align-self: stretch;
+    gap: var(--astl-space-3);
+    max-inline-size: 100%;
+    padding-block: var(--astl-space-3);
+    padding-inline: var(--astl-space-3) var(--astl-space-4);
+    border: var(--astl-outline-width) solid transparent;
+    border-radius: var(--astl-radius-m);
+    background: var(--astl-accent-soft);
+    color: var(--astl-ink);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  .result > .help-advice {
+    margin-block-start: var(--astl-space-4);
+  }
+  :host([data-theme='hc']) .help-advice {
+    border-color: var(--astl-ink);
+  }
+  .help-advice > .help-star {
+    flex: none;
+    inline-size: 1.375rem;
+    block-size: 1lh;
+    margin: 0;
+    fill: none;
+    stroke: var(--astl-accent);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+  }
+  .help-advice > .canvas {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: inherit;
+    line-height: inherit;
   }
   .help-content > :first-child {
     margin-block-start: 0;

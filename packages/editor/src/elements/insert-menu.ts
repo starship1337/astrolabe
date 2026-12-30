@@ -27,6 +27,7 @@ import {
   insertCheck,
   insertDiagram,
   insertFigure,
+  insertScoreBands,
   insertTask,
   type PictureFields,
   pictureHtml,
@@ -92,6 +93,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   // A ring as a path: the menus fill a glyph's <circle> (the dots of list-checks), which drew a black disc here.
   ['help-explanation', svg`<path d="M10 2.5a7.5 7.5 0 1 1 0 15a7.5 7.5 0 1 1 0-15zM10 9v5m0-7.5v.5"/>`],
   ['help-feedback', svg`<path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z"/>`],
+  // Advice by score: a star over a bar cut into bands.
+  [
+    'score-bands',
+    svg`<path d="M10 1.8l1.18 2.98 3.19.2-2.47 2.04.8 3.1L10 8.4l-2.7 1.72.8-3.1-2.47-2.04 3.19-.2z"/><path d="M2.5 13h15v4.5h-15zM7.5 13v4.5M12.5 13v4.5"/>`,
+  ],
   // A reference sheet: a sheet of paper with a folded corner and two lines of text.
   [
     'reference',
@@ -856,6 +862,17 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts advice by score (`astl-score-bands`) on the page with the cursor (`insertScoreBands`), the cursor in its
+   * first band. Returns its HTML, or null without an editor.
+   */
+  addScoreBands(): string | null {
+    if (this.adapter === null) return null;
+    const html = insertScoreBands(this.adapter);
+    this.#inserted(html);
+    return html;
+  }
+
+  /**
    * Inserts a Check element (`astl-check`) at the cursor (`insertCheck`): after the block the cursor is in, its `for`
    * the questions of the run of text right above it, selected; its card lists its page's questions to tick. Returns
    * its HTML, or null without an editor.
@@ -1044,6 +1061,18 @@ export class AstlInsertMenu extends AuthoringElement {
           ),
         );
       }
+      content.push(
+        this.#button(
+          'block',
+          'score-bands',
+          this.t('insert.scoreBands'),
+          this.t('insert.scoreBands.description'),
+          { content: 'score-bands' },
+          () => {
+            this.addScoreBands();
+          },
+        ),
+      );
     }
     if (shows('content') && !sheet) {
       content.push(

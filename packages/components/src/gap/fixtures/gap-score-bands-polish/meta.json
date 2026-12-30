@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "f21178f3422a1d61bdffa7ebead9ee97224524eaee4a2a81d26ea40e6f29f855",
+  "pages": [
+    {
+      "id": "korgugj5gwfme5mjs",
+      "label": "Stolice",
+      "slots": 3,
+      "maxScore": 3
+    },
+    {
+      "id": "kuc7wahlgmjngxn5h",
+      "label": "Rzeki",
+      "slots": 2,
+      "maxScore": 2
+    }
+  ],
+  "elements": {
+    "astl-gap": 5
+  },
+  "slots": 5,
+  "open": [],
+  "groups": 5,
+  "maxScore": 5,
+  "words": 16,
+  "extra": {}
+}

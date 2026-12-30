@@ -39,6 +39,7 @@ import {
   REFERENCE_TAG,
   RUBRIC_ATTRIBUTE,
   RUBRIC_TAGS,
+  SCORE_BANDS_TAGS,
   SCORING_RULES,
   type SlotKind,
   STEP_TAG,
@@ -92,6 +93,7 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   DRAWN_FIGURE_TAG,
   ...HELP_TAGS,
   ...RUBRIC_TAGS,
+  ...SCORE_BANDS_TAGS,
 ]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
@@ -153,7 +155,8 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
       childTags.has(child.tag) ||
       child.tag === tag ||
       HELP_TAGS.has(child.tag) ||
-      RUBRIC_TAGS.has(child.tag)
+      RUBRIC_TAGS.has(child.tag) ||
+      SCORE_BANDS_TAGS.has(child.tag)
     ) {
       bad(`child tag "${child.tag}" is invalid, reserved or declared twice`);
     }

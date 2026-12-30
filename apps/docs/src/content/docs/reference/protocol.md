@@ -37,7 +37,7 @@ segment, the action.
 - `submit` is final: a second submit answers `409` `attempt_closed`.
 - Responses never contain answer-key data. Solutions are sent only by `submit` and only when the policy reveals answers.
   Hints, feedback texts and explanations are key-side data too: see [Help for students](#help-for-students), and so are
-  [rubrics](#rubrics-of-open-answers).
+  the [advice by score](#advice-by-score) and [rubrics](#rubrics-of-open-answers).
 
 ## Bodies
 
@@ -48,6 +48,8 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
 { "answers": { "kd3f...": "Gray", "ka0b...": "true" }, "page": "k7q2..." }
 { "answers": { "kd3f...": "Gray" }, "element": "kd3f..." }
 { "answers": { "kd3f...": "Gray", "kx91...": "colour" }, "elements": ["kd3f...", "kx91..."] }
+// complete, with any of them: this check gives the last question its result (see "Advice by score")
+{ "answers": { "kd3f...": "Gray", "kx91...": "colour" }, "element": "kx91...", "complete": true }
 
 // CheckResponse
 {
@@ -66,13 +68,16 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
   "feedback": { "kd3f...": { "variant": "correct", "html": "Well done." } },
   "explanations": { "kx91...": "<p>Grey is the British spelling.</p>" },
   // by open question, when the policy shows them now: an answer as the question's slot keeps it, and what it needs
-  "rubrics": { "k5tq...": { "modelAnswer": "$5 \\cdot 4=20$", "criteria": [{ "id": "kn3v...", "html": "Gives the unit" }] } }
+  "rubrics": { "k5tq...": { "modelAnswer": "$5 \\cdot 4=20$", "criteria": [{ "id": "kn3v...", "html": "Gives the unit" }] } },
+  // the author's texts for the score: of the whole document, and of the pages checked, by view page id
+  "advice": { "document": "<p>Well done, you can go on!</p>", "pages": { "k7q2...": "<p>Look at the map again.</p>" } }
 }
 
 // SubmitRequest: scratchpads is optional, a drawing by the place of its task in the view
 { "answers": { "kd3f...": "Gray" }, "scratchpads": { "0": "{\"format\":\"drawing/1\",\"items\":[...]}" } }
 
-// SubmitResponse (feedback, explanations and rubrics as in CheckResponse, when the policy shows them at the hand-in)
+// SubmitResponse (feedback, explanations and rubrics as in CheckResponse, when the policy shows them at the hand-in;
+// advice with every score)
 { "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
 
 // HintRequest: a view element id, a view page id for the page's own hints, or a task's Check id for the task's
@@ -181,6 +186,25 @@ and `nextHint(key, id, used)` from `@astl/engine` build these bodies.
 A grader records hints itself: the request never says how many were used. `@astl/server` keeps them in
 `AttemptRecord.hintsUsed` through the store's `recordHint`, and passes them to every later grade. A host that
 re-grades a submission later passes them too: `engine.grade(key, answers, { hintsUsed: record.hintsUsed })`.
+
+## Advice by score
+
+The [advice by score](/reference/content-format/#advice-by-score) (`<astl-score-bands>`) may say what the answers are, so
+compile moves it into the answer key (`AnswerKey.scoreBands`), and the view only says that there is some (`score-bands`
+on `<astl-doc>` or on a page). A grader picks the one band the score is in and sends its text (`advice`):
+
+- **With every score.** No field of the policy asks for it: a response that has the points has the advice for them. A
+  submit under `reveal: "nothing"` has neither, one under `reveal: "score"` both.
+- **A page's** (`advice.pages`, by view page id) comes for each page the check graded whole: one of the page or of
+  everything, never one of `element` or `elements`.
+- **The whole document's** (`advice.document`) comes with a submit and with a check of everything. In practice that checks
+  a question or a page at a time no single check has the whole score, so the one that gives the last question its result
+  says so: `complete: true` beside its scope. The grader then also grades all the answers of the request, with their hints
+  taken off, for the band alone: `result` stays that of what was checked, and it is one check against `maxChecks`.
+- A player says `complete` only for a view with advice for the whole document. A grader older than 0.39 leaves it aside.
+
+`resultHelp(key, result, shown, element, whole)` from `@astl/engine` builds it (`whole`: the result of all the answers, for a
+check that says `complete`), `scoreBandOf(bands, score)` from `@astl/core` picks the band.
 
 ## Rubrics of open answers
 

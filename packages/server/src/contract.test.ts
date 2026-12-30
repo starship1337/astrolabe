@@ -154,6 +154,17 @@ it('the leak scan finds a rubric outside what the policy shows, and what only a 
   expect(findLeaks(JSON.stringify({ hint: note }), secrets)).toEqual(["hint: a grader's note"]);
 });
 
+it('the leak scan finds advice by score anywhere but where a response has the one for its score', async () => {
+  const key = await keyOf(fixtures.find((f) => f.id === 'gap/gap-score-bands-polish') as Fixture);
+  const secrets = keySecrets(key);
+  expect(secrets.advice).toHaveLength(5);
+  const [text] = secrets.advice as [string];
+  expect(findLeaks(JSON.stringify({ advice: { document: text } }), secrets)).toEqual([]);
+  expect(findLeaks(JSON.stringify({ result: { note: text } }), secrets)).toEqual([
+    'result.note: advice by score',
+  ]);
+});
+
 it('treats fixed public answer values (true/false statements) as public, and still finds their solutions', async () => {
   const key = await keyOf(fixtures.find((f) => f.id === 'true-false/true-false-basic') as Fixture);
   const secrets = keySecrets(key);
@@ -207,6 +218,8 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
         ...(page === undefined ? {} : { page }),
         ...(element === undefined ? {} : { element }),
         ...(elements === undefined ? {} : { elements }),
+        // As a player says of the last question to be checked: with it come the texts for the whole score, if any.
+        ...(element === undefined && elements === undefined ? {} : { complete: true }),
       };
       const response = await remote.check(request);
       expect(response, c.name).toEqual(await mirror.check(request));

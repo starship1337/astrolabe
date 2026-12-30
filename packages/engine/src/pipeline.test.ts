@@ -189,6 +189,8 @@ describe('generic issues', () => {
     'STYLE_LOW_CONTRAST',
     'HELP_UNGRADED',
     'HELP_EMPTY',
+    'SCORE_BANDS_UNGRADED',
+    'SCORE_BANDS_GAP',
     'RUBRIC_NOT_OPEN',
     'RUBRIC_NO_CRITERIA',
     'PAGE_HELP_UNCHECKED',
@@ -210,6 +212,8 @@ describe('generic issues', () => {
   const rubric = (parts: string, points = '') =>
     doc(`<x-open id="o1"><astl-rubric${points}>${parts}</astl-rubric></x-open>`);
   const RUBRIC_AT = { tag: 'astl-rubric', element: 'o1', path: 'astl-doc > x-open#o1 > astl-rubric[1]' };
+  const bands = (content: string, times = 1) =>
+    doc(`<p>${GAP}</p>${`<astl-score-bands>${content}</astl-score-bands>`.repeat(times)}`);
   const diagram = (shape: string, nodes: string) =>
     doc(`<astl-diagram id="d1" shape="${shape}">${nodes}</astl-diagram><p>${GAP}</p>`);
   const cases: [string, string, Partial<Issue['at']>, typeof engine?][] = [
@@ -589,6 +593,33 @@ describe('generic issues', () => {
         `${PICK.replace('</x-pick>', '<astl-explanation>A.</astl-explanation><astl-explanation>B.</astl-explanation></x-pick>')}`,
       ),
       { element: 'p1', tag: 'astl-explanation' },
+    ],
+    [
+      EngineIssue.SCORE_BANDS_UNGRADED,
+      doc(
+        '<p>Text only.</p><astl-score-bands><astl-score-band>Well done.</astl-score-band></astl-score-bands>',
+      ),
+      { element: null, tag: 'astl-score-bands', path: 'astl-doc > astl-score-bands[1]' },
+    ],
+    [
+      EngineIssue.SCORE_BANDS_DUPLICATE,
+      bands('<astl-score-band>A.</astl-score-band>', 2),
+      { tag: 'astl-score-bands', path: 'astl-doc > astl-score-bands[2]' },
+    ],
+    [
+      EngineIssue.SCORE_BAND_RANGE_INVALID,
+      bands('<astl-score-band min="60" max="50">A.</astl-score-band>'),
+      { tag: 'astl-score-band', path: 'astl-doc > astl-score-bands[1] > astl-score-band[1]' },
+    ],
+    [
+      EngineIssue.SCORE_BANDS_OVERLAP,
+      bands('<astl-score-band max="60">A.</astl-score-band><astl-score-band min="50">B.</astl-score-band>'),
+      { tag: 'astl-score-bands', path: 'astl-doc > astl-score-bands[1]' },
+    ],
+    [
+      EngineIssue.SCORE_BANDS_GAP,
+      bands('<astl-score-band max="60">A.</astl-score-band>'),
+      { tag: 'astl-score-bands', path: 'astl-doc > astl-score-bands[1]' },
     ],
     [
       EngineIssue.RUBRIC_NOT_OPEN,

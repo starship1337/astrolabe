@@ -65,7 +65,7 @@ function parseJson(text: string): unknown {
  * (the modules loaded with views that offer help or rubrics), like the HTML in them.
  */
 function helpOf(data: Record<string, unknown>): ResultHelp {
-  const fields = ['feedback', 'explanations', 'rubrics'].filter((name) => {
+  const fields = ['feedback', 'explanations', 'rubrics', 'advice'].filter((name) => {
     const value = data[name];
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   });

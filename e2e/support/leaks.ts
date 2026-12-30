@@ -75,7 +75,7 @@ export function expectNoKeyData(
       for (const text of secrets.texts.filter((t) => [...t.trim()].length > 1))
         expect(containsToken(body, text), `${at}: "${text}"`).toBe(false);
       for (const id of secrets.correctOptions) expect(body, at).not.toContain(id);
-      for (const text of [...secrets.help, ...secrets.rubrics, ...secrets.notes])
+      for (const text of [...secrets.help, ...secrets.rubrics, ...secrets.advice, ...secrets.notes])
         expect(body, `${at}: help`).not.toContain(text);
     }
   }

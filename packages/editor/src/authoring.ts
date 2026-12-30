@@ -59,6 +59,8 @@ import {
   PAPERS,
   planChecks,
   REFERENCE_TAG,
+  SCORE_BAND_TAG,
+  SCORE_BANDS_TAG,
   SCORING_ATTRIBUTES,
   SCRATCHPAD_ATTRIBUTE,
   SCRATCHPAD_GRAPHS_ATTRIBUTE,
@@ -471,6 +473,26 @@ export function insertFigure(adapter: EditorAdapter, drawing: string): string {
   const id = freshId('figure', usedIds(adapter.getSource()));
   const html = `<${DRAWN_FIGURE_TAG} id="${id}">${escapeText(drawing)}</${DRAWN_FIGURE_TAG}>`;
   adapter.insert(`<${FIGURE_TAG}>${html}</${FIGURE_TAG}>`, { inline: html });
+  return html;
+}
+
+/**
+ * Inserts advice by score (`astl-score-bands`) at the cursor, as the insert menu's "Advice by score" does, for a host's
+ * own menu (its label and line: the kit's messages `insert.scoreBands` and `insert.scoreBands.description`): two empty
+ * bands, for less than half of the points and for the rest. It goes by the points of the whole document, or by those of
+ * the page it stands on where there is advice for the whole already. The TipTap adapter puts it on the page itself, the
+ * cursor in its first band. Returns its source HTML.
+ */
+export function insertScoreBands(adapter: EditorAdapter): string {
+  const written = (ranges: readonly ElementRange[]): boolean =>
+    ranges.some(
+      ({ name, startTag, children }) =>
+        (name === SCORE_BANDS_TAG && attributeValue(startTag, 'score') !== 'page') || written(children),
+    );
+  const score = written(elementTree(adapter.getSource())) ? ' score="page"' : '';
+  const band = (scores: string) => `<${SCORE_BAND_TAG} ${scores}><p></p></${SCORE_BAND_TAG}>`;
+  const html = `<${SCORE_BANDS_TAG}${score}>${band('max="49"')}${band('min="50"')}</${SCORE_BANDS_TAG}>`;
+  adapter.insert(html);
   return html;
 }
 

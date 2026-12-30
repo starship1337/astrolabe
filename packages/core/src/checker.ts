@@ -25,6 +25,20 @@ export interface CheckRequest {
    * with `checkScope: 'interaction'`. One check against `maxChecks`. Never together with `page` or `element`.
    */
   readonly elements?: readonly string[];
+  /**
+   * `true` on a check of some of the questions that gives the last of them its result: whoever grades then brings the
+   * advice for the score of the whole document (`ResultHelp.advice`), by all the answers of the request, as a check of
+   * everything does. A player says so only for a view with such advice (`SCORE_BANDS_ATTRIBUTE` on its document).
+   */
+  readonly complete?: boolean;
+}
+
+/** The author's text for a score (HTML of format 1), of the bands in `AnswerKey.scoreBands`. */
+export interface ScoreAdvice {
+  /** By the points of the whole document, once every question has its result. */
+  readonly document?: string;
+  /** By the points of a page, by view page id: of the pages checked whole. */
+  readonly pages?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -38,6 +52,8 @@ export interface ResultHelp {
   readonly explanations?: Readonly<Record<string, string>>;
   /** What to compare the open answers with, by view element id: their rubrics, without points and grader's notes. */
   readonly rubrics?: Readonly<Record<string, Rubric>>;
+  /** What to do next, by the score: it needs no policy of its own, and comes wherever the student sees the points. */
+  readonly advice?: ScoreAdvice;
 }
 
 export interface CheckResponse extends ResultHelp {

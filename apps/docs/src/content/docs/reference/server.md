@@ -41,14 +41,14 @@ The handler is a `GradingHandler`: `(request: Request, context: { attemptId: str
 | `check` after `maxChecks` | `403 checks_exhausted` |
 | `check` after the deadline | `409 attempt_closed` |
 | `check` with an unknown `page`, or an `element` (or one of `elements`) that is neither a graded interaction nor an open question whose [rubric](/reference/protocol/#rubrics-of-open-answers) checks bring | `404 not_found` |
-| `check` with more than one of `page`, `element` and `elements`, or `elements` that is not 1 to 1000 ids | `400 invalid_request` |
+| `check` with more than one of `page`, `element` and `elements`, `elements` that is not 1 to 1000 ids, or a `complete` that is not a boolean | `400 invalid_request` |
 | `check` with an `element` or `elements` when the policy's `checkScope` is `exercise` | `403 check_not_allowed` |
-| `check` | `200 CheckResponse`: the result (hints used taken off), `checksLeft`, and feedback, explanations and rubrics when the policy shows them after checks |
+| `check` | `200 CheckResponse`: the result (hints used taken off), `checksLeft`, feedback, explanations and rubrics when the policy shows them after checks, and the [advice](/reference/protocol/#advice-by-score) for the score |
 | `hint` under a policy without hints, or with a store without `recordHint` | `403 hints_not_allowed` |
 | `hint` for an element or page without hints | `404 not_found` |
 | `hint` after the last one | `403 hints_exhausted` |
 | `hint` | `200 HintResponse`, counted in `hintsUsed` first, so parallel requests never get the same hint |
-| `submit` | `200 SubmitResponse`: what the policy reveals (`nothing`, `score`, `answers`), `passed` against `passMark`, and help when the policy shows it at the hand-in |
+| `submit` | `200 SubmitResponse`: what the policy reveals (`nothing`, `score`, `answers`), `passed` against `passMark`, help when the policy shows it at the hand-in, and with the score the [advice](/reference/protocol/#advice-by-score) for it |
 | `submit` up to 30 s after the deadline (`DEADLINE_GRACE_MS`) | still accepted: the player hands in when its countdown ends |
 | a second `submit`, or one later than that | `409 attempt_closed` |
 | an unknown attempt | `404 not_found` |

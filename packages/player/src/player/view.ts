@@ -46,6 +46,7 @@ import {
   REFERENCE_TAG,
   REMOVED_WITH_CONTENT,
   RUBRIC_ATTRIBUTE,
+  SCORE_BANDS_ATTRIBUTE,
   STEP_ATTRIBUTES,
   STEP_TAG,
   STEP_TITLE_TAG,
@@ -244,7 +245,7 @@ export function cleanContent(
       if (cleaning.math === undefined) el.remove();
       else cleaning.math(el);
     } else if (tag === PAGE_TAG && components && !inline) {
-      keepAttributes(el, [...PAGE_ATTRIBUTES, ...HELP_ATTRIBUTES]);
+      keepAttributes(el, [...PAGE_ATTRIBUTES, ...HELP_ATTRIBUTES, SCORE_BANDS_ATTRIBUTE]);
       cleanContent(el, cleaning, false);
     } else if (tag === REFERENCE_TAG && parent.localName === DOC_TAG) {
       // A reference sheet, beside the pages; anywhere else it is unwrapped.
@@ -437,9 +438,10 @@ export function viewTags(fragment: DocumentFragment): Set<string> {
   );
 }
 
-/** Whether a read view offers help (hints, explanations, feedback): then the help module loads with it. */
+/** Whether a read view offers help (hints, explanations, feedback, advice): then the help module loads with it. */
 export function hasHelp(fragment: DocumentFragment): boolean {
-  return fragment.querySelector(HELP_ATTRIBUTES.map((name) => `[${name}]`).join()) !== null;
+  const offers = [...HELP_ATTRIBUTES, SCORE_BANDS_ATTRIBUTE].map((name) => `[${name}]`);
+  return fragment.querySelector(offers.join()) !== null;
 }
 
 /** Whether a read view has open answers with something to compare them with: then their module loads with it. */
@@ -491,7 +493,7 @@ export function cleanView(
   math?: (formula: Element) => void,
 ): DocumentFragment {
   const doc = fragment.firstElementChild as Element;
-  keepAttributes(doc, DOC_ATTRIBUTES);
+  keepAttributes(doc, [...DOC_ATTRIBUTES, SCORE_BANDS_ATTRIBUTE]);
   cleanContent(doc, { manifests, urlPolicy, ...(math === undefined ? {} : { math }) }, false);
   return fragment;
 }

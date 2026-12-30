@@ -28,6 +28,7 @@ import {
   CHECK_NODE,
   contentCount,
   contentEnd,
+  cursorFrom,
   cursorIn,
   headCount,
   isBlockOf,
@@ -61,6 +62,7 @@ import {
   splitPageIn,
 } from './nodes.js';
 import { drawnIn, elementAttributes, FIGURE, PICTURE } from './pictures.js';
+import { SCORE_BANDS } from './score-bands.js';
 import { inert, sourceOf, toHtml } from './source.js';
 import { withWholeBoxes } from './spans.js';
 import { createStyles, forgetPageSelection } from './style.js';
@@ -418,6 +420,10 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       for (let depth = current.$from.depth; outer !== undefined && depth > 0; depth--) {
         if ([outer, STEPS].includes(current.$from.node(depth).type.name)) at = current.$from.after(depth);
       }
+      // Advice by score stands on the page itself: from inside a block, it goes after it.
+      const advice = first?.type.name === SCORE_BANDS;
+      const onPage = current.$from.depth > 0 && isTop(current.$from.node(1)) ? 2 : 1;
+      if (advice && current.$from.depth > onPage) at = current.$from.after(onPage);
       // A question goes into the empty data cell with the cursor, in the place of its empty lines: a data cell holds one.
       // So does a diagram's empty box with the cursor.
       const question = at === null && first != null && isQuestion(first);
@@ -486,6 +492,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
         editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, placed.to)));
       } else if (placed !== null) editor.view.dispatch(editor.state.tr.setSelection(placed));
       else if (first?.type.name === RULE && at !== null) writeAfter(typeof at === 'number' ? at : at.from);
+      else if (advice && at !== null) {
+        // Its first band is the one to write first.
+        const tr = editor.state.tr;
+        cursorFrom(tr, typeof at === 'number' ? at : at.from);
+        editor.view.dispatch(tr);
+      }
     },
     getElement(id) {
       const hit = find(id);

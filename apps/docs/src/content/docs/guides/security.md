@@ -18,6 +18,8 @@ each item says why it matters.
   open question stay in the key until the attempt's policy says that students compare their work with them. The
   grader's note never leaves it, so show it to teachers from the key, not from a response. The
   [brief](/guides/grading-with-a-model/) of an open answer holds both, so it stays on the server as well.
+- **Advice by score is key data too.** The [texts for each band of scores](/reference/content-format/#advice-by-score) stay
+  in the key; a student gets the one for their score, with the score.
 - **Reference sheets are public.** What an author writes in an [`<astl-reference>`](/reference/content-format/#reference-sheets)
   is in the view, and students can read it from the start, in a test too. The engine refuses questions there, but it
   cannot tell a rule from an answer written out as text.

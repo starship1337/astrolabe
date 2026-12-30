@@ -184,8 +184,10 @@ const BUDGETS = {
   // that have any (`drawn` below). 131.5 raw until 2026-12-28: an author's say in the scratchpads (two names in the
   // format, which their module reads) came to 131.6. 131.75 / 45 until 2026-12-30: written calculations (one more type
   // among the lazy elements and in the notebook look, a snapshot for a state of an element's own) came to 131.8 / 45.0,
-  // a few bytes over. The rest of them comes with their element.
-  firstLoad: { raw: 132 * KIB, gzip: 45.25 * KIB },
+  // a few bytes over. The rest of them comes with their element. 132 / 45.25 until 2026-12-30: advice by score (its names
+  // and five issue codes in the format, which band a score is in, keeping what says there is some in the cleaning, a
+  // checker's advice handed on, its place in the result) came to 133.0 / 45.5. The rest of it comes with `help` below.
+  firstLoad: { raw: 133.25 * KIB, gzip: 45.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -451,8 +453,10 @@ const BUDGETS = {
   // the insert menu, their card and its fields, their place in the outline, their lines in en and pl) came to 972.3 /
   // 304.9. The dialog they are drawn in loads on first use, with the board. 719.5 / 224.5 until 2026-12-28: which
   // scratchpads there are and whether a formula draws its graph there (the engine's reading of it, the fields in the
-  // document's card and in a task's with a line of help each in en and pl) came to 974.6 / 305.8.
-  editorFirstLoad: (types) => ({ raw: (721.75 + 11 * types) * KIB, gzip: (225.5 + 3.5 * types) * KIB }),
+  // document's card and in a task's with a line of help each in en and pl) came to 974.6 / 305.8. 721.75 / 225.5 until
+  // 2026-12-30: advice by score (the engine's reading of it and its five issues in en and pl, its entry in the insert
+  // menu, what its box on the surface says in en and pl) came to 991.8 / 311.6 with a type more.
+  editorFirstLoad: (types) => ({ raw: (728 + 11 * types) * KIB, gzip: (227.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -505,8 +509,9 @@ const BUDGETS = {
   // its words in en and pl) came to 37.1 / 13.0. 37.5 / 13.25 until 2026-12-24: the rows under a question in a module
   // of their own, which rubrics share, came to 37.6 / 13.6. 37.75 / 13.75 until 2026-12-30: how much a hint matters
   // (read from the view, a part and a look of its own on the button, the note and the label, the star, the words in en
-  // and pl) came to 39.2 / 14.1.
-  help: { raw: 39.5 * KIB, gzip: 14.25 * KIB },
+  // and pl) came to 39.2 / 14.1. 39.5 / 14.25 until 2026-12-30: advice by score (its box in a page's row and in the
+  // result, its text cleaned and said, which check completes the others) came to 41.4 / 14.7.
+  help: { raw: 41.5 * KIB, gzip: 14.75 * KIB },
   // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
   // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
   // Measured 17.3 / 7.6 on 2026-12-24. 17.5 / 7.75 until 2026-12-25: a place under each question for the host's own
@@ -733,8 +738,9 @@ const BUDGETS = {
   // list (see `writing`) came to 2618.5 / 774.1. 2618.75 / 774.25 until 2026-12-30: written calculations (the engine's
   // rows and results, the element, its card and starters, their messages) came to 2640.8 / 780.3. 2641.25 / 780.75 until
   // 2026-12-30: how much a hint matters (see `help`; its field in the card and in a page's boxes) came to 2644.4 /
-  // 781.1.
-  standalone: { raw: 2644.75 * KIB, gzip: 781.5 * KIB },
+  // 781.1. 2644.75 / 781.5 until 2026-12-30: advice by score (see `help` and `editorFirstLoad`; its box on the surface,
+  // with its bar, its fields and its commands) came to 2665.0 / 787.3.
+  standalone: { raw: 2665.25 * KIB, gzip: 787.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

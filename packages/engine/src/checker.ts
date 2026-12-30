@@ -116,7 +116,10 @@ export function localChecker(
               ? { elements }
               : {};
       const result = engine.grade(key, request.answers, { ...scope, hintsUsed: { ...used } });
-      const help = resultHelp(key, result, helpShown(policy, 'check'), element ?? elements);
+      const whole = request.complete
+        ? engine.grade(key, request.answers, { hintsUsed: { ...used } })
+        : undefined;
+      const help = resultHelp(key, result, helpShown(policy, 'check'), element ?? elements, whole);
       return { result, checksLeft: checksLeft(), ...help };
     },
     async hint(request: HintRequest): Promise<HintResponse> {

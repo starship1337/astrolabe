@@ -192,6 +192,18 @@ order shown. Every control and text has a part of its own, the controls in a fle
 host orders, aligns, spaces or hides them in its own stylesheet ([Looks](/guides/looks/#help-rows)); `hint-position`
 moves a question's hint to the question itself.
 
+### Advice by score
+
+The [advice by score](/reference/content-format/#advice-by-score) is a box with a star, "Advice" for screen readers, that
+says what to do next. It is the same box in both places, and is read out with the result:
+
+- **The whole document's** stands in the result card under the score: after the hand-in, after a check of everything,
+  and in practice once every question has its result. Each check after that brings the advice for the new score.
+- **A page's** stands in the page's row, after a check of the page or of everything, with how its questions came out
+  beside the Check ("2 of 3 correct").
+
+Changing an answer keeps it until the next check, as the result it goes with stays; "Start over" takes it away.
+
 ### Hints with the question
 
 With `hint-position="top"` a question's hint goes with the question, and nothing takes room for it before a hint is
@@ -603,7 +615,8 @@ hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of
 `help-tip`, the tooltip of a round button; shared by a hint and an explanation, beside their own: `help-button` (the
 "?", the "i" and a row's hint button), `help-icon` (their icons), `help-offer` (a question's "?" with its cost, and its
 "i"), `help-note` (a hint given, an explanation shown, the row's "Why?"), `help-note-label` (their labels) and
-`help-close` (the "×"); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
+`help-close` (the "×"); `advice`, the box of [advice by score](#advice-by-score) in a page's row and in the result, and
+`advice-icon` (its star); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
 `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
 in a view with [reference sheets](#reference-sheets), those too, whatever the `page-nav`, and `contents-bar` (the row of
 buttons above the card), `contents-tab` (each tab), `reference-button` (with `contents-button`: "Reference"),

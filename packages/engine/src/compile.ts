@@ -25,6 +25,8 @@ import {
   KEY_FORMAT_VERSION,
   type KeyHelp,
   type KeyRubric,
+  type KeyScoreBand,
+  type KeyScoreBands,
   type KeySlot,
   type Metadata,
   type Node,
@@ -37,6 +39,7 @@ import {
   REFERENCE_TAG,
   type ReferenceMetadata,
   RUBRIC_ATTRIBUTE,
+  SCORE_BANDS_ATTRIBUTE,
   SCRATCHPAD_ATTRIBUTE,
   SCRATCHPAD_GRAPHS_ATTRIBUTE,
   type ScoringGroup,
@@ -46,7 +49,14 @@ import {
   TASK_TAG,
   type UrlPolicy,
 } from '@astl/core';
-import type { ComponentRecord, DocRecord, HelpRecord, ReferenceRecord, RubricRecord } from './analyse.js';
+import type {
+  ComponentRecord,
+  DocRecord,
+  HelpRecord,
+  ReferenceRecord,
+  RubricRecord,
+  ScoreBandRecord,
+} from './analyse.js';
 import { guardView } from './guard.js';
 import { helpAttributes, rubricParts } from './help.js';
 import { parseHtml, serializeHtml } from './html.js';
@@ -267,9 +277,16 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (paper !== 'plain') attrs[PAPER_ATTRIBUTE] = paper;
     return attrs;
   };
+  /** The advice by score, into the key by the view id of its page, and only that there is some into the view. */
+  const pageBands: Record<string, readonly KeyScoreBand[]> = {};
   const viewPage = (page: ElementNode, index: number): ElementNode => {
     const id = pageIds[index] as string;
     const attrs = pageAttrs(page, PAGE_ATTRIBUTES, id);
+    const bands = doc.pages[index]?.scoreBands ?? [];
+    if (bands.length > 0) {
+      attrs[SCORE_BANDS_ATTRIBUTE] = '';
+      pageBands[id] = bands.map(keyScoreBand);
+    }
     const children = viewNodes(page.children);
     return element(PAGE_TAG, offer(id, doc.pages[index]?.help ?? null, attrs), children);
   };
@@ -303,6 +320,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const value = own(doc.root.attrs, name);
     if (value !== undefined) rootAttrs[name] = value;
   }
+  if (doc.scoreBands.length > 0) rootAttrs[SCORE_BANDS_ATTRIBUTE] = '';
+  const scoreBands: KeyScoreBands = {
+    ...(doc.scoreBands.length === 0 ? {} : { document: doc.scoreBands.map(keyScoreBand) }),
+    ...(Object.keys(pageBands).length === 0 ? {} : { pages: pageBands }),
+  };
   // The sheets come last: whoever reads the pages alone finds them where they always were.
   const root = element(DOC_TAG, rootAttrs, [...children, ...doc.references.map(viewReference)]);
 
@@ -396,6 +418,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     // Only with help, so the keys of sources without any stay as they were.
     ...(Object.keys(help).length === 0 ? {} : { help }),
     ...(Object.keys(rubrics).length === 0 ? {} : { rubrics }),
+    ...(Object.keys(scoreBands).length === 0 ? {} : { scoreBands }),
   };
   const references = doc.references.map(({ sourceId, label }) => ({
     id: idOf(referencePath(sourceId)),
@@ -429,6 +452,12 @@ function keyHelp(record: HelpRecord): KeyHelp {
     feedback,
   };
 }
+
+const keyScoreBand = ({ min, max, content }: ScoreBandRecord): KeyScoreBand => ({
+  min,
+  max,
+  html: helpHtml(content),
+});
 
 const keyRubric = (record: RubricRecord, ctx: CompileContext): KeyRubric => ({
   points: record.points,

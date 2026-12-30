@@ -25,6 +25,7 @@ export {
   insertCheck,
   insertDiagram,
   insertFigure,
+  insertScoreBands,
   insertTask,
   pictureHtml,
   pictureSize,

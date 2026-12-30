@@ -1,7 +1,7 @@
 /**
- * Help over an answer key: the feedback texts, the explanations and the rubrics a result brings, and the next hint of
- * an interaction, a page or a task. Pure functions, shared by `localChecker` and the grading endpoint, so both answer
- * the same.
+ * Help over an answer key: the feedback texts, the explanations, the rubrics and the advice by score a result brings,
+ * and the next hint of an interaction, a page or a task. Pure functions, shared by `localChecker` and the grading
+ * endpoint, so both answer the same.
  */
 import {
   type AnswerKey,
@@ -20,6 +20,8 @@ import {
   RUBRIC_PARTS,
   type Rubric,
   type RubricPart,
+  type ScoreAdvice,
+  scoreBandOf,
 } from '@astl/core';
 
 /** What a result may bring with it. */
@@ -132,20 +134,50 @@ function feedbackFor(help: KeyHelp, verdict: GroupVerdict): Feedback | null {
 
 /**
  * What a result brings, for what was checked: `shown` says what the policy gives now (`helpShown`), `element` which
- * elements were named, if any. Empty parts are left out.
+ * elements were named, if any, `whole` the result of all the answers when the check says it completes the others
+ * (`CheckRequest.complete`). Empty parts are left out.
  * - Feedback and explanations: each graded element's feedback for its verdict and its explanation; each task's whose
  *   questions were all graded, by their overall verdict, unless one element was checked or a Check element's questions
  *   other than the task's own; and, unless either was checked, each graded page's own, its feedback picked by the
  *   page's overall verdict.
  * - Rubrics: those of the open answers named, or of every one on the pages checked.
+ * - Advice by score, whatever the policy shows besides: unless elements were named, each page's own that was graded, by
+ *   its points; and the document's, by those of everything, once every page was graded or in `whole`.
  */
 export function resultHelp(
   key: AnswerKey,
   result: GradeResult,
   shown: HelpShown,
   element?: string | readonly string[],
+  whole?: GradeResult,
 ): ResultHelp {
-  return { ...resultTexts(key, result, shown, element), ...resultRubrics(key, result, shown, element) };
+  return {
+    ...resultTexts(key, result, shown, element),
+    ...resultRubrics(key, result, shown, element),
+    ...resultAdvice(key, element === undefined ? result : null, whole),
+  };
+}
+
+function resultAdvice(
+  key: AnswerKey,
+  checked: GradeResult | null,
+  whole: GradeResult | undefined,
+): Pick<ResultHelp, 'advice'> {
+  if (key.scoreBands === undefined) return {};
+  const { document = [], pages = {} } = key.scoreBands;
+  const scores = checked?.pages ?? {};
+  const all = whole ?? (key.pages.every((page) => Object.hasOwn(scores, page)) ? checked : null);
+  const text = all === null ? undefined : scoreBandOf(document, all)?.html;
+  const texts: Record<string, string> = {};
+  for (const [page, score] of Object.entries(scores)) {
+    const band = Object.hasOwn(pages, page) ? scoreBandOf(pages[page] ?? [], score) : null;
+    if (band !== null) texts[page] = band.html;
+  }
+  const advice: ScoreAdvice = {
+    ...(text === undefined ? {} : { document: text }),
+    ...(Object.keys(texts).length === 0 ? {} : { pages: texts }),
+  };
+  return Object.keys(advice).length === 0 ? {} : { advice };
 }
 
 function resultRubrics(

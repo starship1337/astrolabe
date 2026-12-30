@@ -426,7 +426,7 @@ export class AstlPlayer extends LitElement {
 
   /** The controller's checker: resolves the effective checker on every call. */
   #checkerProxy: Checker = {
-    check: (request) => this.#requireChecker().check(request),
+    check: (request) => this.#requireChecker().check(this.#help?.asking(request) ?? request),
     submit: (request) => this.#requireChecker().submit(request),
   };
 
@@ -889,6 +889,7 @@ export class AstlPlayer extends LitElement {
     const scored = result !== null && this.#scored(result);
     const teacher = this.#teacherText(t, response);
     const compared = this.#rubrics?.told(response) ?? null;
+    const advice = this.#help?.advice(response);
     // Nothing graded and nothing for the teacher (flash cards alone): practice only, instead of a score.
     const practice = result !== null && !scored && teacher === null && compared === null;
     return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
@@ -912,7 +913,8 @@ export class AstlPlayer extends LitElement {
               ${teacher === null ? nothing : html`<p class="teacher">${teacher}</p>`}
               ${compared === null ? nothing : html`<p class="compared">${compared.text}</p>`}
               ${practice ? html`<p class="practice">${t('result.practice')}</p>` : nothing}
-              ${passed === null || !scored ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}`
+              ${passed === null || !scored ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}
+              ${advice?.view ?? nothing}`
       }
     </section>`;
   }
@@ -1134,6 +1136,8 @@ export class AstlPlayer extends LitElement {
     else if (teacher === null && !scored) parts.push(t('result.practice'));
     const passed = 'passed' in response ? response.passed : null;
     if (passed !== null && scored) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
+    const advice = this.#help?.advice(response);
+    if (advice) parts.push(advice.text);
     return parts.join(' ');
   }
 

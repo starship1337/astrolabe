@@ -52,6 +52,8 @@ import {
   type EditorDescriptor,
   type EditorDiagramEdit,
   type EditorWrap,
+  ENGINE_NAMESPACE,
+  EngineIssue,
   EXPLANATION_TAG,
   FEEDBACK_TAG,
   FEEDBACK_VARIANTS,
@@ -81,10 +83,16 @@ import {
   REFERENCE_TAG,
   RUBRIC_TAG,
   RULE_TAG,
+  SCORE_BAND_TAG,
+  SCORE_BANDS_SCOPES,
+  SCORE_BANDS_TAG,
+  type ScoreBand,
+  type Severity,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
   SUBTASK_TAG,
+  scoreBandFaults,
   TABLE_BODY_TAG,
   TABLE_CAPTION_TAG,
   TABLE_CELL_TAG,
@@ -158,6 +166,7 @@ import {
   LAYOUT,
   LAYOUT_COLUMN,
   MATERIALS,
+  noteDom,
   placeLabel,
   RULE,
   SHEET,
@@ -199,6 +208,7 @@ import {
   picturesExtension,
   pictureText,
 } from './pictures.js';
+import { addBandIn, bandsOf, removeBandIn, SCORE_BAND, SCORE_BANDS, setRangeIn } from './score-bands.js';
 import { inert, STEP_LIST_CLASS } from './source.js';
 import { keepBoxesWhole, lineAtEnd, SPANS } from './spans.js';
 import { isBlank, stepsExtension } from './steps.js';
@@ -909,6 +919,19 @@ function removeHelp(editor: Editor, pos: number): void {
   editor.view.dispatch(tr.scrollIntoView());
 }
 
+/** "Remove" at the end of a box's head: a cross, named by what it takes away. */
+function removeButton(editor: Editor, name: string, press: () => void): HTMLButtonElement {
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'astl-help-remove';
+  remove.append(lineIcon('remove', 'astl-icon'));
+  remove.setAttribute('aria-label', name);
+  remove.title = name;
+  remove.addEventListener('click', press);
+  remove.addEventListener('keydown', (event) => historyKey(editor.view, event));
+  return remove;
+}
+
 function helpNode(tag: string, authoring?: Authoring): Node {
   const name = nodeName(tag);
   const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
@@ -1064,21 +1087,15 @@ function helpNode(tag: string, authoring?: Authoring): Node {
         importance?.addEventListener('change', () =>
           write('importance', importance.value, HINT_IMPORTANCES[0]),
         );
-        // "Remove" at the end of the head, an icon named by the kind of box: a box the menu added empty has no other way
-        // out.
-        const remove = head.appendChild(Object.assign(document.createElement('button'), { type: 'button' }));
-        remove.className = 'astl-help-remove';
-        remove.append(lineIcon('remove', 'astl-icon'));
-        const removeName = t('surface.helpRemove', { kind: tag.replace(/^astl-/, '') });
-        remove.setAttribute('aria-label', removeName);
-        remove.title = removeName;
-        remove.addEventListener('click', () => {
-          const pos = getPos();
-          if (typeof pos !== 'number') return;
-          removeHelp(editor, pos);
-          editor.view.focus();
-        });
-        remove.addEventListener('keydown', (event) => historyKey(editor.view, event));
+        // A box the menu added empty has no other way out.
+        head.append(
+          removeButton(editor, t('surface.helpRemove', { kind: tag.replace(/^astl-/, '') }), () => {
+            const pos = getPos();
+            if (typeof pos !== 'number') return;
+            removeHelp(editor, pos);
+            editor.view.focus();
+          }),
+        );
         const content = dom.appendChild(document.createElement('div'));
         content.className = 'astl-help-content';
         let shown = node.attrs;
@@ -1153,15 +1170,304 @@ export function helpNodes(authoring?: Authoring): Node[] {
 }
 
 /**
- * An empty help box's line says what to write there ("Write the hint..."): the box keeps one empty paragraph to type
- * in, and a decoration marks it (`astl-help-empty`, the text in `data-placeholder`, which the surface's style shows).
+ * Advice by score: a box where a page's help stands (`HELP`), of bands of scores. Its head says whose points they are;
+ * under it a bar shows the bands from 0 to 100%, in the colours beside their texts; then comes each band, with where it
+ * begins and ends, its text to write in place and "Remove"; last "Add a band", and the scores that are in two bands or in
+ * none, said as soon as they are, in the words of the issues.
+ */
+export function scoreBandsNodes(authoring?: Authoring): Node[] {
+  const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
+  /** A part of a box that is the editor's, not the document's: in its language, never written in. */
+  const chrome = (parent: HTMLElement, className: string): HTMLElement => {
+    const dom = parent.appendChild(document.createElement('div'));
+    dom.className = className;
+    dom.contentEditable = 'false';
+    if (authoring !== undefined) {
+      dom.lang = authoring.locale;
+      dom.dir = directionOf(authoring.locale);
+    }
+    return dom;
+  };
+  const bands = Node.create({
+    name: SCORE_BANDS,
+    group: HELP,
+    content: `${SCORE_BAND}+`,
+    defining: true,
+    isolating: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: SCORE_BANDS_TAG }],
+    renderHTML: ({ node }) => [SCORE_BANDS_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, editor, getPos }) => {
+        /** The box as the document has it now, for a command: null once it is gone. */
+        const current = (): { readonly pos: number; readonly node: PMNode } | null => {
+          const pos = getPos();
+          const found = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
+          return typeof pos === 'number' && found?.type.name === SCORE_BANDS ? { pos, node: found } : null;
+        };
+        const dom = document.createElement('div');
+        dom.className = 'astl-help-box astl-bands';
+        dom.dataset.help = SCORE_BANDS_TAG;
+        const head = chrome(dom, 'astl-help-head');
+        head.appendChild(document.createElement('span')).textContent = t('insert.scoreBands');
+        const score = head.appendChild(document.createElement('select'));
+        score.setAttribute('aria-label', t('surface.bands.score'));
+        score.addEventListener('change', () => {
+          const at = current();
+          if (at === null) return;
+          const { score: _, ...rest } = at.node.attrs.attributes as Attributes;
+          const attributes = score.value === SCORE_BANDS_SCOPES[0] ? rest : { ...rest, score: score.value };
+          editor.view.dispatch(editor.state.tr.setNodeAttribute(at.pos, 'attributes', attributes));
+        });
+        head.append(
+          removeButton(editor, t('surface.helpRemove', { kind: 'advice' }), () => {
+            const at = current();
+            if (at === null) return;
+            removeHelp(editor, at.pos);
+            editor.view.focus();
+          }),
+        );
+        // What the fields under it say, for the eye alone.
+        const scale = chrome(dom, 'astl-bands-scale');
+        scale.setAttribute('aria-hidden', 'true');
+        const bar = scale.appendChild(document.createElement('div'));
+        bar.className = 'astl-bands-bar';
+        const marks = scale.appendChild(document.createElement('div'));
+        marks.className = 'astl-bands-marks';
+        const content = dom.appendChild(document.createElement('div'));
+        const foot = chrome(dom, 'astl-block-add');
+        const add = foot.appendChild(document.createElement('button'));
+        add.type = 'button';
+        add.append(lineIcon('add', 'astl-icon'), t('surface.bands.add'));
+        add.addEventListener('click', () => {
+          const at = current();
+          const tr = closeHistory(editor.state.tr);
+          if (at === null || !addBandIn(tr, at.node, at.pos)) return;
+          editor.view.dispatch(tr.scrollIntoView());
+          editor.view.focus();
+        });
+        add.addEventListener('keydown', (event) => historyKey(editor.view, event));
+        const notes = chrome(dom, 'astl-bands-notes');
+        notes.setAttribute('role', 'status');
+        /** Something on the scale from `min` to `end` percent of its width (through the CSSOM, for a strict CSP). */
+        const placed = (parent: HTMLElement, min: number, end: number): HTMLElement => {
+          const part = parent.appendChild(document.createElement('span'));
+          part.style.setProperty('inset-inline-start', `${min}%`);
+          part.style.setProperty('inline-size', `${end - min}%`);
+          return part;
+        };
+        let said = '';
+        const render = (box: PMNode) => {
+          const written = (box.attrs.attributes as Attributes).score ?? SCORE_BANDS_SCOPES[0];
+          const known: readonly string[] = SCORE_BANDS_SCOPES;
+          choose(score, known.includes(written) ? known : [...known, written], written, (v) =>
+            known.includes(v) ? t(`surface.bands.score.${v}`) : v,
+          );
+          bar.replaceChildren();
+          marks.replaceChildren();
+          const ranges: ScoreBand[] = [];
+          for (const { range, color } of bandsOf(box, 0)) {
+            if (range === null) continue;
+            ranges.push(range);
+            placed(bar, range.min, range.max === 100 ? 100 : range.max + 1).dataset.band = String(color);
+          }
+          // A mark at each end and where a band begins, but for one that would stand on another: the fields say every
+          // number. One with room for it on a wide surface alone is `data-near`, for the style.
+          const mark = (at: number, near = false) => {
+            const dom = placed(marks, at, at);
+            dom.textContent = `${at}%`;
+            dom.toggleAttribute('data-near', near);
+          };
+          mark(0);
+          let last = 0;
+          for (const at of ranges.map(({ min }) => min).sort((a, b) => a - b)) {
+            if (at - last < 9 || at > 88) continue;
+            mark(at, at - last < 16 || at > 78);
+            last = at;
+          }
+          mark(100);
+          const { overlaps, gaps } = scoreBandFaults(ranges);
+          const fault = (severity: Severity, code: string) => (range: ScoreBand) => {
+            const params = { ...range, one: range.min === range.max ? 'yes' : 'no' };
+            const at = { page: null, element: null, tag: SCORE_BANDS_TAG, path: '' };
+            const issue = { namespace: ENGINE_NAMESPACE, code, severity, params, at };
+            return [severity, authoring?.describe(issue) ?? code] as const;
+          };
+          const faults = [
+            ...overlaps.map(fault('error', EngineIssue.SCORE_BANDS_OVERLAP)),
+            // Not while the scores of a band are not known: they may be the ones that lack.
+            ...(ranges.length < box.childCount ? [] : gaps).map(
+              fault('warning', EngineIssue.SCORE_BANDS_GAP),
+            ),
+          ];
+          // Said again only when it changes: the status is read out.
+          if (JSON.stringify(faults) === said) return;
+          said = JSON.stringify(faults);
+          notes.replaceChildren(
+            ...faults.map(([severity, text]) => noteDom(severity, t(`severity.${severity}`), text)),
+          );
+        };
+        render(node);
+        const own = (target: EventTarget | globalThis.Node | null) =>
+          [head, scale, foot, notes].some((part) => part.contains(target as globalThis.Node | null));
+        return {
+          dom,
+          contentDOM: content,
+          update: (next) => {
+            if (next.type.name !== SCORE_BANDS) return false;
+            render(next);
+            return true;
+          },
+          stopEvent: (event) => own(event.target),
+          ignoreMutation: (mutation) => own(mutation.target),
+        };
+      },
+  });
+  const band = Node.create({
+    name: SCORE_BAND,
+    content: FLOW,
+    defining: true,
+    isolating: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: SCORE_BAND_TAG }],
+    renderHTML: ({ node }) => [SCORE_BAND_TAG, { ...node.attrs.attributes }, 0],
+    addKeyboardShortcuts() {
+      // As in an empty help box: Backspace and Delete take an empty band away, the only one with its box.
+      const removeEmpty =
+        (back: boolean) =>
+        ({ editor }: { editor: Editor }) => {
+          const { empty, $from } = editor.state.selection;
+          if (!empty || $from.depth < 3 || $from.node(-1).type.name !== SCORE_BAND) return false;
+          const node = $from.node(-1);
+          if (node.childCount !== 1 || !$from.parent.isTextblock || $from.parent.content.size > 0)
+            return false;
+          const tr = closeHistory(editor.state.tr);
+          if (removeBandIn(tr, $from.node(-2), { pos: $from.before(-1), node }, back))
+            editor.view.dispatch(tr.scrollIntoView());
+          else removeHelp(editor, $from.before(-2));
+          return true;
+        };
+      return { Backspace: removeEmpty(true), Delete: removeEmpty(false) };
+    },
+    addNodeView:
+      () =>
+      ({ node, editor, getPos }) => {
+        const dom = document.createElement('div');
+        dom.className = 'astl-band';
+        const head = chrome(dom, 'astl-help-head');
+        const field = (name: 'min' | 'max') => {
+          const label = head.appendChild(document.createElement('label'));
+          label.append(t(`surface.bands.${name}`));
+          const input = label.appendChild(document.createElement('input'));
+          Object.assign(input, { type: 'number', min: '0', max: '100', step: '1' });
+          input.setAttribute('aria-label', t(`surface.bands.${name}Label`));
+          // Written once it is whole, as the card's number fields: the 5 of a 50 is a band of its own.
+          input.addEventListener('change', () => {
+            const pos = getPos();
+            const current = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
+            if (current === null || typeof pos !== 'number') return;
+            const percent = Math.min(100, Math.max(0, Math.round(input.valueAsNumber)));
+            const tr = closeHistory(editor.state.tr);
+            setRangeIn(tr, { pos, node: current }, { [name]: Number.isNaN(percent) ? '' : String(percent) });
+            editor.view.dispatch(tr);
+            // The number as the document has it, where it did not change with this: 120 is 100 already.
+            render(editor.state.doc.nodeAt(pos)?.attrs ?? current.attrs);
+          });
+          // A number half typed has the field's own undo; with none, undo is the document's.
+          input.addEventListener('keydown', (event) => {
+            if (input.value === input.defaultValue) historyKey(editor.view, event);
+          });
+          return input;
+        };
+        const min = field('min');
+        const max = field('max');
+        (max.parentElement as HTMLElement).append('%');
+        head.append(
+          removeButton(editor, t('surface.bands.remove'), () => {
+            const pos = getPos();
+            if (typeof pos !== 'number') return;
+            const $pos = editor.state.doc.resolve(pos);
+            const tr = closeHistory(editor.state.tr);
+            if ($pos.nodeAfter === null || !removeBandIn(tr, $pos.parent, { pos, node: $pos.nodeAfter }))
+              return;
+            editor.view.dispatch(tr);
+            editor.view.focus();
+          }),
+        );
+        const content = dom.appendChild(document.createElement('div'));
+        content.className = 'astl-help-content';
+        head.setAttribute('role', 'group');
+        const render = (attrs: Record<string, unknown>) => {
+          const written = { min: '0', max: '100', ...(attrs.attributes as Attributes) };
+          for (const [input, value] of [[min, written.min] as const, [max, written.max] as const]) {
+            input.value = value;
+            input.defaultValue = input.value;
+          }
+          // Which of the bands its controls are of, for a screen reader.
+          head.setAttribute('aria-label', t('surface.bands.band', { min: written.min, max: written.max }));
+        };
+        render(node.attrs);
+        return {
+          dom,
+          contentDOM: content,
+          update: (next: NodeLike) => {
+            if (next.type.name !== SCORE_BAND) return false;
+            render(next.attrs);
+            return true;
+          },
+          stopEvent: (event) => head.contains(event.target as globalThis.Node),
+          ignoreMutation: (mutation) => head.contains(mutation.target),
+        };
+      },
+  });
+  return [bands, band];
+}
+
+/** Each band's colour, for the stripe beside its text (`data-band`), and whether it is the only one (`data-only`). */
+const scoreBandsExtension: Extension = (() => {
+  const decorate = (doc: PMNode): DecorationSet => {
+    const decorations: Decoration[] = [];
+    doc.descendants((box, pos) => {
+      if (box.type.name !== SCORE_BANDS) return !box.isTextblock && !box.isAtom;
+      for (const { pos: at, node, color } of bandsOf(box, pos)) {
+        const only: Record<string, string> = box.childCount === 1 ? { 'data-only': '' } : {};
+        decorations.push(Decoration.node(at, at + node.nodeSize, { 'data-band': String(color), ...only }));
+      }
+      return false;
+    });
+    return DecorationSet.create(doc, decorations);
+  };
+  const key = new PluginKey<DecorationSet>('astlScoreBands');
+  return Extension.create({
+    name: 'astlScoreBandsMarks',
+    addProseMirrorPlugins: () => [
+      new Plugin<DecorationSet>({
+        key,
+        state: {
+          init: (_, state) => decorate(state.doc),
+          apply: (tr, previous) => (tr.docChanged ? decorate(tr.doc) : previous),
+        },
+        props: { decorations: (state) => key.getState(state) },
+      }),
+    ],
+  });
+})();
+
+/**
+ * An empty help box's line says what to write there ("Write the hint..."), and so does an empty band's: the box keeps
+ * one empty paragraph to type in, and a decoration marks it (`astl-help-empty`, the text in `data-placeholder`, which
+ * the surface's style shows).
  */
 function helpPlaceholderExtension(authoring: Authoring): Extension {
-  const kinds = new Map(
-    [HINT_TAG, EXPLANATION_TAG, FEEDBACK_TAG].map(
+  const kinds = new Map([
+    ...[HINT_TAG, EXPLANATION_TAG, FEEDBACK_TAG].map(
       (tag) => [nodeName(tag), tag.replace(/^astl-/, '')] as const,
     ),
-  );
+    [SCORE_BAND, 'advice'] as const,
+  ]);
   const decorate = (doc: PMNode): DecorationSet => {
     const decorations: Decoration[] = [];
     doc.descendants((node, pos) => {
@@ -5418,6 +5724,8 @@ export function astrolabeExtensions(
     ),
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
+    ...scoreBandsNodes(authoring),
+    scoreBandsExtension,
     atomNode(RUBRIC_TAG, null, '', 'rubric'),
     checkNode(authoring),
     checksExtension(authoring, manifests),
