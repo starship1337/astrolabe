@@ -2316,14 +2316,19 @@ export function componentNodes(
       );
     /**
      * What a child tag without text is called: as the inspector's table of those children names it (a field of a
-     * timeline by its place, a colour by its name), but for its number, as a view of one child knows no other.
+     * timeline by its place, a colour by its name), but for its number, as a view of one child knows no other. The
+     * `label` that students read in place of that name comes after it: "Brown: mammals".
      */
     const nameOf = (tag: string) => {
       const [item] = (descriptor?.fields ?? []).flatMap((f) =>
         f.kind === 'child-table' && f.tag === tag && f.item !== undefined ? [f.item] : [],
       );
       if (item === undefined || authoring === undefined) return undefined;
-      return (attributes: Attributes) => authoring.t(m.messages, item, { ...attributes, n: '' }).trim();
+      return (attributes: Attributes) => {
+        const name = authoring.t(m.messages, item, { ...attributes, n: '' }).trim();
+        const text = attributes.label?.trim() ?? '';
+        return text === '' ? name : authoring.t(EDITOR_NAMESPACE, 'label.text', { label: name, text });
+      };
     };
     return [
       blockNode(m, pictures, authoring),

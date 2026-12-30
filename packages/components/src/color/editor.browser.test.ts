@@ -141,7 +141,8 @@ describe('in <astl-editor>', () => {
     expect(zones(editor).querySelector('img')?.getAttribute('src')).toBe(ROBOT);
     // The picture says it all: no line about a shape.
     expect(text(surface(editor)?.querySelector('.astl-block-summary'))).toBe('');
-    expect(chips(editor)).toEqual(['[Czerwony]', '[Zielony]']);
+    // A colour says what it is, and what students read beside it.
+    expect(chips(editor)).toEqual(['[Czerwony: zwierzęta]', '[Zielony: rośliny]']);
   });
 });
 
