@@ -114,8 +114,9 @@ const said = (requests: readonly Request[]) =>
 
 /** With the keyboard: Enter on the button named so opens the browser's picker, which gives `file`. */
 async function pick(page: Page, button: string, file: Picked): Promise<void> {
-  await reach(page, button);
+  // Playwright takes a moment to begin to wait, and never sees a picker that a key opened before that.
   const chooser = page.waitForEvent('filechooser');
+  await reach(page, button);
   await page.keyboard.press('Enter');
   expect((await chooser).isMultiple()).toBe(false);
   await (await chooser).setFiles(file);
@@ -153,9 +154,10 @@ test('Given a page that keeps files and only a keyboard, When a student attaches
   expect(await answer(page)).toBe(first);
   await pick(page, 'Replace', await photo(page, 'honeycomb.png'));
   await expect(question(page)).toContainText('honeycomb.png');
+  // On its way it has its name there already, and the first is still the answer.
+  await expect.poll(() => answer(page)).not.toBe(first);
   const second = await answer(page);
   expect(second).toMatch(ADDRESS);
-  expect(second).not.toBe(first);
   // The host may forget the first once the second is there.
   await expect
     .poll(() => said(requests))

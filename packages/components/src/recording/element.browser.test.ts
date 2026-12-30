@@ -407,6 +407,20 @@ describe('recording', () => {
     expect(buttons(m)).toEqual(TAKE);
   });
 
+  it('[student] presses Record at the bottom edge of the window: the button that stops it is in sight', async () => {
+    microphone();
+    const m = await mount();
+    m.player.style.marginBlock = '1500px';
+    scrollBy(0, button(m, 'Record').getBoundingClientRect().bottom - innerHeight + 4);
+    // As in Safari, where a press gives a button no focus.
+    button(m, 'Record').click();
+    await shown(m, 'Stop');
+    expect(m.root.activeElement).toBeNull();
+    const { top, bottom } = button(m, 'Stop').getBoundingClientRect();
+    expect(top).toBeGreaterThan(0);
+    expect(bottom).toBeLessThan(innerHeight);
+  });
+
   it('[student] records again: the new one takes the place of the kept one only once it is kept', async () => {
     microphone();
     const host = hostOf();

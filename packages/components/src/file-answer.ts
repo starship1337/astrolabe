@@ -129,6 +129,7 @@ export const fileAnswerStyles: CSSResultGroup = [
       min-block-size: var(--astl-target-min);
       min-inline-size: var(--astl-target-min);
       margin: 0;
+      scroll-margin-block: calc(var(--astl-sticky-top, 0px) + var(--astl-space-2)) var(--astl-space-2);
       padding-block: var(--astl-space-2);
       padding-inline: var(--astl-space-4);
       border: var(--astl-outline-width) solid var(--astl-outline);
@@ -384,8 +385,14 @@ export abstract class FileAnswerElement extends SingleSlotElement {
   protected override updated(_changed: PropertyValues): void {
     // The button that had the focus went with its state: the focus goes on to the first one of the next, or it would
     // be at the start of the page again.
-    if (this.#focused && this.shadowRoot?.activeElement == null)
-      this.shadowRoot?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    if (!this.#focused || this.shadowRoot?.activeElement != null) return;
+    this.shadowRoot?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    this.reveal();
+  }
+
+  /** Scrolls the first button into sight, only as far as needed: it can stand lower than the one pressed before. */
+  protected reveal(): void {
+    this.shadowRoot?.querySelector('button')?.scrollIntoView({ block: 'nearest' });
   }
 
   /** What the student chose or dropped: one file, of a kind and a size the question takes; else they only get a word. */

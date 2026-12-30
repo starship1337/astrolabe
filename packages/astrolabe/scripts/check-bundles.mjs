@@ -814,8 +814,9 @@ const BUDGETS = {
   // recorder, what it plays and the drawing of a sound, its definition, its card, their strings in en and pl) came to
   // 2806.7 / 829.0. 2807.25 / 829.5 until 2026-12-30: music (see `editorFirstLoad` and `music`) came to 2867.2 / 853.0.
   // 2867.75 raw until 2026-12-30: the words of a step (see `steps`) came to 2868.0. 2868.25 / 853.25 until 2026-12-30: a
-  // teacher's points (see `editorFirstLoad` and `teacherPoints`) came to 2875.7 / 855.8.
-  standalone: { raw: 2876 * KIB, gzip: 856.25 * KIB },
+  // teacher's points (see `editorFirstLoad` and `teacherPoints`) came to 2875.7 / 855.8. 2876 raw until 2026-12-30: the
+  // next button of a question with a file, scrolled into sight, came to 2876.2.
+  standalone: { raw: 2876.5 * KIB, gzip: 856.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

@@ -333,6 +333,8 @@ export class RecordingElement extends FileAnswerElement {
   readonly #record = async (): Promise<void> => {
     const turn = this.#begin('asking');
     this.announce(`${this.t('ui.asking')}. ${this.t('ui.allow')}`);
+    // The button that stops it. In Safari a press leaves the focus where it was, so none goes on to it there.
+    void this.updateComplete.then(() => this.reveal());
     let recording: Recording;
     try {
       recording = await record(this.t('ui.file'));

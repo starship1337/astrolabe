@@ -826,6 +826,23 @@ describe('with a keyboard and a screen reader', () => {
     expect(m.root.activeElement).toBeNull();
   });
 
+  it('[student] on a phone, at the bottom edge of the window: the button with the focus is in sight', async () => {
+    const host = hostOf();
+    const m = await mount({ host, width: 300 });
+    m.player.style.marginBlock = '1500px';
+    scrollBy(0, button(m, 'Choose a file').getBoundingClientRect().bottom - innerHeight + 4);
+    const focused = (): [string, boolean] => {
+      const { top, bottom } = (m.root.activeElement as Element).getBoundingClientRect();
+      return [text(m.root.activeElement), top > 0 && bottom < innerHeight];
+    };
+    button(m, 'Choose a file').focus();
+    await choose(m, 'Choose a file', await photo('leaf.jpg'));
+    expect(focused()).toEqual(['Stop', true]);
+    host.given[0]?.keep('files/1');
+    await expect.poll(() => m.root.querySelector('canvas')?.checkVisibility()).toBe(true);
+    expect(focused()).toEqual(['Replace', true]);
+  });
+
   it('[student] every stop shows its ring', async () => {
     const host = hostOf();
     const m = await mount({ host });
