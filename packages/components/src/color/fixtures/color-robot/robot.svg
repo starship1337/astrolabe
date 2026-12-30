@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 306">
+  <title>Robot z figur</title>
+  <rect width="340" height="306" fill="#ffffff"/>
+  <g fill="none" stroke="#2b3038" stroke-width="3" stroke-linejoin="round">
+    <path d="M170 14L126 66H214Z"/>
+    <path d="M125 66H215V132H125Z"/>
+    <path d="M105 146L44 204H105Z"/>
+    <path d="M105 138H235V242H105Z"/>
+    <path d="M235 146L296 204H235Z"/>
+    <circle cx="170" cy="188" r="22"/>
+    <path d="M123 242H157V290H123Z"/>
+    <path d="M183 242H217V290H183Z"/>
+    <circle cx="150" cy="94" r="8"/>
+    <circle cx="190" cy="94" r="8"/>
+  </g>
+  <circle cx="150" cy="95" r="2.5" fill="#2b3038"/>
+  <circle cx="190" cy="95" r="2.5" fill="#2b3038"/>
+</svg>

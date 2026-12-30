@@ -15,8 +15,8 @@ export const testComponentsDir = join(repoRoot, 'packages/player/src/testing/com
  * @typedef {{ name: string, page?: string, element?: string, elements?: string[], hintsUsed?: Record<string, number>,
  *   answers: Record<string, unknown>,
  *   expect: { score: number, max: number, correct: boolean, verdicts?: Record<string, string> } }} GradingCase
- * @typedef {{ id: string, type: string, name: string, valid: boolean, testOnly: boolean, source: string,
- *   grading: GradingCase[] }} Fixture
+ * @typedef {{ id: string, type: string, name: string, valid: boolean, testOnly: boolean, source: string, view: string,
+ *   grading: GradingCase[] }} Fixture `view` is `''` for one that is not valid
  */
 
 /** @returns {Fixture[]} every fixture, sorted by id */
@@ -37,6 +37,7 @@ export function readFixture(type, name) {
   const testOnly = !existsSync(join(base, type, 'fixtures', name));
   const folder = join(testOnly ? testComponentsDir : base, type, 'fixtures', name);
   const grading = join(folder, 'grading.json');
+  const view = join(folder, 'view.html');
   return {
     id: `${type}/${name}`,
     type,
@@ -44,6 +45,7 @@ export function readFixture(type, name) {
     valid: !name.includes('-invalid-'),
     testOnly,
     source: readFileSync(join(folder, 'source.html'), 'utf8'),
+    view: existsSync(view) ? readFileSync(view, 'utf8') : '',
     grading: existsSync(grading) ? JSON.parse(readFileSync(grading, 'utf8')) : [],
   };
 }

@@ -77,6 +77,41 @@ function palette(theme: Theme | 'forced'): Readonly<Record<PaletteToken, string>
   ) as Record<PaletteToken, string>;
 }
 
+/** A crayon, by the name a task calls it by. */
+export type Crayon = 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'brown' | 'gray';
+
+/** The colour of a crayon. */
+export type CrayonToken = `crayon-${Crayon}`;
+
+/**
+ * The crayons students paint with: what the names mean, so red and green are there, and yellow is yellow, unlike in the
+ * group palette, whose every colour reads as text. Never for text, and never for what a verdict says. The dark lines of
+ * a picture show through each (3:1). In hc a crayon is the ink of its pattern on white (7:1), not a fill
+ * (`crayon-ground`), so that what is painted under it stays readable. One row per crayon keeps the player's first load
+ * small: its colour in light, in dark and in hc.
+ */
+const CRAYONS: readonly (readonly [Crayon, string, string, string])[] = [
+  ['red', '#e4453f', '#ef6a64', '#9c0000'],
+  ['orange', '#f08a24', '#f39c48', '#7a3d00'],
+  ['yellow', '#f6cf3a', '#f2d257', '#5a4a00'],
+  ['green', '#43a35c', '#5cb877', '#005a1e'],
+  ['blue', '#3f86d9', '#6aa5ea', '#0b3d91'],
+  ['purple', '#9468d8', '#a884e6', '#5b2a86'],
+  ['pink', '#ef86b5', '#f29cc4', '#9a2562'],
+  ['brown', '#a47349', '#b98a62', '#4e2104'],
+  ['gray', '#9aa2ad', '#a8b0bb', '#3d3d3d'],
+];
+
+/** The crayons of a theme, or the system colour they become under forced colours: their patterns tell them apart. */
+function crayons(theme: Theme | 'forced'): Readonly<Record<CrayonToken, string>> {
+  return Object.fromEntries(
+    CRAYONS.map(([name, light, dark, hc]) => [
+      `crayon-${name}`,
+      { light, dark, hc, forced: 'CanvasText' }[theme],
+    ]),
+  ) as Record<CrayonToken, string>;
+}
+
 export type ColorToken =
   | 'canvas'
   | 'surface'
@@ -104,6 +139,7 @@ export type ColorToken =
   | 'selected'
   | 'selected-soft'
   | 'note'
+  | CrayonToken
   | PaletteToken;
 
 export type ScaleToken =
@@ -138,7 +174,7 @@ export type ScaleToken =
   | 'separator-display';
 
 /** Non-colour values that change with the theme. */
-export type ThemeScaleToken = 'selected-bar' | 'selected-weight';
+export type ThemeScaleToken = 'selected-bar' | 'selected-weight' | 'crayon-ground';
 
 export type TokenName = ColorToken | ScaleToken | ThemeScaleToken;
 
@@ -150,6 +186,8 @@ export interface Tokens {
   /**
    * Theme-dependent non-colour cues. `hc` marks selected items with a bar at their inline start and bold text, so
    * selection never depends on a native control mark or on colour alone (and never looks like a verdict border).
+   * `crayon-ground` is how much of what a crayon paints it fills (an opacity): all of it, or nothing in `hc`, where only
+   * its pattern is drawn.
    */
   readonly themeScale: Readonly<Record<Theme, Readonly<Record<ThemeScaleToken, string>>>>;
   /** Colours per theme. `hc` is black on white: every text pair reaches 7:1. */
@@ -199,9 +237,9 @@ export const tokens: Tokens = {
     'separator-display': 'none',
   },
   themeScale: {
-    light: { 'selected-bar': '0px', 'selected-weight': 'normal' },
-    dark: { 'selected-bar': '0px', 'selected-weight': 'normal' },
-    hc: { 'selected-bar': '6px', 'selected-weight': '700' },
+    light: { 'selected-bar': '0px', 'selected-weight': 'normal', 'crayon-ground': '1' },
+    dark: { 'selected-bar': '0px', 'selected-weight': 'normal', 'crayon-ground': '1' },
+    hc: { 'selected-bar': '6px', 'selected-weight': '700', 'crayon-ground': '0' },
   },
   themes: {
     light: {
@@ -235,6 +273,7 @@ export const tokens: Tokens = {
       'selected-soft': '#efebfb',
       // A sticky note's paper (a frame `variant="note"` without a palette colour): pale yellow.
       note: '#fdf0a3',
+      ...crayons('light'),
       ...palette('light'),
     },
     dark: {
@@ -264,6 +303,7 @@ export const tokens: Tokens = {
       selected: '#b9a6ff',
       'selected-soft': '#2a2448',
       note: '#3b3419',
+      ...crayons('dark'),
       ...palette('dark'),
     },
     hc: {
@@ -294,6 +334,7 @@ export const tokens: Tokens = {
       selected: '#000000',
       'selected-soft': '#ffffff',
       note: '#ffffff',
+      ...crayons('hc'),
       ...palette('hc'),
     },
   },
@@ -324,6 +365,7 @@ export const tokens: Tokens = {
     selected: 'Highlight',
     'selected-soft': 'Canvas',
     note: 'Canvas',
+    ...crayons('forced'),
     ...palette('forced'),
   },
 };

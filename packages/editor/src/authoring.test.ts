@@ -6,6 +6,8 @@ import { categoriseDefinition } from '../../components/src/categorise/definition
 import { categoriseEditor } from '../../components/src/categorise/editor.js';
 import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
+import { colorDefinition } from '../../components/src/color/definition.js';
+import { colorEditor } from '../../components/src/color/editor.js';
 import { crosswordDefinition } from '../../components/src/crossword/definition.js';
 import { crosswordEditor } from '../../components/src/crossword/editor.js';
 import { drawingDefinition } from '../../components/src/drawing/definition.js';
@@ -1182,6 +1184,77 @@ describe('child tables', () => {
       { value: 'a', label: 'Start' },
       { value: 'b', label: 'Item 2 (empty)' },
     ]);
+  });
+
+  describe('of a type that draws a shape or shows a picture', () => {
+    const co = createAuthoring({
+      engine: createEngine({ components: [colorDefinition], secret: SECRET }),
+      descriptors: [colorEditor],
+      locale: 'en',
+    });
+    const swatch = (color: string, i: number) =>
+      `<astl-color-swatch id="s${i}" color="${color}"></astl-color-swatch>`;
+    const colouring = (attributes: string, colors: readonly string[], rest = '') =>
+      `<astl-color id="c"${attributes}>${colors.map(swatch).join('')}${rest}</astl-color>`;
+    const AREAS =
+      '<astl-color-region id="a" x="0" y="0" width="9" height="9" label="Hat" answer="s1"></astl-color-region>' +
+      '<astl-color-region id="b" x="9" y="9" width="9" height="9"></astl-color-region>';
+
+    it('gives a new row a value of a required list that no other row has, the first when none is left', () => {
+      const added = (...colors: string[]) => {
+        const table = field(co.inspect(colouring(' shape="circle"', colors)), 'astl-color-swatch');
+        if (table.kind !== 'child-table') throw new Error('not a table');
+        return table.added;
+      };
+      expect(added()).toEqual({ id: 'color-swatch-1', color: 'red' });
+      expect(added('blue')).toEqual({ id: 'color-swatch-2', color: 'red' });
+      expect(added('yellow', 'red')).toEqual({ id: 'color-swatch-3', color: 'orange' });
+      const all = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'gray'];
+      expect(added(...all)).toEqual({ id: 'color-swatch-10', color: 'red' });
+    });
+
+    it('shows the fields of a picture, of a circle or of a rectangle alone, by `when`', () => {
+      const shown = (attributes: string) =>
+        co
+          .inspect(colouring(attributes, ['red'], AREAS))
+          ?.fields.map((f) =>
+            f.kind === 'attribute'
+              ? f.name
+              : f.kind === 'child-table'
+                ? f.columns.map((c) => c.attribute)
+                : f.kind,
+          );
+      const picture = ['shape', 'picture-regions', 'alt', ['color', 'label'], 'child-choice'];
+      // By the manifest's default too, and nothing for a shape there is none of.
+      expect(shown('')).toEqual([...picture, 'scoring', 'points']);
+      expect(shown(' shape="picture"')).toEqual([...picture, 'scoring', 'points']);
+      const counts = ['color', 'count', 'label'];
+      expect(shown(' shape="circle"')).toEqual(['shape', 'parts', counts, 'scoring', 'points']);
+      expect(shown(' shape="rect"')).toEqual(['shape', 'parts', 'columns', counts, 'scoring', 'points']);
+      expect(shown(' shape="star"')).toEqual(['shape', 'scoring', 'points']);
+    });
+
+    it('names a child that says nothing by the `item` of its table wherever it is listed', () => {
+      const model = co.inspect(colouring('', ['green', 'blue', 'mauve'], AREAS));
+      const table = field(model, 'astl-color-swatch');
+      expect(table.kind === 'child-table' && table.rows.map((r) => r.label)).toEqual([
+        'Green',
+        'Blue',
+        'Colour 3',
+      ]);
+      const answers = model?.fields.find((f) => f.kind === 'child-choice');
+      if (answers?.kind !== 'child-choice') throw new Error('no choice');
+      expect(answers.children.map((c) => [c.label, c.value])).toEqual([
+        ['Hat', 's1'],
+        ['Zone 2', ''],
+      ]);
+      expect(answers.children[1]?.options.map((o) => [o.value, o.label])).toEqual([
+        ['', 'No colour'],
+        ['s0', 'Green'],
+        ['s1', 'Blue'],
+        ['s2', 'Colour 3'],
+      ]);
+    });
   });
 });
 

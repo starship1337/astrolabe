@@ -775,6 +775,48 @@ test('Given the strict CSP, When a student works a written calculation out, Then
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student paints areas of a picture, Then each colour is drawn with its pattern, every verdict stands in the middle of its area through the CSSOM and no style is refused', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'color/color-robot');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const robot = player(page).locator('astl-color');
+  const paint = async (color: string, area: string) => {
+    await robot.locator('.swatch', { hasText: color }).click();
+    // Near its corner: in the middle of the body there is a button, an area of its own.
+    await robot.getByRole('button', { name: area }).click({ position: { x: 12, y: 12 } });
+    await expect(robot.getByRole('button', { name: area })).toHaveAttribute('aria-pressed', 'true');
+  };
+  await paint('czworokąty', 'Tułów');
+  await paint('trójkąty', 'Noga po lewej');
+  const layers = robot.locator('.paint > g');
+  await expect(layers).toHaveCount(2);
+  await expect(layers.first()).toHaveCSS('mask-image', /^url\("#paint-/);
+  await expect(layers.first().locator('rect').last()).toHaveCSS('fill', /^url\("#grain-/);
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 8 }));
+  const [leg, body] = await Promise.all(
+    ['incorrect', 'correct'].map(async (verdict) => {
+      const area = await robot.locator(`.mark[data-verdict="${verdict}"]`).boundingBox();
+      const badge = await robot.locator(`.badge[data-verdict="${verdict}"]`).boundingBox();
+      if (area === null || badge === null) throw new Error(`no mark for ${verdict}`);
+      return {
+        x: (badge.x + badge.width / 2 - area.x) / area.width,
+        y: (badge.y + badge.height / 2 - area.y) / area.height,
+      };
+    }),
+  );
+  expect(leg?.x).toBeCloseTo(0.5, 1);
+  expect(leg?.y).toBeCloseTo(0.5, 1);
+  // The body's mark keeps off the button on it, but stays on the body.
+  for (const share of [body?.x, body?.y]) {
+    expect(share).toBeGreaterThan(0.1);
+    expect(share).toBeLessThan(0.9);
+  }
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

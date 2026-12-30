@@ -1,0 +1,16 @@
+{
+  "ui.hint": "{colors, select, one {Press {shape, select, picture {an area} other {a part}} to paint it. Press it again to clear it.} other {Choose a colour, then press {shape, select, picture {an area} other {a part}} to paint it. The same colour again clears it.}}",
+  "ui.instructions": "The arrow keys move, Space paints or clears.",
+  "ui.swatches": "Colour",
+  "ui.color": "{color, select, red {red} orange {orange} yellow {yellow} green {green} blue {blue} purple {purple} pink {pink} brown {brown} other {grey}}",
+  "ui.circle": "A circle in {n} equal parts",
+  "ui.rect": "A rectangle in {n} equal parts, {columns} in a row",
+  "ui.area": "Area {n}",
+  "ui.part": "Part {n}",
+  "ui.painted": "{name}: {color}",
+  "ui.paintedCount": "{name}: {color}. Parts in this colour: {count}",
+  "ui.cleared": "{name}: no colour",
+  "ui.solution": "Correct answer:",
+  "ui.solutionExample": "One correct answer:",
+  "ui.solutionCount": "{color}: {count} of {n}"
+}

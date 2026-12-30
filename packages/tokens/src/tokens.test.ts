@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEXT_PAIRS, THEMES, tokens, tokensCss, UI_PAIRS } from './index.js';
+import { type CrayonToken, TEXT_PAIRS, THEMES, tokens, tokensCss, UI_PAIRS } from './index.js';
 
 /** WCAG 2.x relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {
@@ -55,12 +55,26 @@ describe('contrast', () => {
   });
 
   it('gives hc non-colour selection cues and keeps light and dark as they are', () => {
-    expect(tokens.themeScale.hc).toEqual({ 'selected-bar': '6px', 'selected-weight': '700' });
+    expect(tokens.themeScale.hc).toMatchObject({ 'selected-bar': '6px', 'selected-weight': '700' });
     for (const theme of ['light', 'dark'] as const)
       expect(tokens.themeScale[theme]['selected-bar']).toBe('0px');
     const css = tokensCss('.x');
     const hcBlock = css.slice(css.indexOf('.x[data-theme="hc"] {'));
     expect(hcBlock.slice(0, hcBlock.indexOf('}'))).toContain('--astl-selected-bar: 6px;');
+  });
+
+  it('lets the dark lines of a picture through every crayon, which hc draws as a pattern that reads on white', () => {
+    const names = Object.keys(tokens.themes.light).filter((name) =>
+      name.startsWith('crayon-'),
+    ) as CrayonToken[];
+    expect(names).toHaveLength(9);
+    for (const name of names) {
+      const { light, dark, hc } = tokens.themes;
+      for (const fill of [light[name], dark[name]])
+        expect(contrast('#2b3038', fill), `${name} ${fill}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(hc[name], hc.surface), `${name} in hc`).toBeGreaterThanOrEqual(7);
+    }
+    expect(THEMES.map((theme) => tokens.themeScale[theme]['crayon-ground'])).toEqual(['1', '1', '0']);
   });
 
   it('defines every colour in every theme and in forced colours', () => {

@@ -287,6 +287,15 @@ the name of a pen, not its colour, so a drawing made in the light theme reads as
 4.5:1 on `--astl-surface`, and `checkStyleTemplate` measures it: a look with a surface of its own sets the pens that no
 longer do.
 
+### Crayons
+
+Students [paint](/reference/components/astl-color/) with `--astl-crayon-red`, `-orange`, `-yellow`, `-green`, `-blue`,
+`-purple`, `-pink`, `-brown` and `-gray`: what the words mean, so that a task can ask for them. They paint on white paper
+in every theme, as a picture is drawn for it, and its dark lines show through each. A crayon has a pattern of its own
+too, so no colour is told by the colour alone. In high contrast it is the pattern alone, in dark ink on white:
+`--astl-crayon-ground` says how much of what is painted the colour fills, `1` or `0`. Never use them for text: a yellow
+does not read on a page.
+
 ### Sticky notes
 
 A frame with `variant="note"` is a sticky note in `--astl-note`: pale yellow in the light theme, a dark yellow in the

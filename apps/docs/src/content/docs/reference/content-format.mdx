@@ -1038,7 +1038,8 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | `math` | a formula as LaTeX of the students' notation (`@astl/core/formula`), maths or mhchem's chemistry, compared in one normal form: a formula gap | yes |
 | `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |
 | `flag` | `"true"` when an option is selected (one slot per option) | yes |
-| `mark` | the opaque id of the category a word is marked in, of several (one slot per word) | yes |
+| `mark` | the opaque id of the category a word is marked in, or of the colour an area of a picture is painted in, of several (one slot per word or area) | yes |
+| `count` | the numbers of the parts of a shape painted in a colour, with spaces between them (`1 2 5`): right when there are as many as the author said, whichever they are (one slot per colour) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |
 | `writing` | text with bold, lists, formulas and drawings for the teacher, at most 20,000 characters and 100,000 for the drawings: [its format](/reference/formatted-answers/) | no |
 | `drawing` | a drawing for the teacher, at most 100,000 characters: [its format](/reference/drawings/#the-answer) | no |
@@ -1071,8 +1072,8 @@ scored `per-row`): n is then the number of items, c those with every slot right,
 slot. An item that is right with nothing answered in it, a row that fits no column, is `correct`; one that is wrong with
 nothing answered is `empty`.
 
-Selection slots (flags and marks): an unselected option gets no verdict (it counts as correct where nothing belongs in
-it: an option that is wrong, a word of no category), and a group with nothing selected scores 0 with verdict `empty`. A
+Selection slots (flags, marks and counts): an unselected option gets no verdict (it counts as correct where nothing
+belongs in it: an option that is wrong, a word of no category, a colour for no part), and a group with nothing selected scores 0 with verdict `empty`. A
 slot is unanswered when its answer is missing, empty or longer than its kind allows: 500 characters, 2000 for an open
 slot, 20,000 for a writing slot, 100,000 for a drawing and for all those in a text, counted in Unicode code points (so a
 Polish or an English letter counts one). A drawing slot is unanswered too when its answer is no drawing.
@@ -1407,9 +1408,10 @@ A group whose slots count together also has `items`, `[{ "id", "slots" }]`: ever
 item by the id the view gives it (the row's). A grader older than 0.33 does not read them and counts the slots, so it
 would give a grid scored by the row other points: upgrade the grader before the views.
 
-A `mark` slot's key is `{ "correct" }`: the id the view gives the right category, or `""` for a word that belongs to
-none. A grader refuses a key with a slot kind it does not know, and one older than 0.33 does not know `mark`: upgrade
-the grader first here too.
+A `mark` slot's key is `{ "correct" }`: the id the view gives the right category or colour, or `""` for a word or an
+area that belongs to none. A `count` slot's is `{ "count", "of", "from" }`: how many parts, of how many there are, and the
+first of those the solution shows, which stand in a row. A grader refuses a key with a slot kind it does not know, and one
+older than 0.33 does not know `mark`, one older than 0.39 `count`: upgrade the grader first here too.
 
 A key whose source has help also holds `help`, by element or page id: `{ "hints": [{ "html", "cost" }], "explanation":
 html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the view's; a task's, by the id of its Check

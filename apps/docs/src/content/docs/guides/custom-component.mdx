@@ -60,7 +60,7 @@ every string ships your issue and editor texts to every student. One catalog per
 
 <Code code={definition} lang="ts" title="yes-no/definition.ts" />
 
-Reuse a built-in slot kind (`text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark`, `letter`) or register your own
+Reuse a built-in slot kind (`text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark`, `count`, `letter`) or register your own
 `SlotKind` with `createEngine({ slotKinds })`. Here a `choice` slot holds the correct answer, `yes` or `no`, and the element answers
 with the same strings. A type whose answers the teacher reads instead (a long answer) is `graded: false` with
 `scoring: null` and `slotKinds: ['open']`, and its `slots()` returns `{ id, kind: 'open', key: {} }`: the answer is
@@ -128,8 +128,9 @@ itself. Where it has to be small, `--astl-picture-height` on the element around 
 `template` is what the type's entry in the insert menu inserts. Whole exercises with sample content can come too, as
 named starters in `templates` (the menu lists them under "Exercises"), and a type with a picture has inspector fields
 for zones and pins on it: [Authoring kit](/reference/authoring-kit/#named-starters). The editing surface shows an
-element's text; where the attributes say more (the numbers of a calculation), `summary` is the message key of a line
-with them as parameters, `{a} + {b}`, which it draws under that text.
+element's text, and a child without any by the name that `item` of its `child-table` gives it ("Field at 3"). Where the
+attributes say more (the numbers of a calculation), `summary` is the message key of a line with them as parameters,
+`{a} + {b}`, which it draws under that text.
 
 ## 6. Register
 

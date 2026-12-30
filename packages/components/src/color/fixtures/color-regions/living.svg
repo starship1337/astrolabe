@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <title>A tree, a fish, a house and a ball</title>
+  <rect width="400" height="300" fill="#ffffff"/>
+  <g fill="none" stroke="#2b3038" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M72 128v46h16v-46"/>
+    <circle cx="80" cy="85" r="45"/>
+    <path d="M205 90L250 58H300L328 86L362 60V120L328 94L300 122H250Z"/>
+    <circle cx="238" cy="84" r="4" fill="#2b3038"/>
+    <path d="M30 222L90 180L150 222V282H30Z"/>
+    <path d="M78 282V250H102V282"/>
+    <circle cx="290" cy="230" r="42"/>
+    <path d="M252 212C276 226 304 226 328 212M252 248C276 234 304 234 328 248"/>
+  </g>
+</svg>

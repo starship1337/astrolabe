@@ -1,0 +1,16 @@
+{
+  "ui.hint": "{colors, select, one {Dotknij {shape, select, picture {obszaru, żeby go} other {części, żeby ją}} zamalować. Drugie dotknięcie zmazuje.} other {Wybierz kolor, a potem dotknij {shape, select, picture {obszaru, żeby go} other {części, żeby ją}} zamalować. Drugie dotknięcie tym samym kolorem zmazuje.}}",
+  "ui.instructions": "Strzałki przenoszą dalej, spacja maluje albo zmazuje.",
+  "ui.swatches": "Kolor",
+  "ui.color": "{color, select, red {czerwony} orange {pomarańczowy} yellow {żółty} green {zielony} blue {niebieski} purple {fioletowy} pink {różowy} brown {brązowy} other {szary}}",
+  "ui.circle": "Koło podzielone na {n, plural, one {# równą część} few {# równe części} many {# równych części} other {# równej części}}",
+  "ui.rect": "Prostokąt podzielony na {n, plural, one {# równą część} few {# równe części} many {# równych części} other {# równej części}}, po {columns} w rzędzie",
+  "ui.area": "Obszar {n}",
+  "ui.part": "Część {n}",
+  "ui.painted": "{name}: {color}",
+  "ui.paintedCount": "{name}: {color}. Części w tym kolorze: {count}",
+  "ui.cleared": "{name}: bez koloru",
+  "ui.solution": "Poprawna odpowiedź:",
+  "ui.solutionExample": "Przykładowa poprawna odpowiedź:",
+  "ui.solutionCount": "{color}: {count} z {n}"
+}

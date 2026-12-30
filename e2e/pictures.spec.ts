@@ -19,7 +19,8 @@ const SERVED = '/packages/components/src/';
 const PICTURE = new RegExp(
   `\\ssrc="${FIXTURE_ASSETS.replaceAll('.', '\\.')}[^"]+\\.(?:svg|png|jpe?g|gif|webp|avif)"`,
 );
-const pictures = allFixtures().filter((f) => f.valid && PICTURE.test(f.source));
+/** Those a student sees: a source may name one its element no longer shows. */
+const pictures = allFixtures().filter((f) => PICTURE.test(f.view));
 
 const pageWith = (source: string, scripts: readonly string[]) => `<!doctype html>
 <html lang="en">

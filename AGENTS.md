@@ -164,7 +164,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   like help: `AnswerKey.rubrics`; the view says only what there is (`rubric="criteria model-answer"`). `AttemptPolicy.rubrics`
   says when a checker sends it, never with the points or the note; nothing grades by it, and what a student ticks stays in
   `Snapshot.ui`. The player's `player/rubric.ts` and the editor's rubric form are lazy.
-- Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark` (a word in one of several colours), `letter` are graded;
+- Slot kinds: `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark` (a word or an area in one of several colours),
+  `count` (as many parts of a shape as the key says, whichever they are), `letter` are graded;
   `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and so are `writing` (at most 20,000:
   text with marks, lists and formulas, core's `writing` subpath, never read as Markdown) and `drawing` (at most 100,000: a

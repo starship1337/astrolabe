@@ -1,0 +1,112 @@
+[
+  {
+    "name": "nothing painted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "fraction": "empty"
+      }
+    }
+  },
+  {
+    "name": "the first three parts",
+    "answers": {
+      "fraction/blue": "1 2 3"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "fraction": "correct"
+      }
+    }
+  },
+  {
+    "name": "any three others",
+    "answers": {
+      "fraction/blue": "2 5 8"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "fraction": "correct"
+      }
+    }
+  },
+  {
+    "name": "two parts",
+    "answers": {
+      "fraction/blue": "4 6"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "fraction": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "four parts",
+    "answers": {
+      "fraction/blue": "1 2 3 4"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "fraction": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one part counted twice",
+    "answers": {
+      "fraction/blue": "1 2 2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "fraction": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a part that is not there",
+    "answers": {
+      "fraction/blue": "1 2 9"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "fraction": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a list of numbers",
+    "answers": {
+      "fraction/blue": [1, 2, 3]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "fraction": "empty"
+      }
+    }
+  }
+]

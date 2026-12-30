@@ -205,9 +205,16 @@ describe('RovingFocus, a grid', () => {
     expect(await moves(host, 2, [['ArrowUp']])).toEqual([6]);
   });
 
-  it('mirrors Left and Right right to left', async () => {
+  it('mirrors Left and Right right to left, but not on a drawing that never mirrors', async () => {
     const host = await mount(grid(), 'rtl');
     expect(await moves(host, 5, [['ArrowLeft'], ['ArrowRight']])).toEqual([6, 4]);
+    const drawing = document.createElement('div');
+    drawing.dir = 'ltr';
+    document.body.append(drawing);
+    const drawn = await mount(grid({ within: () => drawing }), 'rtl');
+    expect(await moves(drawn, 5, [['ArrowLeft'], ['ArrowRight']])).toEqual([4, 6]);
+    const list = await mount(define(5, { axis: 'both', within: () => drawing }), 'rtl');
+    expect(await moves(list, 2, [['ArrowRight'], ['ArrowLeft']])).toEqual([3, 1]);
   });
 });
 

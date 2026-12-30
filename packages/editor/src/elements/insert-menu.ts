@@ -187,10 +187,16 @@ export const INSERTED = 'astl-inserted';
 export const searchable = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
-/** The attribute with the picture of a type whose zones or pins sit on one (its picture field's `src`), or null. */
-function pictureAttribute(descriptor: EditorDescriptor): string | null {
-  for (const field of descriptor.fields ?? []) {
-    if (field.kind === 'picture-regions' || field.kind === 'picture-points') return field.src;
+/**
+ * The attribute with the picture that `source`, what an entry inserts, needs first: the one of the picture field that
+ * its `tag` element shows, for a type whose zones or pins sit on a picture. Null for any other, and for a starter of
+ * such a type that shows no picture (a circle to paint).
+ */
+function pictureAttribute(authoring: Authoring, source: string, tag: string): string | null {
+  const found = scanElements(source).find((e) => e.tag === tag);
+  if (found === undefined) return null;
+  for (const field of authoring.inspect(source.slice(found.start, found.end))?.fields ?? []) {
+    if (field.kind === 'picture-regions' || field.kind === 'picture-points') return field.srcAttribute;
   }
   return null;
 }
@@ -504,8 +510,7 @@ export class AstlInsertMenu extends AuthoringElement {
         : authoring.templates(tag).find((t) => t.id === template)?.template;
     const selected = raw?.includes('{{selection}}') === true ? (adapter.selectedText?.() ?? '') : '';
     const instantiated = authoring.instantiate(tag, adapter.getSource(), template, selected);
-    const descriptor = authoring.descriptor(tag);
-    const attribute = descriptor === null ? null : pictureAttribute(descriptor);
+    const attribute = picture === undefined ? null : pictureAttribute(authoring, instantiated, tag);
     const source =
       picture === undefined || attribute === null
         ? instantiated
@@ -539,8 +544,10 @@ export class AstlInsertMenu extends AuthoringElement {
    * host, so none ever shows a broken one. Cancelling inserts nothing.
    */
   async #press(tag: string, template?: string): Promise<string | null> {
-    const descriptor = this.authoring?.descriptor(tag) ?? null;
-    const attribute = descriptor === null ? null : pictureAttribute(descriptor);
+    const { authoring, adapter } = this;
+    if (authoring === null || adapter === null) return null;
+    const source = authoring.instantiate(tag, adapter.getSource(), template);
+    const attribute = pictureAttribute(authoring, source, tag);
     if (attribute === null) return this.insert(tag, template);
     const picture = await this.#dialog()?.ask({
       caption: false,

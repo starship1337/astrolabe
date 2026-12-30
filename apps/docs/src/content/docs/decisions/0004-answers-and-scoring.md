@@ -34,3 +34,8 @@ The grading contract is small enough to port (about 200 lines) and is pinned by 
   where no mark belongs. A `choice` slot would have called every word left alone rightly unanswered, and a flag per
   word and colour would have counted a word in the wrong colour twice. Which answers select a slot is now the kind's to
   say (`selects`); a kind that does not say so keeps `"true"`. A grader older than 0.33 refuses a key with this kind.
+- Amended 2026-12-30: the built-in `count` kind (how many of a set of like items are marked, whichever they are: three of
+  a circle's eight parts painted blue) joins the slot kinds, a selection slot too, one per colour. Its answer lists the
+  items' numbers, so that a saved attempt shows the parts the student painted. A slot per part could not say that any
+  three are right, and a `number` slot with the count alone would lose which ones they were. A grader older than 0.39
+  refuses a key with this kind.

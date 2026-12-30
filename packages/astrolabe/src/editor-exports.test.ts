@@ -56,6 +56,7 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   pictureSize: 'picture size, for a surface of one own',
   scanElements: 'source scanning, for a surface of one own',
   ScannedElement: 'source scanning, for a surface of one own',
+  holdsWhen: 'which fields an element shows, for a surface of one own',
   LayoutName: 'layout insertion, for a surface of one own',
   LAYOUTS: 'layout insertion, for a surface of one own',
   LAYOUT_COLUMNS: 'layout insertion, for a surface of one own',

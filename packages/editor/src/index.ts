@@ -96,6 +96,7 @@ export type {
   TextFieldModel,
   TextListFieldModel,
 } from './inspect.js';
+export { holdsWhen } from './inspect.js';
 export { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 export type { RubricChange } from './rubric.js';
 export type { ScannedElement } from './scan.js';

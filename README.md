@@ -124,6 +124,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-crossword` | Words that cross in a grid of squares, or stand in rows whose marked letters spell a keyword, with numbered clues. | yes | none |
 | `astl-timeline` | An axis of years or numbers with fields above it, in which the student picks the letters of events or numbers. | yes | none |
 | `astl-arithmetic` | An addition, a subtraction or a multiplication in columns: students write the result digit by digit. | yes | none |
+| `astl-color` | Students paint parts of a circle or a rectangle, or areas of a picture. | yes | none |
 | `astl-flash-cards` | Cards to learn from, turned over one by one. | no | none |
 | `astl-long-answer` | An answer in the student's own words, marked by the teacher. | no: answers for the teacher | none |
 | `astl-drawing` | A sheet to draw, write and work out on, marked by the teacher. | no: answers for the teacher | none |

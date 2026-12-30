@@ -1,0 +1,89 @@
+[
+  {
+    "name": "nic nie zamalowano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "prostokat": "empty"
+      }
+    }
+  },
+  {
+    "name": "pierwszy rząd na zielono, ostatnia część na czerwono",
+    "answers": {
+      "prostokat/zielony": "1 2 3 4",
+      "prostokat/czerwony": "8"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "prostokat": "correct"
+      }
+    }
+  },
+  {
+    "name": "inne części, tyle samo",
+    "answers": {
+      "prostokat/zielony": "1 2 5 6",
+      "prostokat/czerwony": "3"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "prostokat": "correct"
+      }
+    }
+  },
+  {
+    "name": "za dużo czerwonego",
+    "answers": {
+      "prostokat/zielony": "1 2 5 6",
+      "prostokat/czerwony": "3 4"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "prostokat": "partial"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle: za mało zielonego, za dużo czerwonego, a niebieskiego miało nie być",
+    "answers": {
+      "prostokat/zielony": "1",
+      "prostokat/czerwony": "2 3",
+      "prostokat/niebieski": "4"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "prostokat": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: liczba zamiast tekstu",
+    "answers": {
+      "prostokat/zielony": 4
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "prostokat": "empty"
+      }
+    }
+  }
+]

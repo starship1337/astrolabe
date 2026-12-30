@@ -9,8 +9,8 @@ import type { StyleTemplateShape, TemplateCatalog, TemplateTheme } from './templ
 import { type ColorToken, PALETTE, tokens } from './tokens.js';
 
 /**
- * The group palette of a theme, and a board's pens. The built-in looks keep them as they are: they pass on their
- * backgrounds too, and groups and drawings keep their colours from one look to another.
+ * The group palette of a theme, a board's pens and the crayons. The built-in looks keep them as they are: they pass on
+ * their backgrounds too, and groups and drawings keep their colours from one look to another.
  */
 function palette(theme: TemplateTheme): Readonly<Record<string, string>> {
   const colors = tokens.themes[theme];
@@ -19,6 +19,7 @@ function palette(theme: TemplateTheme): Readonly<Record<string, string>> {
     'pen-blue',
     'pen-red',
     'pen-green',
+    ...(Object.keys(colors) as ColorToken[]).filter((name) => name.startsWith('crayon-')),
   ];
   return Object.fromEntries(kept.map((name) => [name, colors[name]]));
 }
@@ -45,6 +46,7 @@ const PROMPTS = [
   'astl-arithmetic',
   'astl-categorise',
   'astl-choice',
+  'astl-color',
   'astl-crossword',
   'astl-drawing',
   'astl-hotspot',

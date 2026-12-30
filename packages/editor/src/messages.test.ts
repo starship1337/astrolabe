@@ -92,13 +92,25 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
       for (const field of fields) {
         keys.add(field.label);
         if (field.help !== undefined) keys.add(field.help);
+        // The attribute that says when a field shows is one of the element's, with those values.
+        const when = 'when' in field ? field.when : undefined;
+        if (when !== undefined)
+          expect(specs.find((s) => s.name === when.attribute)?.values, field.label).toEqual(
+            expect.arrayContaining([...when.values]),
+          );
+        if (field.kind === 'child-table') {
+          if (field.item !== undefined) keys.add(field.item);
+          const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
+          for (const column of field.columns) {
+            keys.add(column.label);
+            const spec = child?.attributes.find((a) => a.name === column.attribute);
+            expect(spec, `${field.tag} ${column.attribute}`).toBeDefined();
+            if (spec?.type === 'enum')
+              for (const value of spec.values ?? []) keys.add(`editor.value.${column.attribute}.${value}`);
+          }
+        }
         if (field.kind === 'child-choice') {
           if (field.none !== undefined) keys.add(field.none);
-          // The attribute that says when the choice shows is one of the element's, with those values.
-          if (field.when !== undefined)
-            expect(specs.find((s) => s.name === field.when?.attribute)?.values, field.label).toEqual(
-              expect.arrayContaining([...field.when.values]),
-            );
           const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
           const spec = child?.attributes.find((a) => a.name === field.attribute);
           expect(spec, `${field.tag} ${field.attribute}`).toBeDefined();

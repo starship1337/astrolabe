@@ -192,7 +192,9 @@ const BUDGETS = {
   // checker's advice handed on, its place in the result) came to 133.0 / 45.5. The rest of it comes with `help` below.
   // 133.25 raw until 2026-12-30: speech bubbles (their names and an issue code in the format, keeping one in the cleaning,
   // the import of their module) came to 133.5. The rest of them comes with the views that have any (`bubbles` below).
-  firstLoad: { raw: 133.75 * KIB, gzip: 45.75 * KIB },
+  // 133.75 / 45.75 until 2026-12-30: colouring (one more type among the lazy elements and in the notebook look, the nine
+  // crayons in every theme) came to 134.3 / 46.0. The rest of it comes with its element.
+  firstLoad: { raw: 134.5 * KIB, gzip: 46.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -208,7 +210,9 @@ const BUDGETS = {
   // timeline), came to the timeline's 43.8 / 15.1. 44 / 15.25 until 2026-12-24: ordering's numbers typed beside the
   // items and its chain of boxes (their keys, drags, taps and notes, the words for them in en and pl, and the chips, the
   // keyed list and the watched width it now shares with other types) came to 49.1 / 18.1; it was 21.8 / 9.1.
-  elementFirstUse: { raw: 49.5 * KIB, gzip: 18.25 * KIB },
+  // 49.5 / 18.25 until 2026-12-30: the arrow keys over the parts of a drawing (roving-focus.ts, which colouring needs)
+  // came to ordering's 49.3 / 18.3, a few bytes over.
+  elementFirstUse: { raw: 49.5 * KIB, gzip: 18.5 * KIB },
   // The drawing element: its own chunks (its manifest too, and the format of a drawing, which the engine shares) and
   // everything its first use downloads: the board it is drawn on (its tools, its window, its icons, its look and its
   // words in en and pl) and the reader of formulas, which a drawing with one needs. The formula field comes with the
@@ -462,8 +466,11 @@ const BUDGETS = {
   // 2026-12-30: advice by score (the engine's reading of it and its five issues in en and pl, its entry in the insert
   // menu, what its box on the surface says in en and pl) came to 991.8 / 311.6 with a type more. 728 / 227.75 until
   // 2026-12-30: speech bubbles (the engine's reading of one and its issue in en and pl, their entry in the insert menu,
-  // what a new one says on the surface) came to 994.1 / 312.4. Their fields load with the style form.
-  editorFirstLoad: (types) => ({ raw: (730.25 + 11 * types) * KIB, gzip: (228.5 + 3.5 * types) * KIB }),
+  // what a new one says on the surface) came to 994.1 / 312.4. Their fields load with the style form. 730.25 / 228.5
+  // until 2026-12-30: colouring (its definition's fifteen issues, a form for a picture and one for the two shapes with
+  // a line of help for each field, nine colours by name and two starters in en and pl; the engine's kind of slot for the
+  // parts of a shape; what shows a table or a picture of the inspector) came to 1015.6 / 318.9 with a type more.
+  editorFirstLoad: (types) => ({ raw: (740.75 + 11 * types) * KIB, gzip: (231.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -751,8 +758,9 @@ const BUDGETS = {
   // 781.1. 2644.75 / 781.5 until 2026-12-30: advice by score (see `help` and `editorFirstLoad`; its box on the surface,
   // with its bar, its fields and its commands) came to 2665.0 / 787.3. 2665.25 / 787.5 until 2026-12-30: speech bubbles
   // (see `editorFirstLoad` and `bubbles`; one on the surface with its keys and commands, its fields in the style form)
-  // came to 2687.4 / 793.1.
-  standalone: { raw: 2687.75 * KIB, gzip: 793.5 * KIB },
+  // came to 2687.4 / 793.1. 2687.75 / 793.5 until 2026-12-30: colouring (see `editorFirstLoad`; its element, which draws
+  // the shapes, the crayons' patterns and what is painted) came to 2727.1 / 804.9.
+  standalone: { raw: 2727.5 * KIB, gzip: 805.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

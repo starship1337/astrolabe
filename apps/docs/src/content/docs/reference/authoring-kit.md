@@ -154,6 +154,10 @@ inserts: `templates: [{ id, label, description?, icon?, template }]` on its `Edi
 unique in the type (`createAuthoring` throws otherwise); each template has the placeholders of `template` (exactly one
 `{{id}}`, texts as `{{t:key}}` from the type's catalogs, so a starter comes in every UI language).
 
+A starter of a type with [zones or pins on a picture](#inspector-changes) that shows one asks for the picture first, in
+the picture dialog, and nothing is inserted without it; one that shows none, as its field has a `when` that does not
+hold (a circle to paint), goes in at once. So does the type's own `template`.
+
 A starter can hold more components than its own, such as the word bank's "Drag words into gaps": `{{id}}` goes on the
 type's own element (the bank) and the others (its gaps) are written without an id. Each insert gives them fresh ones,
 and every element of a type with a `companion` (a gap) that leaves the attribute out names the starter's own bank.
@@ -190,12 +194,14 @@ element's only:
 `{ kind: 'check-targets', name: 'for', targets: [{ id, label, checked, other }] }`, a checkbox per graded question of
 its page, written as `for` through an `attribute` change),
 `text` (a badge's only: `{ kind: 'text', name: 'text', label, help, value }`, its text, written whole through a `text` change; its
-shape, fill and colour are `select` fields) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label, options? }], label, help?, item?, present? }`: a row per
+shape, fill and colour are `select` fields) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label, options? }], label, help?, item?, present?, when? }`: a row per
 child, named by its text (a child that says nothing by the message `item`, with `n` and the child's attributes, e.g.
-"Field at {at}"), with a text, number or select control per column (with `options`, a child tag, a select of the ids
-of those children by their text: a timeline field's event; with `present`, shown only while the element has such a
-child, or one with that attribute: a timeline's markers), Remove per row and Add, through `child-attributes`,
-`child-remove` and `child-add` changes; a crossword's words). An `attribute` field with
+"Field at {at}", here and wherever else a field lists it), with a text, number or select control per column (with
+`options`, a child tag, a select of the ids of those children by their text: a timeline field's event; with `present`,
+shown only while the element has such a child, or one with that attribute: a timeline's markers; with `when`, as above:
+how many parts of a circle to paint in each colour), Remove per row and Add, through `child-attributes`, `child-remove`
+and `child-add` changes; a crossword's words). A new row has a value for each attribute its children need: of a list of
+values, the first that no other row has. An `attribute` field with
 `options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute
 `from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it
 keeps its own control. An `attribute` or `child-choice` field with `variants` shows only while the element shows one of
@@ -231,12 +237,12 @@ Two field options are for media:
 
 Two field kinds are for components with a picture (`<astl-picture-field>` draws them):
 
-- `{ kind: 'picture-regions', tag, src, alt?, label, help? }`: zones on the picture of the element's `url` attribute `src`,
+- `{ kind: 'picture-regions', tag, src, alt?, label, help?, when? }`: zones on the picture of the element's `url` attribute `src`,
   one child of `tag` each. A zone has `id`, `shape` (`rect`, `circle` or `polygon`), `x` and `y` (a rectangle's top-left
   corner, a circle's centre), `width` and `height` (rectangle), `r` (circle, a share of the width), `points` (polygon:
   `x,y x,y ...`) and an optional `label`. Every coordinate is a percentage of the picture: x of its width from the left
   edge, y of its height from the top.
-- `{ kind: 'picture-points', tag, src, alt?, label, help? }`: pins on the picture, one child of `tag` each, with `id`,
+- `{ kind: 'picture-points', tag, src, alt?, label, help?, when? }`: pins on the picture, one child of `tag` each, with `id`,
   `x`, `y` (percent) and `label`.
 
 Both show the picture, take its address, an upload or a picture from `pickPicture` (with `alt`, the element's attribute
@@ -244,7 +250,9 @@ that holds the picture's alt text, an upload's or a pick's `alt` fills it in whi
 pin in the palette colour of its number
 (`--astl-palette-1` to `-8`) with the number on it, so no zone is told apart by colour alone. Authors drag on the
 picture to draw a zone or click it to place a pin, and edit every value in number fields (no pointer needed):
-add, remove, change the shape around the same centre, add or remove polygon points, label.
+add, remove, change the shape around the same centre, add or remove polygon points, label. With
+`when: { attribute, values }` the field shows only while the element's attribute has one of those values, for a type
+that takes a picture or draws a shape of its own; the editing surface draws no picture then either.
 
 ## Elements
 

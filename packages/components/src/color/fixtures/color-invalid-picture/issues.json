@@ -1,0 +1,27 @@
+[
+  {
+    "code": "COLOR_PICTURE_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-color#no-picture"
+  },
+  {
+    "code": "COLOR_ALT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-color#no-alt"
+  },
+  {
+    "code": "COLOR_REGIONS_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-color#no-areas"
+  },
+  {
+    "code": "COLOR_ANSWER_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-color#no-colour"
+  },
+  {
+    "code": "COLOR_ANSWER_UNKNOWN",
+    "severity": "error",
+    "path": "astl-doc > astl-color#unknown > astl-color-region#tree"
+  }
+]

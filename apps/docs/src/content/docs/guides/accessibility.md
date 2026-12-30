@@ -70,6 +70,13 @@ its name, and Up and Down go from row to row. A drawing is still something to lo
 out, ask for the same in words too ([`<astl-long-answer>`](/reference/components/astl-long-answer/)), or give a board to
 write on alone (`tools="text formula"`). A picture under the drawing must have an `alt`.
 
+**Colouring.** The [colours to paint with](/reference/components/astl-color/) are a radio group, and each has a pattern
+as well as a name, drawn on what is painted too; in high contrast and under forced colours the pattern stands alone. The
+areas of a picture, or the parts of a circle, are one stop of the keyboard: the arrow keys move along them, Space or
+Enter paints, and what is painted is read out with its colour ("Part 3: blue. Parts in this colour: 2"). The parts of a
+rectangle are at least 24 pixels wide, as the squares of any grid; an area of a picture is as large as its author draws
+it, so leave each room for a finger on a phone, and name it (`label`) by what it shows.
+
 **Figures and graphs.** A [figure](/reference/content-format/#figures-and-graphs) an author draws is an image, and its
 name says what is in it: the author's own words or, without them, a description made from the drawing, with its corners,
 angles and sides, the ranges of its axes and the points a graph goes through ("Triangle ABC. Angle A: 45°, angle B: 61°,

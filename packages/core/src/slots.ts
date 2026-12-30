@@ -1,7 +1,7 @@
 /**
  * Slot kinds: the open registry of grading semantics. The engine never switches on a kind; it asks the registered
- * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark`, `letter`, and the ones
- * stored for a teacher and never graded, `open` (text), `writing` (formatted text) and `drawing`.
+ * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark`, `count`, `letter`, and
+ * the ones stored for a teacher and never graded, `open` (text), `writing` (formatted text) and `drawing`.
  * Hosts and third parties may register more.
  */
 import type { JsonObject } from './json.js';
@@ -13,7 +13,7 @@ export interface GradeContext {
 
 export interface SlotKind<TKey extends JsonObject = JsonObject> {
   readonly kind: string;
-  /** Selection slots, flags and marks: one left unselected is right when nothing belongs in it (see scoring.ts). */
+  /** Selection slots, flags, marks and counts: one left unselected is right when nothing belongs in it (scoring.ts). */
   readonly selection: boolean;
   /** Whether an answer selects a selection slot; one that does not leaves it unselected. Default: only `'true'` does. */
   selects?(answer: string): boolean;

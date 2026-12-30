@@ -9,6 +9,7 @@ import { audioDefinition } from './audio/definition.js';
 import { calloutDefinition } from './callout/definition.js';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
+import { colorDefinition } from './color/definition.js';
 import { crosswordDefinition } from './crossword/definition.js';
 import { drawingDefinition } from './drawing/definition.js';
 import { dropDefinition } from './drop/definition.js';
@@ -44,6 +45,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   crosswordDefinition,
   timelineDefinition,
   arithmeticDefinition,
+  colorDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
   drawingDefinition,

@@ -113,6 +113,7 @@ import {
   type FigureRequest,
   type FormulaRequest,
   type HelpPart,
+  holdsWhen,
   type PictureFields,
   type PictureRequest,
   type Placement,
@@ -336,6 +337,8 @@ export interface PictureLayer {
   readonly tag: string;
   readonly src: string;
   readonly flag: string | null;
+  /** Drawn only while the element's attribute has one of these values: a type that draws shapes of its own too. */
+  readonly when: { readonly attribute: string; readonly values: readonly string[] } | null;
 }
 
 /** A child of a block with its attributes, as the picture view reads it (a child node, or a child kept as data). */
@@ -349,7 +352,8 @@ export interface PictureView {
   layers(tag: string): readonly PictureLayer[];
   create(tag: string): {
     readonly dom: HTMLElement;
-    render(attributes: Attributes, children: readonly Placed[]): void;
+    /** Draws what the element has; whether it shows a picture (false: nothing drawn). */
+    render(attributes: Attributes, children: readonly Placed[]): boolean;
   };
 }
 
@@ -365,6 +369,7 @@ const percent = (value: string | undefined): number => {
  * zones solid, the others dashed), as the inspector's picture field draws them: the surface shows a picture type as the
  * picture it is, not as empty lines. The picture shows only when the URL policy allows its address (else its alt text
  * and why stand under its box); its box keeps the picture's shape (as loaded, else its `width` and `height`, else 4:3).
+ * Nothing is drawn while the fields that hold it do not show (`when`).
  */
 export function zonesView(authoring: Authoring): PictureView {
   const layers = (tag: string): PictureLayer[] => {
@@ -378,6 +383,7 @@ export function zonesView(authoring: Authoring): PictureView {
           tag: field.tag,
           src: field.src,
           flag: flag?.kind === 'child-flag' ? flag.attribute : null,
+          when: field.when ?? null,
         },
       ];
     });
@@ -385,7 +391,8 @@ export function zonesView(authoring: Authoring): PictureView {
   return {
     layers,
     create(tag) {
-      const own = layers(tag);
+      const all = layers(tag);
+      const manifest = authoring.descriptor(tag)?.manifest;
       const dom = document.createElement('div');
       dom.className = 'astl-zones';
       dom.contentEditable = 'false';
@@ -400,6 +407,11 @@ export function zonesView(authoring: Authoring): PictureView {
       let last: { attributes: Attributes; children: readonly Placed[] } = { attributes: {}, children: [] };
       const draw = () => {
         const { attributes, children } = last;
+        const own = all.filter(
+          ({ when }) => when === null || manifest === undefined || holdsWhen(when, attributes, manifest),
+        );
+        dom.hidden = own.length === 0;
+        if (dom.hidden) return;
         const name = own[0]?.src ?? 'src';
         const src = attributes[name] ?? '';
         const shown = src.trim() !== '' && authoring.urlPolicy(src, { tag, attribute: name });
@@ -502,6 +514,7 @@ export function zonesView(authoring: Authoring): PictureView {
         render(attributes, children) {
           last = { attributes, children };
           draw();
+          return !dom.hidden;
         },
       };
     },
@@ -641,7 +654,8 @@ const RUBRIC = nodeName(RUBRIC_TAG);
  * An element kept whole as data: a component (inline, shown as a chip such as "[grey]"; or a block, framed and
  * labelled, with its picture when it has picture fields) or a text child of a rich block (a chip on its own line,
  * allowed only where its block allows it). A zone or a pin, which its block's picture shows, and a rubric, which the
- * card shows, are not drawn (`isUnseen`): nothing on the surface selects them, and no key takes them away.
+ * card shows, are not drawn (`isUnseen`): nothing on the surface selects them, and no key takes them away. `called` is
+ * the name of a child that has no text, by its attributes.
  */
 function atomNode(
   tag: string,
@@ -650,6 +664,7 @@ function atomNode(
   place: 'inline' | 'block' | 'child' | 'zone' | 'rubric',
   pictures?: PictureView,
   authoring?: Authoring,
+  called?: (attributes: Attributes) => string,
 ): Node {
   const name = nodeName(tag);
   const inline = place !== 'block';
@@ -736,8 +751,9 @@ function atomNode(
           dom.className = 'astl-chip';
           const paint = painter(dom, tag);
           const render = (attrs: Record<string, unknown>) => {
-            paint(attrs.attributes as Attributes);
-            dom.textContent = `[${summary(manifest, attrs) || '?'}]`;
+            const attributes = attrs.attributes as Attributes;
+            paint(attributes);
+            dom.textContent = `[${summary(manifest, attrs) || called?.(attributes) || '?'}]`;
           };
           render(node.attrs);
           return { dom, update: updater(name, render) };
@@ -756,10 +772,11 @@ function atomNode(
         const render = (attrs: Record<string, unknown>) => {
           paint(attrs.attributes as Attributes);
           showPlace?.((attrs.attributes as Attributes).style);
-          picture?.render(attrs.attributes as Attributes, placedOf(attrs.children as readonly Kept[]));
           // The picture shows the zones and pins; a summary of them would only repeat them.
-          body.textContent = picture === null ? summary(manifest, attrs) : '';
-          body.hidden = picture !== null;
+          body.hidden =
+            picture?.render(attrs.attributes as Attributes, placedOf(attrs.children as readonly Kept[])) ??
+            false;
+          body.textContent = body.hidden ? '' : summary(manifest, attrs);
         };
         render(node.attrs);
         return {
@@ -2225,6 +2242,17 @@ export function componentNodes(
       (descriptor?.fields ?? []).flatMap((f) =>
         f.kind === 'child-choice' && f.tag === tag && f.options !== undefined ? [f.attribute] : [],
       );
+    /**
+     * What a child tag without text is called: as the inspector's table of those children names it (a field of a
+     * timeline by its place, a colour by its name), but for its number, as a view of one child knows no other.
+     */
+    const nameOf = (tag: string) => {
+      const [item] = (descriptor?.fields ?? []).flatMap((f) =>
+        f.kind === 'child-table' && f.tag === tag && f.item !== undefined ? [f.item] : [],
+      );
+      if (item === undefined || authoring === undefined) return undefined;
+      return (attributes: Attributes) => authoring.t(m.messages, item, { ...attributes, n: '' }).trim();
+    };
     return [
       blockNode(m, pictures, authoring),
       ...fresh.map((c) =>
@@ -2232,7 +2260,15 @@ export function componentNodes(
           ? childMark(c, choicesOf(c.tag))
           : c.content === 'inline'
             ? childNode(c, flagOf(c.tag), authoring)
-            : atomNode(c.tag, null, '', zones.has(c.tag) ? 'zone' : 'child'),
+            : atomNode(
+                c.tag,
+                null,
+                '',
+                zones.has(c.tag) ? 'zone' : 'child',
+                undefined,
+                undefined,
+                nameOf(c.tag),
+              ),
       ),
     ];
   });

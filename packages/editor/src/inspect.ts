@@ -533,15 +533,21 @@ function attributeModel(
   return { ...base, control: 'text', value: written ?? '', required, accept, formula, ...alt, ...multiline };
 }
 
-/** The kinds of picture field among `fields`, by the child tag of their zones or pins. */
-function pictureTags(
-  fields: readonly InspectorField[],
-): ReadonlyMap<string, 'picture-regions' | 'picture-points'> {
-  return new Map(
-    fields.flatMap((f) =>
-      f.kind === 'picture-regions' || f.kind === 'picture-points' ? [[f.tag, f.kind]] : [],
-    ),
-  );
+/** How a child that says nothing is listed: by the message its table names it with, or as a zone or a pin. */
+interface Naming {
+  readonly item?: string | undefined;
+  readonly picture?: 'picture-regions' | 'picture-points' | undefined;
+}
+
+/** How the fields of a type name its `tag` children that say nothing, shown now or not. */
+function namingOf(fields: readonly InspectorField[], tag: string): Naming {
+  const naming: { item?: string; picture?: 'picture-regions' | 'picture-points' } = {};
+  for (const field of fields) {
+    if (!('tag' in field) || field.tag !== tag) continue;
+    if (field.kind === 'picture-regions' || field.kind === 'picture-points') naming.picture = field.kind;
+    else if (field.kind === 'child-table' && field.item !== undefined) naming.item = field.item;
+  }
+  return naming;
 }
 
 /** The shapes the zones of `tag` take: their `shape` enum's values, or rectangles only without one. */
@@ -561,12 +567,11 @@ function fieldModel(
   find: (id: string) => ElementNode | null = () => null,
 ): InspectorFieldModel | null {
   const help = field.help === undefined ? null : texts.message(field.help, '') || null;
-  // Zones and pins have no text: other fields list them as their picture field numbers them.
-  const picture = 'tag' in field ? pictureTags(fields).get(field.tag) : undefined;
+  const naming = 'tag' in field ? namingOf(fields, field.tag) : {};
   const words = 'tag' in field && manifest.content === 'flow' ? wordsAround(el, field.tag) : null;
   const childLabel = (child: ElementNode, index: number): string => {
     const word = words?.get(child);
-    return labelOf(child, index, texts, picture) + (word === undefined ? '' : ` (${word})`);
+    return labelOf(child, index, texts, naming) + (word === undefined ? '' : ` (${word})`);
   };
   switch (field.kind) {
     case 'attribute':
@@ -616,7 +621,7 @@ function fieldModel(
         })),
       };
     case 'child-choice': {
-      const source = choiceSource(el, manifest, field, texts);
+      const source = choiceSource(el, manifest, field, texts, fields);
       if (source === null) return null;
       return {
         kind: 'child-choice',
@@ -633,7 +638,7 @@ function fieldModel(
       };
     }
     case 'child-table':
-      return childTable(el, manifest, field, texts, help);
+      return childTable(el, manifest, field, texts, help, fields);
     case 'picture-regions':
     case 'picture-points': {
       const base = {
@@ -694,6 +699,7 @@ function childTable(
   field: Extract<InspectorField, { kind: 'child-table' }>,
   texts: InspectTexts,
   help: string | null,
+  fields: readonly InspectorField[],
 ): ChildTableFieldModel | null {
   const spec = manifest.children.find((c) => c.tag === field.tag);
   if (spec === undefined) return null;
@@ -708,7 +714,10 @@ function childTable(
     const attr = spec.attributes.find((a) => a.name === column.attribute);
     if (attr === undefined) return [];
     const number = attr.type === 'integer' || attr.type === 'number';
-    const choices = column.options === undefined ? null : choicesOf(el, column.options, texts);
+    const choices =
+      column.options === undefined
+        ? null
+        : choicesOf(el, column.options, texts, namingOf(fields, column.options));
     return [
       {
         attribute: attr.name,
@@ -735,7 +744,9 @@ function childTable(
   const added: Record<string, string> = { id: `${prefix}-${n}` };
   for (const attr of spec.attributes) {
     if (attr.required !== true || attr.name === 'id') continue;
-    added[attr.name] = attr.values?.[0] ?? (attr.min === undefined ? '' : String(attr.min));
+    // Of a list, the first that no other child has: a second colour is another colour.
+    const free = attr.values?.find((value) => !children.some((child) => own(child, attr.name) === value));
+    added[attr.name] = free ?? attr.values?.[0] ?? (attr.min === undefined ? '' : String(attr.min));
   }
   const slots = columns.some((c) => c.attribute === PALETTE) ? paletteSlots(children) : null;
   return {
@@ -747,10 +758,7 @@ function childTable(
     rows: children.map((child, index) => ({
       index,
       id: own(child, 'id'),
-      label:
-        field.item === undefined || said(child, texts.figure).trim() !== ''
-          ? labelOf(child, index, texts)
-          : texts.message(field.item, texts.untitled(index + 1), { ...child.attrs, n: index + 1 }),
+      label: labelOf(child, index, texts, { item: field.item }),
       values: columns.map((c) => own(child, c.attribute) ?? ''),
       ...(slots === null ? {} : { palette: slots[index] ?? 1 }),
     })),
@@ -800,19 +808,17 @@ function said(node: Node, figure: InspectTexts['figure']): string {
 }
 
 /**
- * A child listed by what it says, or a numbered placeholder when it says nothing. A zone or a pin of a picture field
- * (`picture`) says nothing: it is listed by its label, else as that field numbers it ("Zone 2").
+ * A child listed by what it says. One that says nothing goes by its name: what its table calls it (`item`), a zone's
+ * or a pin's label, else its number on the picture ("Zone 2"), or a numbered placeholder.
  */
-function labelOf(
-  child: ElementNode,
-  index: number,
-  texts: InspectTexts,
-  picture?: 'picture-regions' | 'picture-points',
-): string {
+function labelOf(child: ElementNode, index: number, texts: InspectTexts, naming: Naming = {}): string {
   const text = said(child, texts.figure).replace(/\s+/g, ' ').trim();
-  if (text !== '' || picture === undefined) return text || texts.untitled(index + 1);
+  if (text !== '') return text;
+  const n = index + 1;
+  if (naming.item !== undefined) return texts.message(naming.item, texts.untitled(n), { ...child.attrs, n });
+  if (naming.picture === undefined) return texts.untitled(n);
   const label = (own(child, 'label') ?? '').replace(/\s+/g, ' ').trim();
-  return label || (picture === 'picture-regions' ? texts.region(index + 1) : texts.point(index + 1));
+  return label || (naming.picture === 'picture-regions' ? texts.region(n) : texts.point(n));
 }
 
 /**
@@ -856,11 +862,16 @@ const optionsOf =
     ...(value === '' || choices.some((o) => o.value === value) ? [] : [{ value, label: value }]),
   ];
 
-/** The ids of the `tag` children of `parent` (those with one), by their text. */
-function choicesOf(parent: ElementNode, tag: string, texts: InspectTexts): InspectorOption[] {
+/** The ids of the `tag` children of `parent` (those with one), by their text, else by their name. */
+function choicesOf(
+  parent: ElementNode,
+  tag: string,
+  texts: InspectTexts,
+  naming?: Naming,
+): InspectorOption[] {
   return childrenOf(parent, tag).flatMap((option, index): InspectorOption[] => {
     const id = own(option, 'id');
-    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
+    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts, naming) }];
   });
 }
 
@@ -876,6 +887,7 @@ function choiceSource(
   manifest: ComponentManifest,
   field: Extract<InspectorField, { kind: 'child-choice' }>,
   texts: InspectTexts,
+  fields: readonly InspectorField[],
 ):
   | (Pick<ChildChoiceFieldModel, 'control'> & { readonly options: (value: string) => InspectorOption[] })
   | null {
@@ -893,7 +905,7 @@ function choiceSource(
       ? { control: 'radios', options: () => values }
       : { control: 'select', options: optionsOf(values, texts, none) };
   }
-  const choices = choicesOf(el, field.options, texts);
+  const choices = choicesOf(el, field.options, texts, namingOf(fields, field.options));
   const { multiple } = field;
   if (multiple !== true && (multiple === undefined || own(el, multiple) === null))
     return { control: 'select', options: optionsOf(choices, texts, none) };
@@ -936,6 +948,22 @@ function variantOf(el: ElementNode, manifest: ComponentManifest): string | null 
 }
 
 /**
+ * Whether an element with these attributes has one of the values that a field's `when` asks for, as written or else by
+ * the manifest's default; of a list (`tokens`), one of them in it.
+ */
+export function holdsWhen(
+  when: { readonly attribute: string; readonly values: readonly string[] },
+  attributes: Readonly<Record<string, string>>,
+  manifest: ComponentManifest,
+): boolean {
+  const spec = allAttributes(manifest).find((s) => s.name === when.attribute);
+  const own = Object.hasOwn(attributes, when.attribute) ? attributes[when.attribute] : undefined;
+  const written = own ?? String(spec?.default ?? '');
+  const held = spec?.type === 'tokens' ? written.split(/\s+/) : [written];
+  return held.some((value) => when.values.includes(value));
+}
+
+/**
  * Whether a field applies to the element as written: to the variant it shows (a field with `variants` lists it), not
  * while it has the attribute or a child of the tag the field's `unless` names (an opinion's options have no
  * right one), while the attribute that `when` names has one of its values, and, where a child may take `none` of other
@@ -946,13 +974,7 @@ function applies(field: InspectorField, el: ElementNode, manifest: ComponentMani
   if ('unless' in field && field.unless !== undefined && has(field.unless)) return false;
   if ('variants' in field && field.variants !== undefined)
     if (!field.variants.includes(variantOf(el, manifest) ?? '')) return false;
-  if ('when' in field && field.when !== undefined) {
-    const { attribute, values } = field.when;
-    const spec = allAttributes(manifest).find((s) => s.name === attribute);
-    const written = own(el, attribute) ?? String(spec?.default ?? '');
-    const held = spec?.type === 'tokens' ? written.split(/\s+/) : [written];
-    if (!held.some((value) => values.includes(value))) return false;
-  }
+  if ('when' in field && field.when !== undefined && !holdsWhen(field.when, el.attrs, manifest)) return false;
   if (field.kind !== 'child-choice') return true;
   return (
     field.none === undefined ||

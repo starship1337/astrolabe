@@ -21,6 +21,7 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-crossword', load: async () => (await import('./crossword/element.js')).crosswordElement },
   { tag: 'astl-timeline', load: async () => (await import('./timeline/element.js')).timelineElement },
   { tag: 'astl-arithmetic', load: async () => (await import('./arithmetic/element.js')).arithmeticElement },
+  { tag: 'astl-color', load: async () => (await import('./color/element.js')).colorElement },
   { tag: 'astl-flash-cards', load: async () => (await import('./flash-cards/element.js')).flashCardsElement },
   { tag: 'astl-long-answer', load: async () => (await import('./long-answer/element.js')).longAnswerElement },
   { tag: 'astl-drawing', load: async () => (await import('./drawing/element.js')).drawingElement },

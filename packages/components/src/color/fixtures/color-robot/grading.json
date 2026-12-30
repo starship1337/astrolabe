@@ -1,0 +1,87 @@
+[
+  {
+    "name": "nic nie zamalowano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "robot": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko według klucza",
+    "answers": {
+      "robot/tulow": "@robot/niebieski",
+      "robot/guzik": "@robot/zolty",
+      "robot/czapka": "@robot/czerwony",
+      "robot/glowa": "@robot/niebieski",
+      "robot/lewa-reka": "@robot/czerwony",
+      "robot/prawa-reka": "@robot/czerwony",
+      "robot/lewa-noga": "@robot/niebieski",
+      "robot/prawa-noga": "@robot/niebieski"
+    },
+    "expect": {
+      "score": 8,
+      "max": 8,
+      "correct": true,
+      "verdicts": {
+        "robot": "correct"
+      }
+    }
+  },
+  {
+    "name": "guzik w kolorze tułowia",
+    "answers": {
+      "robot/tulow": "@robot/niebieski",
+      "robot/guzik": "@robot/niebieski",
+      "robot/czapka": "@robot/czerwony",
+      "robot/glowa": "@robot/niebieski",
+      "robot/lewa-reka": "@robot/czerwony",
+      "robot/prawa-reka": "@robot/czerwony",
+      "robot/lewa-noga": "@robot/niebieski",
+      "robot/prawa-noga": "@robot/niebieski"
+    },
+    "expect": {
+      "score": 7,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "robot": "partial"
+      }
+    }
+  },
+  {
+    "name": "wszystko na żółto",
+    "answers": {
+      "robot/tulow": "@robot/zolty",
+      "robot/glowa": "@robot/zolty",
+      "robot/czapka": "@robot/zolty",
+      "robot/lewa-noga": "@robot/zolty"
+    },
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "robot": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: pusta wartość null",
+    "answers": {
+      "robot/tulow": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 8,
+      "correct": false,
+      "verdicts": {
+        "robot": "empty"
+      }
+    }
+  }
+]

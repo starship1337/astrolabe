@@ -5,6 +5,7 @@ import { audioManifest } from './audio/manifest.js';
 import { calloutManifest } from './callout/manifest.js';
 import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
+import { colorManifest } from './color/manifest.js';
 import { crosswordManifest } from './crossword/manifest.js';
 import { drawingManifest } from './drawing/manifest.js';
 import { dropManifest } from './drop/manifest.js';
@@ -40,6 +41,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   crosswordManifest,
   timelineManifest,
   arithmeticManifest,
+  colorManifest,
   flashCardsManifest,
   longAnswerManifest,
   drawingManifest,

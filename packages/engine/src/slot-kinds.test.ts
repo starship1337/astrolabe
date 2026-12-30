@@ -2,6 +2,7 @@ import { DEFAULT_PROFILE, type JsonObject } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import {
   choiceSlot,
+  countSlot,
   drawingSlot,
   flagSlot,
   fractionSlot,
@@ -128,6 +129,62 @@ describe('mark slot', () => {
   });
 });
 
+describe('count slot', () => {
+  const three = { count: 3, of: 8, from: 1 };
+  const none = { count: 0, of: 8, from: 1 };
+
+  it('validates keys strictly: whole numbers, and room for the ones the solution shows', () => {
+    for (const key of [three, none, { count: 1, of: 8, from: 8 }, { count: 8, of: 8, from: 1 }])
+      expect(countSlot.isKey(key), JSON.stringify(key)).toBe(true);
+    for (const key of [
+      { count: 3, of: 8 },
+      { count: -1, of: 8, from: 1 },
+      { count: 1.5, of: 8, from: 1 },
+      { count: '3', of: 8, from: 1 },
+      { count: 0, of: 0, from: 1 },
+      { count: 1, of: 8, from: 0 },
+      { count: 3, of: 8, from: 7 },
+      { count: 9, of: 8, from: 1 },
+      { count: 3, of: 8, from: 1, more: 1 },
+    ] as JsonObject[])
+      expect(countSlot.isKey(key), JSON.stringify(key)).toBe(false);
+  });
+
+  it('takes any items, as many as the key counts', () => {
+    for (const answer of ['1 2 3', '2 5 8', '8 1 4'])
+      expect(countSlot.isCorrect(three, answer, ctx), answer).toBe(true);
+    for (const answer of ['1', '1 2', '1 2 3 4'])
+      expect(countSlot.isCorrect(three, answer, ctx), answer).toBe(false);
+  });
+
+  it('counts an item once, and only those there are', () => {
+    for (const answer of [
+      '1 2 2',
+      '1 2 9',
+      '0 1 2',
+      '1 2 03',
+      '1 2 x',
+      '1, 2, 3',
+      '1  2 3',
+      ' 1 2 3',
+      '1 2 2.0',
+    ])
+      expect(countSlot.isCorrect(three, answer, ctx), JSON.stringify(answer)).toBe(false);
+  });
+
+  it('is a selection kind any answer selects; where no item belongs it is right left alone', () => {
+    expect([countSlot.selection, countSlot.selects?.('4')]).toEqual([true, true]);
+    expect(countSlot.solution(none)).toBe('');
+    expect(countSlot.isCorrect(none, '4', ctx)).toBe(false);
+  });
+
+  it('shows as its solution the items in a row from the first the key names', () => {
+    expect(countSlot.solution(three)).toBe('1 2 3');
+    expect(countSlot.solution({ count: 2, of: 8, from: 4 })).toBe('4 5');
+    expect(countSlot.isCorrect(three, countSlot.solution(three), ctx)).toBe(true);
+  });
+});
+
 describe('letter slot', () => {
   const key = { letter: 'Ż', lang: 'pl' };
 
@@ -169,7 +226,7 @@ describe('open, writing and drawing slots', () => {
       expect(slot.isCorrect({}, 'anything', ctx)).toBe(false);
       expect(slot.solution({})).toBe('');
     }
-    const graded = [textSlot, numberSlot, choiceSlot, flagSlot, markSlot, letterSlot];
+    const graded = [textSlot, numberSlot, choiceSlot, flagSlot, markSlot, countSlot, letterSlot];
     expect(graded.every((k) => k.graded ?? true)).toBe(true);
   });
 });

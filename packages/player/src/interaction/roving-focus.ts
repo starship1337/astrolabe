@@ -4,8 +4,10 @@ import { type Axis, arrowDelta } from './keys.js';
 export interface RovingFocusOptions {
   /** How many items share the one tab stop, now. */
   count(): number;
-  /** The rendered element of item `index` (focused after a render), or null. */
-  item(index: number): HTMLElement | null;
+  /** The rendered element of item `index` (focused after a render), or null: a shape of a drawing too. */
+  item(index: number): HTMLElement | SVGElement | null;
+  /** The element whose writing direction the items follow, a drawing that never mirrors. Default: the host. */
+  within?(): Element | null;
   /** A list along an axis (see `Axis`), or `grid`: rows of `columns` items in reading order. */
   readonly axis: Axis | 'grid';
   /** Items per row of a grid. */
@@ -84,10 +86,11 @@ export class RovingFocus implements ReactiveController {
     const n = options.count();
     const key = event.key;
     const ends = options.axis === 'grid' && (key === 'Home' || key === 'End');
+    const flow = options.within?.() ?? this.#host;
     if (n === 0 || event.altKey || event.metaKey || (event.ctrlKey && !ends)) return false;
     let to: number | null = null;
     if (options.axis !== 'grid') {
-      const delta = arrowDelta(event, options.axis, this.#host);
+      const delta = arrowDelta(event, options.axis, flow);
       if (delta !== 0)
         to = options.wrap ? (from + delta + n) % n : Math.min(Math.max(from + delta, 0), n - 1);
       else if (key === 'Home') to = 0;
@@ -98,8 +101,8 @@ export class RovingFocus implements ReactiveController {
       const start = from - column;
       const end = Math.min(start + columns, n) - 1;
       const bottom = column + Math.floor((n - 1 - column) / columns) * columns;
-      const across = arrowDelta(event, 'inline', this.#host);
-      const down = arrowDelta(event, 'block', this.#host);
+      const across = arrowDelta(event, 'inline', flow);
+      const down = arrowDelta(event, 'block', flow);
       const rows = (key === 'PageDown' ? 1 : key === 'PageUp' ? -1 : 0) * (options.page ?? 5);
       if (across !== 0) {
         to = options.wrap ? (from + across + n) % n : Math.min(Math.max(from + across, start), end);

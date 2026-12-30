@@ -90,7 +90,10 @@ export function probeFocus(page: Page): Promise<Focus> {
       checked: control.checked === true,
       text: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
       // A DOMStringMap only holds strings.
-      data: el instanceof HTMLElement ? ({ ...el.dataset } as Record<string, string>) : {},
+      data:
+        el instanceof HTMLElement || el instanceof SVGElement
+          ? ({ ...el.dataset } as Record<string, string>)
+          : {},
     };
   });
 }

@@ -15,6 +15,8 @@ const starters = builtInEditors.flatMap((descriptor) =>
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 /** A picture the test server serves (the URL policy needs an absolute http address). */
 const PICTURE = new URL('/packages/components/src/gap/fixtures/gap-picture/tree.svg', location.href).href;
+/** The starters of types with a picture that show none: they draw a shape of their own, and ask for nothing. */
+const DRAWN = ['fractions-in-two-colours'];
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -59,7 +61,10 @@ describe.each(['pl', 'en'])('starters in %s', (locale) => {
       button?.click();
       await settle(kit);
       // A type whose zones or pins sit on a picture asks for the picture first: give it one and its alt text.
-      if (descriptor.fields?.some((f) => f.kind === 'picture-regions' || f.kind === 'picture-points')) {
+      const pictured = descriptor.fields?.some(
+        (f) => f.kind === 'picture-regions' || f.kind === 'picture-points',
+      );
+      if (pictured && !DRAWN.includes(template.id)) {
         const dialog = await waitFor(() =>
           root(kit.menu).querySelector('astl-picture-dialog')?.shadowRoot?.querySelector('dialog[open]'),
         );

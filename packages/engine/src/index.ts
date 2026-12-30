@@ -12,6 +12,7 @@ export { lazyLatexConverter } from './latex-lazy.js';
 export { engineMessages } from './messages.js';
 export type {
   ChoiceKey,
+  CountKey,
   FlagKey,
   FractionKey,
   LetterKey,
@@ -23,6 +24,7 @@ export type {
 } from './slot-kinds.js';
 export {
   choiceSlot,
+  countSlot,
   flagSlot,
   fractionSlot,
   letterSlot,

@@ -1269,6 +1269,9 @@ const zoneStyles = css`
     max-inline-size: 32rem;
     user-select: none;
   }
+  .astl-surface .astl-zones[hidden] {
+    display: none;
+  }
   .astl-surface .astl-zones-frame {
     position: relative;
     direction: ltr;

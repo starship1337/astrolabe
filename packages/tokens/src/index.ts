@@ -33,6 +33,8 @@ export {
 export type {
   ColorScheme,
   ColorToken,
+  Crayon,
+  CrayonToken,
   PaletteColor,
   PaletteSlot,
   PaletteToken,

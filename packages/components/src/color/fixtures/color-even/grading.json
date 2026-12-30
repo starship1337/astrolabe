@@ -1,0 +1,76 @@
+[
+  {
+    "name": "nothing painted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "even": "empty"
+      }
+    }
+  },
+  {
+    "name": "the even numbers",
+    "answers": {
+      "even/n4": "@even/orange",
+      "even/n10": "@even/orange",
+      "even/n8": "@even/orange"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "even": "correct"
+      }
+    }
+  },
+  {
+    "name": "an odd number too",
+    "answers": {
+      "even/n4": "@even/orange",
+      "even/n10": "@even/orange",
+      "even/n8": "@even/orange",
+      "even/n7": "@even/orange"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "even": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "an even number left out",
+    "answers": {
+      "even/n4": "@even/orange",
+      "even/n10": "@even/orange"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "even": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a number",
+    "answers": {
+      "even/n4": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "even": "empty"
+      }
+    }
+  }
+]

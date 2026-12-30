@@ -60,8 +60,8 @@
     '.control[aria-pressed="true"]',
     '.cell[data-word]',
   ].join(',');
-  /** Parts that are choices, not slots: one left unmarked among marked ones is right. */
-  const CHOICE_PARTS = new Set(['option', 'word', 'cell', 'letter', 'area']);
+  /** Parts that are choices, not slots: one left unmarked among marked ones (a colour not used) is right. */
+  const CHOICE_PARTS = new Set(['option', 'word', 'cell', 'letter', 'area', 'swatch']);
   const INLINE = new Set(['inline', 'inline-block', 'inline-flex', 'inline-grid', 'contents']);
   const BEFORE_CHECK = new Set(['pristine', 'answered', 'disabled']);
 

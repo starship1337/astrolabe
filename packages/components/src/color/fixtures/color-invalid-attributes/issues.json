@@ -1,0 +1,32 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-color#one-part"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-color#wide"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-color#hexagon"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-color#colours > astl-color-swatch#blue"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-color#colours > astl-color-swatch#teal"
+  },
+  {
+    "code": "CHILD_COUNT",
+    "severity": "error",
+    "path": "astl-doc > astl-color#none"
+  }
+]

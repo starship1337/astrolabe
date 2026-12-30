@@ -1,0 +1,79 @@
+[
+  {
+    "name": "nic nie zamalowano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tecza": "empty"
+      }
+    }
+  },
+  {
+    "name": "kolumny w kolorach tęczy",
+    "answers": {
+      "tecza/czerwony": "1 7",
+      "tecza/pomaranczowy": "2 8",
+      "tecza/zolty": "3 9",
+      "tecza/zielony": "4 10",
+      "tecza/niebieski": "5 11",
+      "tecza/fioletowy": "6 12"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "tecza": "correct"
+      }
+    }
+  },
+  {
+    "name": "bez fioletowego",
+    "answers": {
+      "tecza/czerwony": "1 7",
+      "tecza/pomaranczowy": "2 8",
+      "tecza/zolty": "3 9",
+      "tecza/zielony": "4 10",
+      "tecza/niebieski": "5 11"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tecza": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "wszystko na czerwono",
+    "answers": {
+      "tecza/czerwony": "1 2 3 4 5 6 7 8 9 10 11 12"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tecza": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: lista",
+    "answers": {
+      "tecza/czerwony": ["1", "2"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "tecza": "empty"
+      }
+    }
+  }
+]

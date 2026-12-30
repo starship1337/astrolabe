@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "64e4b4013d06cdd4a97f16cb7e237ee814124539252bee3aa17b5a079dd33ff8",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kejvkyjm5v6rwtljc": {
+      "kind": "count",
+      "group": "kmpckbdymugu35nun",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "count": 3,
+        "of": 8,
+        "from": 1
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kmpckbdymugu35nun",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kejvkyjm5v6rwtljc"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

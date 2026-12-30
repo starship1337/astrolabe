@@ -1,0 +1,17 @@
+[
+  {
+    "code": "COLOR_COUNT_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-color#no-count"
+  },
+  {
+    "code": "COLOR_COUNT_TOO_MANY",
+    "severity": "error",
+    "path": "astl-doc > astl-color#too-many"
+  },
+  {
+    "code": "COLOR_SWATCH_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-color#twice > astl-color-swatch#sky"
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "nothing painted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "living": "empty"
+      }
+    }
+  },
+  {
+    "name": "every area in its colour",
+    "answers": {
+      "living/tree": "@living/green",
+      "living/fish": "@living/green",
+      "living/house": "@living/red",
+      "living/ball": "@living/red"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "living": "correct"
+      }
+    }
+  },
+  {
+    "name": "the ball is alive, the house is not painted",
+    "answers": {
+      "living/tree": "@living/green",
+      "living/fish": "@living/green",
+      "living/ball": "@living/green"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "living": "partial"
+      }
+    }
+  },
+  {
+    "name": "the two colours the other way round",
+    "answers": {
+      "living/tree": "@living/red",
+      "living/fish": "@living/red",
+      "living/house": "@living/green",
+      "living/ball": "@living/green"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "living": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a colour that is not there",
+    "answers": {
+      "living/tree": "blue"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "living": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a boolean",
+    "answers": {
+      "living/tree": true
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "living": "empty"
+      }
+    }
+  }
+]

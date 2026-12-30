@@ -1,0 +1,22 @@
+[
+  {
+    "code": "COLOR_PARTS_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-color#no-parts"
+  },
+  {
+    "code": "COLOR_PARTS_TOO_MANY",
+    "severity": "error",
+    "path": "astl-doc > astl-color#thin"
+  },
+  {
+    "code": "COLOR_PARTS_UNEVEN",
+    "severity": "error",
+    "path": "astl-doc > astl-color#rows"
+  },
+  {
+    "code": "COLOR_PARTS_UNEVEN",
+    "severity": "error",
+    "path": "astl-doc > astl-color#prime"
+  }
+]

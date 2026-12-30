@@ -78,6 +78,15 @@ export type MarkKey = {
   readonly correct: string;
 };
 
+export type CountKey = {
+  /** How many of the items belong to the slot; 0: none does. */
+  readonly count: number;
+  /** How many items there are, numbered from 1. */
+  readonly of: number;
+  /** The first of the items the solution shows, which stand in a row: any others are as right. */
+  readonly from: number;
+};
+
 export type LetterKey = {
   /** One letter (one code point) in NFC capitals, as the cell shows it. */
   readonly letter: string;
@@ -277,6 +286,41 @@ export const markSlot: SlotKind<MarkKey> = {
   },
 };
 
+const isWhole = (value: unknown, min: number): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= min;
+
+/**
+ * How many items of a set are marked, whichever they are (three of a circle's eight parts painted blue): the answer
+ * lists their numbers with a space between them, `1 2 5`. Where none belongs, it is right when it is left alone, as an
+ * unselected flag is.
+ */
+export const countSlot: SlotKind<CountKey> = {
+  kind: 'count',
+  selection: true,
+  selects: () => true,
+  isKey(key: JsonObject): key is CountKey {
+    const { count, of, from } = key;
+    return (
+      hasExactly(key, ['count', 'of', 'from']) &&
+      isWhole(count, 0) &&
+      isWhole(of, 1) &&
+      isWhole(from, 1) &&
+      from + count - 1 <= of
+    );
+  },
+  isCorrect(key: CountKey, answer: string): boolean {
+    const items = answer.split(' ');
+    return (
+      items.length === key.count &&
+      new Set(items).size === key.count &&
+      items.every((item) => /^[1-9]\d*$/.test(item) && Number(item) <= key.of)
+    );
+  },
+  solution(key: CountKey): string {
+    return Array.from({ length: key.count }, (_, i) => key.from + i).join(' ');
+  },
+};
+
 function upperCase(value: string, lang: string): string {
   try {
     return value.toLocaleUpperCase(lang);
@@ -343,6 +387,7 @@ export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   choiceSlot,
   flagSlot,
   markSlot,
+  countSlot,
   letterSlot,
   openSlot,
   writingSlot,

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "84e23390ffb20e1f0cf67446755b96158d1e84adc97ec7378c2f39640b5a1483",
+  "pages": [
+    {
+      "id": "klhh2bwtb56b7bsre",
+      "label": "Ułamki prostokąta",
+      "slots": 3,
+      "maxScore": 3
+    }
+  ],
+  "elements": {
+    "astl-color": 1
+  },
+  "slots": 3,
+  "open": [],
+  "groups": 1,
+  "maxScore": 3,
+  "words": 10,
+  "extra": {}
+}

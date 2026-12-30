@@ -105,9 +105,9 @@ export interface EditorTemplate {
  * - `child-table`: the children of a tag as rows, each listed by its text (one that says nothing by `item`), with a
  *   control for each of `columns` (by the attribute's type: text, number or a select of its enum values; with
  *   `options`, a select of the ids of the element's children with that tag, listed by their text) and a button that
- *   removes it; a button adds a row, a child with a fresh local id and a first value for each required attribute
- *   (e.g. a crossword's words, a timeline's fields and the event of each); with `present`, only while there is such a
- *   child.
+ *   removes it; a button adds a row, a child with a fresh local id and a first value for each required attribute, one
+ *   that no other row has where there is a list of them (e.g. a crossword's words, a timeline's fields and the event of
+ *   each); with `present`, only while there is such a child.
  * - `picture-regions`: zones on the element's picture, one child of `tag` each, drawn with a pointer or typed in
  *   number fields. A zone has `id` (local), `shape` (`rect`, `circle` or `polygon`), `x` and `y` (rect: its top-left
  *   corner; circle: its centre), `width` and `height` (rect), `r` (circle, a share of the width), `points`
@@ -116,7 +116,8 @@ export interface EditorTemplate {
  * - `picture-points`: pins on the picture, one child of `tag` each: `id`, `x` and `y` (percent) and `label`.
  * Both show the picture of the element's `url` attribute `src`, which they set by upload or address; with `alt`, the
  * element's attribute that holds the picture's alt text, a picture from the host that comes with alt text fills it
- * in while it is empty.
+ * in while it is empty. With `when`, only while the element shows a picture: an insert of such a type asks for one
+ * first where its template shows it.
  * Rich content (prompts, option texts) is edited in the WYSIWYG itself. The children of a tag are found anywhere in
  * the element, so the inline children of a type with rich content (`content: 'flow'`) are listed too.
  */
@@ -259,8 +260,9 @@ export type InspectorField =
       readonly label: string;
       readonly help?: string;
       /**
-       * Message key of the name of a row whose child says nothing (a field with no content), with `n` (its position,
-       * from 1) and the child's attributes as parameters, e.g. "Field at {at}". Absent: the kit's "Item n (empty)".
+       * Message key of the name of a child that says nothing (a field with no content), with `n` (its position, from 1)
+       * and the child's attributes as parameters, e.g. "Field at {at}": of its row, and wherever else the inspector
+       * lists it (the colours an area may have). Absent: the kit's "Item n (empty)".
        */
       readonly item?: string;
       /**
@@ -269,6 +271,11 @@ export type InspectorField =
        * Absent: always shown.
        */
       readonly present?: true | string;
+      /**
+       * Shown only while the element's attribute has one of these values, as for an `attribute`: a table whose columns
+       * only one layout reads (how many parts of a shape to paint in each colour). Absent: always shown.
+       */
+      readonly when?: { readonly attribute: string; readonly values: readonly string[] };
     }
   | {
       readonly kind: 'picture-regions' | 'picture-points';
@@ -281,6 +288,12 @@ export type InspectorField =
        * `UploadedAsset.alt` fills it in while it is empty. Absent: nothing is filled in.
        */
       readonly alt?: string;
+      /**
+       * Shown only while the element's attribute has one of these values, as for an `attribute`: a type that takes a
+       * picture or draws a shape of its own. Without the field an insert asks for no picture, and an editing surface
+       * draws none. Absent: always shown.
+       */
+      readonly when?: { readonly attribute: string; readonly values: readonly string[] };
       readonly label: string;
       readonly help?: string;
     };
