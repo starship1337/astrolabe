@@ -1452,7 +1452,7 @@ const badgeStyles: CSSResult = css`
     outline-offset: calc(-1 * var(--astl-editor-focus-width, 2px));
   }
   ${unsafeCSS(badgeCss('.astl-surface astl-badge'))}
-  ${unsafeCSS(inkCss('.astl-surface', null, true))}
+  ${unsafeCSS(inkCss('.astl-surface', CONTRAST, true))}
 `;
 
 /**
@@ -1489,7 +1489,7 @@ const formulaStyles: CSSResult = css`
  * strokes give way to it); an empty title or tag shows what to write there, in its own colour, a little lighter.
  */
 const frameStyles: CSSResult = css`
-  ${unsafeCSS(boxCss('.astl-surface', null))}
+  ${unsafeCSS(boxCss('.astl-surface', CONTRAST))}
   .astl-surface astl-box {
     position: relative;
   }
@@ -1526,7 +1526,7 @@ const frameStyles: CSSResult = css`
  * written. The task with the cursor has a dashed line in the accent colour around it, as a frame has.
  */
 const taskStyles: CSSResult = css`
-  ${unsafeCSS(taskCss('.astl-surface', null, '(max-inline-size: 24rem)'))}
+  ${unsafeCSS(taskCss('.astl-surface', CONTRAST, '(max-inline-size: 24rem)'))}
   .astl-surface astl-task > .astl-task-body > astl-instruction {
     display: block;
     margin-block-end: var(--astl-space-2);
@@ -1560,7 +1560,7 @@ const taskStyles: CSSResult = css`
  * drawn for the selected one goes with it: a figure around it has no box.
  */
 const stepsStyles: CSSResult = css`
-  ${unsafeCSS(stepsCss('.astl-surface', null))}
+  ${unsafeCSS(stepsCss('.astl-surface', CONTRAST))}
   .astl-surface astl-steps .astl-step-current {
     outline: var(--astl-outline-width) dashed var(--astl-accent);
     outline-offset: 3px;
@@ -1698,7 +1698,7 @@ const noteStyles: CSSResult = css`
  * the table's commands act on, has a dashed line in the accent colour inside its edge, so nothing moves.
  */
 const tableStyles: CSSResult = css`
-  ${unsafeCSS(tableCss('.astl-surface', null))}
+  ${unsafeCSS(tableCss('.astl-surface', CONTRAST))}
   .astl-surface .astl-cell-current {
     outline: var(--astl-outline-width) dashed var(--astl-accent);
     outline-offset: calc(-2 * var(--astl-outline-width) - 1px);
@@ -1716,7 +1716,7 @@ const tableStyles: CSSResult = css`
  * line in the accent colour inside its edge, as a table's cell with the cursor has (a mind map's words get one too).
  */
 const diagramStyles: CSSResult = css`
-  ${unsafeCSS(diagramCss('.astl-surface', null))}
+  ${unsafeCSS(diagramCss('.astl-surface', CONTRAST))}
   .astl-surface .astl-diagram-host {
     position: relative;
     margin-block: 0 var(--astl-space-5);
@@ -1749,7 +1749,7 @@ const diagramStyles: CSSResult = css`
  * host that carries the chart's type and look; the table under it is a table as any other.
  */
 const chartStyles: CSSResult = css`
-  ${unsafeCSS(chartCss('.astl-surface', null))}
+  ${unsafeCSS(chartCss('.astl-surface', CONTRAST))}
   .astl-surface .astl-chart-host {
     margin-block: 0 var(--astl-space-5);
   }

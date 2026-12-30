@@ -36,7 +36,7 @@ export function chartCss(scope: string, hc: string | null): string {
     hc === null
       ? ''
       : `${hc} svg.astl-chart-svg .grid{stroke:var(--astl-ink-muted)}` +
-        `${hc} astl-chart svg :is(.bar,.slice){stroke:var(--astl-ink);stroke-width:1.5px}`;
+        `${hc} :is(astl-chart,.astl-chart-host) svg :is(.bar,.slice){stroke:var(--astl-ink);stroke-width:1.5px}`;
   return (
     `${chart}{display:block;clear:both;margin-block:0 var(--astl-space-5)}` +
     // The title above the drawing (the caption's copy for the eyes), as a table's caption looks.
