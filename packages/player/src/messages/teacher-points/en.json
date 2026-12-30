@@ -1,0 +1,6 @@
+{
+  "points.waiting": "{points, plural, one {# point waits for your teacher.} other {# points wait for your teacher.}}",
+  "points.given": "From your teacher: {score}",
+  "points.answer.waiting": "Waiting for your teacher, up to {points, plural, one {# point} other {# points}}",
+  "points.answer.given": "Your teacher gave {score}"
+}

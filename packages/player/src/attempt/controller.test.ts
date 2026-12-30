@@ -74,6 +74,7 @@ function controller(
     policy?: AttemptPolicy;
     checker?: Checker;
     snapshot?: Snapshot | null;
+    response?: SubmitResponse | null;
     viewHash?: string | null;
     now?: () => number;
     scratchpads?: () => Scratchpads;
@@ -86,6 +87,7 @@ function controller(
     snapshot: options.snapshot ?? null,
     viewHash: options.viewHash ?? 'hash-1',
     now: options.now ?? (() => Date.parse('2026-10-29T08:00:00.000Z')),
+    ...(options.response === undefined ? {} : { response: options.response }),
     ...(options.scratchpads === undefined ? {} : { scratchpads: options.scratchpads }),
   });
   const changes: AttemptChange[] = [];
@@ -370,6 +372,56 @@ describe('AttemptController: submit', () => {
       bytes({ answers: { kgap0000000000001: 'żółw '.repeat(4000) }, scratchpads: { 0: '' } });
     expect(await handedIn({ 0: 'a'.repeat(rest) })).toEqual(['0']);
     expect(await handedIn({ 0: 'a'.repeat(rest + 1) })).toEqual([]);
+  });
+
+  describe('what a hand-in brought, from the host', () => {
+    const HANDED_IN: SubmitResponse = {
+      result: RESULT,
+      solution: { kgap0000000000002: 'ptak' },
+      passed: false,
+      submittedAt: '2026-10-29T08:00:00.000Z',
+    };
+    const MARKED: SubmitResponse = { ...HANDED_IN, result: { ...RESULT, score: 2, max: 4 }, solution: null };
+
+    it('an attempt that begins with one is over, whatever its snapshot says', async () => {
+      for (const snapshot of [null, { ...controller().attempt.snapshot(), submitted: false }]) {
+        const { attempt } = controller({ policy: TEST_POLICY, snapshot, response: HANDED_IN });
+        expect(attempt.state).toBe('submitted');
+        expect(attempt.response).toBe(HANDED_IN);
+        expect(attempt.result).toBe(RESULT);
+        expect(attempt.solution).toEqual({ kgap0000000000002: 'ptak' });
+        expect(attempt.setAnswers({ kgap0000000000001: 'ssak' })).toEqual({});
+        await expect(attempt.submit()).rejects.toMatchObject({ problem: { code: 'attempt_closed' } });
+      }
+      expect(controller({ response: null }).attempt.state).toBe('ready');
+    });
+
+    it('closes an open attempt, and takes the place of the one before it', () => {
+      const { attempt, changes } = controller();
+      attempt.setAnswers({ kgap0000000000001: 'ssak' });
+      attempt.receive(HANDED_IN);
+      expect(states(changes)).toEqual(['ready>active', 'active>submitted']);
+      expect(changes.at(-1)).toEqual({ type: 'result', response: HANDED_IN, given: true });
+      changes.length = 0;
+      attempt.receive(MARKED);
+      expect(changes).toEqual([{ type: 'result', response: MARKED, given: true }]);
+      expect(attempt.response).toBe(MARKED);
+      expect(attempt.result).toBe(MARKED.result);
+      expect(attempt.solution).toBeNull();
+      expect(attempt.answers).toEqual({ kgap0000000000001: 'ssak' });
+    });
+
+    it('leaves a review a review, and is told apart from what the checker sent', async () => {
+      const policy: AttemptPolicy = { ...TEST_POLICY, mode: 'review' };
+      const { attempt, changes } = controller({ policy, response: HANDED_IN });
+      expect(attempt.state).toBe('review');
+      attempt.receive(MARKED);
+      expect(attempt.state).toBe('review');
+      expect(changes).toEqual([{ type: 'result', response: MARKED, given: true }]);
+      const own = controller({ policy: TEST_POLICY });
+      const response = await own.attempt.submit();
+      expect(own.changes.at(-1)).toEqual({ type: 'result', response });
+    });
   });
 
   it('keeps review read-only', async () => {

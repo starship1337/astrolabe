@@ -97,7 +97,8 @@ import pl from '../messages/help/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
 import { adoptMathSheet } from './math.js';
-import { anchorOf, holds, own, place, placed, readContent } from './rows.js';
+import { anchorOf, holds, place, placed } from './place.js';
+import { own, readContent } from './rows.js';
 import { SLOW_MS } from './waiting.js';
 
 /** The help strings of the player namespace: in this module, so a view without help never loads them. */

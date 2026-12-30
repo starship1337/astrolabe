@@ -13,8 +13,9 @@ export const testComponentsDir = join(repoRoot, 'packages/player/src/testing/com
 
 /**
  * @typedef {{ name: string, page?: string, element?: string, elements?: string[], hintsUsed?: Record<string, number>,
- *   answers: Record<string, unknown>,
- *   expect: { score: number, max: number, correct: boolean, verdicts?: Record<string, string> } }} GradingCase
+ *   external?: Record<string, unknown>, answers: Record<string, unknown>,
+ *   expect: { score: number, max: number, waiting?: number, correct: boolean,
+ *     verdicts?: Record<string, string> } }} GradingCase
  * @typedef {{ id: string, type: string, name: string, valid: boolean, testOnly: boolean, source: string, view: string,
  *   grading: GradingCase[] }} Fixture `view` is `''` for one that is not valid
  */

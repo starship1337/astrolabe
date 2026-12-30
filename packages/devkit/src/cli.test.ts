@@ -349,6 +349,29 @@ describe('astl conformance', () => {
     expect(existsSync(join(dir, 'gap/fixtures/gap-new/key.json'))).toBe(true);
   });
 
+  it("counts a teacher's points in a case that has them, and reports what waits against what it says", () => {
+    const answers = { why: 'Because.' };
+    const dir = temp({
+      'long-answer/fixtures/long-answer-new/source.html':
+        '<astl-doc lang="en"><astl-long-answer id="why"><astl-prompt>Why?</astl-prompt><astl-rubric points="2"><astl-model-answer>Because.</astl-model-answer></astl-rubric></astl-long-answer></astl-doc>',
+      'long-answer/fixtures/long-answer-new/grading.json': JSON.stringify([
+        { name: 'empty', answers: {}, expect: { score: 0, max: 0, correct: false } },
+        { name: 'waits', external: {}, answers, expect: { score: 0, max: 0, waiting: 2, correct: false } },
+        {
+          name: 'given',
+          external: { why: { points: 1.5, by: 'teacher' } },
+          answers,
+          expect: { score: 1.5, max: 2, correct: false },
+        },
+        { name: 'forgotten', external: {}, answers, expect: { score: 0, max: 0, correct: false } },
+      ]),
+    });
+    const run = astl(['conformance', dir]);
+    expect(run.stdout).toContain('case "forgotten": 2 points wait for a teacher, expected 0');
+    expect(run.stdout.match(/case "/g)).toHaveLength(1);
+    expect(run.code).toBe(1);
+  });
+
   it('a fixture without graded components needs no grading.json: there are no points to cover', () => {
     const dir = temp({
       'gap/fixtures/gap-text-only/source.html':

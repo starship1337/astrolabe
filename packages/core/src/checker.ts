@@ -77,7 +77,7 @@ export interface SubmitResponse extends ResultHelp {
   readonly result: GradeResult | null;
   /** Only when the policy reveals answers. */
   readonly solution: Solution | null;
-  /** null when there is no pass mark or nothing is revealed. */
+  /** null when there is no pass mark, nothing is revealed, or points that wait for a teacher could still decide it. */
   readonly passed: boolean | null;
   /** ISO 8601, set by whoever grades. */
   readonly submittedAt: string;

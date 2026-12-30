@@ -51,9 +51,10 @@ flowchart TD
 | `DrawingItem`, `readDrawing`, `writeDrawing` (`drawing.ts`, `@astl/core/drawing`) | player, engine | the answer of a drawing slot and an author's [figure](/reference/content-format/#figures-and-graphs), [field by field](/reference/drawings/) |
 | `Music`, `readMusic` (`music.ts`, `@astl/core/music`) | engine, player | the notation of an author's [music](/reference/content-format/#music), read into its notes and signs, with what cannot be read and its line |
 | `GradeResult`, `GroupResult`, `Solution` (`result.ts`) | engine | what students and hosts see; no key data |
+| `ExternalScores`, `OpenPoints` (`result.ts`) | hosts, engine | the [points a teacher gives](/reference/protocol/#points-from-a-teacher) open answers, and what of them is in a result |
 | `Checker`, `CheckRequest`, `CheckResponse`, `SubmitRequest`, `SubmitResponse`, `HintRequest`, `HintResponse`, `ResultHelp`, `CheckerError` (`checker.ts`) | `localChecker` (engine), `httpChecker` (player), yours | how a player gets verdicts, hints, feedback texts, explanations, rubrics and advice by score |
 | `ProblemDetails`, `ProblemCode`, `ProtocolPath` (`protocol.ts`) | `@astl/server`, yours | HTTP binding of the checker (protocol 1) |
-| `AttemptPolicy`, `helpPolicy` (`policy.ts`) | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal, and help for students (hints, checks of one interaction, when feedback, explanations and rubrics come), with defaults by mode |
+| `AttemptPolicy`, `helpPolicy` (`policy.ts`) | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal, whether a teacher gives points, and help for students (hints, checks of one interaction, when feedback, explanations and rubrics come), with defaults by mode |
 | `ElementHelp`, `Feedback`, help tags (`help.ts`) | engine, player | what a view offers of help, what a checker sends of it |
 | `Rubric`, `Criterion`, rubric tags (`rubric.ts`) | engine, player | the [rubric](/reference/content-format/#rubrics-for-open-answers) of an open answer, as a checker sends it |
 | `ScoreBand`, `scoreBandOf`, `scoreBandFaults`, score band tags (`score-bands.ts`) | engine, editor | the [advice by score](/reference/content-format/#advice-by-score): the band a score is in, scores in two bands or in none |

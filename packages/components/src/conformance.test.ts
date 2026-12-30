@@ -83,12 +83,12 @@ describe.each(fixtures)('$id', (fixture) => {
     for (const c of fixture.grading) {
       const resolved = await resolveCase(c);
       const result = engine.grade(key, resolved.answers, resolved.options);
-      const { score, max, correct } = c.expect;
-      expect({ score: result.score, max: result.max, correct: result.correct }, c.name).toEqual({
-        score,
-        max,
-        correct,
-      });
+      const { score, max, correct, waiting = 0 } = c.expect;
+      const waits = result.openPoints?.waiting ?? 0;
+      expect(
+        { score: result.score, max: result.max, correct: result.correct, waiting: waits },
+        c.name,
+      ).toEqual({ score, max, correct, waiting });
       for (const [id, verdict] of Object.entries(resolved.verdicts)) {
         expect(result.groups.find((g) => g.id === id)?.verdict, `${c.name}: ${id}`).toBe(verdict);
       }

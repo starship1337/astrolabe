@@ -64,6 +64,7 @@ The player loads the first of these that it finds:
 | `checker` | `Checker \| null`: grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
 | `fileStore` | `FileStore \| null`: where the files and the recordings go that students answer with ([Files from students](/guides/files/)). Default `null`: files are off, and a question that asks for one says so. Recordings are off until its `kinds` name `'audio'`. A change applies at once. |
 | `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`), in the order the student saw (`Snapshot.seed`), whatever the policy's `seed`. It wins over what `persist` kept. Default `null`. |
+| `response` | `SubmitResponse \| null`: what handing these answers in brought, for a view whose answers were handed in before. It shows as after a hand-in; the answers come from `snapshot`. Set later, it takes the place of the result there is, at once ([Points from a teacher](#points-from-a-teacher)). It belongs to the view it was set for: another view plays without it. Default `null`. |
 | `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist`, `bookView`, `bookChoice`, `scratchpad` | The attributes above. |
 | `state` (read only) | `AttemptState`: `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
 | `viewHash` (read only) | `string \| null`: SHA-256 of the mounted view; `null` before mounting or without WebCrypto. |
@@ -73,7 +74,7 @@ The player loads the first of these that it finds:
 
 | Method | Meaning |
 |---|---|
-| `load(options): Promise<void>` | Plays a view: `options` is `{ view, policy?, checker?, snapshot? }`, and omitted fields keep the current properties. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. |
+| `load(options): Promise<void>` | Plays a view: `options` is `{ view, policy?, checker?, snapshot?, response? }`, and omitted fields keep the current properties, so a page that shows one attempt after another gives each its `snapshot` and `response`, or `null`. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. |
 | `check(id?): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. With `id`, a view page (its questions at once, then its help) or, under `checkScope: 'interaction'`, a view element (that interaction only, its verdict and help) or a [Check element](#checks-for-several-questions) (its questions at once, one check): none of them is an `astl-result`, but each counts as a check. Failures are shown and emitted as `astl-error`, never thrown. |
 | `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
 | `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
@@ -94,7 +95,7 @@ All events bubble and are composed (they cross shadow roots). Names are in `Play
 | `astl-change` | `ChangeDetail`: `{ answers: Answers }` (changed slots only, `''` = cleared; empty when no answer changed) | a student changed an answer, or something an element keeps beside its answers (sent by the element) |
 | `astl-page` | `PageDetail`: `{ index: number; count: number; id: string }` | the page changed |
 | `astl-state` | `StateDetail`: `{ state: AttemptState; previous: AttemptState }` | the attempt state changed |
-| `astl-result` | `CheckResponse \| SubmitResponse` | a check or a hand-in finished |
+| `astl-result` | `CheckResponse \| SubmitResponse` | a check or a hand-in finished; not for a `response` you set |
 | `astl-snapshot` | `Snapshot` | there is progress worth saving: 300 ms after the last change, at once when the page goes out of sight or the student starts over |
 | `astl-error` | `ErrorDetail`: `{ code: string; message: string }` | loading, checking or handing in failed, or the browser keeps nothing (`not_saved`); `message` is in the UI locale |
 | `astl-book-view` | `BookViewDetail`: `{ view: 'spread' \| 'single' }` | the reader of a book picked two pages or one |
@@ -131,7 +132,7 @@ catalog.
 |---|---|---|
 | `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Show the model answer" under [an open question that has one](#comparing-an-open-answer); "Start over" once every question has a result, which asks first where it would take an answer for the teacher, one still being sent or not kept yet included, or a [scratchpad](#scratchpads). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty or a file is still being sent; shows what `reveal` allows |
-| `review` | none | read only |
+| `review` | none | read only; with [`response`](#points-from-a-teacher), its result too |
 
 ## Checks in practice
 
@@ -598,6 +599,28 @@ document.querySelector('astl-player').append(comment);
 - **The place comes with the rubric.** A question without a rubric has none, and under a policy that never shows rubrics
   no question has one.
 
+## Points from a teacher
+
+Where a teacher gives points for the open answers, set the policy's
+[`teacherPoints`](/reference/protocol/#points-from-a-teacher). After the hand-in the result then says how many points
+wait ("2 points wait for your teacher."), beside the score of the rest, and a line under each such answer says what it
+is worth. Once your server has [graded the answers again](/reference/server/#points-a-teacher-gives), give the player
+the response:
+
+```js
+player.response = await (await fetch('/attempts/123/result')).json();
+```
+
+- **The points given** are in the score then, with a line of their own ("From your teacher: 1 of 2 points"), and the
+  line under the answer says how many of them are its own. On a page that is open, screen readers hear the new result,
+  and the focus stays where it is.
+- **When the student comes back later**, set `response` with the view, its policy and the `snapshot` with the answers.
+  The view opens handed in, or in `review`, with its verdicts and its result. Nothing is asked of the checker.
+- **It is no verdict.** The lines have icons of their own, no colour, edge or word of right and wrong. An answer that
+  waits is not a wrong one.
+- **Without it** (its module comes with the first result that has such points, and a chunk can fail to load) the result
+  says that the answers go to the teacher, as for any open answer.
+
 ## Work kept in the browser
 
 With `persist` the player keeps the attempt in this browser (`localStorage`), so a reload or a closed tab costs the
@@ -663,7 +686,9 @@ buttons above the card), `contents-tab` (each tab), `reference-button` (with `co
 under [an open question with a rubric](#comparing-an-open-answer), `rubric` (all of it), `rubric-actions` (its button's
 row), `rubric-button`, `rubric-reason` (why the button waits), `rubric-box` (what came), `rubric-title` (its titles),
 `model-answer`, `criteria` (the group), `criterion` (each of them, with its checkbox) and `rubric-missing` (the line under
-them); with [`scratchpad`](#scratchpads), `scratchpad` (the panel beside the card), `scratchpad-title`,
+them); under an open answer with [points from a teacher](#points-from-a-teacher), `teacher-points` (the line that says
+so) with `teacher-points-waiting` or `teacher-points-given`; with [`scratchpad`](#scratchpads), `scratchpad` (the panel
+beside the card), `scratchpad-title`,
 `scratchpad-button` (with `contents-button`) and `contents-bar` too, and in a task that has its own `task-scratchpad`
 (what stands at its foot), `task-scratchpad-button` and `task-scratchpad-title` ("Your scratchpad", after a hand-in);
 with [`persist`](#work-kept-in-the-browser), `saved` (the line about what came back); in a book,

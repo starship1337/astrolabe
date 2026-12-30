@@ -48,7 +48,7 @@ The handler is a `GradingHandler`: `(request: Request, context: { attemptId: str
 | `hint` for an element or page without hints | `404 not_found` |
 | `hint` after the last one | `403 hints_exhausted` |
 | `hint` | `200 HintResponse`, counted in `hintsUsed` first, so parallel requests never get the same hint |
-| `submit` | `200 SubmitResponse`: what the policy reveals (`nothing`, `score`, `answers`), `passed` against `passMark`, help when the policy shows it at the hand-in, and with the score the [advice](/reference/protocol/#advice-by-score) for it |
+| `submit` | `200 SubmitResponse`: what the policy reveals (`nothing`, `score`, `answers`), `passed` against `passMark`, help when the policy shows it at the hand-in, with the score the [advice](/reference/protocol/#advice-by-score) for it, and the points that [wait for a teacher](#points-a-teacher-gives) under `teacherPoints` |
 | `submit` up to 30 s after the deadline (`DEADLINE_GRACE_MS`) | still accepted: the player hands in when its countdown ends |
 | a second `submit`, or one later than that | `409 attempt_closed` |
 | an unknown attempt | `404 not_found` |
@@ -115,6 +115,30 @@ The handler validates every record it reads (`isAnswerKey`, `isAttemptPolicy`, t
 `recordHint` adds one to `hintsUsed[element]` (a JSON column works). The handler grades every later check and the
 submit with these counts, so the costs of the hints come off. Re-grading a stored submission later takes them too:
 `engine.grade(key, submission.answers, { hintsUsed: record.hintsUsed })`.
+
+### Points a teacher gives
+
+Under the policy's [`teacherPoints`](/reference/protocol/#points-from-a-teacher) the result of a hand-in says how many
+points of the open answers wait for a teacher. Keep what the teacher gives beside the submission, and grade its answers
+once more with it. `gradeSubmission` gives the response the student sees now, under the same policy as the hand-in:
+
+```ts
+import { gradeSubmission } from '@astl/astrolabe/server';
+
+const { key, policy, hintsUsed } = record;
+const response = gradeSubmission(engine, key, submission.answers, policy, {
+  hintsUsed,
+  submittedAt: submission.response.submittedAt,
+  external: { [slot]: { points: 1, by: 'teacher' } }, // slot: a key of metadata.openPoints.slots
+});
+```
+
+- **What it can take.** From 0 to the points of the question's rubric, which `metadata.openPoints.slots` has by slot.
+  More, a slot that takes none, or a `by` that is not `teacher` throws, so check a form of your own first.
+- **Some now, some later.** The answers without points still wait. Pass all you have each time: nothing is added to what
+  was there before.
+- **To the student.** Send `response` to the page, where the player shows it: [Points from a
+  teacher](/reference/player/#points-from-a-teacher).
 
 ## createMemoryAttemptStore
 

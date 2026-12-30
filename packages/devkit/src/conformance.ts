@@ -13,6 +13,7 @@ import {
   type AnswerKey,
   type Answers,
   type Engine,
+  type ExternalScore,
   type GradeResult,
   type GroupVerdict,
   isOpaqueId,
@@ -43,11 +44,14 @@ export interface GradingCase {
   readonly elements?: readonly string[];
   /** Hints used by element or page ref (`q1`, `page:p1`): their costs come off. */
   readonly hintsUsed?: Readonly<Record<string, number>>;
-
+  /** What a teacher gave open answers, by ref: `{ "points": 1, "by": "teacher" }`; `{}` while nobody has. */
+  readonly external?: Readonly<Record<string, ExternalScore>>;
   readonly answers: Readonly<Record<string, unknown>>;
   readonly expect: {
     readonly score: number;
     readonly max: number;
+    /** The points that wait for a teacher; none without `external`. */
+    readonly waiting?: number;
     readonly correct: boolean;
     readonly verdicts?: Readonly<Record<string, GroupVerdict>>;
   };
@@ -93,6 +97,7 @@ async function resolveAnswers(c: GradingCase, resolve: RefResolver, key: AnswerK
     element?: string;
     elements?: string[];
     hintsUsed?: Record<string, number>;
+    external?: Record<string, ExternalScore>;
   } = {};
   if (c.page !== undefined) options.page = await resolve(c.page);
   if (c.element !== undefined) options.element = await resolve(c.element);
@@ -101,6 +106,11 @@ async function resolveAnswers(c: GradingCase, resolve: RefResolver, key: AnswerK
     const used: Record<string, number> = {};
     for (const [ref, n] of Object.entries(c.hintsUsed)) used[await resolve(ref)] = n;
     options.hintsUsed = used;
+  }
+  if (c.external !== undefined) {
+    const given: Record<string, ExternalScore> = {};
+    for (const [ref, score] of Object.entries(c.external)) given[await resolve(ref)] = score;
+    options.external = given;
   }
   // Malformed answers are passed on as they are: the engine must count them as unanswered.
   return { answers: answers as Answers, options, wellFormed };
@@ -183,7 +193,11 @@ export async function checkFixture(
   for (const c of cases) {
     const { answers, options: gradeOptions, wellFormed } = await resolveAnswers(c, resolve, result.key);
     const graded = engine.grade(result.key, answers, gradeOptions);
-    const { score, max, correct } = c.expect;
+    const { score, max, correct, waiting = 0 } = c.expect;
+    const waits = graded.openPoints?.waiting ?? 0;
+    if (waits !== waiting) {
+      failures.push(`case "${c.name}": ${waits} points wait for a teacher, expected ${waiting}`);
+    }
     if (graded.score !== score || graded.max !== max || graded.correct !== correct) {
       failures.push(
         `case "${c.name}": ${graded.score} of ${graded.max} (correct: ${graded.correct}), expected ${score} of ${max} (correct: ${correct})`,

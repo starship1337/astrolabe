@@ -1,0 +1,6 @@
+{
+  "points.waiting": "{points, plural, one {# punkt czeka na ocenę nauczyciela.} few {# punkty czekają na ocenę nauczyciela.} many {# punktów czeka na ocenę nauczyciela.} other {# punktu czeka na ocenę nauczyciela.}}",
+  "points.given": "Od nauczyciela: {score}",
+  "points.answer.waiting": "Czeka na ocenę nauczyciela, do zdobycia {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}",
+  "points.answer.given": "Ocena nauczyciela: {score}"
+}

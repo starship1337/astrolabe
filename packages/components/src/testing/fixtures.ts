@@ -15,6 +15,7 @@ import type {
   CompileResult,
   ComponentManifest,
   Engine,
+  ExternalScore,
   GradeOptions,
   GroupVerdict,
   LatexConverter,
@@ -52,10 +53,14 @@ export interface GradingCase {
   readonly elements?: readonly string[];
   /** Hints used by element or page ref (`q1`, `page:p1`): their costs come off. */
   readonly hintsUsed?: Readonly<Record<string, number>>;
+  /** What a teacher gave open answers, by ref; `{}` while nobody has (`GradeOptions.external`). */
+  readonly external?: Readonly<Record<string, ExternalScore>>;
   readonly answers: Readonly<Record<string, unknown>>;
   readonly expect: {
     readonly score: number;
     readonly max: number;
+    /** The points that wait for a teacher; none without `external`. */
+    readonly waiting?: number;
     readonly correct: boolean;
     /** Group refs to verdicts. */
     readonly verdicts?: Readonly<Record<string, GroupVerdict>>;
@@ -222,6 +227,7 @@ async function optionsOf(c: GradingCase): Promise<GradeOptions> {
     element?: string;
     elements?: string[];
     hintsUsed?: Record<string, number>;
+    external?: Record<string, ExternalScore>;
   } = {};
   if (c.page !== undefined) options.page = await resolveRef(c.page);
   if (c.element !== undefined) options.element = await resolveRef(c.element);
@@ -230,6 +236,11 @@ async function optionsOf(c: GradingCase): Promise<GradeOptions> {
     const used: Record<string, number> = {};
     for (const [ref, n] of Object.entries(c.hintsUsed)) used[await resolveRef(ref)] = n;
     options.hintsUsed = used;
+  }
+  if (c.external !== undefined) {
+    const given: Record<string, ExternalScore> = {};
+    for (const [ref, score] of Object.entries(c.external)) given[await resolveRef(ref)] = score;
+    options.external = given;
   }
   return options;
 }

@@ -1,8 +1,8 @@
 /**
  * Contract: the player's real httpChecker talking to the grading handler (its fetch calls the handler directly), over
  * every valid fixture: practice checks for each grading case (hints asked for first when a case uses some), each
- * answered as the engine's localChecker answers it, the test refusals, submit, double submit, and no answer-key data
- * in any response body.
+ * answered as the engine's localChecker answers it, the test refusals, submit, double submit, a teacher's points, and
+ * no answer-key data in any response body.
  */
 import {
   type AnswerKey,
@@ -11,11 +11,12 @@ import {
   type Checker,
   CheckerError,
   type CheckRequest,
+  type GradeResult,
   type KeyRubric,
   PRACTICE_POLICY,
   TEST_POLICY,
 } from '@astl/core';
-import { helpShown, type LocalChecker, localChecker } from '@astl/engine';
+import { gradeSubmission, helpShown, type LocalChecker, localChecker } from '@astl/engine';
 import { httpChecker } from '@astl/player';
 import { describe, expect, it } from 'vitest';
 import {
@@ -187,7 +188,10 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
     const exchanges: Exchange[] = [];
     const { checker } = await connect(key, PRACTICE_POLICY, exchanges);
     const local = localChecker(engine, key, PRACTICE_POLICY);
-    const cases = (await Promise.all(fixture.grading.map(resolveCase))).filter((c) => c.wellFormed);
+    // A teacher gives points after a hand-in, never in a check (below).
+    const cases = (await Promise.all(fixture.grading.map(resolveCase))).filter(
+      (c) => c.wellFormed && c.options.external === undefined,
+    );
     // Only components of `graded: false` types: no points, so no grading cases are needed.
     if (key.groups.length > 0) expect(cases.length).toBeGreaterThan(0);
     for (const c of cases) {
@@ -248,7 +252,7 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
     const key = await keyOf(fixture);
     const { checker, exchanges } = await connect(key, { ...TEST_POLICY, passMark: 0.5 });
     const all = (await Promise.all(fixture.grading.map(resolveCase))).find(
-      (c) => c.wellFormed && c.expect.correct,
+      (c) => c.wellFormed && c.options.external === undefined && c.expect.correct,
     );
     const answers = all?.answers ?? {};
     expect(await refusal(checker.check({ answers }))).toEqual({ code: 'check_not_allowed', status: 403 });
@@ -262,5 +266,46 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
     expect(Date.parse(response.submittedAt)).not.toBeNaN();
     expect(await refusal(checker.submit({ answers }))).toEqual({ code: 'attempt_closed', status: 409 });
     expectNoKeyData(exchanges, key, TEST_POLICY);
+  });
+
+  it('test whose open answers a teacher marks: their points wait in the hand-in, and count once the host has them', async () => {
+    const compiled = await compileFixture(fixture);
+    if (!compiled.ok) throw new Error(`${fixture.id} does not compile`);
+    const { key, metadata } = compiled;
+    const { total, slots } = metadata.openPoints ?? { total: 0, slots: {} };
+    const policy: AttemptPolicy = { ...TEST_POLICY, teacherPoints: true, passMark: 1 };
+    const { checker, exchanges } = await connect(key, policy);
+    const right = (await Promise.all(fixture.grading.map(resolveCase))).find(
+      (c) => c.wellFormed && c.options.external === undefined && c.expect.correct,
+    );
+    const answers = right?.answers ?? {};
+    const before = await checker.submit({ answers });
+    const { openPoints, ...graded } = before.result as GradeResult;
+    const plain = engine.grade(key, answers);
+    // The rest of the result is as without a teacher, but that not everything is right while points wait.
+    expect(graded).toEqual({ ...plain, correct: plain.correct && total === 0 });
+    expectNoKeyData(exchanges, key, policy);
+    if (total === 0) {
+      expect(openPoints).toBeUndefined();
+      return;
+    }
+    expect(openPoints?.waiting).toBe(total);
+    expect(before.passed).toBeNull();
+    // Every teacher's yes: all the points there are.
+    const external = Object.fromEntries(
+      Object.entries(slots).map(([slot, points]) => [slot, { points, by: 'teacher' }] as const),
+    );
+    const { submittedAt } = before;
+    const after = gradeSubmission(engine, key, answers, policy, { external, submittedAt });
+    expect(after).toMatchObject({
+      result: {
+        score: plain.score + total,
+        max: plain.max + total,
+        correct: true,
+        openPoints: { waiting: 0 },
+      },
+      passed: true,
+      submittedAt,
+    });
   });
 });

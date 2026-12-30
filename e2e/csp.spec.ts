@@ -423,10 +423,24 @@ test('Given the strict CSP, When a student compares a drawing with the model ans
   expect(await violations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a hand-in leaves points to a teacher, Then their module comes with that result alone, its lines are laid out and no policy is violated', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'long-answer/long-answer-rubric', '', '', 'test-points');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const modules = () => scripts.filter((script) => script.includes('/chunks/teacher-points-'));
+  expect(modules()).toEqual([]);
+  await player(page).evaluate((el) => (el as unknown as { submit(): Promise<unknown> }).submit());
+  await expect(player(page).locator('[part~="teacher-points-waiting"]')).toHaveCSS('display', 'flex');
+  expect(modules()).toHaveLength(1);
+  expect(await violations(page)).toEqual([]);
+});
+
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
-async function strictAttempt(page: Page, exercise: string, attributes = '', script = '') {
+async function strictAttempt(page: Page, exercise: string, attributes = '', script = '', mode = 'practice') {
   const backend = await (
-    await page.request.get(`${FIXTURES_ORIGIN}/?exercise=${exercise}&mode=practice`)
+    await page.request.get(`${FIXTURES_ORIGIN}/?exercise=${exercise}&mode=${mode}`)
   ).text();
   const element = /<astl-player [^>]*><\/astl-player>/
     .exec(backend)?.[0]

@@ -36,6 +36,7 @@ import en from '../messages/notes/en.json' with { type: 'json' };
 import pl from '../messages/notes/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
+import { ROWS } from './place.js';
 
 /** The strings of notes in the player namespace: in this module, so a player without notes never loads them. */
 const notesMessages: readonly MessageCatalog[] = [
@@ -248,10 +249,7 @@ function read(page: HTMLElement, place: (rect: DOMRect) => Place): Thing[] {
 function neighbour(note: HTMLElement): Element | null {
   for (const side of ['previousElementSibling', 'nextElementSibling'] as const) {
     let el = note[side];
-    while (
-      el !== null &&
-      (el.localName === NOTE_TAG || el.localName === CHECK_TAG || el.matches('.astl-help, .astl-rubric'))
-    )
+    while (el !== null && (el.localName === NOTE_TAG || el.localName === CHECK_TAG || el.matches(ROWS)))
       el = el[side];
     if (el !== null) return el;
   }

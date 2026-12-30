@@ -79,6 +79,9 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
 // SubmitResponse (feedback, explanations and rubrics as in CheckResponse, when the policy shows them at the hand-in;
 // advice with every score)
 { "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
+// its result where a teacher gives points for open answers: those given are in score and max, the others wait
+{ "...": "as above", "openPoints": { "waiting": 3, "slots": {
+  "k5tq...": { "score": 1, "max": 2, "by": "teacher" }, "kw8d...": { "score": null, "max": 3 } } } }
 
 // HintRequest: a view element id, a view page id for the page's own hints, or a task's Check id for the task's
 { "element": "kd3f..." }
@@ -146,14 +149,16 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 ## Grading rules
 
-The server grades with `engine.grade(key, answers, { page, element, elements, hintsUsed })` from `@astl/engine` (or a port that
-passes the conformance fixtures). Rules: see [Scoring](/reference/content-format/#scoring). Deadlines are enforced by
-the server; the player only shows a countdown.
+The server grades with `engine.grade(key, answers, { page, element, elements, hintsUsed, external })` from
+`@astl/engine` (or a port that passes the conformance fixtures). Rules: see
+[Scoring](/reference/content-format/#scoring). Deadlines are enforced by the server; the player only shows a countdown.
 
 `hintsUsed` counts the hints given by view element, page or task Check id. Each hint has a `cost`, a fraction 0..1 of
 the points: the first `n` hints of an interaction take their costs off each group of it, a page's hints off each group
 on that page, a task's off each group of the questions its Check has. A score never goes below 0 and the verdict stays as it was, so a student who needed every hint still sees that
 the answer is right.
+
+`external` holds the points a teacher gave open answers: [Points from a teacher](#points-from-a-teacher).
 
 ## Help for students
 
@@ -224,7 +229,35 @@ sends it as the attempt's policy says:
 - A check of the exercise or a page brings the rubrics of every open question on it. With `checkScope: "interaction"` a
   check may name one open question alone (`element`), or among others (`elements`): it counts against `maxChecks`,
   grades nothing for it and brings its rubric. One without anything to compare with is `404` `not_found`.
-- A response has the model answer and the criteria, with an opaque id each, and never the points or the grader's note:
+- A response has the model answer and the criteria, with an opaque id each, and never their points or the grader's note:
   `mayCheck(key, policy, ids)`, `helpShown(policy, "check" | "submit")` and `resultHelp(key, result, shown, element)`
   from `@astl/engine` apply these rules.
 - What students tick beside the criteria is theirs: the player keeps it in the browser and sends nothing.
+
+## Points from a teacher
+
+No program grades an open answer, so it is in no score. Where a teacher gives it points, by the
+[rubric](/reference/content-format/#rubrics-for-open-answers) of its question, the policy says so:
+
+| `AttemptPolicy` field | Values | Default |
+|---|---|---|
+| `teacherPoints` | `true`, `false` | `false` |
+
+- **After the hand-in they wait.** The result of a submit has `openPoints` then: how many points wait (`waiting`), and
+  every open answer whose rubric has points, by its slot, with `score: null`. One left empty waits too. None of it is in
+  `score`, `max` or `pages`. Such an answer is never `incorrect`, and `counts` leaves it out.
+- **Then the host grades the answers once more**, with what the teacher gave as `external`, beside `hintsUsed`:
+  `{ "<slot>": { "points": 1, "by": "teacher" } }`, from 0 to the points of the rubric, parts of a point too. They count
+  in `score`, in `max` and in those of the page. Open answers without points still wait.
+- **Points nobody could give** are the host's mistake: for more than the rubric has, or for a slot that takes none,
+  `grade` throws.
+- **What could still change stays unsaid.** While points wait, `passed` is `null` unless they cannot decide it, and
+  [advice by score](#advice-by-score) comes only when they cannot bring another text.
+- **No check has any of it**, and nothing in a request changes it: the points come from the host alone. A result without
+  `external` is as it always was.
+- **A model gives no points.** `by` is always `teacher`, and [a model's reply](/guides/grading-with-a-model/) is a
+  proposal until a teacher takes it.
+
+`gradeSubmission(engine, key, answers, policy, { hintsUsed, external, submittedAt })` from `@astl/engine` gives the
+whole `SubmitResponse`, as a hand-in does: [Points a teacher gives](/reference/server/#points-a-teacher-gives) has an
+example. The player shows it as its [`response`](/reference/player/#points-from-a-teacher).

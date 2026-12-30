@@ -113,6 +113,9 @@ interface AttemptStore {
 Make the writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on `submitted =
 false`), so parallel requests can neither exceed `maxChecks` nor submit twice.
 
+A submission keeps the answers no program grades as well. When a teacher has given them points, grade it once more:
+[Points a teacher gives](/reference/server/#points-a-teacher-gives).
+
 Not on JavaScript? Store the key as JSON and port `grade` (about 200 lines); the conformance fixtures in
 `packages/components/src/*/fixtures` tell you when your port is right.
 

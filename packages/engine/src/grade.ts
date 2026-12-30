@@ -1,10 +1,11 @@
 /**
  * Grading: pure and synchronous. Answers are untrusted (malformed = unanswered); a malformed key is a host error and
- * throws a TypeError.
+ * throws a TypeError, and so are points a person cannot have given (`GradeOptions.external`).
  */
 import {
   type AnswerKey,
   type Answers,
+  type ExternalScore,
   FLAG_SELECTED,
   fitsAnswer,
   type GradeOptions,
@@ -15,6 +16,7 @@ import {
   isAnswerKey,
   itemCount,
   type KeySlot,
+  type OpenScore,
   SCORING_RULES,
   type Score,
   type ScoringGroup,
@@ -93,15 +95,72 @@ function elementOf(key: AnswerKey, group: ScoringGroup): string | undefined {
   return first !== undefined && Object.hasOwn(key.slots, first) ? key.slots[first]?.group : undefined;
 }
 
-function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
+/** Whether a component on a page is among what is graded: everything, a page, an element or several. */
+function scopeOf(options: GradeOptions): (page: string, owner: string | undefined) => boolean {
   const { page, element } = options;
   const elements = options.elements === undefined ? null : new Set(options.elements);
-  return key.groups.filter((g) => {
-    if (page !== undefined && g.page !== page) return false;
+  return (on, owner) => {
+    if (page !== undefined && on !== page) return false;
     if (element === undefined && elements === null) return true;
-    const owner = elementOf(key, g);
     return owner !== undefined && (owner === element || (elements?.has(owner) ?? false));
-  });
+  };
+}
+
+function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
+  const asked = scopeOf(options);
+  return key.groups.filter((g) => asked(g.page, elementOf(key, g)));
+}
+
+/** An open answer whose rubric has points, at the slot that stands for its question. */
+interface OpenAnswer extends OpenScore {
+  readonly slot: string;
+  readonly page: string;
+}
+
+/** The points a person gave, when a person can have given them. */
+function givenTo(slot: string, given: ExternalScore, max: number): Pick<OpenAnswer, 'score' | 'by'> {
+  const { points, by } = given ?? {};
+  if (by !== 'teacher')
+    throw new TypeError(`External scores: slot ${slot} does not say that a teacher gave it`);
+  if (typeof points !== 'number' || !(points >= 0) || round6(points) > max) {
+    throw new RangeError(`External scores: slot ${slot} takes 0 to ${max} points, not ${points}`);
+  }
+  return { score: round6(points), by };
+}
+
+/**
+ * The open answers with points among what is graded, for a grade that asks for them (`GradeOptions.external`): each with
+ * what it was given, or waiting. A question of several slots has its points once, at the one its score names or its
+ * first.
+ */
+function openAnswers(key: AnswerKey, options: GradeOptions): readonly OpenAnswer[] {
+  if (options.external === undefined) return [];
+  const points = new Map<string, number>();
+  for (const [question, rubric] of Object.entries(key.rubrics ?? {})) {
+    const max: unknown = rubric?.points;
+    if (typeof max !== 'number' || !Number.isFinite(max) || max < 0) {
+      throw new TypeError(`Invalid answer key: the rubric of ${question} has invalid points`);
+    }
+    if (max > 0) points.set(question, round6(max));
+  }
+  const answers = new Map<string, OpenAnswer>();
+  for (const [slot, given] of Object.entries(options.external)) {
+    const own = Object.hasOwn(key.slots, slot) ? key.slots[slot] : undefined;
+    const max = own && points.get(own.group);
+    if (own === undefined || max === undefined) {
+      throw new RangeError(`External scores: slot ${slot} takes no points`);
+    }
+    if (answers.has(own.group)) {
+      throw new RangeError(`External scores: slot ${slot} is of a question that has its points already`);
+    }
+    answers.set(own.group, { slot, page: own.page, max, ...givenTo(slot, given, max) });
+  }
+  for (const [slot, { group, page }] of Object.entries(key.slots)) {
+    const max = points.get(group);
+    if (max !== undefined && !answers.has(group)) answers.set(group, { slot, page, max, score: null });
+  }
+  const asked = scopeOf(options);
+  return [...answers].filter(([question, { page }]) => asked(page, question)).map(([, answer]) => answer);
 }
 
 /**
@@ -229,8 +288,9 @@ export function gradeKey(
   assertKey(key);
   const input: object = typeof answers === 'object' && answers !== null ? answers : {};
   const groups = groupsFor(key, options);
+  const open = openAnswers(key, options);
   // A check of one element (or of a Check element's questions) reports its page's score of those only.
-  const graded = new Set(groups.map((g) => g.page));
+  const graded = new Set([...groups, ...open].map((g) => g.page));
   const pageIds =
     options.element !== undefined || options.elements !== undefined
       ? key.pages.filter((p) => graded.has(p))
@@ -246,6 +306,15 @@ export function gradeKey(
   const counts = { correct: 0, partial: 0, incorrect: 0, empty: 0 };
   let score = 0;
   let max = 0;
+  const add = (page: string, part: Score): void => {
+    score += part.score;
+    max += part.max;
+    const total = pageTotals.get(page);
+    if (total !== undefined) {
+      total.score += part.score;
+      total.max += part.max;
+    }
+  };
   for (const group of groups) {
     const outcome = gradeGroup(group, key, input, kinds);
     const cost = costOf?.(group) ?? 0;
@@ -256,24 +325,34 @@ export function gradeKey(
     results.push(result);
     Object.assign(slots, visible);
     counts[result.verdict]++;
-    score += result.score;
-    max += result.max;
-    const total = pageTotals.get(group.page);
-    if (total !== undefined) {
-      total.score += result.score;
-      total.max += result.max;
-    }
+    add(group.page, result);
+  }
+  let waiting = 0;
+  for (const { page, score: given, max: most } of open) {
+    if (given === null) waiting += most;
+    else add(page, { score: given, max: most });
   }
   const pages: Record<string, Score> = {};
   for (const [id, total] of pageTotals) pages[id] = { score: round6(total.score), max: round6(total.max) };
   return {
     score: round6(score),
     max: round6(max),
-    correct: groups.length > 0 && counts.correct === groups.length,
+    correct:
+      groups.length + open.length > 0 &&
+      counts.correct === groups.length &&
+      open.every((answer) => answer.score === answer.max),
     slots,
     groups: results,
     pages,
     counts: { ...counts, total: groups.length },
+    ...(open.length === 0
+      ? {}
+      : {
+          openPoints: {
+            waiting: round6(waiting),
+            slots: Object.fromEntries(open.map(({ slot, page: _, ...points }) => [slot, points])),
+          },
+        }),
   };
 }
 

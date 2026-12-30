@@ -43,7 +43,8 @@ import pl from '../messages/rubric/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
 import { adoptMathSheet } from './math.js';
-import { anchorOf, own, place, readContent, unplace } from './rows.js';
+import { anchorOf, place, ROWS, unplace } from './place.js';
+import { own, readContent } from './rows.js';
 import { SLOW_MS } from './waiting.js';
 
 /** The strings of rubrics in the player namespace: in this module, so a view without any never loads them. */
@@ -164,7 +165,7 @@ export function mountRubrics(host: RubricsHost): Rubrics {
     const anchor = anchorOf(element);
     // After the rows that are there already: the help of a graded question beside it (a table), the question before it.
     let last = anchor;
-    while (last.nextElementSibling?.matches('.astl-help, .astl-rubric')) last = last.nextElementSibling;
+    while (last.nextElementSibling?.matches(ROWS)) last = last.nextElementSibling;
     last.after(box);
     place(box, anchor);
     const ids = isRecord(kept) ? own(kept, element.id) : undefined;

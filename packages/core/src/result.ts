@@ -35,8 +35,39 @@ export interface VerdictCounts {
   readonly total: number;
 }
 
+/** The points a person gave one open answer (`GradeOptions.external`). */
+export interface ExternalScore {
+  /** 0 to the points of the question's rubric (`KeyRubric.points`), fractions of a point too. */
+  readonly points: number;
+  /** Who gave them. A model's proposal is nobody's until a teacher takes it: only then does it go in here. */
+  readonly by: 'teacher';
+}
+
+/** By open slot: `Metadata.openPoints` lists those that take points. */
+export type ExternalScores = Readonly<Record<SlotId, ExternalScore>>;
+
+/** The points of one open answer in a result. */
+export interface OpenScore {
+  /** null while they wait for whoever gives them. */
+  readonly score: number | null;
+  readonly max: number;
+  /** Who gave them; absent while they wait. */
+  readonly by?: ExternalScore['by'];
+}
+
+/** The points of the open answers in a result, which a person gives by their rubrics. */
+export interface OpenPoints {
+  /** The points that wait, in all: no part of `score` or `max` until they are given. */
+  readonly waiting: number;
+  /** By slot: every open answer graded whose rubric has points. */
+  readonly slots: Readonly<Record<SlotId, OpenScore>>;
+}
+
 export interface GradeResult extends Score {
-  /** True when every included group is correct; false when no group is included (empty key or unknown page). */
+  /**
+   * True when every included group is correct and, with `openPoints`, every open answer has all its points; false when
+   * nothing is included (empty key or unknown page).
+   */
   readonly correct: boolean;
   /**
    * Per-slot verdicts the student may see: answered slots only, selected flags only, and nothing for slots of a
@@ -49,6 +80,12 @@ export interface GradeResult extends Score {
   readonly pages: Readonly<Record<string, Score>>;
   /** Counts over groups. */
   readonly counts: VerdictCounts;
+  /**
+   * The points a person gives, those that wait included: only in a grade that asks for them (`GradeOptions.external`),
+   * of an exercise that has some. Those given are in `score`, `max` and `pages`. An open answer is in no group: it is
+   * never `incorrect`, nor counted in `counts`.
+   */
+  readonly openPoints?: OpenPoints;
 }
 
 /** Correct answers by slot, shown when the policy reveals them. `''` entries are omitted. */

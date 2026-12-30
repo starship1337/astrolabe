@@ -126,9 +126,9 @@ function componentsOf(
 }
 
 /**
- * The grading cases a player can reproduce: whole-attempt cases whose answers are strings a student can type or
- * pick, as each component's driver says (`playable`); empty strings are unanswered. A fixture without graded
- * components (every manifest `graded: false`) and without cases is played with nothing to answer.
+ * The grading cases a player can reproduce: whole-attempt cases, without what a teacher gave, whose answers are strings
+ * a student can type or pick, as each component's driver says (`playable`); empty strings are unanswered. A fixture
+ * without graded components (every manifest `graded: false`) and without cases is played with nothing to answer.
  */
 export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
   const components = componentsOf(exercise).map((c) => ({ ...c, driver: driverOf(c.element.tag) }));
@@ -139,7 +139,8 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
       c.page !== undefined ||
       c.element !== undefined ||
       c.elements !== undefined ||
-      c.hintsUsed !== undefined
+      c.hintsUsed !== undefined ||
+      c.external !== undefined
     )
       continue;
     const values: Record<string, string> = {};

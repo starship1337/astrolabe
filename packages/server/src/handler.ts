@@ -11,7 +11,6 @@ import {
   DRAWING_SLOT_KIND,
   type Engine,
   type GradeOptions,
-  type GradeResult,
   type HintRequest,
   helpPolicy,
   isAnswerKey,
@@ -26,9 +25,16 @@ import {
   ProtocolPath,
   type Scratchpads,
   type SubmitRequest,
-  type SubmitResponse,
 } from '@astl/core';
-import { helpShown, hintCount, isStorable, mayCheck, nextHint, resultHelp } from '@astl/engine';
+import {
+  gradeSubmission,
+  helpShown,
+  hintCount,
+  isStorable,
+  mayCheck,
+  nextHint,
+  resultHelp,
+} from '@astl/engine';
 import type { AttemptRecord, AttemptStore, Submission } from './store.js';
 
 export interface GradingHandlerOptions {
@@ -242,11 +248,6 @@ function hintsOf(record: AttemptRecord): GradeOptions {
   return record.hintsUsed === undefined ? {} : { hintsUsed: record.hintsUsed };
 }
 
-/** Same rule and rounding as the engine's `localChecker`. */
-function passes(result: GradeResult, passMark: number): boolean {
-  return result.max === 0 || Math.round((result.score / result.max) * 1e6) / 1e6 >= passMark;
-}
-
 /** From the deadline (plus `grace`) on. Fails closed: a deadline or clock that is not a number closes the attempt. */
 function pastDeadline(policy: AttemptPolicy, now: number, grace = 0): boolean {
   return policy.deadline !== null && !(now <= Date.parse(policy.deadline) + grace);
@@ -336,15 +337,10 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     }
     const answers = storable(key, sent.answers);
     const scratchpads = storableScratchpads(sent.scratchpads);
-    const result = engine.grade(key, answers, hintsOf(record));
-    const revealed = policy.reveal !== 'nothing';
-    const response: SubmitResponse = {
-      result: revealed ? result : null,
-      solution: policy.reveal === 'answers' ? engine.solution(key) : null,
-      passed: revealed && policy.passMark !== null ? passes(result, policy.passMark) : null,
+    const response = gradeSubmission(engine, key, answers, policy, {
+      ...hintsOf(record),
       submittedAt: new Date(now()).toISOString(),
-      ...(revealed ? resultHelp(key, result, helpShown(policy, 'submit')) : {}),
-    };
+    });
     const submission: Submission = { answers, ...(scratchpads === null ? {} : { scratchpads }), response };
     // Only an explicit `true` closes the attempt for this request: anything else is treated as "already submitted".
     if ((await attempts.recordSubmit(id, submission)) !== true) return problem(ProblemCode.attemptClosed);

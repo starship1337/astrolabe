@@ -90,6 +90,7 @@ import type { SavedLine } from './saved.js';
 import type { Scratchpad } from './scratchpad.js';
 import { playerStyles } from './styles.js';
 import type { ReadView } from './task-pad.js';
+import type { TeacherPoints } from './teacher-points.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
 import {
   cleanView,
@@ -131,6 +132,7 @@ export interface LoadInput {
   readonly policy?: AttemptPolicy;
   readonly checker?: Checker | null;
   readonly snapshot?: Snapshot | null;
+  readonly response?: SubmitResponse | null;
 }
 
 type PageState = 'done' | 'partial' | 'none';
@@ -148,6 +150,12 @@ const SNAPSHOT_DELAY_MS = 300;
 /** What the student ticked of the rubrics, among the elements' own states in a snapshot (`ui`): no element id. */
 const RUBRICS_UI = 'astl:rubrics';
 const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];
+/** The module that shows the points a teacher gives; null when its chunk failed: results then read without them. */
+const importTeacherPoints = () =>
+  import('./teacher-points.js').catch((error) => {
+    console.error(error);
+    return null;
+  });
 /** Minutes left at which the timer is announced. */
 const TIMER_ALERTS: readonly number[] = [5, 1];
 const THEMES: readonly ThemeSetting[] = ['light', 'dark', 'hc', 'auto'];
@@ -253,6 +261,7 @@ export class AstlPlayer extends LitElement {
     checker: { attribute: false },
     fileStore: { attribute: false },
     snapshot: { attribute: false },
+    response: { attribute: false },
     locale: {},
     src: {},
     integrity: {},
@@ -284,6 +293,13 @@ export class AstlPlayer extends LitElement {
   declare fileStore: FileStore | null;
   /** Restored on load when its viewHash matches the view (or is null). */
   declare snapshot: Snapshot | null;
+  /**
+   * What handing this attempt in brought, for a view whose answers were handed in before: kept by the host, or made
+   * again since, with the points a teacher gave (`gradeSubmission`). It shows as after a hand-in, and the answers are the
+   * snapshot's. Set later, it shows at once, in the place of the one before. It belongs to the view it was set for:
+   * another view plays without it.
+   */
+  declare response: SubmitResponse | null;
   /** UI locale; default: the `lang` attribute, else the browser languages. */
   declare locale: string | null;
   /** URL of a view to fetch when no view is given. */
@@ -369,6 +385,10 @@ export class AstlPlayer extends LitElement {
   #help: Help | null = null;
   /** What to compare the open answers with (player/rubric.ts), when the view has any and the policy ever shows it. */
   #rubrics: Rubrics | null = null;
+  /** The points a teacher gives (player/teacher-points.ts), since the first result that has some. */
+  #teacherPoints: TeacherPoints | null = null;
+  /** The last `response` that showed, and the view it showed with. */
+  #received: { readonly response: SubmitResponse; readonly view: string } | null = null;
   /**
    * Practice checking one question at a time: the overall result the help module composes from the latest checks
    * once every question has one (no request of its own), else null.
@@ -440,7 +460,11 @@ export class AstlPlayer extends LitElement {
   /** The controller's checker: resolves the effective checker on every call. */
   #checkerProxy: Checker = {
     check: (request) => this.#requireChecker().check(this.#help?.asking(request) ?? request),
-    submit: (request) => this.#requireChecker().submit(request),
+    submit: async (request) => {
+      const response = await this.#requireChecker().submit(request);
+      await this.#readyFor(response);
+      return response;
+    },
   };
 
   constructor() {
@@ -450,6 +474,7 @@ export class AstlPlayer extends LitElement {
     this.checker = null;
     this.fileStore = null;
     this.snapshot = null;
+    this.response = null;
     this.locale = null;
     this.src = null;
     this.integrity = null;
@@ -487,6 +512,7 @@ export class AstlPlayer extends LitElement {
     if (input.policy !== undefined) this.policy = input.policy;
     if (input.checker !== undefined) this.checker = input.checker;
     if (input.snapshot !== undefined) this.snapshot = input.snapshot;
+    if (input.response !== undefined) this.response = input.response;
     this.view = input.view;
     await this.#loadView(input.view);
   }
@@ -767,7 +793,7 @@ export class AstlPlayer extends LitElement {
       changed.has('locale') && controller !== null && this.#mountedLocale !== this.#uiLocale();
     if ((policyChanged || localeChanged) && this.#source !== null) {
       void this.#loadView(this.#source, this.getSnapshot(), this.#sourceChecker).catch(() => undefined);
-    }
+    } else if (changed.has('response')) void this.#receive();
   }
 
   protected override render(): TemplateResult {
@@ -906,10 +932,11 @@ export class AstlPlayer extends LitElement {
     const passed = 'passed' in response ? response.passed : null;
     const scored = result !== null && this.#scored(result);
     const teacher = this.#teacherText(t, response);
+    const points = this.#teacherPoints?.told(result) ?? null;
     const compared = this.#rubrics?.told(response) ?? null;
     const advice = this.#help?.advice(response);
     // Nothing graded and nothing for the teacher (flash cards alone): practice only, instead of a score.
-    const practice = result !== null && !scored && teacher === null && compared === null;
+    const practice = result !== null && !scored && teacher === null && points === null && compared === null;
     return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
       <h2 class="result-title" id="result-title">${(!scored && compared?.title) || t('result.title')}</h2>
       ${
@@ -924,10 +951,11 @@ export class AstlPlayer extends LitElement {
                           html`<li class="astl-verdict" data-verdict=${v}>
                             ${verdictIcon(v)}<span>${t('result.count', { verdict: t(`verdict.${v}`), count: result.counts[v] })}</span>
                           </li>`,
-                      )}
+                      )}${points?.given ?? nothing}
                     </ul>`
                 : nothing
             }
+              ${points?.waiting ?? nothing}
               ${teacher === null ? nothing : html`<p class="teacher">${teacher}</p>`}
               ${compared === null ? nothing : html`<p class="compared">${compared.text}</p>`}
               ${practice ? html`<p class="practice">${t('result.practice')}</p>` : nothing}
@@ -945,10 +973,10 @@ export class AstlPlayer extends LitElement {
   /**
    * The line about the answers of ungraded components (open answers, for the teacher), or null without any: sent to
    * the teacher by a submit (how many, next to a score), not checked by a check, which may bring something to compare
-   * them with instead (player/rubric.ts).
+   * them with instead (player/rubric.ts). Those whose points the result has are told of there (player/teacher-points.ts).
    */
   #teacherText(t: Translate, response: CheckResponse | SubmitResponse): string | null {
-    const open = this.#openAnswers();
+    const open = this.#openAnswers(this.#teacherPoints?.told(response.result)?.slots);
     if (open.slots === 0 || response.result === null) return null;
     if (!('submittedAt' in response)) return open.unchecked === 0 ? null : t('result.teacher.unchecked');
     return response.result.max === 0
@@ -959,9 +987,13 @@ export class AstlPlayer extends LitElement {
   /**
    * Slots of ungraded components (open answers and drawings: optional, never graded), how many hold an answer the
    * server keeps (one longer than its kind allows is never stored, so it never counts as sent) or were worked out on the
-   * scratchpad of their task, and how many a check brings nothing for.
+   * scratchpad of their task, and how many a check brings nothing for. All but the questions of the slots `told` of.
    */
-  #openAnswers(): { readonly slots: number; readonly answered: number; readonly unchecked: number } {
+  #openAnswers(told?: ReadonlySet<string>): {
+    readonly slots: number;
+    readonly answered: number;
+    readonly unchecked: number;
+  } {
     const answers = this.#controller?.answers ?? {};
     let slots = 0;
     let answered = 0;
@@ -970,7 +1002,7 @@ export class AstlPlayer extends LitElement {
       if (manifest.graded) continue;
       const kind = manifest.slotKinds[0] ?? OPEN_SLOT_KIND;
       // It takes no answer here (files are off): nothing of it goes to the teacher.
-      if (element.units().total === 0) continue;
+      if (element.units().total === 0 || element.slotIds.some((id) => told?.has(id))) continue;
       const compared = this.#rubrics?.has(element) === true;
       const worked = this.#worked(element);
       for (const id of element.slotIds) {
@@ -1155,10 +1187,12 @@ export class AstlPlayer extends LitElement {
       if (count > 0) parts.push(t('result.countAnnounce', { verdict: t(`verdict.${v}`), count }));
     }
     const teacher = this.#teacherText(t, response);
+    const points = this.#teacherPoints?.told(result) ?? null;
     const compared = this.#rubrics?.told(response) ?? null;
+    if (points !== null) parts.push(points.text);
     if (teacher !== null) parts.push(teacher);
     if (compared !== null) parts.push(compared.text);
-    else if (teacher === null && !scored) parts.push(t('result.practice'));
+    else if (teacher === null && points === null && !scored) parts.push(t('result.practice'));
     const passed = 'passed' in response ? response.passed : null;
     if (passed !== null && scored) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
     const advice = this.#help?.advice(response);
@@ -1256,6 +1290,8 @@ export class AstlPlayer extends LitElement {
     this.#help = null;
     this.#rubrics?.destroy();
     this.#rubrics = null;
+    this.#teacherPoints?.destroy();
+    this.#teacherPoints = null;
     this.#overall = null;
     this.#controller = null;
     this.#mounted = [];
@@ -1325,6 +1361,8 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for the points a teacher gives, at hand for the hand-in: a test may outlast the files of a deployment.
+    if (this.policy.teacherPoints) void importTeacherPoints();
     // And for the table of contents: without its module the pages show in the bar.
     const contenting =
       this.pageNav === 'contents' && fragment.querySelectorAll('astl-page').length > 1
@@ -1607,6 +1645,7 @@ export class AstlPlayer extends LitElement {
         };
       }),
       snapshot,
+      response: this.#responseOf(view),
       viewHash,
       // Handed in as long as they are at hand; the exercise's never is.
       scratchpads: () => (this.scratchpad ? this.#scratches : {}),
@@ -1671,6 +1710,8 @@ export class AstlPlayer extends LitElement {
         changed: () => this.#scheduleSnapshot(),
         worked: (element) => this.#worked(element),
       }) ?? null;
+    // Once what shows it is there: the help, the rubrics and the elements follow the attempt's changes.
+    await this.#receive();
     const book = pages.length > 1 ? await booking : null;
     if (generation !== this.#generation) return;
     if (book) {
@@ -1722,6 +1763,45 @@ export class AstlPlayer extends LitElement {
       slots: mounted.reduce((n, { element }) => n + element.slotIds.length, 0),
     };
     this.#dispatch(PlayerEvent.ready, ready);
+  }
+
+  /** The host's `response` for a view; null for one that showed with another view. */
+  #responseOf(view: string | null): SubmitResponse | null {
+    const { response } = this;
+    const before = this.#received;
+    return before !== null && before.response === response && before.view !== view ? null : response;
+  }
+
+  /** Shows the host's `response` on the mounted attempt. */
+  async #receive(): Promise<void> {
+    const controller = this.#controller;
+    const view = this.#source;
+    const response = this.#responseOf(view);
+    if (controller === null || view === null || response === null) return;
+    await this.#readyFor(response);
+    if (controller !== this.#controller || response !== this.response) return;
+    this.#received = { response, view };
+    // A hand-in that failed, or came to answers that were handed in before, has nothing more to say.
+    this.#problem = null;
+    const over = controller.readOnly;
+    if (!over) this.#closeDialogs();
+    controller.receive(response);
+    // The attempt is handed in now: the snapshot says so too.
+    if (!over) this.#scheduleSnapshot();
+  }
+
+  /** Brings the module for the points a teacher gives, before a response that has some shows. */
+  async #readyFor(response: SubmitResponse): Promise<void> {
+    const controller = this.#controller;
+    if (response.result?.openPoints == null) return;
+    const module = await importTeacherPoints();
+    if (module === null || controller === null || controller !== this.#controller) return;
+    this.#teacherPoints ??= module.mountTeacherPoints({
+      controller,
+      mounted: this.#mounted,
+      locale: this.#mountedLocale ?? this.#uiLocale(),
+      root: this.renderRoot,
+    });
   }
 
   /** Finds component elements; unknown custom elements, too new versions and those that do not `fit` become notices. */
@@ -1808,6 +1888,8 @@ export class AstlPlayer extends LitElement {
         break;
       case 'result':
         this.#applyResult();
+        // One the host gave is nothing new to it.
+        if (change.given) break;
         this.#dispatch(PlayerEvent.result, change.response);
         this.#scheduleSnapshot();
         break;
@@ -1886,7 +1968,8 @@ export class AstlPlayer extends LitElement {
       checked === undefined
         ? this.#resultAnnouncement(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE))
         : null;
-    if (text !== null) this.#announce(text);
+    // A result that comes with the view is there to read like the rest of it.
+    if (text !== null && this.#state !== 'loading') this.#announce(text);
   }
 
   /** Shows page `index`, in a spread with its neighbour; `from`, the page before, turns the spread when it changes. */

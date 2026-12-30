@@ -51,6 +51,12 @@ export interface AttemptPolicy {
    * may keep its correct answers to itself and still show how an open question could be answered.
    */
   readonly rubrics?: HelpMoment;
+  /**
+   * A teacher gives points for the open answers after the hand-in, by their rubrics: its result says how many wait
+   * (`GradeResult.openPoints`), and leaves the pass mark open while they could decide it. Absent: nobody does, and a
+   * result is of what the engine grades.
+   */
+  readonly teacherPoints?: boolean;
 }
 
 export const PRACTICE_POLICY: AttemptPolicy = {
@@ -122,6 +128,7 @@ export function isAttemptPolicy(value: unknown): value is AttemptPolicy {
     (v.checkScope === undefined || v.checkScope === 'exercise' || v.checkScope === 'interaction') &&
     (v.feedback === undefined || isMoment(v.feedback)) &&
     (v.explanations === undefined || isMoment(v.explanations)) &&
-    (v.rubrics === undefined || isMoment(v.rubrics))
+    (v.rubrics === undefined || isMoment(v.rubrics)) &&
+    (v.teacherPoints === undefined || typeof v.teacherPoints === 'boolean')
   );
 }

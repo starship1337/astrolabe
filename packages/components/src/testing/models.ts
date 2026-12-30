@@ -220,10 +220,14 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
   };
   const { pages, components } = componentsOf(compilation);
   const answerable = Object.keys(compilation.key.slots).length > 0;
-  // A case of one interaction, of several (a Check element's) or with hints used is a grading option, which no
-  // keyboard plays.
+  // A case of one interaction, of several (a Check element's), with hints used or with a teacher's points is a grading
+  // option, which no keyboard plays.
   const played = fixture.grading.filter(
-    (c) => c.element === undefined && c.elements === undefined && c.hintsUsed === undefined,
+    (c) =>
+      c.element === undefined &&
+      c.elements === undefined &&
+      c.hintsUsed === undefined &&
+      c.external === undefined,
   );
   const cases = fixture.grading.length === 0 && !answerable ? [NOTHING_TO_ANSWER] : played;
   const plans: AnswerPlan[] = [];

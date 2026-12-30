@@ -3,6 +3,7 @@
  * inspect / preview flow, the `components` filter, `value` before the surface exists, the change event, adapters,
  * token forwarding, the preview boundary, and the preview's help layout (`hint-position`, its help parts).
  */
+import { TEST_POLICY } from '@astl/core';
 import type { AstlPlayer, HintPosition } from '@astl/player';
 import { THEMES, tokens } from '@astl/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -761,6 +762,30 @@ describe('the help layout of the preview', () => {
     // All but a failed hint request's problem, which needs the checker to refuse.
     expect([...seen].sort()).toEqual(HELP_PARTS.filter((name) => name !== 'help-problem').sort());
     expect(getComputedStyle(shadow.querySelector('[part~="hint-cost"]') as HTMLElement).display).toBe('none');
+  });
+
+  it("plays the points a teacher gives under the host's policy, and forwards their parts as preview-* too", async () => {
+    const names = ['teacher-points', 'teacher-points-waiting'];
+    const style = document.createElement('style');
+    style.dataset.test = '';
+    style.textContent = names
+      .map((name) => `astl-editor::part(preview-${name}) { --astl-test-${name}: on; }`)
+      .join('\n');
+    document.head.append(style);
+    const { editor } = await mountEditor({
+      value:
+        '<astl-doc lang="en"><astl-page id="p1"><astl-long-answer id="q1"><astl-prompt>Why?</astl-prompt>' +
+        '<astl-rubric><astl-criterion id="c1" points="2">Says why</astl-criterion></astl-rubric>' +
+        '</astl-long-answer></astl-page></astl-doc>',
+    });
+    editor.previewPolicy = { ...TEST_POLICY, teacherPoints: true };
+    await settled(editor);
+    await editor.preview();
+    await player(editor).submit();
+    const line = root(player(editor)).querySelector('[part~="teacher-points"]') as HTMLElement;
+    expect(text(line)).toBe('Waiting for your teacher, up to 2 points');
+    for (const name of names)
+      expect(getComputedStyle(line).getPropertyValue(`--astl-test-${name}`), name).toBe('on');
   });
 
   it("forwards a field's buttons with it and its explanation's note as preview-* too", async () => {

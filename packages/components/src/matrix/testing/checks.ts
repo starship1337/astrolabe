@@ -44,8 +44,8 @@ export function translators(locale: string): Translators {
   return { player, of: (component) => byTag.get(component.tag) ?? player };
 }
 
-/** The player's own rows among the content: help, and what to compare an open answer with. */
-const ROWS = '.astl-help, .astl-help-top, .astl-help-mark, .astl-rubric';
+/** The player's own rows among the content: help, what to compare an open answer with, and a teacher's points. */
+const ROWS = '.astl-help, .astl-help-top, .astl-help-mark, .astl-rubric, .astl-teacher-points';
 
 const visible = (el: Element | null | undefined): el is Element => !!el && el.getClientRects().length > 0;
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();

@@ -43,7 +43,8 @@ export function trimCss(): Plugin {
  * player's interaction controllers (`@astl/player/interaction`). Nor is what only styled views need in it: the style
  * allow-list, and the module that reads it; nor what only views with help need: the help for students and its messages;
  * nor what only open answers with a rubric need: their module (`player/rubric.ts`) and its messages, nor the rows it
- * shares with the help (`player/rows.ts`);
+ * shares with the help (`player/rows.ts`, with their place in `player/place.ts`); nor what only results with points of
+ * a teacher's need: their module (`player/teacher-points.ts`) and its messages;
  * nor what only books need: their module; nor what only players with a table of contents need: its module and its
  * messages (a lazy module kept in the group would be resolved in place, with a helper that lands in another chunk: the
  * contents' module did so and drew the engine into the player's first load); nor what only views with reference sheets
@@ -85,7 +86,7 @@ export function trimCss(): Plugin {
  * (`player/music.ts`), with the views that hold some.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|box-icons|bubble|task|table|paper|ink|diagram|chart|steps|note|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry|music)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board|music)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|bubbles|notes|figure|music|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|bubbles|notes|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|box-icons|bubble|task|table|paper|ink|diagram|chart|steps|note|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry|music)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board|music)[\\/]|player[\\/](?:styled|help|rubric|rows|place|teacher-points|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|bubbles|notes|figure|music|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|teacher-points|contents|reference|scratchpad|saved|diagram|chart|steps|bubbles|notes|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

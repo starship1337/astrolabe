@@ -35,6 +35,8 @@ export {
   textSlot,
 } from './slot-kinds.js';
 export { isStorable } from './storable.js';
+export type { SubmissionOptions } from './submission.js';
+export { gradeSubmission } from './submission.js';
 export type { FractionParts } from './text.js';
 export {
   formatFraction,

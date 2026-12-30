@@ -542,6 +542,12 @@ const POLICIES: Readonly<Record<string, AttemptPolicy>> = {
   test: TEST_POLICY,
   'test, reveal nothing': { ...TEST_POLICY, reveal: 'nothing' },
   'test, pass mark': { ...TEST_POLICY, reveal: 'answers', passMark: 0.75 },
+  'test, a teacher gives points': {
+    ...TEST_POLICY,
+    reveal: 'answers',
+    passMark: 0.75,
+    teacherPoints: true,
+  },
   review: { ...TEST_POLICY, mode: 'review' },
 };
 
@@ -564,8 +570,8 @@ describe('the same answers as localChecker, for every fixture, policy and gradin
       const local: Checker = localChecker(engine, key, policy);
       const cases = await Promise.all(fixture.grading.map(resolveCase));
       for (const c of cases.filter((x) => x.wellFormed)) {
-        // Requests never carry hints used: the grading side records them (see 'help' below).
-        const { hintsUsed: _, ...scope } = c.options;
+        // Requests never carry hints used, which the grading side records (see 'help' below), nor a teacher's points.
+        const { hintsUsed: _, external: __, ...scope } = c.options;
         const request = { answers: c.answers, ...scope };
         expect(await viaHandler(post, 'check', request), `${name}: check ${c.name}`).toEqual(
           await viaChecker(() => local.check(request)),
@@ -579,6 +585,33 @@ describe('the same answers as localChecker, for every fixture, policy and gradin
       expect(await viaHandler(post, 'submit', { answers: last }), `${name}: second submit`).toEqual(
         await viaChecker(() => local.submit({ answers: last })),
       );
+    }
+  });
+});
+
+describe('points a teacher gives', () => {
+  const policy: AttemptPolicy = { ...TEST_POLICY, teacherPoints: true };
+
+  it('Given a student who sends points of their own, Then they count for nothing', async () => {
+    const key = await keyOf(getFixture('long-answer/long-answer-rubric'));
+    const essay = await resolveRef('spoons');
+    const external = { [essay]: { points: 3, by: 'teacher' } };
+    for (const reveal of [policy, TEST_POLICY]) {
+      const memory = createMemoryAttemptStore();
+      const handler = createGradingHandler({ engine, attempts: memory, now: () => NOW });
+      const attempt = await memory.create({ key, policy: reveal });
+      const response = await expectJson(
+        await handler(
+          new Request(`${BASE}/${attempt.id}/submit`, {
+            ...JSON_POST,
+            body: JSON.stringify({ answers: { [essay]: 'The wooden one.' }, external }),
+          }),
+          { attemptId: attempt.id },
+        ),
+      );
+      const { score, max, openPoints } = response.result as GradeResult;
+      expect([score, max, openPoints?.waiting]).toEqual([0, 1, reveal.teacherPoints ? 3 : undefined]);
+      expect(await memory.submission(attempt.id)).not.toHaveProperty('external');
     }
   });
 });

@@ -352,9 +352,13 @@ export {
 } from './protocol.js';
 export { refusalOf, UploadRefused } from './refusal.js';
 export type {
+  ExternalScore,
+  ExternalScores,
   GradeResult,
   GroupResult,
   GroupVerdict,
+  OpenPoints,
+  OpenScore,
   Score,
   SlotVerdict,
   Solution,

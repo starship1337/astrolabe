@@ -69,7 +69,8 @@ the `viewHash` and reminds you that the key is private.
 Runs the conformance fixtures: for each `fixtures/<case>/` folder under `[dir]` (default: the built-in components'
 fixtures) it compiles `source.html`, compares the view, key, metadata and issues with the golden files, checks that
 compiling twice gives the same view, runs the leak probe (no private value in the view) and grades every case in
-`grading.json`.
+`grading.json`. A case may have the points [a teacher gave](/reference/protocol/#points-from-a-teacher), by the ids of
+the source: `"external": { "q1": { "points": 1, "by": "teacher" } }`, and in `expect` those that wait: `"waiting": 2`.
 
 | Flag | Meaning |
 |---|---|

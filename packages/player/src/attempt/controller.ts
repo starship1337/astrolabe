@@ -39,6 +39,8 @@ export interface AttemptControllerOptions {
   readonly pages: readonly AttemptPage[];
   /** Restored when it is valid and its `viewHash` is null or equals `viewHash`. */
   readonly snapshot?: Snapshot | null;
+  /** What handing the attempt in brought, when it was: it is over from the start. */
+  readonly response?: SubmitResponse | null;
   /** Hash of the view the attempt runs on; written into snapshots. */
   readonly viewHash?: string | null;
   /** What is on the scratchpads of the tasks, asked for as the answers are handed in. */
@@ -52,7 +54,12 @@ export type AttemptChange =
   /** Only the slots that changed; `''` = cleared. */
   | { readonly type: 'answers'; readonly answers: Answers }
   | { readonly type: 'page'; readonly index: number; readonly previous: number }
-  | { readonly type: 'result'; readonly response: CheckResponse | SubmitResponse }
+  /** A check of everything or the hand-in; `given`: what a hand-in brought, from the host (`receive`). */
+  | {
+      readonly type: 'result';
+      readonly response: CheckResponse | SubmitResponse;
+      readonly given?: true;
+    }
   /** A check of one interaction (`checkElement`): its result only, the last whole result stays. */
   | { readonly type: 'element'; readonly id: string; readonly response: CheckResponse }
   /** A check of a Check element's questions (`checkElements`): their result only, the last whole result stays. */
@@ -141,8 +148,10 @@ export class AttemptController {
     }
     this.#checksLeft =
       this.policy.maxChecks === null ? null : Math.max(0, this.policy.maxChecks - this.#checks);
+    const response = options.response ?? null;
+    if (response !== null) this.#take(response);
     if (this.policy.mode === 'review') this.#state = 'review';
-    else if (snapshot?.submitted) this.#state = 'submitted';
+    else if (snapshot?.submitted || response !== null) this.#state = 'submitted';
     else if (snapshot && (Object.keys(this.#answers).length > 0 || this.#checks > 0)) this.#state = 'active';
     else this.#state = 'ready';
   }
@@ -309,6 +318,16 @@ export class AttemptController {
     return run;
   }
 
+  /**
+   * What handing the attempt in brought, from the host: kept from another visit, or made again since, with the points a
+   * teacher gave. The attempt is over with it; a `result` change with `given` says so, of the same response too.
+   */
+  receive(response: SubmitResponse): void {
+    this.#take(response);
+    if (this.policy.mode !== 'review') this.#setState('submitted');
+    this.#emit({ type: 'result', response, given: true });
+  }
+
   /** Clears answers and the last result and goes back to the first page. Not after submitting. */
   reset(): boolean {
     if (this.#state !== 'ready' && this.#state !== 'active') return false;
@@ -419,9 +438,7 @@ export class AttemptController {
     this.#setState('submitting');
     try {
       const response = await this.checker.submit(handIn(this.answers, this.#scratchpads?.()));
-      this.#response = response;
-      this.#result = response.result;
-      this.#solution = response.solution;
+      this.#take(response);
       this.#setState('submitted');
       this.#emit({ type: 'result', response });
       return response;
@@ -430,6 +447,12 @@ export class AttemptController {
       this.#setState(problem.problem.code === ProblemCode.attemptClosed ? 'submitted' : 'active');
       throw problem;
     }
+  }
+
+  #take(response: SubmitResponse): void {
+    this.#response = response;
+    this.#result = response.result;
+    this.#solution = response.solution;
   }
 
   #restorable(snapshot: Snapshot | null): Snapshot | null {

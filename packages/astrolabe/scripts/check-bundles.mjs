@@ -27,6 +27,9 @@
 // - The player's rubrics (what a student compares an open answer with: player/rubric.ts) are in its first load only
 //   behind a dynamic import: they come with the views that have any. astrolabe-player.js must reach them, or the marker
 //   is stale.
+// - The points a teacher gives open answers (player/teacher-points.ts) are in the player's first load only behind a
+//   dynamic import: they come with the policies that have them. astrolabe-player.js must reach them, or the marker is
+//   stale.
 // - The player's books (spreads of two pages and their turn: player/book.ts) are in its first load only behind a
 //   dynamic import: they come with the views that are books. astrolabe-player.js must reach them, or the marker is
 //   stale.
@@ -81,10 +84,10 @@
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's (the drawing element with its board has a budget of its own), what the first axes and the first figure
-//   add to a board, what styles and layouts, the help, rubrics, books, the table of contents, reference sheets, the
-//   scratchpad (closed and opened), what `persist` keeps, the editor of a formatted answer (and the first drawing in
-//   one), hand-drawn marks, diagrams, charts, drawn figures, music, steps, speech bubbles, margin notes, the words around
-//   fields, tied words and formulas add to it, and astrolabe.standalone.js.
+//   add to a board, what styles and layouts, the help, rubrics, a teacher's points, books, the table of contents,
+//   reference sheets, the scratchpad (closed and opened), what `persist` keeps, the editor of a formatted answer (and the
+//   first drawing in one), hand-drawn marks, diagrams, charts, drawn figures, music, steps, speech bubbles, margin notes,
+//   the words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -208,8 +211,10 @@ const BUDGETS = {
   // more type among the lazy elements and in the notebook look, asking before a hand-in for one that was not kept) came to
   // 136.6. The rest of them comes with their element. 136.75 / 46.75 until 2026-12-30: music (its names and four issue
   // codes in the format, keeping one in the cleaning, the import of its module) came to 137.1 / 46.9. The rest of it
-  // comes with the views that have any (`music` below).
-  firstLoad: { raw: 137.25 * KIB, gzip: 47 * KIB },
+  // comes with the views that have any (`music` below). 137.25 / 47 until 2026-12-30: a teacher's points (a response the
+  // host gives, on its own or with a view, in the place of the one there is; the import of their module) came to 138.5 /
+  // 47.3. The rest of them comes with the policies that have them (`teacherPoints` below).
+  firstLoad: { raw: 138.75 * KIB, gzip: 47.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -489,8 +494,10 @@ const BUDGETS = {
   // may have for it, and its issue in en and pl, their entry in the insert menu, the names of what they point at in en
   // and pl) came to 1022.1 / 321.5. Their fields load with the style form. 747.25 / 234.25 until 2026-12-30: music (the
   // reader of its notation, the engine's words for what it shows and its four issues in en and pl, its card and its
-  // entries in the insert menu) came to 1066.1 / 337.5. What draws it loads with the first one there is.
-  editorFirstLoad: (types) => ({ raw: (769.25 + 11 * types) * KIB, gzip: (243.25 + 3.5 * types) * KIB }),
+  // entries in the insert menu) came to 1066.1 / 337.5. What draws it loads with the first one there is. 769.25 / 243.25
+  // until 2026-12-30: a teacher's points (the engine's grading with them and of a kept hand-in once more, the player's
+  // part, see `firstLoad`) came to 1069.8 / 338.8.
+  editorFirstLoad: (types) => ({ raw: (773 + 11 * types) * KIB, gzip: (244.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -547,14 +554,20 @@ const BUDGETS = {
   // and pl) came to 39.2 / 14.1. 39.5 / 14.25 until 2026-12-30: advice by score (its box in a page's row and in the
   // result, its text cleaned and said, which check completes the others) came to 41.4 / 14.7. 41.5 / 14.75 until
   // 2026-12-30: the steps found in the list the player draws them in, so that the fields of one share a Check, came to
-  // 41.5 / 14.7, a few bytes over.
-  help: { raw: 41.75 * KIB, gzip: 14.75 * KIB },
+  // 41.5 / 14.7, a few bytes over. 14.75 gzip until 2026-12-30: where a row goes in a module of its own, which a teacher's
+  // points and the margin notes share, came to 41.7 / 14.9.
+  help: { raw: 41.75 * KIB, gzip: 15 * KIB },
   // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
   // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
   // Measured 17.3 / 7.6 on 2026-12-24. 17.5 / 7.75 until 2026-12-25: a place under each question for the host's own
   // element came to 17.6 / 7.7. 7.75 gzip until 2026-12-30: what it asks for where the answer is a file ("Add your work
-  // first.") came to 17.7 / 7.8.
-  rubric: { raw: 17.75 * KIB, gzip: 8 * KIB },
+  // first.") came to 17.7 / 7.8. 17.75 / 8 until 2026-12-30: where a row goes in a module of its own (see `help`) came to
+  // 17.8 / 7.9.
+  rubric: { raw: 18 * KIB, gzip: 8.25 * KIB },
+  // Everything a policy with a teacher's points downloads after the first load: their module (what the result says of
+  // them, the line under each answer, their look and their words in en and pl) and where such a line goes. Measured
+  // 4.9 / 2.3 on 2026-12-30.
+  teacherPoints: { raw: 5 * KIB, gzip: 2.5 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -639,8 +652,9 @@ const BUDGETS = {
   bubbles: { raw: 6.75 * KIB, gzip: 2.75 * KIB },
   // Everything a view with margin notes downloads after the first load: their module, which finds the place of each note
   // and draws its arrow, its strings in en and pl, their stylesheet (tokens' note.ts) and the icons they share with
-  // frames (tokens' box-icons.ts). Measured 11.0 / 5.0 on 2026-12-30.
-  notes: { raw: 11.25 * KIB, gzip: 5.25 * KIB },
+  // frames (tokens' box-icons.ts). Measured 11.0 / 5.0 on 2026-12-30. 11.25 / 5.25 until 2026-12-30: the rows under a
+  // question, which are not what a note stands by, in a module of their own (see `help`) came to 11.9 / 5.4.
+  notes: { raw: 12 * KIB, gzip: 5.75 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08. 4 / 2 until 2026-12-16:
   // a field at the edge of a box in the line (a word kept in the box, or a label taken whole into the word) came to
@@ -799,8 +813,9 @@ const BUDGETS = {
   // and pl) came to 2784.1 / 821.9. 2784.5 / 822.25 until 2026-12-30: recordings (the element with the browser's
   // recorder, what it plays and the drawing of a sound, its definition, its card, their strings in en and pl) came to
   // 2806.7 / 829.0. 2807.25 / 829.5 until 2026-12-30: music (see `editorFirstLoad` and `music`) came to 2867.2 / 853.0.
-  // 2867.75 raw until 2026-12-30: the words of a step (see `steps`) came to 2868.0.
-  standalone: { raw: 2868.25 * KIB, gzip: 853.25 * KIB },
+  // 2867.75 raw until 2026-12-30: the words of a step (see `steps`) came to 2868.0. 2868.25 / 853.25 until 2026-12-30: a
+  // teacher's points (see `editorFirstLoad` and `teacherPoints`) came to 2875.7 / 855.8.
+  standalone: { raw: 2876 * KIB, gzip: 856.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -812,6 +827,8 @@ const WRITING = '/components/src/long-answer/writing.ts';
 const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
 const RUBRIC_SOURCES = [['the rubrics', /\/player\/src\/player\/rubric\.ts$/]];
+/** The points a teacher gives open answers: loaded with a policy that has them, never up front. */
+const TEACHER_POINTS_SOURCES = [["a teacher's points", /\/player\/src\/player\/teacher-points\.ts$/]];
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
 /** Reference sheets in the player: loaded with a view that has any, never up front. */
@@ -993,6 +1010,12 @@ if (markers(closure(player, false), RUBRIC_SOURCES).length > 0) {
 }
 if (markers(closure(player, true), RUBRIC_SOURCES).length !== RUBRIC_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the rubrics: update the check');
+}
+if (markers(closure(player, false), TEACHER_POINTS_SOURCES).length > 0) {
+  problems.push("astrolabe-player.js loads a teacher's points up front, not behind a dynamic import");
+}
+if (markers(closure(player, true), TEACHER_POINTS_SOURCES).length !== TEACHER_POINTS_SOURCES.length) {
+  problems.push("astrolabe-player.js does not reach a teacher's points: update the check");
 }
 if (markers(closure(player, false), BOOK_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the books up front, not behind a dynamic import');
@@ -1198,6 +1221,15 @@ for (const key of rubrics) {
   const adding = adds(key, player);
   line('  + rubrics', adding.text);
   over('rubrics', adding, BUDGETS.rubric);
+}
+const marked = [...closure(player, true)].filter((key) =>
+  manifest[key].src?.endsWith('/player/teacher-points.ts'),
+);
+if (marked.length === 0) problems.push("astrolabe-player.js has no chunk of a teacher's points");
+for (const key of marked) {
+  const adding = adds(key, player);
+  line("  + a teacher's points", adding.text);
+  over("a teacher's points", adding, BUDGETS.teacherPoints);
 }
 const books = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/book.ts'));
 if (books.length === 0) problems.push('astrolabe-player.js has no chunk of books');

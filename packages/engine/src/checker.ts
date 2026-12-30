@@ -10,7 +10,6 @@ import {
   type CheckRequest,
   type CheckResponse,
   type Engine,
-  type GradeResult,
   type HintRequest,
   type HintResponse,
   helpPolicy,
@@ -23,7 +22,7 @@ import {
   type SubmitResponse,
 } from '@astl/core';
 import { helpShown, hintCount, mayCheck, nextHint, resultHelp } from './help.js';
-import { round6 } from './round.js';
+import { gradeSubmission } from './submission.js';
 
 export interface LocalChecker extends Checker {
   /** Checks left in this attempt; null = unlimited. */
@@ -58,14 +57,10 @@ function problem(code: LocalProblem & ProblemCodeValue): CheckerError {
   return new CheckerError({ type: `urn:astrolabe:problem:${code}`, title, status, code });
 }
 
-function passes(result: GradeResult, passMark: number): boolean {
-  return result.max === 0 || round6(result.score / result.max) >= passMark;
-}
-
 /**
  * A stateful Checker for one attempt: `check` only under a practice policy and within `maxChecks` (one interaction
- * only with `checkScope: 'interaction'`), `hint` one at a time when the policy offers hints, one `submit`, the hints
- * used taken off every grade, and `reveal`, `passMark`, `feedback`, `explanations` and `rubrics` applied to the
+ * only with `checkScope: 'interaction'`), `hint` one at a time when the policy offers hints, one `submit`
+ * (`gradeSubmission`), the hints used taken off every grade, and `feedback`, `explanations` and `rubrics` applied to the
  * responses.
  */
 export function localChecker(
@@ -135,15 +130,7 @@ export function localChecker(
     async submit(request: SubmitRequest): Promise<SubmitResponse> {
       if (submitted || policy.mode === 'review') throw problem(ProblemCode.attemptClosed);
       submitted = true;
-      const result = engine.grade(key, request.answers, { hintsUsed: { ...used } });
-      const revealed = policy.reveal !== 'nothing';
-      return {
-        result: revealed ? result : null,
-        solution: policy.reveal === 'answers' ? engine.solution(key) : null,
-        passed: revealed && policy.passMark !== null ? passes(result, policy.passMark) : null,
-        submittedAt: new Date().toISOString(),
-        ...(revealed ? resultHelp(key, result, helpShown(policy, 'submit')) : {}),
-      };
+      return gradeSubmission(engine, key, request.answers, policy, { hintsUsed: { ...used } });
     },
   };
 }

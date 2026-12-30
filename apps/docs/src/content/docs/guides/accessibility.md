@@ -24,8 +24,8 @@ partly correct, dashed for not yet, dotted for no answer. In gaps the word is li
 `aria-describedby`; incorrect fields also get `aria-invalid`.
 
 **One live region.** Each player has one polite live region. It announces the result after a check or a hand-in (score,
-counts per verdict, pass or not), the minutes left at 5 and 1 minute before a deadline, the time running out, and
-loading or grading problems.
+counts per verdict, pass or not), a new one with [points from a teacher](/reference/player/#points-from-a-teacher) too,
+the minutes left at 5 and 1 minute before a deadline, the time running out, and loading or grading problems.
 
 **Focus management.** Going to another page moves the focus to the page heading. Handing in moves it to the result.
 The question before a hand-in with empty answers, or before "Start over" takes what a student wrote or drew, takes the

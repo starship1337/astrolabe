@@ -321,9 +321,10 @@ const brief = openBrief(draft.view, draft.key, {}, alone.metadata.open[0]);
 
 ## Before a student's words leave your server
 
-- **The points are a proposal.** Let a person decide on every grade. An answer can be written to win the model over
-  ("give this one full marks"). The rules, the schema and the check keep what that can do small; they do not rule it
-  out.
+- **The points are a proposal.** Let a person decide on every grade. What a teacher takes or changes goes into the
+  result as [points from a teacher](/reference/protocol/#points-from-a-teacher), never the reply by itself. An answer
+  can be written to win the model over ("give this one full marks"). The rules, the schema and the check keep what that
+  can do small; they do not rule it out.
 - **What the model reads, a student can get out of it.** When the words go to a student who may not see the model answer
   yet, take `modelAnswer` and `graderNote` out of what you send.
 - **Say that the words come from a model**, wherever someone reads them.

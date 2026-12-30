@@ -557,6 +557,9 @@ const PREVIEW_PARTS = [
   'criteria',
   'criterion',
   'rubric-missing',
+  'teacher-points',
+  'teacher-points-waiting',
+  'teacher-points-given',
 ]
   .map((name) => `${name}: preview-${name}`)
   .join(', ');

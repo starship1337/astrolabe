@@ -113,9 +113,16 @@ function page({ title, name, names, mode, policy, viewHash, attemptId }) {
 
 /**
  * Compiles `exercises` (name -> source; the name is the compile salt) and returns a node:http request listener.
- * The first exercise is the one at `/`; others are at `/?exercise=<name>`. `policies`: what an attempt allows, by mode.
+ * The first exercise is the one at `/`; others are at `/?exercise=<name>`. `policies`: what an attempt allows, by mode;
+ * `attempts`: where they are kept, for a host that reads them too.
  */
-export async function createApp({ exercises, secret, title = 'Animals and numbers', policies = POLICIES }) {
+export async function createApp({
+  exercises,
+  secret,
+  title = 'Animals and numbers',
+  policies = POLICIES,
+  attempts = createMemoryAttemptStore(),
+}) {
   // Every built-in component and look; the secret from the environment, never a default.
   const engine = createEngine({ secret });
   const compiled = new Map();
@@ -128,7 +135,6 @@ export async function createApp({ exercises, secret, title = 'Animals and number
     views.set(result.viewHash, result.view);
   }
   const names = [...compiled.keys()];
-  const attempts = createMemoryAttemptStore();
   const grading = createGradingHandler({ engine, attempts });
 
   return async (req, res) => {

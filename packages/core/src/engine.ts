@@ -9,7 +9,7 @@ import type { ComponentDefinition } from './definition.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { Issue, IssueParams } from './issues.js';
 import type { ComponentManifest } from './manifest.js';
-import type { GradeResult, Solution } from './result.js';
+import type { ExternalScores, GradeResult, Solution } from './result.js';
 import type { NormalisationProfile, SlotKind } from './slots.js';
 import type { StyleTemplate } from './style.js';
 
@@ -109,6 +109,13 @@ export interface GradeOptions {
    * used of its element and of its page, each a fraction of the group's maximum, never below 0. Its verdict stays.
    */
   readonly hintsUsed?: Readonly<Record<string, number>>;
+  /**
+   * What a person gave the open answers whose rubric has points, by slot; `{}` while nobody has. With it the result
+   * counts what was given and says what still waits (`GradeResult.openPoints`); without it open answers are no part of
+   * a result. A score that no person could give (too many points, a slot that takes none) is the host's error: `grade`
+   * throws.
+   */
+  readonly external?: ExternalScores;
 }
 
 export interface ValidationReport {

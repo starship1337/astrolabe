@@ -1,6 +1,8 @@
 // The node-server example's app with every valid fixture as an exercise (salt = fixture id), at
 // /?exercise=<type>/<name>&mode=practice|test: the HTML + backend flows then run over all datasets, not one exercise.
-// mode=test-rubrics is a test that shows the rubrics of its open answers once it is handed in, with the score alone.
+// mode=test-rubrics is a test that shows the rubrics of its open answers once it is handed in, with the score alone;
+// mode=test-points one whose open answers a teacher gives points: POST /teacher/<attempt> with { "<slot>": points }
+// grades what the attempt kept once more, and answers with what its student sees now.
 // Fixtures of the test-only components (never in the umbrella) get the same flow from a small app of their own:
 // an engine with their definitions, pages that register their elements, views under /testing/v/ and attempts under
 // /testing/api/attempts/.
@@ -15,7 +17,7 @@ import { createFiles } from '../../apps/docs/src/examples/files/server.ts';
 import { createApp } from '../../examples/node-server/server.mjs';
 import { builtInDefinitions } from '../../packages/components/dist/definitions.js';
 import { PRACTICE_POLICY, TEST_POLICY } from '../../packages/core/dist/index.js';
-import { createEngine } from '../../packages/engine/dist/index.js';
+import { createEngine, gradeSubmission } from '../../packages/engine/dist/index.js';
 import { latexConverter } from '../../packages/engine/dist/latex.js';
 import { createGradingHandler, createMemoryAttemptStore } from '../../packages/server/dist/index.js';
 import { allFixtures } from '../support/fixtures.mjs';
@@ -29,8 +31,17 @@ const policies = {
   practice: PRACTICE_POLICY,
   test: TEST_POLICY,
   'test-rubrics': { ...TEST_POLICY, rubrics: 'submit' },
+  'test-points': { ...TEST_POLICY, teacherPoints: true },
 };
-const app = await createApp({ exercises, secret: process.env.ASTL_SECRET, title: 'Datasets', policies });
+const attempts = createMemoryAttemptStore();
+const app = await createApp({
+  exercises,
+  secret: process.env.ASTL_SECRET,
+  title: 'Datasets',
+  policies,
+  attempts,
+});
+const grader = createEngine({ components: builtInDefinitions, secret: process.env.ASTL_SECRET });
 const testApp = await createTestApp(
   valid.filter((fixture) => fixture.testOnly),
   process.env.ASTL_SECRET,
@@ -57,11 +68,25 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
     return res.end(script);
   }
+  const marked = /^\/teacher\/([^/]+)$/.exec(url.pathname);
+  if (marked !== null) return respond(req, res, (request) => mark(marked[1], request));
   // A student who stops sending leaves half a form.
   if (/^\/files(\/|$)/.test(url.pathname)) return respond(req, res, files).catch(() => res.destroy());
   const test = url.pathname.startsWith('/testing/') || testApp.has(url.searchParams.get('exercise') ?? '');
   return test ? testApp.listener(req, res) : app(req, res);
 }).listen(port, () => console.log(`fixture backend: http://localhost:${port}/`));
+
+/** The points a teacher gives the open answers of an attempt: what it kept, graded once more with them. */
+async function mark(id, request) {
+  const { key, policy, hintsUsed } = await attempts.get(id);
+  const { answers, response } = await attempts.submission(id);
+  const external = Object.fromEntries(
+    Object.entries(await request.json()).map(([slot, points]) => [slot, { points, by: 'teacher' }]),
+  );
+  return Response.json(
+    gradeSubmission(grader, key, answers, policy, { hintsUsed, submittedAt: response.submittedAt, external }),
+  );
+}
 
 /** Answers with what a handler of standard requests says. */
 async function respond(req, res, handler) {

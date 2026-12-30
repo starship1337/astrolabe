@@ -174,7 +174,9 @@ export function savedLine(player: HTMLElement, { snapshot, other }: Saved): Save
     },
     after(change) {
       const { type } = change;
+      // A result the host has says it all: handed in, and what came of it.
       if (type === 'reset' || (type === 'state' && change.state === 'submitted')) return null;
+      if (type === 'result' && change.given) return null;
       if (type === 'page') return touched ? null : line;
       touched = true;
       return line;

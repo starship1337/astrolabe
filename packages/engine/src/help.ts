@@ -20,9 +20,12 @@ import {
   RUBRIC_PARTS,
   type Rubric,
   type RubricPart,
+  type Score,
   type ScoreAdvice,
+  type ScoreBand,
   scoreBandOf,
 } from '@astl/core';
+import { round6 } from './round.js';
 
 /** What a result may bring with it. */
 export interface HelpShown {
@@ -142,7 +145,8 @@ function feedbackFor(help: KeyHelp, verdict: GroupVerdict): Feedback | null {
  *   page's overall verdict.
  * - Rubrics: those of the open answers named, or of every one on the pages checked.
  * - Advice by score, whatever the policy shows besides: unless elements were named, each page's own that was graded, by
- *   its points; and the document's, by those of everything, once every page was graded or in `whole`.
+ *   its points; and the document's, by those of everything, once every page was graded or in `whole`. None while points
+ *   that wait for a teacher (`GradeResult.openPoints`) could still bring another.
  */
 export function resultHelp(
   key: AnswerKey,
@@ -167,10 +171,11 @@ function resultAdvice(
   const { document = [], pages = {} } = key.scoreBands;
   const scores = checked?.pages ?? {};
   const all = whole ?? (key.pages.every((page) => Object.hasOwn(scores, page)) ? checked : null);
-  const text = all === null ? undefined : scoreBandOf(document, all)?.html;
+  const text = all === null ? undefined : settledBand(document, all, all.openPoints?.waiting)?.html;
+  const waiting = waitingByPage(key, checked);
   const texts: Record<string, string> = {};
   for (const [page, score] of Object.entries(scores)) {
-    const band = Object.hasOwn(pages, page) ? scoreBandOf(pages[page] ?? [], score) : null;
+    const band = Object.hasOwn(pages, page) ? settledBand(pages[page] ?? [], score, waiting.get(page)) : null;
     if (band !== null) texts[page] = band.html;
   }
   const advice: ScoreAdvice = {
@@ -178,6 +183,23 @@ function resultAdvice(
     ...(Object.keys(texts).length === 0 ? {} : { pages: texts }),
   };
   return Object.keys(advice).length === 0 ? {} : { advice };
+}
+
+/** The band a score is in whatever the points that wait will be; null while they could move it to another. */
+function settledBand<T extends ScoreBand>(bands: readonly T[], { score, max }: Score, waiting = 0): T | null {
+  const total = round6(max + waiting);
+  const least = scoreBandOf(bands, { score, max: total });
+  return least === scoreBandOf(bands, { score: round6(score + waiting), max: total }) ? least : null;
+}
+
+/** The points of a result that wait for a teacher, by view page. */
+function waitingByPage(key: AnswerKey, result: GradeResult | null): ReadonlyMap<string, number> {
+  const out = new Map<string, number>();
+  for (const [id, { score, max }] of Object.entries(result?.openPoints?.slots ?? {})) {
+    const page = Object.hasOwn(key.slots, id) ? key.slots[id]?.page : undefined;
+    if (page !== undefined && score === null) out.set(page, round6((out.get(page) ?? 0) + max));
+  }
+  return out;
 }
 
 function resultRubrics(
