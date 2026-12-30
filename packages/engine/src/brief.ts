@@ -8,6 +8,7 @@ import {
   type AnswerKey,
   type Answers,
   BLOCK_TAGS,
+  BUBBLE_TAG,
   CAPTION_TAG,
   childElements,
   DRAWING_SLOT_KIND,
@@ -179,8 +180,9 @@ interface Place {
 
 /**
  * What the nodes of a view say, line by line: paragraphs and items, a table's rows with ` | ` between their cells, the
- * parts of a component, formulas in LaTeX and a picture as its description in brackets. A question among words is
- * `___`, unless it asks something itself. `among`: the nodes are words of one line.
+ * parts of a component, formulas in LaTeX, a picture as its description in brackets and a speech bubble after the name
+ * of who speaks. A question among words is `___`, unless it asks something itself. `among`: the nodes are words of one
+ * line.
  */
 function linesOf(
   nodes: readonly Node[],
@@ -221,6 +223,7 @@ function linesOf(
       say('___', place.marks);
       return;
     }
+    const at = lines.length - 1;
     const cells = tag === TABLE_ROW_TAG;
     const inside: Place = {
       marks: { ...place.marks, ...MARKS[tag] },
@@ -232,6 +235,8 @@ function linesOf(
       if (cells && i > 0) say(' | ');
       read(child, inside);
     });
+    // The line of a speech bubble begins with who says it.
+    if (tag === BUBBLE_TAG && attrs.speaker) lines[at]?.parts.unshift({ text: `${attrs.speaker}: ` });
   };
   const read = (node: Node, place: Place): void => {
     if (node.type === 'text') say(node.value, place.marks);

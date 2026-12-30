@@ -218,6 +218,25 @@ describe('the page before the question', () => {
     ]);
   });
 
+  it('has a conversation with who says what: its question makes no sense without that', async () => {
+    const { before } = await briefOf(
+      doc(
+        '<p>In the woods.</p>' +
+          '<astl-bubble speaker="Ola">Which tree is <strong>older</strong>?</astl-bubble>' +
+          '<astl-bubble speaker="Tom" side="end"><img src="https://example.org/tom.png" alt="Tom points up"> The <astl-gap id="g" answer="oak"></astl-gap>.</astl-bubble>' +
+          '<astl-bubble>Hoo!</astl-bubble>' +
+          QUESTION,
+      ),
+      'q',
+    );
+    expect(before.split('\n')).toEqual([
+      'In the woods.',
+      'Ola: Which tree is **older**?',
+      'Tom: [Tom points up] The ___.',
+      'Hoo!',
+    ]);
+  });
+
   it('has other questions as they stand on the page, with a blank for each field among words', async () => {
     const { before } = await briefOf(
       doc(
