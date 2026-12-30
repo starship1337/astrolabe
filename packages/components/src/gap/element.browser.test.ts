@@ -261,6 +261,76 @@ describe('astl-gap width', () => {
     expect(width(gap)).toBeLessThanOrEqual(200);
     expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
   });
+
+  it.each([
+    ['in a line of text', 'display: inline-block'],
+    ['at a side', 'float: right'],
+  ])(
+    'Given a field in a block as wide as its content, %s, Then it has its own size there, less only where that block has no room for it, and grows up to its line',
+    async (_, place) => {
+      installTokens();
+      const field = `<astl-gap id="${ID}" v="1" size="24"></astl-gap>`;
+      const alone = await mount(field, polish());
+      (alone.parentElement as HTMLElement).className = 'astl-test-canvas';
+      const whole = width(inputOf(alone));
+      document.body.replaceChildren();
+      const gap = await mount(
+        `Tak: <span style="${place}; box-sizing: border-box; max-inline-size: 100%; padding: 4px 12px">to ${field}!</span>`,
+        polish(),
+      );
+      const block = gap.parentElement as HTMLElement;
+      const host = block.parentElement as HTMLElement;
+      host.className = 'astl-test-canvas';
+      const resize = async (line: number) => {
+        host.style.inlineSize = `${line}px`;
+        for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+        const [input, box, page] = [inputOf(gap), block, host].map((el) => el.getBoundingClientRect()) as [
+          DOMRect,
+          DOMRect,
+          DOMRect,
+        ];
+        expect(input.right, `${line} px`).toBeLessThan(box.right - 12);
+        expect(box.right, `${line} px`).toBeLessThanOrEqual(page.right + 0.5);
+        return { field: input.width, lines: Math.round((box.height - 8) / input.height), block: box.width };
+      };
+      for (const line of [600, 200, 600]) {
+        const { field, lines, block } = await resize(line);
+        if (line === 600) expect([Math.round(field), lines]).toEqual([Math.round(whole), 1]);
+        else expect(field).toBeGreaterThan(0.75 * block);
+      }
+      gap.setAnswers({ [ID]: 'x'.repeat(60) });
+      await gap.updateComplete;
+      const long = await resize(480);
+      expect(long.field).toBeGreaterThan(whole + 20);
+    },
+  );
+
+  it('Given a field in a box that is at a side on a wide page alone, When the page gets wide, Then the field has its own size there too', async () => {
+    installTokens();
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      '.wide-only { container-type: inline-size } @container (inline-size > 400px) { .wide-only span { float: right } }',
+    );
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    try {
+      const field = `<astl-gap id="${ID}" v="1" size="24"></astl-gap>`;
+      const gap = await mount(`<span>Tak: ${field}!</span> obok`, polish());
+      const host = gap.closest('p') as HTMLElement;
+      host.className = 'astl-test-canvas wide-only';
+      const resize = async (line: number) => {
+        host.style.inlineSize = `${line}px`;
+        for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+        return Math.round(width(inputOf(gap)));
+      };
+      const alone = await resize(390);
+      expect(getComputedStyle(gap.parentElement as HTMLElement).float).toBe('none');
+      expect(await resize(700)).toBe(alone);
+      expect(getComputedStyle(gap.parentElement as HTMLElement).float).toBe('right');
+      expect(await resize(390)).toBe(alone);
+    } finally {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet);
+    }
+  });
 });
 
 describe('astl-gap variants', () => {

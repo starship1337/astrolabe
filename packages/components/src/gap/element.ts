@@ -113,7 +113,8 @@ export class GapElement extends InlineFieldElement {
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     // The tail is room for the punctuation after the gap, so a full-line gap keeps its full stop; the icon is the room
-    // the verdict icon takes in the field.
+    // the verdict icon takes in the field. `--astl-gap-most` is the widest the field may be on its line, which is the
+    // host's to say (`--astl-inline-line`), or the element's own, in pixels, where it measured it (`#fitField`).
     css`
       :host {
         --astl-gap-chars: ${DEFAULT_CHARS};
@@ -123,6 +124,11 @@ export class GapElement extends InlineFieldElement {
       }
       .field.verdict {
         --astl-gap-icon: calc(1.1em + var(--astl-space-1));
+      }
+      .field {
+        --astl-gap-most: calc(
+          var(--astl-gap-line, var(--astl-inline-line, 100%)) - var(--astl-gap-icon) - var(--astl-gap-tail)
+        );
       }
     `,
     // A scratch field (`scratch`): the student's own working, never graded, so it looks lighter than an answer field:
@@ -141,14 +147,8 @@ export class GapElement extends InlineFieldElement {
     // line; browsers without field-sizing keep the width of the size and cols attributes.
     css`
       .control {
-        min-inline-size: min(
-          calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)),
-          calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail))
-        );
-        max-inline-size: min(
-          calc(${MAX_CHARS}ch + var(--astl-gap-edges)),
-          calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail))
-        );
+        min-inline-size: min(calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)), var(--astl-gap-most));
+        max-inline-size: min(calc(${MAX_CHARS}ch + var(--astl-gap-edges)), var(--astl-gap-most));
         padding-inline: var(--astl-space-2);
         field-sizing: content;
       }
@@ -156,7 +156,7 @@ export class GapElement extends InlineFieldElement {
     // Resizable: no 40-character cap, the line is the limit.
     css`
       :host([variant='resizable']) .control {
-        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail));
+        max-inline-size: var(--astl-gap-most);
       }
     `,
     // The text after the gap (a full stop) follows the answer's last line. Partial (a double border) takes the focus
@@ -353,11 +353,8 @@ export class GapElement extends InlineFieldElement {
         grid-template-columns: minmax(0, 1fr);
         align-items: center;
         justify-items: start;
-        min-inline-size: min(
-          calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)),
-          calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail))
-        );
-        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail));
+        min-inline-size: min(calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)), var(--astl-gap-most));
+        max-inline-size: var(--astl-gap-most);
         padding-inline: var(--astl-space-2);
         overflow: hidden;
         anchor-name: --astl-formula;
@@ -486,7 +483,6 @@ export class GapElement extends InlineFieldElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (!this.#boxed) return;
     if (this.#resize === null && typeof ResizeObserver === 'function') {
       // A frame later: a fit changes the block's height, which a fit inside the observer's callback would report again.
       this.#resize = new ResizeObserver(() => requestAnimationFrame(() => this.#fit()));
@@ -500,8 +496,69 @@ export class GapElement extends InlineFieldElement {
       if (input !== null) this.#resize.observe(input);
     }
     this.#fit();
+    if (!this.#boxed) return;
     this.#shareRuns();
     this.#syncInput();
+  }
+
+  /** Fits the gap to its line. The block that gives it is looked up each time: a float is one only while at a side. */
+  #fit(): void {
+    const block = this.isConnected ? blockOf(this) : null;
+    if (block === null) return;
+    if (this.#boxed) this.#fitBoxes(block);
+    else this.#fitField(block);
+  }
+
+  /**
+   * The line `block` gives the gap: the width of its content. A block as wide as its content is as wide as this gap
+   * makes it: its line is the widest it may get, which it is while `within`, a part of the gap, asks for a whole page. A
+   * block with a width of its own stays as it is.
+   */
+  #lineOf(block: Element, within: HTMLElement): number {
+    const style = getComputedStyle(block);
+    if (isFitted(style)) within.style.setProperty('padding-inline-end', '100vw');
+    const line =
+      block.clientWidth -
+      Number.parseFloat(style.paddingInlineStart) -
+      Number.parseFloat(style.paddingInlineEnd);
+    within.style.removeProperty('padding-inline-end');
+    return line;
+  }
+
+  /**
+   * The room the line keeps after the gap: its own end margin (a player's, for its "?"), with a pixel to spare: the
+   * boxes took it, and nine boxes on a phone's line sent the "?" alone onto the next one. Or, where the field draws its
+   * verdict at the end of its word (`wordEnd`: letters or a full stop after it), what the host puts right after that end
+   * (a player's "?").
+   */
+  #endRoom(own: CSSStyleDeclaration): number {
+    const margin = Number.parseFloat(own.marginInlineEnd) || 0;
+    const next = this.wordEnd?.nextElementSibling;
+    const after =
+      next instanceof HTMLElement && !next.hidden
+        ? next.getBoundingClientRect().width +
+          (Number.parseFloat(getComputedStyle(next).marginInlineStart) || 0)
+        : 0;
+    return margin > 0 ? margin + 1 : after > 0 ? after + 1 : 0;
+  }
+
+  /**
+   * A field of text or a formula has its size from the styles, up to its line. In a block as wide as its content (a
+   * speech bubble, a label) that line is a share of a width the field itself makes: a browser counts it as nothing while
+   * it works that width out, so the block was as wide as its words, and the field squeezed into what they left. There it
+   * is told the line in pixels.
+   */
+  #fitField(block: Element): void {
+    const field = this.renderRoot.querySelector<HTMLElement>('.field');
+    if (field === null) return;
+    if (!isFitted(getComputedStyle(block))) {
+      field.style.removeProperty('--astl-gap-line');
+      return;
+    }
+    // On a page not shown there is no line to measure: the observer tells when there is.
+    const line = this.#lineOf(block, field);
+    if (line > 0)
+      field.style.setProperty('--astl-gap-line', `${line - this.#endRoom(getComputedStyle(this))}px`);
   }
 
   /** Gives each run that breaks the width of its share of boxes per line (through the CSSOM, which a strict CSP allows). */
@@ -516,36 +573,16 @@ export class GapElement extends InlineFieldElement {
   /**
    * Sizes the boxes to the line: as wide as BOX.width while they fit, narrower down to the smallest box, and past that
    * they break between boxes. The line is the content width of the nearest block; the text after the gap keeps room,
-   * and so does the gap's own end margin on its last line (the room a player keeps after a field for its "?", with a
-   * pixel to spare: the boxes took it, and nine boxes on a phone's line sent the "?" alone onto the next one). Where
-   * lines break between whole words only (`--astl-inline-wrap: normal`: a table's cell, whose width comes from what it
-   * holds, so a fit to it would feed on itself), the boxes are the smallest and keep together, as a word.
+   * and so does what follows it on its last line (`#endRoom`). Where lines break between whole words only
+   * (`--astl-inline-wrap: normal`: a table's cell, whose width comes from what it holds, so a fit to it would feed on
+   * itself), the boxes are the smallest and keep together, as a word.
    */
-  #fit(): void {
+  #fitBoxes(around: Element): void {
     const boxes = this.renderRoot.querySelector<HTMLElement>('.boxes');
-    // Looked up each time: a float in a line of text is a block only while it is at a side.
-    const around = this.isConnected ? blockOf(this) : null;
-    if (boxes === null || around === null) return;
-    const block = getComputedStyle(around);
+    if (boxes === null) return;
     const own = getComputedStyle(this);
-    // A block as wide as its content is as wide as these boxes make it: its line is the widest it may get, which it is
-    // while they ask for a whole page. A block with a width of its own stays as it is.
-    if (isFitted(block)) boxes.style.setProperty('padding-inline-end', '100vw');
-    const line =
-      around.clientWidth -
-      Number.parseFloat(block.paddingInlineStart) -
-      Number.parseFloat(block.paddingInlineEnd);
-    boxes.style.removeProperty('padding-inline-end');
-    const margin = Number.parseFloat(own.marginInlineEnd) || 0;
-    // Or, where the field draws its verdict at the end of its word (`wordEnd`: letters or a full stop after it), what
-    // the host puts right after that end (a player's "?"), whose room the boxes leave too.
-    const next = this.wordEnd?.nextElementSibling;
-    const after =
-      next instanceof HTMLElement && !next.hidden
-        ? next.getBoundingClientRect().width +
-          (Number.parseFloat(getComputedStyle(next).marginInlineStart) || 0)
-        : 0;
-    const end = margin > 0 ? margin + 1 : after > 0 ? after + 1 : 0;
+    const line = this.#lineOf(around, boxes);
+    const end = this.#endRoom(own);
     const em = Number.parseFloat(own.fontSize);
     const runs = this.#runs;
     const count = boxCount(runs);

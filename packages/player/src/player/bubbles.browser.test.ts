@@ -354,6 +354,38 @@ describe('the look of a speech bubble', () => {
     expectNoOverflow(canvas(player));
   });
 
+  it.each([760, 390])(
+    'Given fields in short sentences at %ipx, Then each is as wide in a bubble as on the page, and goes on to a line of its own only where the bubble may be no wider',
+    async (width) => {
+      const gap = (letter: string, size: number) =>
+        `<astl-gap id="kgap${letter.repeat(13)}" v="1" size="${size}"></astl-gap>`;
+      const player = await mount(
+        doc(
+          `<p>${gap('a', 4)}</p><p>${gap('b', 24)}</p><astl-bubble speaker="Ana">In a ${gap('c', 4)}!</astl-bubble>` +
+            `<astl-bubble speaker="Ben" side="end">It has ${gap('d', 24)}!</astl-bubble>`,
+        ),
+        width,
+      );
+      const fields = [...canvas(player).querySelectorAll('astl-gap')].map((el) =>
+        rect((el.shadowRoot as ShadowRoot).querySelector('input') as Element),
+      ) as [DOMRect, DOMRect, DOMRect, DOMRect];
+      const [short, long] = bubblesOf(player).map((bubble) => part(bubble, 'words')) as [
+        HTMLElement,
+        HTMLElement,
+      ];
+      expect(fields[2].width).toBeCloseTo(fields[0].width, 0);
+      expect(rect(short).height).toBeLessThan(2 * fields[2].height);
+      if (width === 760) {
+        expect(fields[3].width).toBeCloseTo(fields[1].width, 0);
+        expect(rect(long).height).toBeCloseTo(rect(short).height, 0);
+      } else {
+        expect(rect(long).width).toBeCloseTo(rect(long.parentElement as Element).width, 0);
+        expect(fields[3].width).toBeGreaterThan(0.7 * rect(long).width);
+      }
+      expectNoOverflow(canvas(player));
+    },
+  );
+
   it('Given a page read from the right, Then the first speaker stands on the right, and both tails point at them', async () => {
     const player = await mount(
       doc(
