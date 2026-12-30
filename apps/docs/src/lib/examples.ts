@@ -146,6 +146,19 @@ export const filesExercise = `<astl-doc lang="en">
   </astl-upload>
 </astl-doc>`;
 
+/** An answer that is heard, with criteria to compare it with. */
+export const recordingExercise = `<astl-doc lang="en">
+  <p><em>The lights went out one by one. Somewhere below the stairs a clock began to strike, and Ada counted: eleven, twelve, thirteen.</em></p>
+  <astl-recording id="clock" max="30">
+    <astl-prompt>Read the text aloud, as you would to a friend in a dark room.</astl-prompt>
+    <astl-rubric points="3">
+      <astl-criterion id="clear">Every word is clear</astl-criterion>
+      <astl-criterion id="pause">There is a pause after each sentence</astl-criterion>
+      <astl-criterion id="mood">The last number sounds like a surprise</astl-criterion>
+    </astl-rubric>
+  </astl-recording>
+</astl-doc>`;
+
 /** The smallest useful exercise: one gap, one closed question (also in the README). */
 export const firstExercise = `<astl-doc lang="en">
   <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>

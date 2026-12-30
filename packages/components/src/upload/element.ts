@@ -10,7 +10,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { blockStyles } from '../block-styles.js';
-import { FILE_ICONS, FileAnswerElement, fileAnswerStyles, fileName, sizeText } from '../file-answer.js';
+import { FILE_ICONS, FileAnswerElement, fileAnswerStyles, sizeText } from '../file-answer.js';
 import { uploadManifest } from './manifest.js';
 import { uploadUiMessages } from './ui-messages.js';
 
@@ -105,20 +105,6 @@ export class UploadElement extends FileAnswerElement {
         flex: 1 1 12rem;
         min-inline-size: 0;
       }
-      .size {
-        color: var(--astl-ink-muted);
-      }
-      .zone .done {
-        display: flex;
-        gap: var(--astl-space-2);
-        margin-block: 0.625rem 0.875rem;
-      }
-      .done .icon {
-        block-size: 1lh;
-      }
-      .done:last-child {
-        margin-block-end: 0;
-      }
     `,
     // On a phone the picture takes the whole width, and nobody can drop a file, so there is no word of it.
     css`
@@ -156,7 +142,7 @@ export class UploadElement extends FileAnswerElement {
   }
 
   /** The kinds as the messages choose by them. */
-  get #choice(): 'image' | 'pdf' | 'both' {
+  get #choice(): string {
     const [first, ...more] = this.kinds;
     return first === undefined || more.length > 0 ? 'both' : first;
   }
@@ -235,13 +221,8 @@ export class UploadElement extends FileAnswerElement {
     return html`<div class="attached">
       ${this.#renderPicture(!(this.picture !== null || facts?.type.startsWith('image/')))}
       <div class="facts">
-        ${
-          facts === null
-            ? nothing
-            : html`${facts.name === '' ? nothing : html`<p><strong dir="auto">${fileName(facts.name)}</strong></p>`}
-                <p class="size">${sizeText(facts.size, this.context.locale, 'file')}</p>`
-        }
-        <p class="done">${FILE_ICONS.attached}<span>${this.attachedText()}</span></p>
+        ${this.renderFacts(facts)}
+        ${this.renderDone()}
         ${buttons}
         ${this.renderNote()}
       </div>

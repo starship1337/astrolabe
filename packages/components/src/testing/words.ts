@@ -1,4 +1,4 @@
-/** Whether text goes to the next line between its words, for browser tests. Test-only. */
+/** Whether text goes to the next line between its words, and has the room it needs, for browser tests. Test-only. */
 
 /** The words that take two lines, though nothing in them allows it, as a hyphen does. */
 export function brokenWords(root: ParentNode & Node): string[] {
@@ -15,4 +15,19 @@ export function brokenWords(root: ParentNode & Node): string[] {
     }
   }
   return broken;
+}
+
+/**
+ * How far `el` reaches out of the room that the element around it at `selector` has inside its padding, in pixels: on a
+ * phone with other letters, which are wider, it reaches out of that element too.
+ */
+export function outOf(el: Element, selector: string): number {
+  const place = el.closest(selector) as Element;
+  const style = getComputedStyle(place);
+  const [at, box] = [place.getBoundingClientRect(), el.getBoundingClientRect()];
+  const room = {
+    left: at.left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft),
+    right: at.right - Number.parseFloat(style.borderRightWidth) - Number.parseFloat(style.paddingRight),
+  };
+  return Math.round(Math.max(room.left - box.left, box.right - room.right));
 }

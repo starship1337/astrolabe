@@ -23,6 +23,7 @@ import { markWordsMenuMessages } from './mark-words/menu-messages.js';
 import { matchMenuMessages } from './match/menu-messages.js';
 import { memoryMenuMessages } from './memory/menu-messages.js';
 import { orderMenuMessages } from './order/menu-messages.js';
+import { recordingMenuMessages } from './recording/menu-messages.js';
 import { selectMenuMessages } from './select/menu-messages.js';
 import { timelineMenuMessages } from './timeline/menu-messages.js';
 import { trueFalseMenuMessages } from './true-false/menu-messages.js';
@@ -55,6 +56,7 @@ export const builtInMenuMessages: readonly MessageCatalog[] = [
   ...selectMenuMessages,
   ...trueFalseMenuMessages,
   ...uploadMenuMessages,
+  ...recordingMenuMessages,
   ...videoMenuMessages,
   ...wordBankMenuMessages,
   ...wordSearchMenuMessages,

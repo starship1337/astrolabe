@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "c6985bc593402e3d4ae1b2822252c866d2d8a53422d1b8bd7e0589da9a40493e",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 1,
+      "maxScore": 0
+    }
+  ],
+  "elements": {
+    "astl-recording": 1
+  },
+  "slots": 1,
+  "open": ["k6rjn6v267d4xlfns"],
+  "openPoints": {
+    "total": 3,
+    "slots": {
+      "k6rjn6v267d4xlfns": 3
+    }
+  },
+  "groups": 0,
+  "maxScore": 0,
+  "words": 12,
+  "extra": {}
+}

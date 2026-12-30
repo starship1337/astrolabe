@@ -1,0 +1,11 @@
+{
+  "RECORDING_PROMPT_MISSING": "„Nagranie głosu” {id} nie ma polecenia: uczeń nie wie, co ma nagrać.",
+  "editor.label": "Nagranie głosu",
+  "editor.max": "Najdłuższe nagranie, w sekundach",
+  "editor.maxHelp": "Nagrania działają tylko na stronie, która ma gdzie je trzymać. Gdzie indziej uczeń przeczyta, żeby zaprezentować to nauczycielowi.",
+  "editor.template.reading": "Czytanie na głos",
+  "template.prompt": "Wpisz polecenie",
+  "template.reading.title": "Przed burzą",
+  "template.reading.text": "Wiatr ucichł i zamilkły ptaki. Daleko nad polami niebo zrobiło się granatowe. Potem spadła pierwsza kropla.",
+  "template.reading.question": "Przeczytaj ten tekst na głos, wyraźnie i bez pośpiechu."
+}

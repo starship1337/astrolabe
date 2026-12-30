@@ -172,9 +172,30 @@ export const fileAnswerStyles: CSSResultGroup = [
       margin-block-start: 0;
     }
   `,
-  // Large text on a phone: a line's words go on under its sign, as beside it a long one would break.
+  // Attached: its name, its size and that it is there.
+  css`
+    .size {
+      color: var(--astl-ink-muted);
+    }
+    .zone .done {
+      display: flex;
+      gap: var(--astl-space-2);
+      margin-block: 0.625rem 0.875rem;
+    }
+    .done .icon {
+      block-size: 1lh;
+    }
+    .done:last-child {
+      margin-block-end: 0;
+    }
+  `,
+  // Large text on a phone: words go under their sign, on a line and on a button, where a long one has no room beside it.
   css`
     @container (max-inline-size: 10rem) {
+      button {
+        flex-wrap: wrap;
+        padding-inline: var(--astl-space-2);
+      }
       .zone .problem,
       .zone .done {
         display: block;
@@ -239,6 +260,9 @@ export const fileAnswerStyles: CSSResultGroup = [
   `,
 ];
 
+/** What a host takes that does not say (`FileStore.kinds`). */
+const TAKEN: readonly FileKind[] = ['image', 'pdf'];
+
 export abstract class FileAnswerElement extends SingleSlotElement {
   static override properties: PropertyDeclarations = {
     facts: { state: true },
@@ -279,8 +303,8 @@ export abstract class FileAnswerElement extends SingleSlotElement {
 
   /** What the question asks for and the host takes. */
   protected get kinds(): readonly FileKind[] {
-    const taken = this.context.fileStore?.kinds;
-    return this.asked.filter((kind) => taken?.includes(kind) ?? true);
+    const taken = this.context.fileStore?.kinds ?? TAKEN;
+    return this.asked.filter((kind) => taken.includes(kind));
   }
 
   /** What the question asks for. */
@@ -296,15 +320,15 @@ export abstract class FileAnswerElement extends SingleSlotElement {
   /** The attached file; `buttons` replace it and take it out, and are not there once handed in. */
   protected abstract renderAttached(buttons: TemplateResult | typeof nothing): TemplateResult;
   /** A small picture of the file on its way. */
-  protected abstract renderThumbnail(): TemplateResult;
+  protected abstract renderThumbnail(): TemplateResult | typeof nothing;
 
   /** Nobody takes a file here: no host does, or none of the kind asked for. */
   protected get off(): boolean {
     return !this.context.fileStore || this.kinds.length === 0;
   }
 
-  get pending(): boolean {
-    return this.sending !== null && !this.disabled;
+  get pending(): 'sending' | 'unkept' | null {
+    return this.sending !== null && !this.disabled ? 'sending' : null;
   }
 
   override units(): Units {
@@ -315,7 +339,7 @@ export abstract class FileAnswerElement extends SingleSlotElement {
   override setAnswers(answers: Answers): void {
     const value = answers[this.id];
     if (value === undefined) return;
-    this.#abort();
+    this.quit();
     this.problem = null;
     if (value !== this.value) this.#forget();
     super.setAnswers(answers);
@@ -336,8 +360,13 @@ export abstract class FileAnswerElement extends SingleSlotElement {
     super.disconnectedCallback();
     // The player moves its questions about (a page set in columns): only one that is gone for good stops sending.
     queueMicrotask(() => {
-      if (!this.isConnected) this.#abort();
+      if (!this.isConnected) this.quit();
     });
+  }
+
+  /** The question is gone for good, or starts over: nothing goes on without it. */
+  protected quit(): void {
+    this.#abort();
   }
 
   protected override willUpdate(_changed: PropertyValues): void {
@@ -359,13 +388,18 @@ export abstract class FileAnswerElement extends SingleSlotElement {
       this.shadowRoot?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
 
-  /** What the student chose, dropped or made: one file the question takes is sent, anything else only gets a word. */
-  protected take(files: readonly File[]): void {
+  /** What the student chose or dropped: one file, of a kind and a size the question takes; else they only get a word. */
+  #take(files: readonly File[]): void {
     const [file] = files;
     if (file === undefined || this.disabled || this.off) return;
     const words = files.length > 1 ? this.t('ui.one') : this.refusal(file);
-    if (words === null) this.send(file);
-    else this.#explain({ words });
+    if (words === null) this.chosen(file);
+    else this.explain({ words });
+  }
+
+  /** What becomes of a file the question takes: it is sent. */
+  protected chosen(file: File): void {
+    this.send(file);
   }
 
   protected send(file: File): void {
@@ -386,7 +420,7 @@ export abstract class FileAnswerElement extends SingleSlotElement {
       this.#abort();
       if ('address' in sent) this.#attach(file, sent.address);
       else {
-        this.#explain(
+        this.explain(
           sent.problem === 'refused'
             ? { words: sent.words }
             : { words: this.t('ui.failed', { name: file.name }), file },
@@ -409,7 +443,7 @@ export abstract class FileAnswerElement extends SingleSlotElement {
     this.announce(this.attachedText());
   }
 
-  #explain(problem: Problem): void {
+  protected explain(problem: Problem): void {
     this.problem = problem;
     this.announce(problem.words);
   }
@@ -489,7 +523,7 @@ export abstract class FileAnswerElement extends SingleSlotElement {
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
     this.over = false;
-    this.take([...event.dataTransfer.files]);
+    this.#take([...event.dataTransfer.files]);
   };
 
   readonly #onPick = (event: Event): void => {
@@ -497,14 +531,18 @@ export abstract class FileAnswerElement extends SingleSlotElement {
     const files = [...(input.files ?? [])];
     // The same file may be chosen again.
     input.value = '';
-    this.take(files);
+    this.#take(files);
   };
+
+  /** There is a line under the buttons, which says more of them: none beside an attached file, unless something went wrong. */
+  protected get noted(): boolean {
+    return this.value === '' || this.problem !== null;
+  }
 
   /** A button that opens the browser's picker, or the camera. */
   protected renderPicker(label: TemplateResult, accept: string, camera = false): TemplateResult {
-    // Beside an attached file there is no line under the buttons, unless something went wrong.
-    const note = this.value === '' || this.problem !== null ? 'note' : undefined;
-    return html`<button type="button" aria-describedby=${ifDefined(note)} @click=${openPicker}>${label}</button
+    const note = ifDefined(this.noted ? 'note' : undefined);
+    return html`<button type="button" aria-describedby=${note} @click=${openPicker}>${label}</button
       ><input type="file" hidden accept=${accept} capture=${camera ? 'environment' : nothing} @change=${this.#onPick} />`;
   }
 
@@ -545,10 +583,10 @@ export abstract class FileAnswerElement extends SingleSlotElement {
       ${this.renderNote()}`;
   }
 
-  /** The part of the question under its prompt, in the state it is in. */
-  protected renderZone(): TemplateResult {
+  /** The part of the question under its prompt, in the state it is in, or with `instead` in it. */
+  protected renderZone(instead: TemplateResult | null = null): TemplateResult {
     const { lang, dir } = this.uiLanguage;
-    const empty = this.value === '' && this.sending === null;
+    const empty = this.value === '' && this.sending === null && instead === null;
     const words = !empty
       ? null
       : this.off
@@ -560,13 +598,14 @@ export abstract class FileAnswerElement extends SingleSlotElement {
       return html`<div class="zone off" part="zone" lang=${lang} dir=${dir}><p>${this.t(words)}</p></div>`;
     return html`<div class="zone" part="zone" lang=${lang} dir=${dir} ?data-over=${this.over}>
       ${
-        this.sending !== null
+        instead ??
+        (this.sending !== null
           ? this.#renderSending(this.sending)
           : !empty
             ? this.renderAttached(this.disabled || this.off ? nothing : this.#renderButtons())
             : this.disabled
               ? this.renderNote()
-              : this.renderStart()
+              : this.renderStart())
       }
     </div>`;
   }
@@ -574,9 +613,26 @@ export abstract class FileAnswerElement extends SingleSlotElement {
   #renderButtons(): TemplateResult {
     return html`<div class="row">
       ${this.renderRetry()}
-      ${this.renderPicker(html`${FILE_ICONS.again}${this.t('ui.replace')}`, this.types.join())}
+      ${this.renderReplace()}
       <button type="button" @click=${this.takeOut}>${FILE_ICONS.remove}${this.t('ui.remove')}</button>
     </div>`;
+  }
+
+  /** The way to another file in place of the attached one. */
+  protected renderReplace(): TemplateResult {
+    return this.renderPicker(html`${FILE_ICONS.again}${this.t('ui.replace')}`, this.types.join());
+  }
+
+  /** The name and the size of a file, as far as they are known. */
+  protected renderFacts(facts: FileFacts | null): TemplateResult | typeof nothing {
+    if (facts === null) return nothing;
+    return html`${facts.name === '' ? nothing : html`<p><strong dir="auto">${fileName(facts.name)}</strong></p>`}
+      <p class="size">${sizeText(facts.size, this.context.locale, 'file')}</p>`;
+  }
+
+  /** That the file is there. */
+  protected renderDone(): TemplateResult {
+    return html`<p class="done">${FILE_ICONS.attached}<span>${this.attachedText()}</span></p>`;
   }
 
   /** A model answer under its name (`context.model`): what the file should show, in words. */

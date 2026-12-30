@@ -4,6 +4,7 @@ import type { FileStore } from '@astl/astrolabe/player';
 export function filesInMemory(): FileStore {
   const kept = new Map<string, File>();
   return {
+    kinds: ['image', 'pdf', 'audio'],
     async upload(file) {
       const address = crypto.randomUUID();
       kept.set(address, file);

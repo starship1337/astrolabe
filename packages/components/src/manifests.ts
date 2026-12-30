@@ -19,6 +19,7 @@ import { markWordsManifest } from './mark-words/manifest.js';
 import { matchManifest } from './match/manifest.js';
 import { memoryManifest } from './memory/manifest.js';
 import { orderManifest } from './order/manifest.js';
+import { recordingManifest } from './recording/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { timelineManifest } from './timeline/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
@@ -47,6 +48,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   longAnswerManifest,
   drawingManifest,
   uploadManifest,
+  recordingManifest,
   markWordsManifest,
   calloutManifest,
   hotspotManifest,

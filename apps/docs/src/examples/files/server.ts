@@ -12,6 +12,12 @@ const TYPES: readonly (readonly [type: string, start: RegExp])[] = [
   ['image/gif', /^GIF8[79]a/],
   ['image/avif', /^.{4}ftypavi[fs]/s],
   ['application/pdf', /^%PDF-/],
+  // Recordings, for a store that takes them: what browsers and phones make, and a sound file of any other program.
+  ['audio/mp4', /^.{4}ftyp(?!hei|mif|msf)/s],
+  ['audio/webm', /^.E\xdf\xa3/s],
+  ['audio/ogg', /^OggS/],
+  ['audio/mpeg', /^(ID3|\xff[\xe2\xe3\xf2\xf3\xfa\xfb])/],
+  ['audio/wav', /^RIFF.{4}WAVE/s],
 ];
 
 interface Kept {
@@ -42,7 +48,7 @@ export function createFiles(studentOf: (request: Request) => string | null) {
       if (!(file instanceof File)) return new Response(null, { status: 400 });
       const type = await typeOf(file);
       if (type === undefined)
-        return Response.json({ why: 'This file is neither a picture nor a PDF.' }, { status: 422 });
+        return Response.json({ why: 'This is not a picture, a PDF or a recording.' }, { status: 422 });
       const address = `/files/${crypto.randomUUID()}`;
       kept.set(address, { student, file, type });
       return Response.json({ address }, { status: 201 });

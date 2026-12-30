@@ -1,0 +1,11 @@
+{
+  "RECORDING_PROMPT_MISSING": "Recording {id} has no question: without it the student does not know what to record.",
+  "editor.label": "Voice recording",
+  "editor.max": "Longest recording, in seconds",
+  "editor.maxHelp": "Recordings work only on a page that has a place to keep them. Elsewhere the student reads to do it for the teacher in person.",
+  "editor.template.reading": "Reading aloud",
+  "template.prompt": "Type the task",
+  "template.reading.title": "Before the storm",
+  "template.reading.text": "The wind dropped and the birds went quiet. Far over the fields the sky turned the colour of slate. Then the first drop fell.",
+  "template.reading.question": "Read the text aloud, clearly and without hurry."
+}

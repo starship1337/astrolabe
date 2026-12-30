@@ -384,6 +384,32 @@ test('Given the page of <astl-upload>, When a visitor attaches a photo, Then it 
   await expect(question).not.toContainText('model.png');
 });
 
+test('Given the guide to files from students, When a visitor records and comes back, Then the recording is there from their own browser, and nothing was sent', async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') sent.push(request.url());
+  });
+  await page.goto(docs('/guides/files/#recordings'));
+  const question = page
+    .locator('astl-player[data-docs-live] astl-recording')
+    .filter({ has: page.locator('.zone') });
+  await question.getByRole('button', { name: 'Record' }).click();
+  await expect(question).toContainText('0:01 of 0:30');
+  await question.getByRole('button', { name: 'Stop' }).click();
+  await question.getByRole('button', { name: 'Keep the recording' }).click();
+  await expect(question).toContainText('The recording is attached.');
+  // The player saves a moment after the last change.
+  await expect
+    .poll(() => page.evaluate(() => Object.values(localStorage).some((work) => /recording\./.test(work))))
+    .toBe(true);
+  await page.reload();
+  await question.getByRole('button', { name: 'Play the recording' }).click();
+  await expect(question.getByRole('button', { name: 'Pause the recording' })).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
 test('Given the custom component guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({
   page,
 }) => {

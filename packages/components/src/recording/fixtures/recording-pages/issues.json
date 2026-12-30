@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#beat > p[1] > astl-gap#beats"
+  }
+]

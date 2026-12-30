@@ -1,6 +1,6 @@
 ---
-title: "Photos and files from students"
-description: "Where the files students attach go: a store you give the player, a server that keeps them, and what to mind when children send you photos."
+title: "Photos, files and recordings from students"
+description: "Where the files students attach go: a store you give the player, a server that keeps them, and what to mind when children send you photos and recordings of their voice."
 sidebar:
   label: Files from students
 ---
@@ -11,10 +11,11 @@ import browserStore from '../../../examples/files/browser-store.ts?raw';
 import memoryStore from '../../../examples/files/memory-store.ts?raw';
 import server from '../../../examples/files/server.ts?raw';
 import store from '../../../examples/files/store.ts?raw';
-import { filesExercise } from '../../../lib/examples.ts';
+import { filesExercise, recordingExercise } from '../../../lib/examples.ts';
 
 Some work is done on paper, or with scissors and glue. With [`<astl-upload>`](/reference/components/astl-upload/) a
-photo of it is the answer, or a PDF. Try it: this page keeps your file in your own browser and sends it nowhere.
+photo of it is the answer, or a PDF; with `<astl-recording>` it is [the student's voice](#recordings). Try it: this page
+keeps your file in your own browser and sends it nowhere.
 
 <LivePlayer source={filesExercise} persist />
 
@@ -35,7 +36,7 @@ Without one files are off: the question says that nothing can be attached here, 
 | `upload(file, { element, signal, progress })` | Keeps a file and resolves with `{ address }`, which is the student's answer from then on. `element` is the id of the question, `progress(fraction)` moves the bar the student sees, and `signal` says when to stop sending |
 | `open(address)`, optional | Resolves with the file, to show it when the page was loaded again. A smaller copy of a photo is enough. Without it the question shows the file's name |
 | `remove(address)`, optional | The student took this file out of the answer, or put another in its place |
-| `kinds`, optional | What you take, `['image']` or `['pdf']`; everything when left out. A question that asks for nothing of it is off |
+| `kinds`, optional | What you take, `['image', 'pdf']` when left out; name `'audio'` too for [recordings](#recordings). A question that asks for nothing of it is off |
 | `maxBytes`, optional | The largest file you take. A question's own `max` counts where it is lower |
 
 An address is any text of up to 2000 characters by which you know the file again, such as a path or an id. The player
@@ -65,6 +66,36 @@ browser can open a camera, on a phone or a tablet, there is a button for it, alw
 This is a handler of standard requests, like the one that [grades](/guides/html-with-backend/#run-it-on-your-platform),
 so it runs on the same platforms in the same way. The end-to-end tests of this repository attach files through these two
 files as they stand here.
+
+## Recordings
+
+A song, a rhythm or a text read aloud: with [`<astl-recording>`](/reference/components/astl-recording/) students record
+their answer, listen to it, record it again as often as they like and keep one. A recording made elsewhere can be
+chosen too. Nothing leaves the page before the student keeps it, and one not kept is no part of the work: whoever hands
+in without keeping it is asked first. Here it stays in your browser, as the photo above does:
+
+<LivePlayer source={recordingExercise} persist />
+
+A recording goes to the same store as a photo. What is different:
+
+- **Your store has to name it.** Recordings are off, and the question says so, until `kinds` has `'audio'`. A child's
+  voice is personal data, as a face is: find out first what consent your school needs, and turn them on then.
+
+  ```ts
+  player.fileStore = { ...files, kinds: ['image', 'pdf', 'audio'] };
+  ```
+
+- **The browser asks the student** whether the page may use the microphone, and only a page served over HTTPS (or from
+  `localhost`) can ask. An exercise in an `<iframe>` needs `allow="microphone"` on it, and a
+  [`Permissions-Policy`](/guides/security/#views-and-the-player) header of your site must not forbid the microphone. A
+  student without one, or who says no, reads why and can choose a file.
+- **The type of the file is the browser's.** It is MP4 with AAC where the browser records that, and WebM or Ogg with Opus
+  where it does not. Not every browser plays the last two, so turn them into MP4 or MP3 on your server where the teacher
+  may use another one.
+- **`maxBytes` limits the time as well.** A minute takes up to 780 kB. The student reads how long the recording may be:
+  as long as `max` of the question, or as long as fits in your largest file.
+- **Nothing is taken out of the sound.** Browsers can cancel echoes and noise. That is made for talking and spoils a
+  flute, so the question asks them not to.
 
 ## When the work is handed in
 
@@ -108,5 +139,5 @@ document.querySelector('astl-editor').fileStore = filesInMemory();
   deleted. A file whose address is in no answer after some days can go.
 - **A photo can say where it was taken**, and it can show faces. Take the metadata out on the server before anybody but
   the teacher sees it, keep photos no longer than you need them, and tell students and parents where they go.
-- **A Content Security Policy** needs `connect-src` for the address you send files to, and nothing for the pictures: the
-  player draws them itself, so `img-src` does not have to allow `blob:`.
+- **A Content Security Policy** needs `connect-src` for the address you send files to, and nothing for the pictures and
+  the recordings: the player draws and plays them itself, so neither `img-src` nor `media-src` has to allow `blob:`.

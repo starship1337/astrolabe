@@ -22,6 +22,9 @@ function ask<T>(mode: IDBTransactionMode, request: (kept: IDBObjectStore) => IDB
 }
 
 export const files: FileStore = {
+  // Recordings too: nobody else hears them.
+  kinds: ['image', 'pdf', 'audio'],
+
   async upload(file) {
     const address = crypto.randomUUID();
     await ask('readwrite', (kept) => {

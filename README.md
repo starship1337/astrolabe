@@ -129,6 +129,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 | `astl-long-answer` | An answer in the student's own words, marked by the teacher. | no: answers for the teacher | none |
 | `astl-drawing` | A sheet to draw, write and work out on, marked by the teacher. | no: answers for the teacher | none |
 | `astl-upload` | A photo of the student's work, or a PDF, marked by the teacher. | no: answers for the teacher | none |
+| `astl-recording` | Singing, a rhythm or reading aloud, marked by the teacher. | no: answers for the teacher | none |
 | `astl-mark-words` | The student highlights or crosses out words or letters in a text, in several colours too. | yes | `highlight` (default), `strike` |
 | `astl-callout` | A tip, information or a warning in a box. | no | none |
 | `astl-hotspot` | The student picks the right places on a picture. | yes | none |

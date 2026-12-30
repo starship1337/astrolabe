@@ -19,6 +19,7 @@ import { markWordsEditor } from './mark-words/editor.js';
 import { matchEditor } from './match/editor.js';
 import { memoryEditor } from './memory/editor.js';
 import { orderEditor } from './order/editor.js';
+import { recordingEditor } from './recording/editor.js';
 import { selectEditor } from './select/editor.js';
 import { timelineEditor } from './timeline/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
@@ -47,6 +48,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   longAnswerEditor,
   drawingEditor,
   uploadEditor,
+  recordingEditor,
   markWordsEditor,
   calloutEditor,
   hotspotEditor,

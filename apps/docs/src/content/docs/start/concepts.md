@@ -45,7 +45,7 @@ question with several answers has one `flag` slot per option. Answers are string
 | `open` | what the student wrote: stored with the attempt for the teacher, never graded |
 | `writing` | what the student wrote with bold, lists, formulas and drawings ([its format](/reference/formatted-answers/)): stored for the teacher the same way |
 | `drawing` | what the student drew ([its format](/reference/drawings/#the-answer)): stored for the teacher the same way |
-| `file` | the address your page gave to a photo or a file the student attached ([files from students](/guides/files/)): stored for the teacher the same way |
+| `file` | the address your page gave to a photo, a file or a recording of the student's ([files from students](/guides/files/)): stored for the teacher the same way |
 
 An answer is at most 500 characters, 2000 for an `open` or a `file` slot, 20,000 for a `writing` slot and 100,000 for a
 `drawing` or for all the drawings in a text, counted in Unicode code points (a Polish letter counts one); a longer one

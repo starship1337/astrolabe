@@ -1,0 +1,44 @@
+[
+  {
+    "name": "a recording: its address is kept for the teacher, never graded",
+    "answers": {
+      "song": "files/song.wav"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "a file of another kind: the page knows what it took",
+    "answers": {
+      "song": "files/words.pdf"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: a list",
+    "answers": {
+      "song": ["files/song.wav"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

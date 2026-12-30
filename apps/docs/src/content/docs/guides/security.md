@@ -90,6 +90,9 @@ each item says why it matters.
   from another origin load with CORS: the asset host must send `Access-Control-Allow-Origin` for the video and its
   captions.
 
+- **The microphone** is asked for only by a [recording](/guides/files/#recordings), as the student presses "Record", and only
+  where your page takes recordings. Where it takes none, `Permissions-Policy: microphone=()` turns the microphone off for
+  the whole site. Where it does, leave `microphone` out of that header, or write `microphone=(self)`.
 - **Pin bundle versions.** Load an exact version from a CDN, ideally with Subresource Integrity
   (`<script type="module" src="..." integrity="sha384-..." crossorigin="anonymous">`), or serve the files yourself.
 - **Authenticated endpoints.** `endpoint` sends requests with the browser's default credentials (same origin).

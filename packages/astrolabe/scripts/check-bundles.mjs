@@ -201,8 +201,10 @@ const BUDGETS = {
   // whether the card has a margin now) came to 135.2 / 46.2. The rest of them comes with the views that have any
   // (`notes` below). 135.5 / 46.5 until 2026-12-30: files from students (one more type among the lazy elements and in the
   // notebook look, the host's place for them given to every element, asking before a hand-in while one is on its way, in
-  // en and pl) came to 136.2 / 46.6. The rest of it comes with the element.
-  firstLoad: { raw: 136.5 * KIB, gzip: 46.75 * KIB },
+  // en and pl) came to 136.2 / 46.6. The rest of it comes with the element. 136.5 raw until 2026-12-30: recordings (one
+  // more type among the lazy elements and in the notebook look, asking before a hand-in for one that was not kept) came to
+  // 136.6. The rest of them comes with their element.
+  firstLoad: { raw: 136.75 * KIB, gzip: 46.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -781,8 +783,10 @@ const BUDGETS = {
   // margin notes (see `editorFirstLoad` and `notes`; one on the surface with its keys and commands, what it points at
   // with the id it gets, its fields in the style form) came to 2760.8 / 815.0. 2761.25 / 815.5 until 2026-12-30: files
   // from students (the element that sends one and shows it, its definition with its issues, its card, their strings in en
-  // and pl) came to 2784.1 / 821.9.
-  standalone: { raw: 2784.5 * KIB, gzip: 822.25 * KIB },
+  // and pl) came to 2784.1 / 821.9. 2784.5 / 822.25 until 2026-12-30: recordings (the element with the browser's
+  // recorder, what it plays and the drawing of a sound, its definition, its card, their strings in en and pl) came to
+  // 2806.7 / 829.0.
+  standalone: { raw: 2807.25 * KIB, gzip: 829.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

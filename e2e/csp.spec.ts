@@ -966,6 +966,27 @@ test('Given the strict CSP and a page that keeps files, When a student attaches 
   expect(await violations(page)).toEqual([]);
 });
 
+test('Given the strict CSP and a page that takes recordings, When a student records, keeps it and plays it after a reload, Then it is heard with no media from the memory of the page, and no policy is violated', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'recording/recording-basic', 'persist', '/recordings.js');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const question = player(page).locator('astl-recording');
+  const button = (name: string) => question.getByRole('button', { name, exact: true });
+  await button('Record').click();
+  await expect(question).toContainText('0:01 of 1:00');
+  await button('Stop').click();
+  await button('Keep the recording').click();
+  await expect(question).toContainText('The recording is attached.');
+  await page.reload();
+  await waitReady(page);
+  await button('Play the recording').click();
+  await expect(button('Pause the recording')).toBeVisible();
+  await expect(button('Play the recording')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
 test('Given a view with styles, When the module of styles cannot be fetched, Then the exercise still plays, unstyled', async ({
   page,
 }) => {

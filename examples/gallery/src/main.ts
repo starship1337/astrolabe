@@ -166,7 +166,7 @@ async function play(player: AstlPlayer, model: FixtureModel, state: State, page:
   }
   if (page > 0) player.goTo(page);
   await player.updateComplete;
-  await filesShown(player.shadowRoot?.querySelectorAll('astl-upload') ?? []);
+  await filesShown(player.shadowRoot?.querySelectorAll('astl-upload, astl-recording') ?? []);
 }
 
 async function render(models: readonly FixtureModel[]): Promise<void> {

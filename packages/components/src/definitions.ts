@@ -23,6 +23,7 @@ import { markWordsDefinition } from './mark-words/definition.js';
 import { matchDefinition } from './match/definition.js';
 import { memoryDefinition } from './memory/definition.js';
 import { orderDefinition } from './order/definition.js';
+import { recordingDefinition } from './recording/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { timelineDefinition } from './timeline/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
@@ -51,6 +52,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   longAnswerDefinition,
   drawingDefinition,
   uploadDefinition,
+  recordingDefinition,
   markWordsDefinition,
   calloutDefinition,
   hotspotDefinition,

@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "c6985bc593402e3d4ae1b2822252c866d2d8a53422d1b8bd7e0589da9a40493e",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "k6rjn6v267d4xlfns": {
+      "kind": "file",
+      "group": "k6rjn6v267d4xlfns",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "k6rjn6v267d4xlfns": {
+      "points": 3,
+      "criteria": [
+        {
+          "id": "k5k735iidusui76ea",
+          "html": "Your name and how old you are",
+          "points": 1
+        },
+        {
+          "id": "k36hk6og2xwtsiosy",
+          "html": "Two things you like, each with a reason",
+          "points": 2
+        }
+      ],
+      "modelAnswer": "Hi, I am Sam and I am eleven. I like swimming because the water is quiet, and maps because each one is a small world.",
+      "graderNote": "Do not mark the accent."
+    }
+  }
+}

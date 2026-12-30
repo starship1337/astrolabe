@@ -1,8 +1,8 @@
 /**
- * A photo or a file as an answer (`<astl-upload>`) on a page whose server keeps files, with the code the docs give a
- * host for it (apps/docs/src/examples/files): the browser's own picker, a real drag from the desktop, a real
- * connection, and the way back after a reload. What the question says and shows in each state is in its browser tests
- * (packages/components/src/upload).
+ * A photo or a file (`<astl-upload>`) and a recording (`<astl-recording>`) as answers on a page whose server keeps files,
+ * with the code the docs give a host for it (apps/docs/src/examples/files): the browser's own picker and recorder, a
+ * real drag from the desktop, a real connection, and the way back after a reload. What the questions say and show in
+ * each state is in their browser tests (packages/components/src/upload and recording).
  */
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type Request, test } from '@playwright/test';
@@ -35,13 +35,54 @@ const photo = async (page: Page, name: string): Promise<Picked> => ({
   buffer: await page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 300 } }),
 });
 
-/** The exercise on the page of a host that keeps files, or, without `files`, of one that does not. */
-async function visit(page: Page, exercise: string, { mode = 'practice', files = true } = {}): Promise<void> {
+/** A recording made elsewhere, `seconds` of a buzz. */
+const wav = (name: string, seconds: number): Picked => {
+  const [rate, bytes] = [8000, 8000 * 2 * seconds];
+  const buffer = Buffer.alloc(44 + bytes);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + bytes, 4);
+  buffer.write('WAVEfmt ', 8);
+  for (const [at, value] of [
+    [16, 16],
+    [24, rate],
+    [28, rate * 2],
+    [40, bytes],
+  ] as const)
+    buffer.writeUInt32LE(value, at);
+  for (const [at, value] of [
+    [20, 1],
+    [22, 1],
+    [32, 2],
+    [34, 16],
+  ] as const)
+    buffer.writeUInt16LE(value, at);
+  buffer.write('data', 36);
+  for (let i = 0; i < bytes / 2; i++) buffer.writeInt16LE(i % 40 < 20 ? 9000 : -9000, 44 + i * 2);
+  return { name, mimeType: 'audio/wav', buffer };
+};
+
+interface Visit {
+  readonly mode?: 'practice' | 'test';
+  /** The script that gives the player the host's store; null on a page with no place for files. */
+  readonly store?: '/files.js' | '/recordings.js' | null;
+  /** More headers of the page. */
+  readonly headers?: Readonly<Record<string, string>>;
+}
+/** The exercise on the page of a host. */
+async function visit(
+  page: Page,
+  exercise: string,
+  { mode = 'practice', store = '/files.js', headers = {} }: Visit = {},
+): Promise<void> {
   await page.route(`${FIXTURES_ORIGIN}/?*`, async (route) => {
     const response = await route.fetch();
     const html = (await response.text()).replace('<astl-player ', '<astl-player persist ');
-    const store = '<script type="module" src="/files.js"></script></head>';
-    await route.fulfill({ response, body: files ? html.replace('</head>', store) : html });
+    const script = `<script type="module" src="${store}"></script></head>`;
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), ...headers },
+      body: store === null ? html : html.replace('</head>', script),
+    });
   });
   await page.goto(`${FIXTURES_ORIGIN}/?${new URLSearchParams({ exercise, mode })}`);
   await waitReady(page);
@@ -50,7 +91,7 @@ async function visit(page: Page, exercise: string, { mode = 'practice', files = 
 /** A question the player shows, not the source a page with the answers in it holds. */
 const question = (page: Page, n = 0) =>
   player(page)
-    .locator('astl-upload')
+    .locator('astl-upload, astl-recording')
     .filter({ has: page.locator('.zone') })
     .nth(n);
 /** What the question holds for the teacher. */
@@ -173,7 +214,7 @@ test('Given a file the question or the page does not take, When the student pick
   expect(requests).toEqual([]);
   // The host looks into the file itself, and says so in its own words.
   await input.setInputFiles({ ...pdf('story.pdf'), buffer: Buffer.from('<h1>My story</h1>') });
-  await expect(question(page)).toContainText('This file is neither a picture nor a PDF.');
+  await expect(question(page)).toContainText('This is not a picture, a PDF or a recording.');
   expect(said(requests)).toEqual(['POST /files']);
   expect(await answer(page)).toBe('');
   await input.setInputFiles(pdf('story.pdf'));
@@ -223,7 +264,7 @@ test('Given a phone whose connection breaks, When the photo does not arrive, The
 test('Given a page with no place for files, When a student opens the question, Then it says so with no button, and the hand-in asks for nothing and sends no answer', async ({
   page,
 }) => {
-  await visit(page, 'upload/upload-basic', { mode: 'test', files: false });
+  await visit(page, 'upload/upload-basic', { mode: 'test', store: null });
   await expect(question(page)).toContainText(
     'Files cannot be attached here. Do the work on paper and show it to your teacher.',
   );
@@ -237,4 +278,118 @@ test('Given a page with no place for files, When a student opens the question, T
   await page.goto(`${STATIC_ORIGIN}/e2e/fixtures/upload/upload-basic.html`);
   await waitReady(page);
   await expect(question(page)).toContainText('Files cannot be attached here.');
+});
+
+test('Given a page that takes recordings and only a keyboard, When a student records, listens, records again, comes back after a reload and hands in, Then the recording plays each time and the teacher gets the address of the last', async ({
+  page,
+}) => {
+  await visit(page, 'recording/recording-pages', { mode: 'test', store: '/recordings.js' });
+  const requests = toFiles(page);
+  const button = (name: string) => question(page).getByRole('button', { name, exact: true });
+  /** Records a second and listens to it, from the button named so. */
+  const record = async (from: string) => {
+    await reach(page, from);
+    await page.keyboard.press('Enter');
+    await expect(question(page)).toContainText('Recording');
+    await expect(question(page)).toContainText('0:01 of 0:15');
+    // The focus goes on to what comes next by itself.
+    await expect(button('Stop')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button('Play the recording')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button('Pause the recording')).toBeFocused();
+    await expect(button('Play the recording')).toBeFocused();
+  };
+  await page.keyboard.press('Tab');
+  await player(page).locator('astl-gap input').first().focus();
+  await page.keyboard.type('3');
+  await record('Record');
+  // Theirs alone until they keep it.
+  expect([said(requests), await answer(page)]).toEqual([[], '']);
+  await expectNoSeriousViolations(page);
+  await reach(page, 'Keep the recording');
+  await page.keyboard.press('Enter');
+  await expect(question(page)).toContainText('The recording is attached.');
+  const first = await answer(page);
+  expect(first).toMatch(ADDRESS);
+  expect(said(requests)).toEqual(['POST /files']);
+  // The server looked into the file, and knows it for a sound.
+  const { headers } = await page.evaluate(async (address) => {
+    const response = await fetch(address);
+    return { headers: Object.fromEntries(response.headers) };
+  }, first);
+  expect(headers['content-type']).toMatch(/^audio\/(mp4|webm|ogg)$/);
+
+  requests.length = 0;
+  await page.reload();
+  await waitReady(page);
+  await button('Play the recording').focus();
+  expect(await answer(page)).toBe(first);
+  expect(said(requests)).toEqual(['GET /files/…']);
+  await page.keyboard.press('Enter');
+  await expect(button('Pause the recording')).toBeFocused();
+  await expect(button('Play the recording')).toBeFocused();
+
+  await record('Record again');
+  expect(await answer(page)).toBe(first);
+  await reach(page, 'Keep the recording');
+  await page.keyboard.press('Enter');
+  await expect(question(page)).toContainText('The recording is attached.');
+  const second = await answer(page);
+  expect(second).toMatch(ADDRESS);
+  expect(second).not.toBe(first);
+  await expect.poll(() => said(requests)).toEqual(['GET /files/…', 'POST /files', 'DELETE /files/…']);
+
+  const submit = page.waitForRequest((request) => request.url().endsWith('/submit'));
+  await reach(page, LABELS.next);
+  await page.keyboard.press('Enter');
+  await reach(page, LABELS.submit);
+  await page.keyboard.press('Enter');
+  await confirmSubmit(page);
+  expect(Object.values((await submit).postDataJSON().answers)).toEqual(['3', second]);
+});
+
+test('Given a page whose own policy forbids the microphone, When a student records on a phone, Then they read why, and a recording of theirs is listened to and kept', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await visit(page, 'recording/recording-basic', {
+    store: '/recordings.js',
+    headers: { 'permissions-policy': 'microphone=()' },
+  });
+  const requests = toFiles(page);
+  const button = (name: string) => question(page).getByRole('button', { name, exact: true });
+  await button('Record').tap();
+  await expect(question(page)).toContainText('Your browser does not allow the microphone.');
+  await expectNoSidewaysScroll(page);
+  await expectNoSeriousViolations(page);
+
+  const input = question(page).locator('input[type="file"]');
+  await input.setInputFiles({ ...wav('song.wav', 1), buffer: Buffer.from('<h1>My song</h1>') });
+  await expect(question(page)).toContainText('“song.wav” cannot be played here.');
+  await input.setInputFiles(wav('song.wav', 2));
+  await button('Play the recording').tap();
+  await expect(question(page)).toContainText('0:01 of 0:02');
+  await expect(button('Play the recording')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  expect(requests).toEqual([]);
+  await button('Keep the recording').tap();
+  await expect(question(page)).toContainText('The recording is attached.');
+  expect(await answer(page)).toMatch(ADDRESS);
+  await context.close();
+});
+
+test('Given a page that takes files and never said it takes recordings, When a student opens the question, Then it asks for the teacher in person', async ({
+  page,
+}) => {
+  await visit(page, 'recording/recording-basic');
+  await expect(question(page)).toContainText(
+    'You cannot record here. Practise out loud, then do it for your teacher.',
+  );
+  await expect(question(page).getByRole('button')).toHaveCount(0);
 });

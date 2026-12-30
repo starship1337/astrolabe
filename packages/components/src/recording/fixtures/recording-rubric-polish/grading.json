@@ -1,0 +1,22 @@
+[
+  {
+    "name": "a recording: its address is kept for the teacher, never graded",
+    "answers": {
+      "pogoda": "files/pogoda.wav"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

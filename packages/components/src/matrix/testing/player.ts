@@ -95,10 +95,11 @@ export async function settle(mounted: Mounted): Promise<void> {
   // to drag onto, whose fields stand on the picture or in a list (its buttons re-made under a Tab walk otherwise), and
   // the elements laid out by their own width (a true or false, a picture with labels, a match with lines, a board), a
   // diagram, whose nodes the player places a frame after it learns its width, a chart, drawn a frame after it, steps,
-  // which stand in a row where they fit, and margin notes, which stand in the margin where there is one.
+  // which stand in a row where they fit, margin notes, which stand in the margin where there is one, and a recording,
+  // drawn with as many lines as its width holds.
   if (
     mounted.root.querySelector(
-      '.astl-table, astl-timeline, astl-image-drop, astl-true-false, astl-image-label, astl-match, astl-drawing, astl-diagram, astl-chart, astl-steps, astl-note',
+      '.astl-table, astl-timeline, astl-image-drop, astl-true-false, astl-image-label, astl-match, astl-drawing, astl-diagram, astl-chart, astl-steps, astl-note, astl-recording',
     ) !== null
   ) {
     for (let frame = 0; frame < 3; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));

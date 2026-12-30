@@ -62,7 +62,7 @@ The player loads the first of these that it finds:
 | `view` | `string`: the view HTML to play. Setting it loads it. Default `''`. |
 | `policy` | `AttemptPolicy`: which buttons and rules apply. Default `PRACTICE_POLICY`. Changing it reloads the view and keeps the answers. |
 | `checker` | `Checker \| null`: grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
-| `fileStore` | `FileStore \| null`: where the files go that students attach to their answers ([Files from students](/guides/files/)). Default `null`: files are off, and a question that asks for one says so. A change applies at once. |
+| `fileStore` | `FileStore \| null`: where the files and the recordings go that students answer with ([Files from students](/guides/files/)). Default `null`: files are off, and a question that asks for one says so. Recordings are off until its `kinds` name `'audio'`. A change applies at once. |
 | `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`), in the order the student saw (`Snapshot.seed`), whatever the policy's `seed`. It wins over what `persist` kept. Default `null`. |
 | `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist`, `bookView`, `bookChoice`, `scratchpad` | The attributes above. |
 | `state` (read only) | `AttemptState`: `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
@@ -129,7 +129,7 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Show the model answer" under [an open question that has one](#comparing-an-open-answer); "Start over" once every question has a result, which asks first where it would take an answer for the teacher, one still being sent included, or a [scratchpad](#scratchpads). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
+| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Show the model answer" under [an open question that has one](#comparing-an-open-answer); "Start over" once every question has a result, which asks first where it would take an answer for the teacher, one still being sent or not kept yet included, or a [scratchpad](#scratchpads). Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty or a file is still being sent; shows what `reveal` allows |
 | `review` | none | read only |
 
@@ -677,6 +677,7 @@ in parts also lists its `groupIds` and gets their verdicts in `feedback.groups`,
 items (the rows of a grid with several ticks) gets the items' in `feedback.items`. An open answer's element shows a
 [model answer](#comparing-an-open-answer) where its context has a `model`, and with `openWindow()` a host opens it over the
 whole window, as an editor does for an author to make one. One that takes [files](/guides/files/) finds the page's place
-for them in its context (`PlayerContext.fileStore`), and says with `pending` that one is still on its way. The base classes
+for them in its context (`PlayerContext.fileStore`), and says with `pending` that one is still on its way, or a recording
+not kept yet. The base classes
 `AstlElement` and `SingleSlotElement` in `@astl/player` implement most of it; see
 [Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astl/player/).

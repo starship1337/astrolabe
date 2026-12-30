@@ -57,6 +57,7 @@ const PROMPTS = [
   'astl-match',
   'astl-memory',
   'astl-order',
+  'astl-recording',
   'astl-timeline',
   'astl-true-false',
   'astl-upload',

@@ -1133,8 +1133,9 @@ Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A 
 answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded. Slots of the
 kinds `writing` ([formatted answers](/reference/formatted-answers/): a long answer with `tools`, for text with bold,
 lists, formulas and drawings), `drawing` ([`<astl-drawing>`](/reference/drawings/#the-board), a board to draw and
-work out on) and `file` ([`<astl-upload>`](/reference/components/astl-upload/), a photo of work done on paper, or a PDF)
-work the same way, and the rules below hold for all of them.
+work out on) and `file` ([`<astl-upload>`](/reference/components/astl-upload/), a photo of work done on paper, or a PDF,
+and [`<astl-recording>`](/reference/components/astl-recording/), the student's voice) work the same way, and the rules
+below hold for all of them.
 
 - Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it). The one
   exception is an element that a boolean attribute marked `ungraded` in its type's manifest leaves ungraded (a choice's

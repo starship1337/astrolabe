@@ -92,6 +92,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
     'camera',
     svg`<path d="M2.5 6.5h3.4L7.4 4h5.2l1.5 2.5h3.4v9.5h-15z"/><path d="M10 8a3.1 3.1 0 1 0 0 6.2a3.1 3.1 0 1 0 0-6.2z"/>`,
   ],
+  // A recording of the student's: a microphone.
+  [
+    'microphone',
+    svg`<path d="M10 2.8a2.6 2.6 0 0 1 2.6 2.6v4.4a2.6 2.6 0 0 1-5.2 0V5.4A2.6 2.6 0 0 1 10 2.8zM4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 14.8v2.6M7.2 17.4h5.6"/>`,
+  ],
   // Help for students: a bulb, an "i" in a circle, a speech bubble.
   [
     'help-hint',

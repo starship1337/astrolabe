@@ -34,7 +34,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     // Greyscale text on every system: Linux's subpixel (LCD) text puts coloured fringes on the edges of glyphs, which
     // the colour checks of the screenshots (forced-colors.spec.ts) would count as an author's colour.
-    launchOptions: { args: ['--disable-lcd-text'] },
+    // The microphone is a machine of the browser's own that beeps once a second, and every page may use it: nobody is
+    // there to be asked, and a test needs no sound of the room.
+    launchOptions: {
+      args: ['--disable-lcd-text', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    },
   },
   projects: [{ name: 'chromium' }],
   webServer: [

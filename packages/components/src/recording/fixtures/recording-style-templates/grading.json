@@ -1,0 +1,23 @@
+[
+  {
+    "name": "both recorded",
+    "answers": {
+      "owl": "files/owl.wav",
+      "rain": "files/rain.wav"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

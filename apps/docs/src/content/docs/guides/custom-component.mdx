@@ -116,8 +116,9 @@ logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-
 
 What an element keeps beside its answers (the order the student sees, a digit carried on paper) it gives in
 `getUiState()` and takes back in `setUiState(state)`, so a reload does not lose it. It goes with the next answer; an
-element where it changes alone says so with an `astl-change` event without answers, `{ answers: {} }`. While an answer is
-still on its way, a file being sent say, `pending` is `true`, and the player asks before it hands in without it.
+element where it changes alone says so with an `astl-change` event without answers, `{ answers: {} }`. `pending` says that
+something of the student's is no answer yet: `'sending'` for a file on its way, `'unkept'` for a recording they have not
+kept. The player then asks before it hands in without it.
 
 A picture in a child is an `<img>` or an [`<astl-figure>`](/reference/content-format/#figures-and-graphs), which its
 author drew. `PICTURES` of `@astl/core` selects both, and both say what they show in `alt`. A copy of a figure draws

@@ -1,12 +1,12 @@
 /**
- * Where a host keeps the files its students attach to their answers: a photo of a page, a PDF. The player keeps none and
- * knows no address to send one to: the host takes each file (`AstlPlayer.fileStore`) and gives it an address, which is
- * the answer. Without a store files are off, and a question that asks for one says so.
+ * Where a host keeps the files its students attach to their answers: a photo of a page, a PDF, a recording. The player
+ * keeps none and knows no address to send one to: the host takes each file (`AstlPlayer.fileStore`) and gives it an
+ * address, which is the answer. Without a store files are off, and a question that asks for one says so.
  */
 import type { ElementContext } from '@astl/core';
 
-/** What a file is: a picture or a PDF document. */
-export type FileKind = 'image' | 'pdf';
+/** What a file is: a picture, a PDF document or a recording of a sound. */
+export type FileKind = 'image' | 'pdf' | 'audio';
 
 export interface FileUploadOptions {
   /** View element id of the question the file answers. */
@@ -21,7 +21,10 @@ export interface FileUploadOptions {
 }
 
 export interface FileStore {
-  /** What the host takes; default everything. For a question that asks for none of it files are off. */
+  /**
+   * What the host takes; default pictures and PDF documents. A recording is a student's voice, often a child's, which
+   * asks for a consent of its own: name `audio` to take them. For a question that asks for none of these files are off.
+   */
   readonly kinds?: readonly FileKind[];
   /** The largest file the host takes, in bytes. A question's own limit counts where it is lower. */
   readonly maxBytes?: number;

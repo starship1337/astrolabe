@@ -32,7 +32,7 @@ import { testFiles } from '../testing/files.js';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { named } from '../testing/names.js';
 import { allSeen, stops } from '../testing/ring.js';
-import { brokenWords } from '../testing/words.js';
+import { brokenWords, outOf } from '../testing/words.js';
 import { uploadElement } from './element.js';
 
 beforeAll(async () => {
@@ -903,8 +903,10 @@ describe('the look', () => {
           // The long name of a file breaks where it has to.
           const words = brokenWords(m.root).filter((word) => !/\d/.test(word));
           expect(words, `${locale}, ${state}`).toEqual([]);
-          for (const one of m.root.querySelectorAll('button'))
+          for (const one of m.root.querySelectorAll('button')) {
             expect(one.scrollWidth, `${locale}, ${state}: ${text(one)}`).toBeLessThanOrEqual(one.clientWidth);
+            expect(outOf(one, '.zone'), `${locale}, ${state}: ${text(one)}`).toBeLessThanOrEqual(0);
+          }
         }
         document.body.replaceChildren();
       }

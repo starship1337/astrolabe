@@ -5,7 +5,8 @@
 // an engine with their definitions, pages that register their elements, views under /testing/v/ and attempts under
 // /testing/api/attempts/.
 // It is also the host of the docs' guide on students' files, with the code that stands there: files under /files, and
-// /files.js, which gives a page's player its store. No page loads that script by itself: files are off by default.
+// /files.js, which gives a page's player its store, or /recordings.js, whose store takes recordings too. No page loads
+// these scripts by itself: files are off by default.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
@@ -36,15 +37,25 @@ const testApp = await createTestApp(
 );
 const files = createFiles(() => 'the one student');
 const store = new URL('../../apps/docs/src/examples/files/store.ts', import.meta.url);
-const filesScript = `${stripTypeScriptTypes(await readFile(store, 'utf8')).replace('@astl/astrolabe/player', '/astrolabe-player.js')}
+const storeScript = stripTypeScriptTypes(await readFile(store, 'utf8')).replace(
+  '@astl/astrolabe/player',
+  '/astrolabe-player.js',
+);
+const storeScripts = {
+  '/files.js': `${storeScript}
 document.querySelector('astl-player').fileStore = files;
-`;
+`,
+  '/recordings.js': `${storeScript}
+document.querySelector('astl-player').fileStore = { ...files, kinds: ['image', 'pdf', 'audio'] };
+`,
+};
 const port = Number(process.env.PORT ?? 8791);
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
-  if (url.pathname === '/files.js') {
+  const script = storeScripts[url.pathname];
+  if (script !== undefined) {
     res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
-    return res.end(filesScript);
+    return res.end(script);
   }
   // A student who stops sending leaves half a form.
   if (/^\/files(\/|$)/.test(url.pathname)) return respond(req, res, files).catch(() => res.destroy());

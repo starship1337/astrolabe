@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "e73f9316ce7501307dbac0123daf28ac7a07d99d6fe31cb9ec7ffb981f2707a0",
+  "pages": [
+    {
+      "id": "kkvskqpzeywk3tlh5",
+      "label": "The beat",
+      "slots": 2,
+      "maxScore": 1
+    },
+    {
+      "id": "kotgjez5cpgalcq4h",
+      "label": "The tune",
+      "slots": 1,
+      "maxScore": 0
+    }
+  ],
+  "elements": {
+    "astl-gap": 1,
+    "astl-recording": 2
+  },
+  "slots": 3,
+  "open": ["ksvty3twcfqe2ca3g", "kbyxz2pm54j2bresq"],
+  "groups": 1,
+  "maxScore": 1,
+  "words": 26,
+  "extra": {}
+}

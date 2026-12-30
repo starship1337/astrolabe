@@ -1,0 +1,22 @@
+[
+  {
+    "name": "a recording: its address is kept for the teacher, never graded",
+    "answers": {
+      "czytanie": "files/czytanie.wav"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

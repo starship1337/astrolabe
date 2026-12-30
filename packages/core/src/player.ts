@@ -82,10 +82,11 @@ export interface PlayerElementApi {
   /** Progress units, e.g. 3 of 5 cards placed; 0 of 0 while the element takes no answer. */
   units(): Units;
   /**
-   * An answer is on its way (a file being sent), so a hand-in now would go without it: the player asks first. A change
-   * of it that changes no answer sends a `PlayerEvent.change` with none. Absent where there is no such wait.
+   * Work that is no answer yet, so a hand-in now would go without it and the player asks first: `sending`, a file on
+   * its way; `unkept`, a recording the student makes or has not kept. A change of it that changes no answer sends a
+   * `PlayerEvent.change` with none. Null or absent where there is none.
    */
-  readonly pending?: boolean;
+  readonly pending?: 'sending' | 'unkept' | null;
   /** Called by the player once, before the first render. Elements must work with a default context too. */
   attach(context: ElementContext): void;
   /**

@@ -1074,7 +1074,7 @@ export class AstlPlayer extends LitElement {
 
   #onSubmit(): void {
     if (!this.#controller?.canSubmit()) return;
-    if (this.#emptyCount() === 0 && !this.#pending) {
+    if (this.#emptyCount() === 0 && this.#pending === null) {
       void this.submit();
       return;
     }
@@ -1083,7 +1083,7 @@ export class AstlPlayer extends LitElement {
 
   /** "Start over" at the foot asks first where it would take what nobody types again in a moment. */
   #onReset(): void {
-    if (this.#scratched || this.#openAnswers().answered > 0 || this.#pending) this.#ask('reset');
+    if (this.#scratched || this.#openAnswers().answered > 0 || this.#pending !== null) this.#ask('reset');
     else this.reset();
   }
 
@@ -1102,12 +1102,12 @@ export class AstlPlayer extends LitElement {
     const handIn = asking === 'submit';
     const count = handIn ? this.#emptyCount() : 0;
     // What it asks about may be over while it asks: the file has been sent, or it failed, as its question then says.
-    const settled = handIn && count === 0 && !this.#pending;
+    const settled = handIn && count === 0 && this.#pending === null;
     const question = !handIn
       ? t('confirm.reset', { scratchpad: this.#scratched ? 'used' : 'empty' })
       : settled
         ? t('confirm.settled')
-        : t('confirm.empty', { count, pending: this.#pending ? 'file' : 'none' });
+        : t('confirm.empty', { count, pending: this.#pending ?? 'none' });
     const back = () => {
       this.#asking = null;
       this.requestUpdate();
@@ -2327,9 +2327,11 @@ export class AstlPlayer extends LitElement {
     return empty;
   }
 
-  /** An answer is still on its way: a file being sent. */
-  get #pending(): boolean {
-    return this.#mounted.some(({ element }) => element.pending === true);
+  /** What is no answer yet: a file still being sent, a recording the student has not kept. */
+  get #pending(): 'sending' | 'unkept' | null {
+    const all = this.#mounted.map(({ element }) => element.pending);
+    // What waits for the student first: a file on its way may be there by the time they have answered.
+    return all.includes('unkept') ? 'unkept' : all.includes('sending') ? 'sending' : null;
   }
 
   /** Answered and all progress units of page `index`; 0 of 0 when it has nothing to answer. */

@@ -1,7 +1,7 @@
 /**
- * A host's place for files, for tests and the gallery (`AstlPlayer.fileStore`): it takes every file and keeps it in
- * memory under `files/<name>`, and opens any such address, a fixture's too, with a picture it draws or an empty PDF, by
- * the ending of the name. Nothing leaves the page. Test-only (excluded from the build).
+ * A host's place for files, for tests and the gallery (`AstlPlayer.fileStore`): it takes every file, recordings too, and
+ * keeps it in memory under `files/<name>`, and opens any such address, a fixture's too, with a picture it draws, a tune it
+ * plays or an empty PDF, by the ending of the name. Nothing leaves the page. Test-only (excluded from the build).
  */
 import type { PlayerElementApi } from '@astl/core';
 import type { FileStore } from '@astl/player';
@@ -19,6 +19,7 @@ const TYPES: Readonly<Record<string, string>> = {
   png: 'image/png',
   webp: 'image/webp',
   pdf: 'application/pdf',
+  wav: 'audio/wav',
 };
 
 /** The Sun's planets, in their order: a colour and a size. */
@@ -59,25 +60,64 @@ async function photo(address: string, type: string): Promise<Blob> {
   return canvas.convertToBlob({ type });
 }
 
-/** The questions answered with a file show it: the host has opened it, and a picture is drawn. */
+/** Notes a second, and samples. */
+const [NOTES, RATE] = [4, 8000];
+
+/** A tune on a glockenspiel, a WAV file: a note for each sign of the address, high and loud by its code. */
+function tune(address: string): ArrayBuffer {
+  const samples = Int16Array.from({ length: (address.length * RATE) / NOTES }, (_, i) => {
+    const [note, t] = [Math.floor((i * NOTES) / RATE), (i % (RATE / NOTES)) / RATE];
+    const code = address.charCodeAt(note);
+    const frequency = 440 * 2 ** (([0, 2, 4, 7, 9][code % 5] ?? 0) / 12);
+    return 30_000 * ((code % 7) / 7) ** 2 * Math.exp(-9 * t) * Math.sin(2 * Math.PI * frequency * t);
+  });
+  const file = new DataView(new ArrayBuffer(44 + samples.byteLength));
+  const word = (at: number, letters: string) => {
+    for (const [i, letter] of [...letters].entries()) file.setUint8(at + i, letter.charCodeAt(0));
+  };
+  word(0, 'RIFF');
+  file.setUint32(4, file.byteLength - 8, true);
+  word(8, 'WAVEfmt ');
+  file.setUint32(16, 16, true);
+  // Plain samples, one channel, two bytes each.
+  file.setUint16(20, 1, true);
+  file.setUint16(22, 1, true);
+  file.setUint32(24, RATE, true);
+  file.setUint32(28, 2 * RATE, true);
+  file.setUint16(32, 2, true);
+  file.setUint16(34, 16, true);
+  word(36, 'data');
+  file.setUint32(40, samples.byteLength, true);
+  new Int16Array(file.buffer, 44).set(samples);
+  return file.buffer as ArrayBuffer;
+}
+
+/** The questions answered with a file show it: the host has opened it, and a picture is drawn, a recording can be played. */
 export async function filesShown(elements: Iterable<Element>): Promise<void> {
   const missing = (element: Element): boolean => {
     const { slotIds, getAnswers } = element as Partial<PlayerElementApi>;
-    if (element.localName !== 'astl-upload' || slotIds === undefined) return false;
+    const recording = element.localName === 'astl-recording';
+    if (!(recording || element.localName === 'astl-upload') || slotIds === undefined) return false;
     if (Object.keys(getAnswers?.call(element as never) ?? {}).length === 0) return false;
+    if (element.shadowRoot?.querySelector('canvas, [part~="play"]') != null) return false;
     const name = element.shadowRoot?.querySelector('strong')?.textContent ?? null;
-    return name === null || (!name.endsWith('.pdf') && element.shadowRoot?.querySelector('canvas') === null);
+    // Any other file has only its name.
+    return name === null || (recording ? name.endsWith('.wav') : !name.endsWith('.pdf'));
   };
   const all = [...elements];
   for (let frame = 0; frame < 300 && all.some(missing); frame++)
     await new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-export function testFiles(options: Pick<FileStore, 'kinds' | 'maxBytes'> = {}): TestFiles {
+export function testFiles({
+  kinds = ['image', 'pdf', 'audio'],
+  ...limits
+}: Pick<FileStore, 'kinds' | 'maxBytes'> = {}): TestFiles {
   const kept = new Map<string, File>();
   const removed: string[] = [];
   return {
-    ...options,
+    ...limits,
+    kinds,
     kept,
     removed,
     async upload(file) {
@@ -91,9 +131,10 @@ export function testFiles(options: Pick<FileStore, 'kinds' | 'maxBytes'> = {}): 
       const name = address.slice(address.lastIndexOf('/') + 1);
       const type = TYPES[name.slice(name.lastIndexOf('.') + 1)];
       if (type === undefined) throw new Error(`no file at ${address}`);
-      return new File([type.startsWith('image/') ? await photo(address, type) : '%PDF-1.7\n'], name, {
-        type,
-      });
+      const [kind] = type.split('/');
+      const content =
+        kind === 'image' ? await photo(address, type) : kind === 'audio' ? tune(address) : '%PDF-1.7\n';
+      return new File([content], name, { type });
     },
     remove(address) {
       kept.delete(address);

@@ -97,6 +97,13 @@ a name. The focus stays in the question as its buttons change. A photo is descri
 in it only the student knows. Work on paper is not for everybody: where that would leave a student out, ask for the same
 in words too.
 
+**Recordings of a voice.** A [question answered with a recording](/reference/components/astl-recording/) is worked with
+buttons alone as well, and says when it begins to record, when it stops, how long the recording is, and when it plays,
+pauses and ends. While it records it says nothing more, for the microphone would hear the screen reader: how much time is
+left stands beside the drawing of the sound, as text. A recording in which nothing can be heard is pointed out in words.
+Some students cannot speak, or not aloud where they sit: a recording made elsewhere can be chosen, and a second question
+can ask for the same in writing.
+
 **Comparing an open answer.** A [model answer](/reference/player/#comparing-an-open-answer) follows the student's own in
 the reading order, under its name, with nothing to edit in it; a drawing is described as the student's own is. The
 criteria are a named group of checkboxes, and what is missing is read out after each tick. The button above them says
