@@ -1,0 +1,32 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#divided"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#bare"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#bare"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#decimal"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#below"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#large"
+  }
+]

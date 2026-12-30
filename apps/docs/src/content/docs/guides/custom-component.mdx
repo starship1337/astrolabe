@@ -113,6 +113,10 @@ In `slots` and `toView`, `ctx.opaqueOf(id, localId)` gives the opaque ids that c
 `this.disabled`. Elements must never import the engine or the definition: the student bundle carries no answer
 logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-components).
 
+What an element keeps beside its answers (the order the student sees, a digit carried on paper) it gives in
+`getUiState()` and takes back in `setUiState(state)`, so a reload does not lose it. It goes with the next answer; an
+element where it changes alone says so with an `astl-change` event without answers, `{ answers: {} }`.
+
 A picture in a child is an `<img>` or an [`<astl-figure>`](/reference/content-format/#figures-and-graphs), which its
 author drew. `PICTURES` of `@astl/core` selects both, and both say what they show in `alt`. A copy of a figure draws
 itself. Where it has to be small, `--astl-picture-height` on the element around it says how high it may be.
@@ -123,7 +127,9 @@ itself. Where it has to be small, `--astl-picture-height` on the element around 
 
 `template` is what the type's entry in the insert menu inserts. Whole exercises with sample content can come too, as
 named starters in `templates` (the menu lists them under "Exercises"), and a type with a picture has inspector fields
-for zones and pins on it: [Authoring kit](/reference/authoring-kit/#named-starters).
+for zones and pins on it: [Authoring kit](/reference/authoring-kit/#named-starters). The editing surface shows an
+element's text; where the attributes say more (the numbers of a calculation), `summary` is the message key of a line
+with them as parameters, `{a} + {b}`, which it draws under that text.
 
 ## 6. Register
 

@@ -997,7 +997,7 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | Kind | Answer | Graded |
 |---|---|---|
 | `text` | typed text, compared with the normalisation profile (below): a gap's word, a word search's span | yes |
-| `number` | a number in the content language's notation, within a tolerance (fractions such as `3/4` too where the key allows them): a number gap, an item's position, a value on a timeline | yes |
+| `number` | a number in the content language's notation, within a tolerance (fractions such as `3/4` too where the key allows them): a number gap, an item's position, a value on a timeline, a digit of a written calculation | yes |
 | `fraction` | a fraction `n/d` or a mixed number `w n/d`, equal in value to an accepted one (compared as integers), or written with the same numbers (`exact`): a fraction gap | yes |
 | `math` | a formula as LaTeX of the students' notation (`@astl/core/formula`), maths or mhchem's chemistry, compared in one normal form: a formula gap | yes |
 | `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |

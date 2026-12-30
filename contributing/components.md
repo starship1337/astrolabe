@@ -183,7 +183,7 @@ and `llms.txt`, so editors and agents learn a component from it:
   against a fresh build of current main. A raised budget needs its reason in a dated note in `check-bundles.mjs` and
   the new number below.
 
-Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 131.75 / 45 KiB; a
+Budgets (`packages/astrolabe/scripts/check-bundles.mjs`, raw / gzip): the player's first load at most 132 / 45.25 KiB; a
 type's own chunks at most 35.5 / 11.25 KiB, its first use (shared chunks included) at most 49.5 / 18.25 KiB, but the
 drawing element's, with the board it is drawn on, 126 / 48 KiB, the first axes on a board at most 45.5 / 19.25 KiB
 more, with the graphs of formulas, and the first figure on one at most 28 / 12 KiB more; a formatted answer at most
@@ -199,7 +199,8 @@ around fields at most 4.5 / 2.25 KiB, tied words at most 2.5 / 1.5 KiB, formulas
 converter only behind a dynamic import, never in a player), the formula field with the reader of the students' notation
 (`@astl/player/formula-field`, which the editor's formula dialog and inspector share) at most 53.75 / 19.75 KiB (loaded
 with the first formula gap or formula on a board or in a text); the editor's first load 721.75 + 11 KiB raw and 225.5 +
-3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 2618.75 / 774.25 KiB.
+3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 2641.25 / 780.75
+KiB.
 
 ## The editor side
 

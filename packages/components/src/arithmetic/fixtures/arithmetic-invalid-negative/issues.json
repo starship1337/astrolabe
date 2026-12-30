@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ARITHMETIC_NEGATIVE",
+    "severity": "error",
+    "path": "astl-doc > astl-arithmetic#below"
+  }
+]

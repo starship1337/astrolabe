@@ -90,7 +90,7 @@ All events bubble and are composed (they cross shadow roots). Names are in `Play
 | Event | Detail | When |
 |---|---|---|
 | `astl-ready` | `ReadyDetail`: `{ viewHash: string; pages: number; slots: number }` | the view is mounted and every element has rendered |
-| `astl-change` | `ChangeDetail`: `{ answers: Answers }` (changed slots only, `''` = cleared) | a student changed an answer (sent by the element) |
+| `astl-change` | `ChangeDetail`: `{ answers: Answers }` (changed slots only, `''` = cleared; empty when no answer changed) | a student changed an answer, or something an element keeps beside its answers (sent by the element) |
 | `astl-page` | `PageDetail`: `{ index: number; count: number; id: string }` | the page changed |
 | `astl-state` | `StateDetail`: `{ state: AttemptState; previous: AttemptState }` | the attempt state changed |
 | `astl-result` | `CheckResponse \| SubmitResponse` | a check or a hand-in finished |

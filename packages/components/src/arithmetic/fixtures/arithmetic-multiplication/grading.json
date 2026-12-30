@@ -1,0 +1,104 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "product": "empty"
+      }
+    }
+  },
+  {
+    "name": "both partial products and the result right",
+    "answers": {
+      "product/1-1": "6",
+      "product/1-0": "8",
+      "product/2-2": "3",
+      "product/2-1": "4",
+      "product/0-2": "4",
+      "product/0-1": "0",
+      "product/0-0": "8"
+    },
+    "expect": {
+      "score": 7,
+      "max": 7,
+      "correct": true,
+      "verdicts": {
+        "product": "correct"
+      }
+    }
+  },
+  {
+    "name": "the partial products right, the ten not carried in the sum",
+    "answers": {
+      "product/1-1": "6",
+      "product/1-0": "8",
+      "product/2-2": "3",
+      "product/2-1": "4",
+      "product/0-2": "3",
+      "product/0-1": "0",
+      "product/0-0": "8"
+    },
+    "expect": {
+      "score": 6,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "product": "partial"
+      }
+    }
+  },
+  {
+    "name": "the result alone",
+    "answers": {
+      "product/0-2": "4",
+      "product/0-1": "0",
+      "product/0-0": "8"
+    },
+    "expect": {
+      "score": 3,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "product": "partial"
+      }
+    }
+  },
+  {
+    "name": "every digit wrong",
+    "answers": {
+      "product/1-1": "7",
+      "product/1-0": "9",
+      "product/2-2": "4",
+      "product/2-1": "5",
+      "product/0-2": "5",
+      "product/0-1": "1",
+      "product/0-0": "9"
+    },
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "product": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a number for a digit",
+    "answers": {
+      "product/1-0": 8
+    },
+    "expect": {
+      "score": 0,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "product": "empty"
+      }
+    }
+  }
+]

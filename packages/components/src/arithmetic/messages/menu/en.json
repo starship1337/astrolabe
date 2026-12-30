@@ -1,0 +1,5 @@
+{
+  "editor.description": "An addition, a subtraction or a multiplication in columns: students write the result digit by digit.",
+  "template.subtraction.description": "A subtraction with small boxes for what is borrowed",
+  "template.multiplication.description": "A multiplication by a two-digit number, with its partial products"
+}

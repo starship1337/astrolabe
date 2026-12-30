@@ -1,5 +1,6 @@
 /** The built-in manifests (plain data), for tools that only need the schemas: docs, agent tools, scanners. */
 import type { ComponentManifest } from '@astl/core';
+import { arithmeticManifest } from './arithmetic/manifest.js';
 import { audioManifest } from './audio/manifest.js';
 import { calloutManifest } from './callout/manifest.js';
 import { categoriseManifest } from './categorise/manifest.js';
@@ -38,6 +39,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   memoryManifest,
   crosswordManifest,
   timelineManifest,
+  arithmeticManifest,
   flashCardsManifest,
   longAnswerManifest,
   drawingManifest,

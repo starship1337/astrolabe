@@ -42,6 +42,7 @@ const BOOK = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", 
 
 /** The built-in types with a `prompt` part: the notebook look sets their questions in the book face. */
 const PROMPTS = [
+  'astl-arithmetic',
   'astl-categorise',
   'astl-choice',
   'astl-crossword',

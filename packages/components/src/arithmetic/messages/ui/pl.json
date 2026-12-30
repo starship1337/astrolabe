@@ -1,0 +1,10 @@
+{
+  "ui.hint": "Wpisz po jednej cyfrze w każdą kratkę, od prawej do lewej.",
+  "ui.hintRows": "Wpisz po jednej cyfrze w każdą kratkę, od prawej do lewej. Najpierw pomnóż przez każdą cyfrę, potem dodaj.",
+  "ui.instructions": "Wpisana cyfra przenosi do kratki po lewej, a ostatnia w wierszu do następnego wiersza. Strzałki przenoszą między kratkami, Enter do następnego wiersza, a Backspace kasuje.",
+  "ui.name": "{op, select, + {{a} dodać {b}} - {{a} odjąć {b}} other {{a} razy {b}}}, sposobem pisemnym",
+  "ui.times": "·",
+  "ui.box": "{row, select, 0 {Wynik} carry {Kratka pomocnicza} other {Iloczyn częściowy {row}}}, {place, select, 0 {jedności} 1 {dziesiątki} 2 {setki} 3 {tysiące} 4 {dziesiątki tysięcy} 5 {setki tysięcy} 6 {miliony} other {cyfra {n} od prawej}}",
+  "ui.solution": "Poprawna odpowiedź:",
+  "ui.solutionRow": "Iloczyn częściowy {row}:"
+}

@@ -1,0 +1,75 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "whole": "empty"
+      }
+    }
+  },
+  {
+    "name": "the whole sum right",
+    "answers": {
+      "whole/0-2": "1",
+      "whole/0-1": "2",
+      "whole/0-0": "5"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "whole": "correct"
+      }
+    }
+  },
+  {
+    "name": "one digit wrong gives no points",
+    "answers": {
+      "whole/0-2": "1",
+      "whole/0-1": "1",
+      "whole/0-0": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "whole": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a digit missing gives no points",
+    "answers": {
+      "whole/0-0": "5",
+      "whole/0-1": "2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "whole": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "an overlong value",
+    "answers": {
+      "whole/0-0": "555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "whole": "empty"
+      }
+    }
+  }
+]

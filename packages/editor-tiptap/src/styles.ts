@@ -926,6 +926,12 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-child[data-flagged] {
     background: var(--astl-success-soft);
   }
+  /* What only a question's attributes say (the numbers of a calculation), under its text. */
+  .astl-surface .astl-block-summary {
+    padding-block-start: var(--astl-space-1);
+    color: var(--astl-ink-muted);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
   /* "Add option" and "Add prompt" side by side; a hidden one (the block has its prompt) takes no room, nor does a row
      with nothing to add. */
   .astl-surface .astl-block-add {

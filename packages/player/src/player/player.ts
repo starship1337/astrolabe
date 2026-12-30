@@ -704,8 +704,10 @@ export class AstlPlayer extends LitElement {
   protected override firstUpdated(): void {
     this.#watchWidth();
     this.#card()?.addEventListener(PlayerEvent.change, (event) => {
-      const detail = (event as CustomEvent<ChangeDetail>).detail;
-      if (detail?.answers) this.#controller?.setAnswers(detail.answers);
+      const answers = (event as CustomEvent<ChangeDetail>).detail?.answers;
+      if (answers) this.#controller?.setAnswers(answers);
+      // No answer in it: the element's own state changed (`getUiState`), which the next snapshot keeps.
+      if (answers && Object.keys(answers).length === 0) this.#scheduleSnapshot();
       this.requestUpdate();
     });
   }

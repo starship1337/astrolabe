@@ -1,0 +1,84 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "left": "empty",
+        "right": "empty"
+      }
+    }
+  },
+  {
+    "name": "both right",
+    "answers": {
+      "left/0-0": "1",
+      "right/0-2": "2",
+      "right/0-1": "8",
+      "right/0-0": "2"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "left": "correct",
+        "right": "correct"
+      }
+    }
+  },
+  {
+    "name": "one right, one with its ones wrong",
+    "answers": {
+      "left/0-0": "1",
+      "right/0-2": "2",
+      "right/0-1": "8",
+      "right/0-0": "0"
+    },
+    "expect": {
+      "score": 1.666667,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "left": "correct",
+        "right": "partial"
+      }
+    }
+  },
+  {
+    "name": "both wrong",
+    "answers": {
+      "left/0-0": "9",
+      "right/0-2": "4",
+      "right/0-1": "6",
+      "right/0-0": "4"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "left": "incorrect",
+        "right": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "null for a digit",
+    "answers": {
+      "left/0-0": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "left": "empty",
+        "right": "empty"
+      }
+    }
+  }
+]

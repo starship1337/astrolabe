@@ -1,0 +1,92 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sum": "empty"
+      }
+    }
+  },
+  {
+    "name": "the whole sum right",
+    "answers": {
+      "sum/0-2": "3",
+      "sum/0-1": "8",
+      "sum/0-0": "3"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "sum": "correct"
+      }
+    }
+  },
+  {
+    "name": "the carried ten forgotten",
+    "answers": {
+      "sum/0-2": "3",
+      "sum/0-1": "7",
+      "sum/0-0": "3"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sum": "partial"
+      }
+    }
+  },
+  {
+    "name": "only the ones written",
+    "answers": {
+      "sum/0-0": "3"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sum": "partial"
+      }
+    }
+  },
+  {
+    "name": "every digit wrong",
+    "answers": {
+      "sum/0-2": "4",
+      "sum/0-1": "9",
+      "sum/0-0": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sum": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "no digits: a letter, a number and an overlong value",
+    "answers": {
+      "sum/0-0": "x",
+      "sum/0-1": 8,
+      "sum/0-2": "333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sum": "incorrect"
+      }
+    }
+  }
+]

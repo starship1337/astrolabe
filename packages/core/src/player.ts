@@ -83,7 +83,10 @@ export interface PlayerElementApi {
   units(): Units;
   /** Called by the player once, before the first render. Elements must work with a default context too. */
   attach(context: ElementContext): void;
-  /** Non-answer UI state worth restoring after a reload. */
+  /**
+   * Non-answer UI state worth restoring after a reload. It goes with each snapshot, so with the next answer: a state
+   * that changes by itself sends a `PlayerEvent.change` with no answers (`{ answers: {} }`) to be kept too.
+   */
   getUiState?(): JsonValue;
   setUiState?(state: JsonValue): void;
   /**
@@ -133,7 +136,7 @@ export interface ReadyDetail {
 }
 
 export interface ChangeDetail {
-  /** Changed slots only; `''` = cleared. */
+  /** Changed slots only; `''` = cleared. Empty when only the element's own state changed (`getUiState`). */
   readonly answers: Answers;
 }
 

@@ -23,6 +23,12 @@ export interface EditorDescriptor {
   readonly description: string;
   /** Icon name in the host's icon set (Phosphor names recommended), e.g. `text-t`. */
   readonly icon: string;
+  /**
+   * Message key of a line that says what the element's attributes set, with them as its parameters (`{a} + {b}`; `?`
+   * for one that is not written). An editing surface that shows only an element's text draws it under that text, in
+   * the author's UI locale. Absent where the text says it all.
+   */
+  readonly summary?: string;
   /** Prefix for generated ids: `gap` gives `gap-1`, `gap-2`, ... */
   readonly idPrefix: string;
   /**

@@ -1,5 +1,6 @@
 /** The built-in editor descriptors, for the authoring kit (`createAuthoring`, `defineAuthoringElements`). */
 import type { EditorDescriptor } from '@astl/core';
+import { arithmeticEditor } from './arithmetic/editor.js';
 import { audioEditor } from './audio/editor.js';
 import { calloutEditor } from './callout/editor.js';
 import { categoriseEditor } from './categorise/editor.js';
@@ -38,6 +39,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   memoryEditor,
   crosswordEditor,
   timelineEditor,
+  arithmeticEditor,
   flashCardsEditor,
   longAnswerEditor,
   drawingEditor,

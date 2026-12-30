@@ -1,0 +1,102 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko dobrze",
+    "answers": {
+      "dlugie/1-7": "1",
+      "dlugie/1-6": "1",
+      "dlugie/1-5": "1",
+      "dlugie/1-4": "1",
+      "dlugie/1-3": "1",
+      "dlugie/1-2": "1",
+      "dlugie/1-1": "0",
+      "dlugie/1-0": "3",
+      "dlugie/2-7": "9",
+      "dlugie/2-6": "8",
+      "dlugie/2-5": "7",
+      "dlugie/2-4": "6",
+      "dlugie/2-3": "5",
+      "dlugie/2-2": "3",
+      "dlugie/2-1": "6",
+      "dlugie/0-8": "1",
+      "dlugie/0-7": "0",
+      "dlugie/0-6": "9",
+      "dlugie/0-5": "8",
+      "dlugie/0-4": "7",
+      "dlugie/0-3": "6",
+      "dlugie/0-2": "4",
+      "dlugie/0-1": "6",
+      "dlugie/0-0": "3"
+    },
+    "expect": {
+      "score": 24,
+      "max": 24,
+      "correct": true,
+      "verdicts": {
+        "dlugie": "correct"
+      }
+    }
+  },
+  {
+    "name": "tylko pierwszy wiersz",
+    "answers": {
+      "dlugie/1-7": "1",
+      "dlugie/1-6": "1",
+      "dlugie/1-5": "1",
+      "dlugie/1-4": "1",
+      "dlugie/1-3": "1",
+      "dlugie/1-2": "1",
+      "dlugie/1-1": "0",
+      "dlugie/1-0": "3"
+    },
+    "expect": {
+      "score": 8,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "partial"
+      }
+    }
+  },
+  {
+    "name": "same błędy",
+    "answers": {
+      "dlugie/1-0": "9",
+      "dlugie/2-1": "1",
+      "dlugie/0-8": "7"
+    },
+    "expect": {
+      "score": 0,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "za długa odpowiedź",
+    "answers": {
+      "dlugie/1-0": "333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "expect": {
+      "score": 0,
+      "max": 24,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "empty"
+      }
+    }
+  }
+]

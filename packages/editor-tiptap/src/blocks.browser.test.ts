@@ -677,6 +677,35 @@ describe('correct markers and "Add option"', () => {
   });
 });
 
+describe('what only the attributes say', () => {
+  const SUM =
+    '<astl-doc lang="pl"><astl-page id="p1" label="Start"><astl-arithmetic id="c1" op="*" a="34" b="12">' +
+    '<astl-prompt>Oblicz.</astl-prompt></astl-arithmetic></astl-page></astl-doc>';
+  const line = (editor: AstlEditor) =>
+    surface(editor)?.querySelector<HTMLElement>('.astl-block-summary') as HTMLElement;
+
+  it("shows the numbers of a calculation under its task, in the author's language, and follows the card", async () => {
+    const { editor } = await mountEditor({ value: SUM, attributes: { locale: 'pl' } });
+    expect(text(line(editor))).toBe('34 · 12');
+    expect([line(editor).lang, line(editor).isContentEditable]).toEqual(['pl', false]);
+    const prompt = frame(editor, 'Oblicz.').querySelector('astl-prompt') ?? frame(editor, 'Oblicz.');
+    expect(line(editor).getBoundingClientRect().top).toBeGreaterThan(prompt.getBoundingClientRect().top);
+    const change = async (from: string, to: string) => {
+      editor.adapter?.replaceElement('c1', (editor.adapter.getElement('c1') ?? '').replace(from, to));
+      await settled(editor);
+    };
+    await change('op="*"', 'op="-"');
+    expect(text(line(editor))).toBe('34 − 12');
+    // A number taken away leaves its place marked.
+    await change(' b="12"', '');
+    expect(text(line(editor))).toBe('34 − ?');
+    // No part of the source, and no line for a type whose text says it all.
+    expect(editor.value).not.toContain('summary');
+    const other = await mountEditor({ value: DOC });
+    expect(surface(other.editor)?.querySelectorAll('.astl-block-summary')).toHaveLength(0);
+  });
+});
+
 describe('the adapter behind the toolbar', () => {
   it('toggles marks on the selection, each one undo step, the state following the cursor', async () => {
     const { editor } = await mountEditor({ value: DOC });

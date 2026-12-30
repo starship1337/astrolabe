@@ -4,6 +4,7 @@
  * out of an editor's first load until a menu opens.
  */
 import type { MessageCatalog } from '@astl/core';
+import { arithmeticMenuMessages } from './arithmetic/menu-messages.js';
 import { audioMenuMessages } from './audio/menu-messages.js';
 import { calloutMenuMessages } from './callout/menu-messages.js';
 import { categoriseMenuMessages } from './categorise/menu-messages.js';
@@ -29,6 +30,7 @@ import { wordBankMenuMessages } from './word-bank/menu-messages.js';
 import { wordSearchMenuMessages } from './word-search/menu-messages.js';
 
 export const builtInMenuMessages: readonly MessageCatalog[] = [
+  ...arithmeticMenuMessages,
   ...audioMenuMessages,
   ...calloutMenuMessages,
   ...categoriseMenuMessages,

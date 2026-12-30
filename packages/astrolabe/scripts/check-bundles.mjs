@@ -182,8 +182,10 @@ const BUDGETS = {
   // it came) came to 130.5 / 44.5. 130.75 / 44.75 until 2026-12-27: figures an author draws (their name in the format,
   // keeping one in the cleaning, the import of their module) came to 131.4 / 44.9. The rest of them comes with the views
   // that have any (`drawn` below). 131.5 raw until 2026-12-28: an author's say in the scratchpads (two names in the
-  // format, which their module reads) came to 131.6.
-  firstLoad: { raw: 131.75 * KIB, gzip: 45 * KIB },
+  // format, which their module reads) came to 131.6. 131.75 / 45 until 2026-12-30: written calculations (one more type
+  // among the lazy elements and in the notebook look, a snapshot for a state of an element's own) came to 131.8 / 45.0,
+  // a few bytes over. The rest of them comes with their element.
+  firstLoad: { raw: 132 * KIB, gzip: 45.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -726,8 +728,9 @@ const BUDGETS = {
   // 2583.25 / 762 until 2026-12-27: figures an author draws (the engine, the player's element, the dialog, the surface's
   // drawing and commands, their messages; see `editorFirstLoad` and `drawn`) came to 2614.4 / 772.9. 2614.5 / 773 until
   // 2026-12-28: an author's say in the scratchpads (see `editorFirstLoad` and `scratchpad`) and a line in the place of a
-  // list (see `writing`) came to 2618.5 / 774.1.
-  standalone: { raw: 2618.75 * KIB, gzip: 774.25 * KIB },
+  // list (see `writing`) came to 2618.5 / 774.1. 2618.75 / 774.25 until 2026-12-30: written calculations (the engine's
+  // rows and results, the element, its card and starters, their messages) came to 2640.8 / 780.3.
+  standalone: { raw: 2641.25 * KIB, gzip: 780.75 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

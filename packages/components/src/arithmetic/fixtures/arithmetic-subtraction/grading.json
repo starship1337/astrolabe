@@ -1,0 +1,76 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "roznica": "empty"
+      }
+    }
+  },
+  {
+    "name": "dobra różnica",
+    "answers": {
+      "roznica/0-2": "3",
+      "roznica/0-1": "3",
+      "roznica/0-0": "6"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "roznica": "correct"
+      }
+    }
+  },
+  {
+    "name": "bez pożyczania: każda cyfra odjęta od większej",
+    "answers": {
+      "roznica/0-2": "4",
+      "roznica/0-1": "6",
+      "roznica/0-0": "4"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "roznica": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "dziesiątki za duże o jeden",
+    "answers": {
+      "roznica/0-2": "3",
+      "roznica/0-1": "4",
+      "roznica/0-0": "6"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "roznica": "partial"
+      }
+    }
+  },
+  {
+    "name": "liczba zamiast tekstu",
+    "answers": {
+      "roznica/0-0": 6
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "roznica": "empty"
+      }
+    }
+  }
+]

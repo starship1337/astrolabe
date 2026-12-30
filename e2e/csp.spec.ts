@@ -733,6 +733,32 @@ test('Given the strict CSP, When a view has steps, Then their module comes with 
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a student works a written calculation out, Then its squares follow the width it has through the CSSOM, the digits go in from the right and no policy is violated', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'arithmetic/arithmetic-long');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const sheet = player(page).locator('astl-arithmetic');
+  const square = () =>
+    sheet
+      .locator('.square')
+      .first()
+      .evaluate((box) => Math.round(box.getBoundingClientRect().width));
+  expect(await square()).toBe(46);
+  await page.setViewportSize({ width: 320, height: 900 });
+  // Nine squares in the width of a phone.
+  await expect.poll(square).toBeLessThan(32);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const ones = sheet.getByRole('textbox', { name: /Partial product 1/ }).last();
+  await ones.click();
+  await page.keyboard.type('30111111');
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 8, max: 24 }));
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

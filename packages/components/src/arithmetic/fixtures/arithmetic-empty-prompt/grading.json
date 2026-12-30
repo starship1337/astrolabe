@@ -1,0 +1,78 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zero": "empty"
+      }
+    }
+  },
+  {
+    "name": "a digit 0 has no row: 204 times 5, 204 times 1 hundred, the result",
+    "answers": {
+      "zero/1-3": "1",
+      "zero/1-2": "0",
+      "zero/1-1": "2",
+      "zero/1-0": "0",
+      "zero/2-4": "2",
+      "zero/2-3": "0",
+      "zero/2-2": "4",
+      "zero/0-4": "2",
+      "zero/0-3": "1",
+      "zero/0-2": "4",
+      "zero/0-1": "2",
+      "zero/0-0": "0"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zero": "correct"
+      }
+    }
+  },
+  {
+    "name": "every digit written wrong",
+    "answers": {
+      "zero/1-3": "2",
+      "zero/1-2": "1",
+      "zero/1-1": "3",
+      "zero/1-0": "1",
+      "zero/2-4": "3",
+      "zero/2-3": "1",
+      "zero/2-2": "5",
+      "zero/0-4": "3",
+      "zero/0-3": "2",
+      "zero/0-2": "5",
+      "zero/0-1": "3",
+      "zero/0-0": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zero": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "true for a digit",
+    "answers": {
+      "zero/0-0": true
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zero": "empty"
+      }
+    }
+  }
+]

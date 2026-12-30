@@ -1,0 +1,10 @@
+{
+  "ui.hint": "Write one digit in each box, from right to left.",
+  "ui.hintRows": "Write one digit in each box, from right to left. Multiply by each digit first, then add.",
+  "ui.instructions": "A digit moves on to the box on its left, the last one of a row to the next row. The arrow keys move, Enter goes to the next row, Backspace clears.",
+  "ui.name": "{op, select, + {{a} plus {b}} - {{a} minus {b}} other {{a} times {b}}}, written in columns",
+  "ui.times": "×",
+  "ui.box": "{row, select, 0 {Result} carry {Small box} other {Partial product {row}}}, {place, select, 0 {ones} 1 {tens} 2 {hundreds} 3 {thousands} 4 {ten thousands} 5 {hundred thousands} 6 {millions} other {digit {n} from the right}}",
+  "ui.solution": "Correct answer:",
+  "ui.solutionRow": "Partial product {row}:"
+}

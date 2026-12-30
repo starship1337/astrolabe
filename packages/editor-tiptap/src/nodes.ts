@@ -1486,6 +1486,14 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
         const paint = placedPainter(contentDOM, manifest.tag);
         // The picture under the task (and an image drop's labels), as the student sees them.
         dom.append(contentDOM, ...(picture === null ? [] : [picture.dom]));
+        // What only its attributes say (the numbers of a calculation), as its type's `summary` puts it.
+        const summaryKey = authoring?.descriptor(manifest.tag)?.summary;
+        const says = summaryKey === undefined ? null : dom.appendChild(document.createElement('div'));
+        if (says !== null && authoring !== undefined) {
+          says.className = 'astl-block-summary';
+          says.contentEditable = 'false';
+          Object.assign(says, { lang: authoring.locale, dir: directionOf(authoring.locale) });
+        }
         let add: HTMLButtonElement | null = null;
         let addSingle: HTMLButtonElement | null = null;
         const row =
@@ -1559,6 +1567,10 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
           paint(attributes);
           showPlace?.(attributes.style);
           picture?.render(attributes, placed(next));
+          if (says !== null && summaryKey !== undefined && authoring !== undefined) {
+            const written = manifest.attributes.map(({ name: key }) => [key, attributes[key] ?? '?']);
+            says.textContent = authoring.t(manifest.messages, summaryKey, Object.fromEntries(written));
+          }
           if (add !== null && repeated !== undefined) {
             let count = 0;
             next.forEach((child) => {
@@ -1579,6 +1591,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
           (target as Element | null)?.closest?.('.astl-picture-handle') != null;
         const own = (target: globalThis.Node) =>
           (picture?.dom.contains(target) ?? false) ||
+          (says?.contains(target) ?? false) ||
           (row?.contains(target) ?? false) ||
           tools(target instanceof Element ? target : target.parentElement);
         return {
