@@ -218,8 +218,9 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Figure or graph", "Formula", "Badge", the help for
   students, "Check button" and "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Speech bubble", "Task",
-  "Horizontal line", "Table" (a picker beside the list, in its place on a phone), the six diagrams and the four charts.
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Speech bubble", "Margin
+  note", "Task", "Horizontal line", "Table" (a picker beside the list, in its place on a phone), the six diagrams and the
+  four charts.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -372,8 +373,9 @@ source stays as it is.
   tag or its own text, in no exercise, figure, layout, steps, speech bubble, task or table there, or selected whole, a
   task (`astl-task`, with the class `astl-task-current`) with the cursor in its own text, steps (`astl-steps`, with the
   class `astl-steps-current`) with the cursor in a title or a step's own text or in what to get ready, a speech bubble
-  (`astl-bubble`, with the class `astl-bubble-current`) with the cursor in its words, and a table (its box, with the
-  class `astl-table-current`) with the cursor in its caption or a cell's own text. In other text there is none.
+  (`astl-bubble`, with the class `astl-bubble-current`) with the cursor in its words, a margin note (`astl-note`, with the
+  class `astl-note-current`) with the cursor in its own text, and a table (its box, with the class `astl-table-current`)
+  with the cursor in its caption or a cell's own text. In other text there is none.
   At most one element has it.
 - A frame (`astl-box`), a task (`astl-task`), a sub-task and steps are no blocks: the blocks they hold are on the page's
   list, in reading order, their heads aside. A move takes a block next to one into it (its last place going up, its
@@ -982,6 +984,21 @@ keeps the cursor and undoes in one step.
   "Side" and "Colour", then "Add a bubble after it", "Move up" and "Move down" (past a bubble beside it), "Remove the
   bubble, keep the text" and "Delete with content", which asks first when there are words. A press on who speaks opens
   that form, as the style menu's "Bubble style" does. Undo takes each back.
+- **Margin notes.** "Margin note" in the toolbar's "Layout" puts an `astl-note` after the block with the cursor (in the
+  place of an empty line; from inside another note, after that one), the cursor in it. With something selected, the note
+  is about that and points at it: a picture, a question, a block selected whole, or words (all the words of a paragraph
+  are that paragraph). On the surface a note is a card where it is written, as on a phone; the preview shows the margin
+  and the arrow. Its head has the label of its kind and the name of what it points at ("Picture: A map of the bay"), or a
+  warning that this is not on the page. With the cursor in it, a dashed line in the accent colour goes around the note,
+  which carries `data-astl-current`, and another around what it points at (`astl-note-target`). A press on the head opens
+  its style form, as the style menu's "Note style" does. The form starts with "Margin note", open: "Kind" (plain, hint,
+  tip, you will need), "Colour" and "Points at", a list of what is on its page (the blocks, and in their text the
+  pictures, the components and the words a note points at already), then "Remove the note, keep the content" and "Delete
+  with content", which asks first when it holds anything. A question, a diagram, a table or a speech bubble inserted with
+  the cursor in a note goes in it; a layout, a frame, a task or steps go after it. Backspace in an empty note takes it
+  away. What a note points at gets an id when it has none (`about-<n>`), keeps it as the author types, splits, joins, cuts
+  and pastes, and has it in the source only while a note points at it; copied together with the note, the copies point at
+  each other. An id that came with text from another program is not taken.
 - **Tasks.** "Task" in the toolbar's "Layout" puts an `astl-task` with a fresh id (`task-<n>`) after the block with the
   cursor (never in another task: from inside one, after it), the cursor in its instruction, written in place ("Task
   instruction" while it is empty; an empty instruction is not written), and an empty line under it. On the surface its

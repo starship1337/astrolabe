@@ -33,6 +33,7 @@ import { wordSearchEditor } from '../../components/src/word-search/editor.js';
 import {
   type Authoring,
   createAuthoring,
+  noteTargetName,
   pictureHtml,
   pictureSize,
   refusalOf,
@@ -1890,6 +1891,36 @@ describe('variant and style templates', () => {
   });
 });
 
+describe('noteTargetName', () => {
+  const all = [
+    ...['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote', 'hr', 'img', 'figure', 'figcaption', 'span'],
+    ...['table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'],
+    ...['astl-columns', 'astl-column', 'astl-box', 'astl-box-title', 'astl-box-tag', 'astl-bubble'],
+    ...['astl-task', 'astl-subtask', 'astl-instruction', 'astl-tag', 'astl-ink', 'astl-badge'],
+    ...['astl-steps', 'astl-step', 'astl-step-title', 'astl-materials', 'astl-diagram', 'astl-node'],
+    ...['astl-chart', 'astl-figure'],
+  ];
+
+  it.each([
+    ['en', en],
+    ['pl', pl],
+  ])('Given whatever a note can point at, Then it has a name of its own in %s, no tag', (_, one) => {
+    for (const tag of all) expect(noteTargetName(one, { tag, text: '' }), tag).not.toMatch(/^$|astl-|[<>{}]/);
+    expect(noteTargetName(one, { tag: 'x-other', text: '' })).toBe('x-other');
+  });
+
+  it('Given a component, Then it is named as in the menu; what it says follows, cut when it is long', () => {
+    expect(noteTargetName(en, { tag: 'astl-choice', text: 'Pick one' })).toBe('Closed question: Pick one');
+    expect(noteTargetName(pl, { tag: 'astl-gap', text: 'lis' })).toBe('Luka: lis');
+    expect(noteTargetName(pl, { tag: 'p', text: 'Zasada' })).toBe('Akapit: Zasada');
+    const long = 'One two three four five six seven eight nine ten';
+    expect(noteTargetName(en, { tag: 'h2', text: long })).toBe(
+      'Heading: One two three four five six seven eight…',
+    );
+    expect(noteTargetName(en, { tag: 'h2', text: 'x'.repeat(40) })).toBe(`Heading: ${'x'.repeat(40)}`);
+  });
+});
+
 describe('named starters', () => {
   // The long answer's own starter, "Write your answer": texts in an attribute (the placeholder) and in elements.
   const LONG = 'astl-long-answer';
@@ -2297,6 +2328,24 @@ describe('layouts and named styles', () => {
     const source = steps.replace('id="a" correct', 'id="a"');
     const issue = en.validate(source).issues.find((i) => i.at.element === 'q1');
     expect(issue === undefined ? '' : en.describe(issue, source)).toContain('4');
+  });
+
+  it('Given a margin note, Then the outline lists the blocks it holds in reading order, where it is written', () => {
+    const noted =
+      `<astl-doc lang="en"><astl-page id="p1"><p id="rule">Top</p><astl-note for="rule" kind="hint"><p>Look</p>${question('q1')}` +
+      `</astl-note><p>End</p>${question('q2')}</astl-page></astl-doc>`;
+    const { pages, points } = en.outline(noted);
+    expect(pages[0]?.blocks.map((b) => [b.kind, b.id])).toEqual([
+      ['text', null],
+      ['text', null],
+      ['component', 'q1'],
+      ['text', null],
+      ['component', 'q2'],
+    ]);
+    expect(points).toBe(2);
+    const source = noted.replaceAll('id="a" correct', 'id="a"');
+    const issue = en.validate(source).issues.find((i) => i.at.element === 'q1');
+    expect(issue === undefined ? '' : en.describe(issue, source)).toContain('3');
   });
 
   it('Given only named styles and a component, Then the outline has no text block', () => {

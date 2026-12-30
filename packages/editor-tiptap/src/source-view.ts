@@ -15,6 +15,7 @@ import {
   type Issue,
   isElement,
   MATERIALS_TAG,
+  NOTE_TAG,
   PAGE_TAG,
   REFERENCE_TAG,
   SCORE_BANDS_TAG,
@@ -36,6 +37,7 @@ const LAID_OUT: ReadonlySet<string> = new Set([
   STEPS_TAG,
   MATERIALS_TAG,
   STEP_TAG,
+  NOTE_TAG,
   SCORE_BANDS_TAG,
   'ul',
   'ol',
@@ -49,11 +51,11 @@ const WHITE_SPACE = /^[\t\n\f\r ]*$/;
 
 /**
  * A source laid out for reading. In the document, a page, a reference sheet, a layout, a column, a frame, steps and
- * their parts, advice by score, a list and a quote (and at the top) that hold elements and only inter-element white
- * space, each child element goes on a line of its own, indented two spaces per level, and the end tag on its own line:
- * white space there means nothing to Astrolabe, to the editor or to a browser. Everything else (paragraphs, headings,
- * list items, figures, rules, components) is written as `serializeHtml` writes it, on one line, so no white space is
- * added where it would count: a component keeps its children as data, text included.
+ * their parts, a margin note, advice by score, a list and a quote (and at the top) that hold elements and only
+ * inter-element white space, each child element goes on a line of its own, indented two spaces per level, and the end
+ * tag on its own line: white space there means nothing to Astrolabe, to the editor or to a browser. Everything else
+ * (paragraphs, headings, list items, figures, rules, components) is written as `serializeHtml` writes it, on one line,
+ * so no white space is added where it would count: a component keeps its children as data, text included.
  *
  * Dropping the added white space gives the same tree back, and formatting twice gives the same text. A source the
  * parser refuses comes back as it is.

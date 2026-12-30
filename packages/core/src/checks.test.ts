@@ -6,6 +6,7 @@ import {
   COLUMN_TAG,
   COLUMNS_TAG,
   MATERIALS_TAG,
+  NOTE_TAG,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -106,6 +107,43 @@ describe('checkParts', () => {
     ]);
     expect(planChecks(parts)).toMatchObject({ targets: [['g3', 'g4']], uncovered: [['g1'], ['g2'], ['g5']] });
     expect(checkNodes(content, tree)).toEqual([last]);
+  });
+
+  it('reads past a margin note, whose own questions and checks come last, each note between edges', () => {
+    const [mine, page] = [check({ id: 'c1' }), check({ id: 'c2' })];
+    const content: Node[] = [
+      p(gap('g1')),
+      element(NOTE_TAG, {}, [p(gap('n1')), p(gap('n2')), mine]),
+      p(gap('g2')),
+      element(COLUMNS_TAG, {}, [
+        element(COLUMN_TAG, {}, [
+          p(gap('g3')),
+          element(NOTE_TAG, {}, [element('astl-choice', { id: 'n3' }, [])]),
+        ]),
+      ]),
+      p(gap('g4')),
+      page,
+    ];
+    const parts = checkParts(content, tree);
+    expect(parts).toEqual([
+      { kind: 'text', questions: ['g1', 'g2'] },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g3'] },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g4'] },
+      { kind: 'check', for: null },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['n1', 'n2'] },
+      { kind: 'check', for: null },
+      { kind: 'edge' },
+      { kind: 'edge' },
+      { kind: 'block', question: 'n3' },
+      { kind: 'edge' },
+    ]);
+    // The page's Check has the gap above it, the note's Check the note's two; the rest share their automatic ones.
+    expect(planChecks(parts).targets).toEqual([['g4'], ['n1', 'n2']]);
+    expect(planChecks(parts).uncovered).toEqual([['g1', 'g2'], ['g3']]);
+    expect(checkNodes(content, tree)).toEqual([page, mine]);
   });
 
   it('reads a dialogue as the text around it: one automatic Check after its last bubble', () => {

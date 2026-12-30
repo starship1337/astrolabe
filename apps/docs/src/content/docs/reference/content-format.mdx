@@ -85,8 +85,9 @@ to go back a page for them ([a live example](/examples/reference-sheets/)).
 - **A title.** `label` is the sheet's name in the list and its heading, so it is required (`ATTRIBUTE_REQUIRED`), as is
   its `id`. `paper`, `style`, `class`, `lang` and `dir` are as on a page.
 - **What it holds.** What a page holds, except anything to answer: text, pictures, formulas, tables, diagrams, charts,
-  layouts, frames, steps, speech bubbles, callouts, audio, video and flash cards. A question, a word bank, a task, a Check element, a
-  hint, an explanation and feedback are `REFERENCE_QUESTION`. An empty sheet gets the warning `REFERENCE_EMPTY`.
+  layouts, frames, steps, speech bubbles, margin notes, callouts, audio, video and flash cards. A question, a word bank, a
+  task, a Check element, a hint, an explanation and feedback are `REFERENCE_QUESTION`. An empty sheet gets the warning
+  `REFERENCE_EMPTY`.
 - **Public from the start.** A sheet is in the view and open under every policy, a test too, from the first moment.
   Never write an answer in one, or anything students should see only later: that is what an
   [explanation](#help-for-students) is for.
@@ -99,6 +100,7 @@ to go back a page for them ([a live example](/examples/reference-sheets/)).
 - Pattern `[A-Za-z][A-Za-z0-9_-]{0,63}`, unique in the document (`ID_INVALID`, `ID_DUPLICATE`).
 - Pages, reference sheets, components and [Check elements](#checks-for-several-questions) need an id. Child ids (such
   as option ids) are local to their component and unique inside it.
+- A paragraph, a picture or any other element of the text has one only while a [margin note](#margin-notes) points at it.
 - Editors assign ids; the engine never invents them, so answer keys stay stable across edits.
 - Views never contain source ids: every id becomes an opaque id (`k` + 16 base32 characters) derived with
   HMAC-SHA-256 from the host secret, the compile salt and the source id.
@@ -509,8 +511,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 </table>
 ```
 
-- A table is a block wherever a figure may be: a page, the document, a column, a frame, a task, a step, a rich block,
-  help.
+- A table is a block wherever a figure may be: a page, the document, a column, a frame, a task, a step, a margin note, a
+  rich block, help.
   Its `caption` (optional, first) holds rich inline text; then rows (`tr`) in a head (`thead`, optional, once, before
   the bodies) and bodies (`tbody`); a row holds cells, `th` (a header, with `scope`: `row`, `col`, `rowgroup`,
   `colgroup`) and `td`, both with `colspan` and `rowspan`. A header cell holds inline content: text, formatting,
@@ -574,10 +576,10 @@ its empty cells merged, and small text so that more of it fits.
 
 - `<astl-diagram>` draws boxes (`<astl-node>`) joined by arrows or lines, laid out by the player from its `shape`,
   never from coordinates, so it fits any screen. It goes directly on a page, in the document, in a column of a layout,
-  in a frame, a task, a sub-task or a step, and nowhere else (`PLACEMENT_INVALID`: not in a component, help, a table,
-  text or another diagram). It holds nodes and nothing else (`DIAGRAM_INVALID`, as is a node outside a diagram). Its `id` is
-  required (editors keep each diagram apart by it, and it seeds a sketch's wobble: the view holds a number made from
-  it with the host secret, `seed`, never the id); at most 40 nodes (`DIAGRAM_TOO_MANY_NODES`).
+  in a frame, a task, a sub-task, a step or a margin note, and nowhere else (`PLACEMENT_INVALID`: not in a component, help,
+  a table, text or another diagram). It holds nodes and nothing else (`DIAGRAM_INVALID`, as is a node outside a diagram).
+  Its `id` is required (editors keep each diagram apart by it, and it seeds a sketch's wobble: the view holds a number
+  made from it with the host secret, `seed`, never the id); at most 40 nodes (`DIAGRAM_TOO_MANY_NODES`).
 - `shape` (required): `chain` (in a row, each node joined to the next by an arrow), `cycle` (round a circle from the
   top, clockwise, each node joined to the next and the last to the first), `tree` (the first node is the root, the
   others its branches), `tchart` (two columns under two heads), `radial` (the first node in the middle, the others
@@ -901,9 +903,9 @@ anything.
   tinted box beside the steps, or above them where there is no room for both, under the heading "You will need:", in
   the language of the content where the player has strings in it. The heading is not in the source.
 - A step's first child may be `<astl-step-title>`: text with formatting, a badge or a picture, not a component. Then the
-  step holds text, figures, tables, block components, diagrams, charts, speech bubbles and Check elements: no layout,
-  frame or task. Its
-  questions grade as on the page, and a Check in a step without `for` takes the questions right above it there.
+  step holds text, figures, tables, block components, diagrams, charts, speech bubbles, margin notes and Check elements:
+  no layout, frame or task. Its questions grade as on the page, and a Check in a step without `for` takes the questions
+  right above it there.
 - `variant` is the look. `list` (the default): the numbers in circles down the side. `pictures`: the steps in a row,
   joined by arrows, each under its picture, which is the picture or the figure the step opens with (after its title),
   drawn round and at one size whatever its own; a step without one shows its number that large. `strip`: the titles in a
@@ -933,8 +935,8 @@ anything.
 ```
 
 - `<astl-bubble>` is what one person or character says; several in a row are a conversation. It goes where a frame goes,
-  in a frame and in a step; anywhere else, in a line of text, a list, a table's cell or another bubble, it is
-  `PLACEMENT_INVALID`.
+  in a frame, in a step and in a margin note; anywhere else, in a line of text, a list, a table's cell or another bubble,
+  it is `PLACEMENT_INVALID`.
 - It holds what a paragraph holds: text with formatting, `<br>`, badges, formulas, pictures and inline components, whose
   questions grade as they do in a paragraph. No blocks: a `<p>` goes and leaves its text (`ELEMENT_REMOVED`), a frame or
   a block component is `PLACEMENT_INVALID`.
@@ -952,6 +954,52 @@ anything.
   colours of the page.
 - `style` and `class` on it, and a rule (`<astl-style for="astl-bubble">`), dress the box of the words, its tail too; its
   margins and its width are the whole row's.
+
+### Margin notes
+
+```html
+<p>On the map one square is <strong id="scale">ten steps</strong> long.</p>
+<astl-note for="scale" kind="hint">
+  <p>Count the squares first, then multiply.</p>
+</astl-note>
+<p>From the beech to the rock there are <astl-gap id="steps" type="number" answer="30"></astl-gap> steps.</p>
+<astl-note for="steps" palette="3">
+  <astl-choice id="squares"><astl-prompt>How many squares is that?</astl-prompt>
+    <astl-option id="three" correct>three</astl-option><astl-option id="ten">ten</astl-option></astl-choice>
+</astl-note>
+<astl-note kind="materials">
+  <ul><li>a ruler</li><li>a sharp pencil</li></ul>
+</astl-note>
+```
+
+- `<astl-note>` is a note in the margin: a hint, a tip, a list of things to get ready or an explanation, beside what it is
+  about. Where the player has [room beside the text](/reference/player/#margin-notes) it stands there, level with that,
+  with an arrow to it; with less room, as on a phone, it stands in the text, right after the paragraph, the picture or
+  the question it is about.
+- `for` is the `id` of what the note is about, on the same page: a question, a task, a diagram, a drawn figure or a
+  hand-drawn mark has one already; a paragraph, a heading, a list, a picture, a cell, a frame, a step or words in a
+  `<span>` or a `<strong>` may have one for this. A note may stand before what it is about or after it, anywhere on the
+  page. Two notes about one thing follow it in the order they are written.
+- An `id` that is there for a note is unique in the document like any other. One that no note names goes, with the warning
+  `ATTRIBUTE_REMOVED`, as does one on a formula: give it to a `<span>` around the formula. Nothing on the page with that
+  `id` (another page has it, or it is in a component, in another note or in help) is the warning `NOTE_TARGET_UNKNOWN`:
+  the note stands as one without `for`.
+- Without `for` a note is about the page at that place: it stands beside the block before it, with no arrow, and with less
+  room where it is written.
+- `kind` gives it a heading with an icon: `hint` ("Hint"), `tip` ("Tip") or `materials` ("You will need"), in the language
+  of the content where the player has strings in it. The heading is not in the source. Without `kind` it has none. Another
+  value is `ATTRIBUTE_INVALID`.
+- It goes directly on a page, in the document, in a [reference sheet](#reference-sheets), in a column of a layout, a
+  frame, a task, a sub-task or a step, and nowhere else (`PLACEMENT_INVALID`).
+- It holds what a step holds: text, lists, tables, figures, block components, diagrams, charts, speech bubbles and Check
+  elements. No layout (`COLUMNS_INVALID`), and no frame, task, steps or another note (`PLACEMENT_INVALID`). Its questions
+  grade as they do on the page, and have a Check of their own there.
+- **It is on the page from the start**, in a test too, as any text is: never write in one what students should see only
+  when they ask or once they answered. That is a [hint, an explanation or feedback](#help-for-students).
+- Screen readers read a note right after what it is about, and say on that that there are details to it
+  (`aria-details`).
+- `palette`, 1 to 8, colours the note from the author palette. Without it a note has the colour of its kind. `style` and
+  `class` work on it as on any element, and so does a rule (`<astl-style for="astl-note">`).
 
 ### Named styles
 
@@ -1329,10 +1377,11 @@ stay theirs, under each question.
 | `label` | The text of its button; without it, "Check" in the player's language |
 | `lang`, `dir` | Of its label |
 
-- **Where.** Directly on a page, in a column of a layout, in a frame, in a task or a sub-task, in a step, or in
-  `<astl-doc>` without pages: a block of its own. Anywhere else it is `PLACEMENT_INVALID`.
+- **Where.** Directly on a page, in a column of a layout, in a frame, in a task or a sub-task, in a step, in a margin
+  note, or in `<astl-doc>` without pages: a block of its own. Anywhere else it is `PLACEMENT_INVALID`.
 - **A task's own Check** (`check` on a [task](#tasks)) checks every graded question in the task, at its end; a frame's,
-  a task's, each sub-task's and each step's content are runs of their own, between edges.
+  a task's, each sub-task's, each step's and each margin note's content are runs of their own, between edges. A note is no
+  part of the text it stands in: the run goes on after it.
 - **A run of text** is what lies between two blocks of a page or of a column: between block components, Check elements
   and a layout's edges; a heading (`h2` to `h4`) starts a new one, as it usually starts a new exercise. Its paragraphs,
   lists, quotes and pictures are one run, and its graded inline questions (gaps, dropdowns, drop zones) are its

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" width="560" height="320">
+  <title>Island</title>
+  <rect width="560" height="320" rx="8" fill="#cfe6f3"/>
+  <path d="M96 176C84 108 150 52 236 46s206 6 244 70 22 122-54 146-96 14-150 34-168-16-180-120z" fill="#f3e3b3"/>
+  <path d="M132 172c-6-48 44-88 112-92s160 6 190 50 10 82-44 96-86 14-132 26-120-20-126-80z" fill="#c9dfa3"/>
+  <path d="M40 0V320M80 0V320M120 0V320M160 0V320M200 0V320M240 0V320M280 0V320M320 0V320M360 0V320M400 0V320M440 0V320M480 0V320M520 0V320M0 40H560M0 80H560M0 120H560M0 160H560M0 200H560M0 240H560M0 280H560" fill="none" stroke="#4b6a86" stroke-opacity=".35"/>
+  <path d="M200 268v-4M200 252v-4M200 236v-4M200 220v-4M200 204v-4M200 188v-4M200 172v-4M200 156v-4M216 120h4M232 120h4M248 120h4" fill="none" stroke="#8a3324" stroke-width="3" stroke-linecap="round"/>
+  <path d="M184 276h32l-6 12h-20zM199 274v-18l14 14z" fill="#1f4e79"/>
+  <path d="M191 136l4-34h10l4 34z" fill="#ffffff" stroke="#8a3324" stroke-width="2"/>
+  <path d="M193.5 118h13" stroke="#8a3324" stroke-width="5"/>
+  <path d="M194 102l6-9 6 9z" fill="#8a3324"/>
+  <path d="M276 136v-14h8v14z" fill="#6b3f2a"/>
+  <path d="M280 92c12 0 20 8 18 17 6 5 0 16-10 14-4 4-12 4-16 0-10 2-16-9-10-14-2-9 6-17 18-17z" fill="#3f7a3a"/>
+</svg>

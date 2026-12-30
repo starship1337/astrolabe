@@ -1,0 +1,97 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "lighthouse": "empty",
+        "way": "empty",
+        "oak": "empty",
+        "turn": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "lighthouse": "40",
+      "way": "north",
+      "oak": "20",
+      "turn": "east"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "lighthouse": "correct",
+        "way": "correct",
+        "oak": "correct",
+        "turn": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "lighthouse": "4",
+      "way": "south",
+      "oak": "2",
+      "turn": "west"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "lighthouse": "incorrect",
+        "way": "incorrect",
+        "oak": "incorrect",
+        "turn": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "only the gap in the note right",
+    "answers": {
+      "lighthouse": "4",
+      "turn": "East"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "lighthouse": "incorrect",
+        "way": "empty",
+        "oak": "empty",
+        "turn": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "lighthouse": 40,
+      "way": ["north"],
+      "oak": null,
+      "turn": {
+        "text": "east"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "lighthouse": "empty",
+        "way": "empty",
+        "oak": "empty",
+        "turn": "empty"
+      }
+    }
+  }
+]

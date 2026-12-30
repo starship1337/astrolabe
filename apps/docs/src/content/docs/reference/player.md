@@ -425,6 +425,42 @@ panel. The sizes of the column and of the drawer's list are the table of content
 `--astl-contents-drawer-size`); an open sheet widens the drawer to 40rem. The sheets load as a module of their own, with
 the views that have any; without it (a chunk that fails to load), the exercise plays without them.
 
+## Margin notes
+
+A [margin note](/reference/content-format/#margin-notes) stands beside what it is about where the player has the room, and
+in the text where it has not.
+
+- **With room**, a player of 1012px and over at 100% text, the card grows by a margin at the end of the text (on the left
+  in a language read from the right), up to 1164px. A note stands in it with its first line level with the first line of what it is about, and
+  an arrow runs from the note to that. A note about nothing in particular (no `for`) is level with the block before it,
+  without an arrow. Notes that would meet move down, and the page grows to hold the last one.
+- **The text stays as wide as ever**, at most as wide as without notes, and the card has its width on every page of the
+  view, so nothing moves as the pages turn: a page without a note has its text in the middle. An exercise with no margin
+  note looks as it always did.
+- **In the text**, right after what it is about, a note stands on a narrower player, with two pages side by side, beside
+  an open scratchpad and on paper; so does, at any width, one in a column that has another column after it, or in steps in
+  a row. Beside a [table of contents](#table-of-contents) the margin needs a player of 1356px, with the default contents.
+- **An arrow crosses nothing**: where a picture, a question or other words stand between a note and what it is about, it
+  is not drawn. The note keeps its place, and screen readers have the tie in any case (`aria-details`).
+- The place is worked out again whenever the page changes size or a font arrives late, through the CSSOM, which a strict
+  Content Security Policy allows.
+
+While the card has the margin the player has the custom state `margin-notes`, so a host can lay out what is around the
+player, such as a title as wide as the card:
+
+```css
+.title {
+  max-inline-size: 760px;
+}
+.exercise:has(> astl-player:state(margin-notes)) .title {
+  max-inline-size: 1164px;
+}
+```
+
+A host that keeps the player in a column narrower than 1012px has the notes in the text. Notes load as a module of their
+own, with the views that have them; without it (a chunk that fails to load) they are blocks of the text too, with no
+heading.
+
 ## Scratchpads
 
 With the `scratchpad` attribute students have [drawing boards](/reference/drawings/#the-board) of their own to work

@@ -38,6 +38,7 @@ import {
   LAYOUT_COLUMN,
   MATERIALS,
   moveBlockIn,
+  NOTE,
   RULE,
   removeBlockIn,
   SHEET,
@@ -53,6 +54,7 @@ import {
   addPageIn,
   addReferenceIn,
   attributesOf,
+  componentWords,
   hasField,
   mergePageIn,
   nodeName,
@@ -406,7 +408,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const first = slice.content.firstChild;
       const inline = first?.isInline ?? true;
       const outer =
-        first == null ? undefined : [LAYOUT, BOX, TASK, STEPS].find((name) => name === first.type.name);
+        first == null ? undefined : [LAYOUT, BOX, TASK, STEPS, NOTE].find((name) => name === first.type.name);
       // Never replace or nest into the component at the cursor: insert after it, all but what its text takes. A selected
       // component in text takes inline snippets after it; a block goes after its block, below.
       const text =
@@ -417,10 +419,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       for (let depth = text ? 0 : current.$from.depth; at === null && depth > 0; depth--) {
         if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
       }
-      // A layout never nests, nor a frame, a task or steps: from inside one, a new one goes after the outermost. So a
-      // layout goes after the frame in a column it would be in, two levels deep already. Steps hold none of them.
+      // A layout never nests, nor a frame, a task, steps or a margin note: from inside one, a new one goes after the
+      // outermost. So a layout goes after the frame in a column it would be in, two levels deep already. Steps and notes
+      // hold none of them, but for a note in a step.
+      const past = outer === NOTE ? [NOTE] : [outer, STEPS, NOTE];
       for (let depth = current.$from.depth; outer !== undefined && depth > 0; depth--) {
-        if ([outer, STEPS].includes(current.$from.node(depth).type.name)) at = current.$from.after(depth);
+        if (past.includes(current.$from.node(depth).type.name)) at = current.$from.after(depth);
       }
       // Advice by score stands on the page itself: from inside a block, it goes after it.
       const advice = first?.type.name === SCORE_BANDS;
@@ -453,13 +457,15 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
           to: current.to - (text.length - text.trimEnd().length),
         };
       } else if (at === null && !inline) {
-        // Blocks go after the element the cursor is in on its page, in its column, its frame, its task, its sub-task or
-        // its step, or in the place of an empty paragraph; from a frame's, a task's or a step's head, first in it. What
-        // to get ready for steps holds no question: from there one goes first in the first step.
+        // Blocks go after the element the cursor is in on its page, in its column, its frame, its task, its sub-task,
+        // its step or its margin note, or in the place of an empty paragraph; from a frame's, a task's or a step's head,
+        // first in it. What to get ready for steps holds no question: from there one goes first in the first step.
         const { $from } = current;
         let top = $from.depth > 0 && isTop($from.node(1)) ? 1 : 0;
         for (let depth = $from.depth; depth > top; depth--) {
-          if ([LAYOUT_COLUMN, BOX, TASK, SUBTASK, STEP, MATERIALS].includes($from.node(depth).type.name))
+          if (
+            [LAYOUT_COLUMN, BOX, TASK, SUBTASK, STEP, MATERIALS, NOTE].includes($from.node(depth).type.name)
+          )
             top = depth;
         }
         const holder = $from.node(top);
@@ -680,6 +686,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       isComponent,
       (node) => tags.get(node.type.name) ?? childTags.get(node.type.name) ?? node.type.name,
       (html) => adapter.insert(html),
+      componentWords(manifests),
     ),
   };
   return adapter;

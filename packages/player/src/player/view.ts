@@ -40,6 +40,8 @@ import {
   isSafeUrl,
   MATERIALS_TAG,
   MATH_TAG,
+  NOTE_ATTRIBUTES,
+  NOTE_TAG,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
   PAPER_ATTRIBUTE,
@@ -114,8 +116,9 @@ export interface Cleaning {
 }
 
 /**
- * Removes every attribute not in `allowed`, and URL attributes whose URL the policy blocks. `style` always goes: a
- * strict CSP would block it. What can be kept of it was taken before the cleaning, under its parsing name (`styled.ts`).
+ * Removes every attribute not in `allowed`, and URL attributes whose URL the policy blocks. An opaque `id` stays on any
+ * element, as a margin note may be about it. `style` always goes: a strict CSP would block it. What can be kept of it
+ * was taken before the cleaning, under its parsing name (`styled.ts`).
  */
 function keepAttributes(
   el: Element,
@@ -127,7 +130,8 @@ function keepAttributes(
   const tag = el.localName;
   for (const { name, value } of Array.from(el.attributes)) {
     const blocked = urls.has(name) && !policy(value, { tag, attribute: name });
-    if (name === 'style' || !names.has(name) || blocked) {
+    const kept = names.has(name) || (name === 'id' && isOpaqueId(value));
+    if (name === 'style' || !kept || blocked) {
       el.removeAttribute(name);
     }
   }
@@ -291,6 +295,9 @@ export function cleanContent(
       // A speech bubble: who speaks, and text as a paragraph holds it.
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...BUBBLE_ATTRIBUTES]);
       cleanContent(el, cleaning, true, true);
+    } else if (tag === NOTE_TAG && components && !inline) {
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...NOTE_ATTRIBUTES]);
+      cleanContent(el, cleaning, false);
     } else if (tag === CHECK_TAG && components && !inline) {
       // A Check element: its attributes only, and what it offers of help (a task's own); the help module draws it
       // where practice checks a question at a time, and a task's help in any mode.
@@ -432,6 +439,7 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   STEP_TAG,
   STEP_TITLE_TAG,
   BUBBLE_TAG,
+  NOTE_TAG,
   REFERENCE_TAG,
   DRAWN_FIGURE_TAG,
 ]);

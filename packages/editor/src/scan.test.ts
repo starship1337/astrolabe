@@ -37,6 +37,13 @@ describe('scanElements', () => {
     expect(found(source).map((e) => e.id)).toEqual(['g1', 'b1', 'g2', 'c1']);
   });
 
+  it('Given a margin note, Then it skips it, and finds what it holds and what it points at', () => {
+    const source =
+      `<astl-doc lang="en"><p id="rule">A rule ${GAP}</p><astl-note for="rule" kind="hint"><p>Think.</p>` +
+      `<astl-match id="m1"><astl-column id="c1">x</astl-column></astl-match></astl-note></astl-doc>`;
+    expect(found(source).map((e) => e.id)).toEqual(['g1', 'm1']);
+  });
+
   it('Given a rubric outside a question, Then it is no component, and what it holds is on the page', () => {
     const source =
       `<astl-doc lang="en"><astl-rubric points="1"><astl-criterion id="c1" points="1">${GAP}</astl-criterion>` +

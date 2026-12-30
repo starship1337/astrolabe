@@ -40,6 +40,7 @@ import {
   type JsonValue,
   MATERIALS_TAG,
   MATH_TAG,
+  NOTE_TAG,
   negotiateLocale,
   OPEN_SLOT_KIND,
   type PageDetail,
@@ -82,6 +83,7 @@ import { loadElements, runtime } from '../runtime.js';
 import type { Book } from './book.js';
 import type { Contents, ContentsHost, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
+import type { MarginNotes } from './notes.js';
 import type { Rubrics } from './rubric.js';
 import type { SavedLine } from './saved.js';
 import type { Scratchpad } from './scratchpad.js';
@@ -371,6 +373,9 @@ export class AstlPlayer extends LitElement {
   #doc: HTMLElement | null = null;
   /** Two pages or one for a view of several pages, mounted from its module (player/book.ts); null for one page. */
   #book: Book | null = null;
+  /** The view's margin notes (player/notes.ts), and whether they stand in the margin now; null when none may. */
+  #notes: MarginNotes | null = null;
+  #margin = false;
   /** The player's custom states, for a host's CSS: `spread` while two pages show side by side (`:state(spread)`). */
   readonly #internals = this.attachInternals();
   /**
@@ -715,9 +720,9 @@ export class AstlPlayer extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     // The canvas's room changes with the narrow step (its padding), once it shows and with what stands beside it; a
-    // resize measures it itself.
-    const beside = [this.#contentsShown() && this.#contents?.side, this.#scratchpad?.side];
-    const fit = `${this.#narrow}:${this.#controller === null}:${beside}`;
+    // resize measures it itself. The notes of a page that turns up have their places when it is painted.
+    const beside = [this.#contentsShown() && this.#contents?.side, this.#scratchpad?.side, this.#spread];
+    const fit = `${this.#narrow}:${this.#controller?.page}:${beside}`;
     if (fit !== this.#fitted) {
       this.#fitted = fit;
       this.#fitCanvas();
@@ -1238,6 +1243,10 @@ export class AstlPlayer extends LitElement {
     this.#pages = [];
     this.#doc = null;
     this.#book = null;
+    this.#notes = null;
+    this.#margin = false;
+    this.#query('.root')?.removeAttribute('data-margin');
+    this.#fitted = '';
     this.#resize?.disconnect();
     this.#resize = null;
     this.#contents?.destroy();
@@ -1347,6 +1356,15 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for margin notes, their labels, their look and their place beside the text: without their module they stand in
+    // it, after what they are about.
+    const noting =
+      fragment.querySelector(NOTE_TAG) !== null
+        ? import('./notes.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for charts, their drawing, their look and their strings: without their module a chart is its table.
     const charting =
       fragment.querySelector(CHART_TAG) !== null
@@ -1405,6 +1423,7 @@ export class AstlPlayer extends LitElement {
     const diagram = await diagramming;
     const steps = await stepping;
     const bubbles = await bubbling;
+    const notes = await noting;
     const chart = await charting;
     await figuring;
     const math = await mathing;
@@ -1418,6 +1437,7 @@ export class AstlPlayer extends LitElement {
     diagram?.adoptDiagramSheet(this.renderRoot);
     steps?.adoptStepsSheet(this.renderRoot);
     bubbles?.adoptBubbleSheet(this.renderRoot);
+    notes?.adoptNotesSheet(this.renderRoot);
     chart?.adoptChartSheet(this.renderRoot);
     math?.adoptMathSheet(this.renderRoot);
     cleanView(
@@ -1453,6 +1473,7 @@ export class AstlPlayer extends LitElement {
       diagram?.markDiagrams(content, locale);
       chart?.markCharts(content, locale);
       steps?.markSteps(content, locale);
+      this.#notes = notes?.markNotes(content, locale) ?? null;
     };
     const content = document.importNode(fragment, true);
     if (styles !== undefined) styled?.applyStyles(styles, fragment, content);
@@ -1702,6 +1723,7 @@ export class AstlPlayer extends LitElement {
         tag === MATERIALS_TAG ||
         tag === STEP_TAG ||
         tag === BUBBLE_TAG ||
+        tag === NOTE_TAG ||
         !tag.includes('-')
       ) {
         this.#collect(child, found, notice, fit);
@@ -1902,6 +1924,7 @@ export class AstlPlayer extends LitElement {
       const apply = () => {
         this.#setNarrow(narrowStep(width));
         this.#fitCanvas();
+        this.#syncStates();
       };
       if (shown) apply();
       else this.#widthFrame = requestAnimationFrame(apply);
@@ -1915,7 +1938,7 @@ export class AstlPlayer extends LitElement {
    * in large text on a phone (speech bubbles: bubbles.ts). Measured, not queried: as a size container the canvas took
    * no width from its content, so a player in a float, an inline-block, a flex row or a grid column sized by its
    * content was 12 px wide once its view had styles or layouts. Measured after each render and with the player's
-   * width (`#watchWidth`).
+   * width (`#watchWidth`), as is the room for notes in the margin (player/notes.ts).
    */
   /** The narrow step and visibility the canvas was last measured at (`updated`). */
   #fitted = '';
@@ -1931,6 +1954,8 @@ export class AstlPlayer extends LitElement {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     if (room > 30 * rem) delete canvas.dataset.tight;
     else canvas.dataset.tight = room > 14 * rem ? '' : 'very';
+    const root = canvas.closest<HTMLElement>('.root');
+    if (canvas === this.#card() && root !== null) this.#margin = this.#notes?.fit(root) ?? false;
   }
 
   #setNarrow(step: 0 | 1 | 2 | null): void {
@@ -1958,14 +1983,15 @@ export class AstlPlayer extends LitElement {
   /**
    * A host lays its own parts out around the view (a title as wide as two pages) and may show the reader's switch itself
    * (`book-switch="none"`): `spread` while two pages show, `spread-fits` while the reader may pick two or one,
-   * `scratchpad` while the scratchpad is open beside the card. They follow every render and every change of the book's
-   * view and of the scratchpad's place.
+   * `margin-notes` while the card has a margin for notes, `scratchpad` while the scratchpad is open beside the card.
+   * They follow every render and every change of the book's view, of the player's width and of the scratchpad's place.
    */
   #syncStates(): void {
     const { states } = this.#internals;
     for (const [name, on] of [
       ['spread', this.#spread],
       ['spread-fits', this.#book?.choosable],
+      ['margin-notes', this.#margin],
       ['scratchpad', this.#scratchpad?.side],
     ] as const) {
       if (on) states.add(name);

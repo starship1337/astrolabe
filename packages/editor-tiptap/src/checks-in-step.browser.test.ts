@@ -3,8 +3,9 @@
  * over four trees: the authoring kit's outline (the source), the engine (the view it compiles, `for` as opaque ids), the
  * TipTap surface (its nodes: the tag on each check, the automatic ones after their runs) and the player (the view in the
  * DOM: each check's row, the automatic rows, and which questions keep a Check of their own). They must agree on every
- * shape: a run of paragraphs, a heading in it, a list, columns, a `for` that names a block question or one an earlier
- * check has, a check with nothing above it, runs with no check at all.
+ * shape: a run of paragraphs, a heading in it, a list, columns, frames, tasks, speech bubbles, margin notes, a
+ * `for` that names a block question or one an earlier check has, a check with nothing above it, runs with no check at
+ * all.
  */
 import { isCheckable } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
@@ -20,6 +21,8 @@ const gap = (id: string, answer = 'a') => `<astl-gap id="${id}" answer="${answer
 const CHOICE = (id: string) =>
   `<astl-choice id="${id}"><astl-prompt>Pick one.</astl-prompt><astl-option id="a" correct>One</astl-option><astl-option id="b">Two</astl-option></astl-choice>`;
 const page = (content: string) => `<astl-doc lang="en"><astl-page id="p1">${content}</astl-page></astl-doc>`;
+const CHECK = (id: string) => `<astl-check id="${id}"></astl-check>`;
+const NOTE = (content: string) => `<astl-note>${content}</astl-note>`;
 
 const SHAPES: Readonly<Record<string, string>> = {
   'three sentences, a check after them': page(
@@ -39,6 +42,21 @@ const SHAPES: Readonly<Record<string, string>> = {
   ),
   'three sentences and no Check element: one automatic Check after the third': page(
     `<p>First ${gap('g1')}.</p><p>Second ${gap('g2')}.</p><p>Third ${gap('g3')}.</p>`,
+  ),
+  'a frame and a task with its sub-tasks, each with a run of its own': page(
+    `<p>${gap('g1')}</p><astl-box><p>${gap('g2')} ${gap('g3')}</p></astl-box><astl-task id="t1"><p>${gap('g4')}</p><astl-subtask><p>${gap('g5')} ${gap('g6')}</p></astl-subtask></astl-task>`,
+  ),
+  'a dialogue in speech bubbles is the text around it': page(
+    `<p>${gap('g1')}</p><astl-bubble speaker="Ola">Hi ${gap('g2')}!</astl-bubble><astl-bubble speaker="Ben" side="end">Oh, ${gap('g3')}.</astl-bubble>`,
+  ),
+  'a margin note in a run of text, which goes on past it; the note has a run of its own': page(
+    `<p>${gap('g1')}</p>${NOTE(`<p>${gap('n1')}</p><p>${gap('n2')} ${gap('n3')}</p>`)}<p>${gap('g2')}</p>`,
+  ),
+  'a question in a margin note is none of the text beside it': page(
+    `<p>${gap('g1')}</p>${NOTE(CHOICE('q1'))}<p>End.</p>${NOTE(`<p>${gap('n1')}</p>`)}`,
+  ),
+  'a check in a margin note, one after the note, and notes in a frame and in a column': page(
+    `<p>${gap('g1')} ${gap('g2')}</p>${NOTE(`<p>${gap('n1')}</p><p>${gap('n2')} ${gap('n3')}</p>${CHECK('c1')}`)}${CHECK('c2')}<astl-box><p>${gap('g3')}</p>${NOTE(`<p>${gap('n4')}</p>${CHECK('c3')}`)}</astl-box><astl-columns><astl-column><p>${gap('g4')}</p>${NOTE(`<p>${gap('n5')} ${gap('n6')}</p>`)}<p>${gap('g5')} ${gap('g6')}</p>${CHECK('c4')}</astl-column><astl-column><p>End.</p></astl-column></astl-columns>`,
   ),
   'runs without a check: a heading splits them, a block ends one, a question alone keeps its own': page(
     `<p>${gap('g1')} ${gap('g2')}</p><h3>Two</h3><p>${gap('g3')}</p>${CHOICE('q1')}<p>${gap('g4')}</p><ul><li>${gap('g5')}</li></ul><astl-columns><astl-column><p>${gap('g6')}</p><p>${gap('g7')}</p></astl-column><astl-column><p>${gap('g8')}</p></astl-column></astl-columns>`,
@@ -60,8 +78,13 @@ describe('the check rule in step', () => {
         const manifest = manifests.get(c.tag);
         return manifest !== undefined && isCheckable(manifest);
       });
-      const counts = outlined.checks.map((c) => c.targets.length);
-      const automatic = outlined.automatic.map((run) => run.length);
+      // The outline has what margin notes hold last; the views below, where it is written.
+      const written = (id: string | null | undefined) => source.indexOf(` id="${id}"`);
+      const byPlace = <T>(all: readonly T[], id: (one: T) => string | null | undefined) =>
+        [...all].sort((a, b) => written(id(a)) - written(id(b)));
+      const last = (run: readonly string[]) => run.at(-1);
+      const counts = byPlace(outlined.checks, (c) => c.id ?? last(c.targets)).map((c) => c.targets.length);
+      const automatic = byPlace(outlined.automatic, last).map((run) => run.length);
       const shared = new Set(outlined.automatic.flat());
       const checked = questions.map((q) => q.check !== null);
       const covered = questions.map((q) => q.check !== null || (q.id !== null && shared.has(q.id)));

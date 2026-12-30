@@ -75,6 +75,8 @@ import {
   MAX_TASK_LEVEL,
   type MessageParams,
   MIN_COLUMNS,
+  NOTE_FOR_ATTRIBUTE,
+  NOTE_TAG,
   PAGE_CHECK_ATTRIBUTE,
   PAPER_ATTRIBUTE,
   PAPERS,
@@ -156,7 +158,6 @@ import {
   BUBBLE,
   blocksExtension,
   CHECK_NODE,
-  COPIES,
   contentCount,
   contentEnd,
   cursorFrom,
@@ -170,7 +171,9 @@ import {
   LAYOUT,
   LAYOUT_COLUMN,
   MATERIALS,
+  NOTE,
   noteDom,
+  pastedRanges,
   placeLabel,
   RULE,
   SHEET,
@@ -206,6 +209,15 @@ import {
 import { drawAnswer, formulaEditing, formulaNodes } from './formulas.js';
 import { BOX_EMPTY, BOX_ICON, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, isEmptyLayout, layoutAt } from './layouts.js';
+import {
+  ANCHORED,
+  anchorMark,
+  type ComponentWords,
+  idsOf,
+  NOTE_ABOUT,
+  noteAt,
+  notesExtension,
+} from './notes.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import {
   drawnIdIn,
@@ -221,7 +233,15 @@ import {
   pictureText,
 } from './pictures.js';
 import { addBandIn, bandsOf, removeBandIn, SCORE_BAND, SCORE_BANDS, setRangeIn } from './score-bands.js';
-import { BUBBLE_WORDS_CLASS, firstIn, inert, pictureFirstIn, STEP_LIST_CLASS } from './source.js';
+import {
+  BORROWED_ID,
+  BUBBLE_WORDS_CLASS,
+  borrowedId,
+  firstIn,
+  inert,
+  pictureFirstIn,
+  STEP_LIST_CLASS,
+} from './source.js';
 import { keepBoxesWhole, lineAtEnd, SPANS } from './spans.js';
 import { isBlank, stepsExtension } from './steps.js';
 import { setPlacedStyle } from './style.js';
@@ -258,14 +278,15 @@ const CLIPBOARD_MARK = 'data-pm-slice';
 
 /**
  * An element's attributes as written, in order, for every node and mark: only what the allow-list keeps of a `style`
- * (read under its parsing name too: `inertStyles`), and only the classes that can name a style. Nothing else ever
- * reaches the editing DOM or the source.
+ * (read under its parsing name too: `inertStyles`), and only the classes that can name a style; an id under the
+ * surface's name for it (`BORROWED_ID`) too. Nothing else ever reaches the editing DOM or the source.
  */
 export const attributesOf = (el: Element): Attributes =>
   Object.fromEntries(
     [...el.attributes].flatMap(({ name, value }): [string, string][] => {
       if (!ATTRIBUTE_NAME.test(name) || name === CLIPBOARD_MARK) return [];
-      if (name !== 'style' && name !== INERT_STYLE && name !== CLASS_ATTRIBUTE) return [[name, value]];
+      if (name !== 'style' && name !== INERT_STYLE && name !== CLASS_ATTRIBUTE)
+        return [[name === BORROWED_ID ? 'id' : name, value]];
       const kept = name === CLASS_ATTRIBUTE ? cleanClass(value) : cleanStyle(value).style;
       return kept === '' ? [] : [[name === INERT_STYLE ? 'style' : name, kept]];
     }),
@@ -551,6 +572,22 @@ function summary(manifest: ComponentManifest | null, attrs: Record<string, unkno
 const placedOf = (children: readonly Kept[]): Placed[] =>
   children.flatMap((c) => (typeof c === 'string' ? [] : [{ tag: c.tag, attributes: c.attributes }]));
 
+/**
+ * What a margin note says of the components of `manifests`: the tag of one, and its question (the first text in it) or,
+ * for one kept as data, what its chip or its frame shows.
+ */
+export function componentWords(manifests: readonly ComponentManifest[]): ComponentWords {
+  const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
+  return {
+    tag: (node) => types.get(node.type.name)?.tag ?? null,
+    text(node) {
+      if (node.isAtom) return summary(types.get(node.type.name) ?? null, node.attrs);
+      const first = node.children.find((child) => child.textContent.trim() !== '');
+      return first?.textBetween(0, first.content.size, ' ', '…') ?? '';
+    },
+  };
+}
+
 /** What an inline component's chip says: its answer (`''`: none yet) and how many other answers count too. */
 export interface ChipText {
   readonly answer: string;
@@ -607,6 +644,7 @@ const SVG_ICONS = {
   check: 'M4 10.5l4 4 8-9',
   pencil: 'M13.5 3.5l3 3-9 9H4.5v-3zM11.5 5.5l3 3',
   warning: 'M10 3l8 14H2zM10 8v4M10 14.5v.5',
+  arrow: 'M3.5 16c.5-6.5 4.5-10 12.5-10M12 2l4 4-4 4',
   add: 'M10 4v12M4 10h12',
   remove: 'M5 5l10 10M15 5L5 15',
 };
@@ -801,6 +839,27 @@ const CELL_BLOCK_TAGS: ReadonlySet<string> = new Set([
   'blockquote',
   RULE_TAG,
 ]);
+
+/**
+ * Whether a table's cell or a diagram's box holds a block (one of `blockTags`, or of rich text), in what another page
+ * wraps it in or in a margin note out of place too: its loose text then goes in a paragraph.
+ */
+const holdsBlocks = (el: Element, blockTags: ReadonlySet<string>): boolean =>
+  [...el.children].some(
+    (child) =>
+      blockTags.has(child.localName) ||
+      CELL_BLOCK_TAGS.has(child.localName) ||
+      ((child.localName === NOTE_TAG || !child.localName.includes('-')) && holdsBlocks(child, blockTags)),
+  );
+
+/**
+ * What the surface shows of the attributes of an element of the page it draws under its own tag: an id, there for a
+ * margin note (`notes.ts`), is no id of the host's page.
+ */
+const shownAttributes = ({ attrs }: PMNode): Attributes => {
+  const { id, ...attributes } = attrs.attributes as Attributes;
+  return id === undefined ? attributes : { ...attributes, [BORROWED_ID]: id };
+};
 
 /** What a rich block (`content: 'flow'`) holds: the blocks of the content format, never a component. */
 const FLOW_NODES: readonly string[] = [
@@ -1618,26 +1677,29 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
   const childrenOf = (node: PMNode): PMNode[] =>
     node.children.flatMap((child) => (child.type.name === STEP_LIST ? child.children : [child]));
   /**
-   * The positions of the Check elements directly in `node`, in its layouts' columns, in its frames and in its steps, as
-   * `checkNodes` meets them.
+   * The positions of the Check elements directly in `node`, in its layouts' columns, in its frames, in its tasks and in
+   * its steps, as `checkNodes` meets them: those in margin notes last.
    */
   const checkPositions = (node: PMNode, start: number): number[] => {
     const out: number[] = [];
-    node.forEach((child, offset) => {
-      const pos = start + offset;
-      if (child.type.name === CHECK_NODE) out.push(pos);
-      else if ([BOX, SUBTASK, STEPS, STEP_LIST, STEP].includes(child.type.name))
-        out.push(...checkPositions(child, pos + 1));
-      else if (child.type.name === TASK) {
-        // Its own Check comes after what it holds, as `checkNodes` meets it.
-        out.push(...checkPositions(child, pos + 1));
-        if (Object.hasOwn(child.attrs.attributes as Attributes, 'check')) out.push(pos);
-      } else if (child.type.name === LAYOUT) {
-        child.forEach((column, at) => {
-          if (column.type.name === LAYOUT_COLUMN) out.push(...checkPositions(column, pos + 1 + at + 1));
-        });
-      }
-    });
+    const notes: [PMNode, number][] = [];
+    const walk = (parent: PMNode, from: number): void => {
+      parent.forEach((child, offset) => {
+        const pos = from + offset;
+        const { name } = child.type;
+        if (name === CHECK_NODE) out.push(pos);
+        else if (name === NOTE) notes.push([child, pos + 1]);
+        else if ([BOX, SUBTASK, STEPS, STEP_LIST, STEP, LAYOUT, LAYOUT_COLUMN].includes(name))
+          walk(child, pos + 1);
+        else if (name === TASK) {
+          // Its own Check comes after what it holds, as `checkNodes` meets it.
+          walk(child, pos + 1);
+          if (Object.hasOwn(child.attrs.attributes as Attributes, 'check')) out.push(pos);
+        }
+      });
+    };
+    walk(node, start);
+    for (const [note, from] of notes) walk(note, from);
     return out;
   };
   /** A Check element for `run` at `pos` (after the block of its last question), selected, as one undo step. */
@@ -1716,6 +1778,7 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
           if (name === MATERIALS) return MATERIALS_TAG;
           if (name === STEP) return STEP_TAG;
           if (name === STEP_TITLE) return STEP_TITLE_TAG;
+          if (name === NOTE) return NOTE_TAG;
           return name === 'heading' ? `h${node.attrs.level as number}` : name;
         },
         children: childrenOf,
@@ -2274,8 +2337,12 @@ export function componentNodes(
   });
 }
 
-/** What a picture keeps: the attributes the content format allows on `img`, as written; nothing else is data. */
+/**
+ * What a picture keeps: the attributes the content format allows on `img`, as written, and the id a margin note points
+ * at it by; nothing else is data.
+ */
 const PICTURE_ATTRIBUTES: ReadonlySet<string> = new Set([
+  'id',
   ...(TAG_ATTRIBUTES.img ?? []),
   ...CONTENT_ATTRIBUTES,
   CLASS_ATTRIBUTE,
@@ -2301,7 +2368,8 @@ const ofPicture = only(PICTURE_ATTRIBUTES);
 const ofDrawn = only(DRAWN_ATTRIBUTES);
 const pictureAttributesOf = (el: Element | null): Attributes =>
   el?.localName === DRAWN_FIGURE_TAG ? ofDrawn(el) : ofPicture(el);
-const languageOf = only(new Set([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
+/** What a figure, its caption and a rule keep: what the format allows on all of rich text, and an id for a note. */
+const plainOf = only(new Set(['id', ...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
 
 /** A picture, a figure or a component whose width a handle changes. */
 interface Placing {
@@ -2554,10 +2622,10 @@ export interface PictureHooks {
   /** A picture file was pasted or dropped, but there is no upload: say why nothing was inserted. */
   refuse(): void;
   /**
-   * Opens the style form of the selected picture, figure or component, or of the speech bubble with the cursor
-   * (`<astl-editor>`: as its toolbar's style menu does).
+   * Opens the style form of the selected picture, figure or component, or of the speech bubble or the margin note with
+   * the cursor (`<astl-editor>`: as its toolbar's style menu does).
    */
-  style?(kind: 'picture' | 'figure' | 'component' | 'bubble'): void;
+  style?(kind: 'picture' | 'figure' | 'component' | 'bubble' | 'note'): void;
   /**
    * Opens the help for students of the component at the cursor at a part, from a tag on its frame (`<astl-editor>`:
    * `astl-help-open`, else its inspector).
@@ -2612,11 +2680,12 @@ async function editPicture(editor: Editor, hooks: PictureHooks, { pos, node, hol
     const changed: Attributes = { src: fields.src, alt: fields.alt };
     if (fields.width !== undefined) changed.width = String(fields.width);
     if (fields.height !== undefined) changed.height = String(fields.height);
-    // In the order written: new values in place, the language and the look kept, a size the dialog dropped left out.
+    // In the order written: new values in place, the language, the look and an id kept, a size the dialog dropped left
+    // out.
     const next: Attributes = {};
     for (const [name, value] of Object.entries(attrs)) {
       if (Object.hasOwn(changed, name)) next[name] = changed[name] as string;
-      else if (CONTENT_ATTRIBUTES.has(name) || name === CLASS_ATTRIBUTE) next[name] = value;
+      else if (CONTENT_ATTRIBUTES.has(name) || name === CLASS_ATTRIBUTE || name === 'id') next[name] = value;
     }
     tr.setNodeAttribute(pos, holder, { ...next, ...changed });
   }
@@ -2732,14 +2801,14 @@ function figureNode(authoring: Authoring): Node {
     defining: true,
     isolating: true,
     addAttributes: () => ({
-      attributes: { default: {}, rendered: false, parseHTML: languageOf },
+      attributes: { default: {}, rendered: false, parseHTML: plainOf },
       picture: {
         default: {},
         rendered: false,
         parseHTML: (el: HTMLElement) => pictureAttributesOf(pictureIn(el)),
       },
       drawing: { default: null, rendered: false, parseHTML: (el: HTMLElement) => drawingOf(pictureIn(el)) },
-      caption: { default: {}, rendered: false, parseHTML: (el: HTMLElement) => languageOf(caption(el)) },
+      caption: { default: {}, rendered: false, parseHTML: (el: HTMLElement) => plainOf(caption(el)) },
       captionFirst: {
         default: false,
         rendered: false,
@@ -2818,7 +2887,7 @@ const tablePart = (
     parseHTML: () => [
       only === undefined ? { tag } : { tag, priority: 60, getAttrs: (el) => (only(el) ? null : false) },
     ],
-    renderHTML: ({ node }) => [tag, { ...node.attrs.attributes }, 0],
+    renderHTML: ({ node }) => [tag, shownAttributes(node), 0],
   });
 
 /**
@@ -2857,9 +2926,6 @@ const tableView: NonNullable<NodeConfig['addNodeView']> =
  * source has it: the HTML view changes it (the browser gives rows written directly in a table a body).
  */
 function tableNodes(blockTags: ReadonlySet<string>): Node[] {
-  // A data cell with a block in it (a question, a paragraph) holds blocks: its loose text then goes in a paragraph.
-  const holdsBlocks = (el: HTMLElement) =>
-    [...el.children].some((child) => blockTags.has(child.localName) || CELL_BLOCK_TAGS.has(child.localName));
   // No gap cursor between two cells or two rows: an arrow at a cell's end goes on to the next one, and typing never
   // makes a cell.
   const joined = { allowGapCursor: false };
@@ -2882,7 +2948,7 @@ function tableNodes(blockTags: ReadonlySet<string>): Node[] {
       TABLE_CELL_TAG,
       blockTags.size > 0 ? `${CELL_BLOCKS}* ${QUESTION}? ${CELL_BLOCKS}*` : `${CELL_BLOCKS}*`,
       { isolating: true },
-      holdsBlocks,
+      (el) => holdsBlocks(el, blockTags),
     ),
   ];
 }
@@ -3032,9 +3098,6 @@ const diagramArrow =
  * to the next node or the one before in reading order.
  */
 function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
-  // A node with a block in it (a question, a paragraph) holds blocks: its loose text then goes in a paragraph.
-  const holdsBlocks = (el: HTMLElement) =>
-    [...el.children].some((child) => blockTags.has(child.localName) || CELL_BLOCK_TAGS.has(child.localName));
   const nodeOf = (name: string, content: string, blocks: boolean) =>
     Node.create({
       name,
@@ -3047,7 +3110,7 @@ function diagramNodes(blockTags: ReadonlySet<string>): Node[] {
           tag: DIAGRAM_NODE_TAG,
           context: `${DIAGRAM}/`,
           priority: 60,
-          getAttrs: (el) => (holdsBlocks(el) === blocks ? null : false),
+          getAttrs: (el) => (holdsBlocks(el, blockTags) === blocks ? null : false),
         },
         // Out of place, its content stays where it is.
         { tag: DIAGRAM_NODE_TAG, skip: true, priority: 50 },
@@ -3206,7 +3269,7 @@ const ruleNode: Node = Node.create({
   group: 'block',
   atom: true,
   selectable: true,
-  addAttributes: () => ({ attributes: { default: {}, rendered: false, parseHTML: languageOf } }),
+  addAttributes: () => ({ attributes: { default: {}, rendered: false, parseHTML: plainOf } }),
   parseHTML: () => [{ tag: RULE_TAG }],
   renderHTML: ({ node }) => [RULE_TAG, { ...node.attrs.attributes }],
   addNodeView:
@@ -3277,13 +3340,23 @@ const badgeNode: Node = Node.create({
 const PAGE = 'astlPage';
 
 /** What holds blocks on a page, besides a document without pages. */
-const HOLDERS: ReadonlySet<string> = new Set([PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK, MATERIALS, STEP]);
+const HOLDERS: ReadonlySet<string> = new Set([
+  PAGE,
+  LAYOUT_COLUMN,
+  BOX,
+  TASK,
+  SUBTASK,
+  MATERIALS,
+  STEP,
+  NOTE,
+]);
 
 /**
- * What a page or a document without pages holds: blocks, layouts, frames, steps, speech bubbles, help for students and
- * Check elements. A reference sheet too: what may not stand there is kept as written, for the issues to name it.
+ * What a page or a document without pages holds: blocks, layouts, frames, steps, speech bubbles, margin notes, help for
+ * students and Check elements. A reference sheet too: what may not stand there is kept as written, for the issues to
+ * name it.
  */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${HELP} | ${CHECK})+`;
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${NOTE} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -3315,11 +3388,11 @@ const layoutNodes: readonly Node[] = [
       };
     },
     parseHTML: () => [{ tag: COLUMNS_TAG }],
-    renderHTML: ({ node }) => [COLUMNS_TAG, { ...node.attrs.attributes }, 0],
+    renderHTML: ({ node }) => [COLUMNS_TAG, shownAttributes(node), 0],
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: `(block | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
+    content: `(block | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${NOTE} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -3328,7 +3401,7 @@ const layoutNodes: readonly Node[] = [
       // Out of place, its content stays where it is: no match made up to hold it.
       { tag: COLUMN_TAG, context: `doc/|${PAGE}/|${SHEET}/|${LAYOUT_COLUMN}/`, skip: true, priority: 60 },
     ],
-    renderHTML: ({ node }) => [COLUMN_TAG, { ...node.attrs.attributes }, 0],
+    renderHTML: ({ node }) => [COLUMN_TAG, shownAttributes(node), 0],
   }),
 ];
 
@@ -3442,7 +3515,7 @@ const titleView =
 const boxNodes: readonly Node[] = [
   Node.create({
     name: BOX,
-    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
+    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${NOTE} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     addKeyboardShortcuts() {
@@ -3472,7 +3545,7 @@ const boxNodes: readonly Node[] = [
           const { $from } = selection;
           if (!selection.empty || $from.parentOffset > 0 || $from.depth < 2) return false;
           const box = $from.node($from.depth - 1);
-          if (box.type.name !== BOX && box.type.name !== TASK && box.type.name !== STEP) return false;
+          if (![BOX, TASK, STEP, NOTE].includes(box.type.name)) return false;
           const pos = $from.before($from.depth - 1);
           const index = $from.index($from.depth - 1);
           const tr = closeHistory(editor.state.tr);
@@ -3508,7 +3581,7 @@ const boxNodes: readonly Node[] = [
       // Its title first, an empty one where the source has none.
       { tag: BOX_TAG, contentElement: withHead(BOX_TITLE_TAG) },
     ],
-    renderHTML: ({ node }) => [BOX_TAG, { ...node.attrs.attributes }, 0],
+    renderHTML: ({ node }) => [BOX_TAG, shownAttributes(node), 0],
   }),
   Node.create({
     name: BOX_TITLE,
@@ -3535,7 +3608,7 @@ const boxNodes: readonly Node[] = [
       { tag: BOX_LABEL_TAG, context: `${BOX}/`, priority: 60 },
       { tag: BOX_LABEL_TAG, skip: true, priority: 59 },
     ],
-    renderHTML: ({ node }) => [BOX_LABEL_TAG, { ...node.attrs.attributes }, 0],
+    renderHTML: ({ node }) => [BOX_LABEL_TAG, shownAttributes(node), 0],
   }),
 ];
 
@@ -3651,10 +3724,10 @@ const stepsPartView =
  * Steps: `<astl-steps>` with what to get ready (`<astl-materials>`, when there is something), then a list with its steps,
  * which only the surface has, as the player draws it (a source has the steps alone: `sourceOf`). A step
  * (`<astl-step>`) has its title first (`<astl-step-title>`, always there in the editor: empty, it is not written), then
- * blocks, diagrams and Check elements: no layout, frame or task, nor steps; what to get ready holds the format's rich
- * blocks, and fields in its text. The look is the player's (`stepsView`). The keys are a frame's: Enter in a title goes
- * on in the step's first block, Backspace never joins that block to the title nor a step to the one before it, and takes
- * an empty step away. Steps in steps, out of place, leave their content where it is.
+ * blocks, diagrams, margin notes and Check elements: no layout, frame or task, nor steps; what to get ready holds the
+ * format's rich blocks, and fields in its text. The look is the player's (`stepsView`). The keys are a frame's: Enter in
+ * a title goes on in the step's first block, Backspace never joins that block to the title nor a step to the one before
+ * it, and takes an empty step away. Steps in steps, out of place, leave their content where it is.
  */
 const stepsNodes = (authoring: Authoring): readonly Node[] => [
   Node.create({
@@ -3692,7 +3765,7 @@ const stepsNodes = (authoring: Authoring): readonly Node[] => [
   }),
   Node.create({
     name: STEP,
-    content: `${STEP_TITLE} (block | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
+    content: `${STEP_TITLE} (block | ${DIAGRAM} | ${BUBBLE} | ${NOTE} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -3734,19 +3807,24 @@ function mirror(dom: Element, attributes: Attributes, names: readonly string[]):
   }
 }
 
-/** A speech bubble where the format lets one stand; a snippet, or what is pasted, is in a `div` or a `body`. */
-const BUBBLE_IN_PLACE = `:is(${[
-  'astl-doc',
-  'astl-page',
-  REFERENCE_TAG,
-  `${COLUMNS_TAG} > ${COLUMN_TAG}`,
-  BOX_TAG,
-  TASK_TAG,
-  SUBTASK_TAG,
-  STEP_TAG,
-  'div',
-  'body',
-].join()}) > ${BUBBLE_TAG}`;
+/**
+ * An element of the page where the format lets one stand, a speech bubble or a margin note, or in one of `more`; a
+ * snippet, or what is pasted, is in a `div` or a `body`.
+ */
+const inPlace = (tag: string, ...more: readonly string[]): string =>
+  `:is(${[
+    'astl-doc',
+    'astl-page',
+    REFERENCE_TAG,
+    `${COLUMNS_TAG} > ${COLUMN_TAG}`,
+    BOX_TAG,
+    TASK_TAG,
+    SUBTASK_TAG,
+    STEP_TAG,
+    'div',
+    'body',
+    ...more,
+  ].join()}) > ${tag}`;
 
 /**
  * The view of a speech bubble: the player's parts, drawn by the same stylesheet: who speaks, and the box of the words,
@@ -3881,7 +3959,7 @@ const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
     },
     parseHTML: () => [
       {
-        tag: BUBBLE_IN_PLACE,
+        tag: inPlace(BUBBLE_TAG, NOTE_TAG),
         // The words: in the clipboard they are in an element of their own; in a source, all but the speaker's picture,
         // read by now (the element is the parser's own copy).
         contentElement: (dom) => {
@@ -3906,6 +3984,112 @@ const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
   });
 
 /**
+ * The view of a margin note: its card, drawn by the player's stylesheet, in the text where it is written; the preview has
+ * the margin. Over what it holds, a head that is no text of the page: the label of its kind, as the player draws it
+ * (`@astl/player/notes`, imported with the first note shown), and what it points at (`NOTE_ABOUT`), or that this is not
+ * on the page. A press there puts the cursor in the note and opens its form (`edit`), which sets both.
+ */
+const noteView =
+  (authoring: Authoring, edit?: () => void): NonNullable<NodeConfig['addNodeView']> =>
+  () =>
+  ({ node, decorations, getPos, editor }) => {
+    const t = (key: string) => authoring.t(EDITOR_NAMESPACE, key);
+    const dom = document.createElement(NOTE_TAG);
+    const part = (name: string): HTMLElement => {
+      const el = dom.appendChild(document.createElement('div'));
+      el.className = `astl-note-${name}`;
+      return el;
+    };
+    const head = part('head');
+    head.contentEditable = 'false';
+    head.title = t('style.target.note');
+    const about = head.appendChild(document.createElement('span'));
+    about.className = 'astl-note-about';
+    Object.assign(about, { lang: authoring.locale, dir: directionOf(authoring.locale) });
+    const contentDOM = part('body');
+    const paint = painter(dom, NOTE_TAG);
+    let shown: Attributes | null = null;
+    /** The label of its kind, in the language of its place: the view is on the page by then. */
+    const showLabel = async () => {
+      const { drawLabel, noteLabel } = await import('@astl/player/notes');
+      const { kind } = shown ?? {};
+      const label = kind === undefined ? null : noteLabel(kind, languageAt(dom), authoring.locale);
+      head.querySelector('.astl-note-label')?.remove();
+      if (kind !== undefined && label !== null) head.prepend(drawLabel(kind, label));
+    };
+    const showAbout = (attributes: Attributes, target: string | null) => {
+      if (attributes[NOTE_FOR_ATTRIBUTE] === undefined) {
+        about.textContent = t('insert.note');
+        return;
+      }
+      const lost = target === null || target === '';
+      const says = document.createElement('span');
+      if (!lost) {
+        const hidden = says.appendChild(document.createElement('span'));
+        hidden.className = 'astl-vh';
+        hidden.textContent = `${t('surface.note.about')} `;
+      }
+      says.append(lost ? t('surface.note.lost') : target);
+      about.replaceChildren(lineIcon(lost ? 'warning' : 'arrow', 'astl-note-sign'), says);
+    };
+    const render = (next: NodeLike, now: Parameters<typeof specIn>[0]) => {
+      const attributes = next.attrs.attributes as Attributes;
+      paint(attributes);
+      mirror(dom, attributes, ['kind', 'palette', 'lang', 'dir']);
+      showAbout(attributes, specIn(now, NOTE_ABOUT));
+      const same = attributes.kind === shown?.kind && attributes.lang === shown?.lang;
+      shown = attributes;
+      if (!same) queueMicrotask(() => void showLabel());
+    };
+    render(node, decorations);
+    // The press keeps the focus and the cursor of the text; the click moves the cursor in, when it is elsewhere.
+    head.addEventListener('mousedown', (event) => event.preventDefault());
+    head.addEventListener('click', () => {
+      const pos = getPos();
+      if (typeof pos !== 'number') return;
+      editor.view.focus();
+      if (noteAt(editor.state)?.pos !== pos) {
+        const { tr } = editor.state;
+        cursorFrom(tr, pos + 1);
+        editor.view.dispatch(tr);
+      }
+      edit?.();
+    });
+    return {
+      dom,
+      contentDOM,
+      update(next, now) {
+        if (next.type.name !== NOTE) return false;
+        render(next, now);
+        return true;
+      },
+      stopEvent: (event) => head.contains(event.target as globalThis.Node),
+      ignoreMutation: (mutation) => mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
+    };
+  };
+
+/**
+ * A margin note (`<astl-note>`): blocks, questions among them, diagrams, speech bubbles and Check elements, which stand
+ * beside the page's text. Isolating, outside the `block` group, as a frame is: it goes where the format lets one stand,
+ * never in a list, a cell or another note, and Backspace at its start takes it away when it is empty. What it points at
+ * (`for`) is something on its page (`notes.ts`).
+ */
+const noteNode = (authoring: Authoring, edit?: () => void): Node =>
+  Node.create({
+    name: NOTE,
+    content: `(block | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: inPlace(NOTE_TAG) },
+      // Out of place, in another note too, its content stays where it is.
+      { tag: NOTE_TAG, skip: true, priority: 40 },
+    ],
+    renderHTML: ({ node }) => [NOTE_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView: noteView(authoring, edit),
+  });
+
+/**
  * A task: `<astl-task>` with its instruction (`<astl-instruction>`, always there in the editor: empty, it is not
  * written), up to MAX_TASK_LABELS tags (`<astl-tag>`), then blocks, layouts, frames, Check elements and its sub-tasks
  * (`<astl-subtask>`), under their real tags. Its view draws the gutter the player draws, the number counted as the
@@ -3917,7 +4101,7 @@ const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
 const taskNodes: readonly Node[] = [
   Node.create({
     name: TASK,
-    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${BUBBLE} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
+    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${BUBBLE} | ${NOTE} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -4043,7 +4227,7 @@ const taskNodes: readonly Node[] = [
   }),
   Node.create({
     name: SUBTASK,
-    content: `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
+    content: `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${BUBBLE} | ${NOTE} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -4769,11 +4953,11 @@ function joinPage(tr: Transaction, pos: number, place: boolean): void {
 }
 
 /**
- * Whether a position on a page is in a layout, a frame or steps: a column's edge, or a frame's, is not the page's, even
- * at the very start of the page.
+ * Whether a position on a page is in a layout, a frame, a task, steps, a speech bubble or a margin note: a column's
+ * edge, or a frame's, is not the page's, even at the very start of the page.
  */
 const inLayout = ($pos: Selection['$from']): boolean =>
-  $pos.depth > 1 && [LAYOUT, BOX, TASK, STEPS].includes($pos.node(2).type.name);
+  $pos.depth > 1 && [LAYOUT, BOX, TASK, STEPS, BUBBLE, NOTE].includes($pos.node(2).type.name);
 
 /** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */
 function pageStartAt(selection: Selection): number | null {
@@ -5360,26 +5544,9 @@ function richBlocksExtension(authoring: Authoring, manifests: readonly Component
   });
 }
 
-/** The ranges of the final document that paste and drop transactions inserted, or a command that copies (`COPIES`). */
-function pastedRanges(transactions: readonly Transaction[]): [number, number][] {
-  let ranges: [number, number][] = [];
-  for (const tr of transactions) {
-    ranges = ranges.map(([from, to]) => [tr.mapping.map(from, 1), tr.mapping.map(to, -1)]);
-    const event = tr.getMeta('uiEvent');
-    if (event !== 'paste' && event !== 'drop' && tr.getMeta(COPIES) !== true) continue;
-    tr.steps.forEach((step, index) => {
-      const after = tr.mapping.slice(index + 1);
-      step.getMap().forEach((_from, _to, start, end) => {
-        ranges.push([after.map(start, 1), after.map(end, -1)]);
-      });
-    });
-  }
-  return ranges;
-}
-
 /** Every id the source of `doc` has: pages, components, their rich children and the children kept as data. */
 function idsIn(doc: PMNode): Set<string> {
-  const ids = new Set<string>();
+  const ids = idsOf(doc);
   const kept = (children: readonly Kept[]) => {
     for (const child of children) {
       if (typeof child === 'string') continue;
@@ -5388,8 +5555,6 @@ function idsIn(doc: PMNode): Set<string> {
     }
   };
   doc.descendants((node) => {
-    const id = (node.attrs[drawnIdIn(node) ?? 'attributes'] as Attributes | undefined)?.id;
-    if (id !== undefined) ids.add(id);
     if (Array.isArray(node.attrs.children)) kept(node.attrs.children as Kept[]);
     return true;
   });
@@ -5568,6 +5733,9 @@ const FORMATTING: readonly string[] = [
  * pieces. Spans do not exclude each other: text in two of them, or in one that holds part of another, keeps both.
  */
 const spanMarks = (outer: readonly string[]): readonly Mark[] => {
+  /** There for its id alone, which a margin note points at (`anchorMark`). */
+  const isAnchor = (el: HTMLElement) =>
+    borrowedId(el) !== '' && [...el.attributes].every(({ name }) => name === 'id' || name === BORROWED_ID);
   const holds = (el: HTMLElement, tags: readonly string[]) => el.querySelector(tags.join()) !== null;
   const isIn = (el: HTMLElement, tags: readonly string[]) => el.parentElement?.closest(tags.join()) != null;
   const reads: readonly ((el: HTMLElement) => boolean)[] = [
@@ -5581,7 +5749,7 @@ const spanMarks = (outer: readonly string[]): readonly Mark[] => {
       priority: [1100, 150, 100][i] as number,
       excludes: '',
       addAttributes: () => richAttributes,
-      parseHTML: () => [{ tag: 'span', getAttrs: (el) => reads[i]?.(el) === true && null }],
+      parseHTML: () => [{ tag: 'span', getAttrs: (el) => !isAnchor(el) && reads[i]?.(el) === true && null }],
       renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
     }),
   );
@@ -5647,27 +5815,32 @@ function tidyInks(state: EditorState): Transaction | null {
   return tr.docChanged ? tr : null;
 }
 
-/** The same on the formatting StarterKit adds. A link has a `class` of its own in StarterKit, which goes first. */
+/** The blocks StarterKit adds. */
+const TEXT_BLOCKS: string[] = ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'listItem'];
+
+/**
+ * The same on the formatting StarterKit adds. A link has a `class` of its own in StarterKit, which goes first. The blocks
+ * have an id too, for a margin note to point at (`notes.ts`), never as an id of the host's page: a line that Enter
+ * starts has none.
+ */
 const contentAttributes = Extension.create({
   name: 'astlContentAttributes',
   addGlobalAttributes: () => [
     {
-      types: [
-        'paragraph',
-        'heading',
-        'blockquote',
-        'bulletList',
-        'orderedList',
-        'listItem',
-        'bold',
-        'italic',
-        'underline',
-        'strike',
-        'code',
-      ],
+      types: [...TEXT_BLOCKS, 'bold', 'italic', 'underline', 'strike', 'code'],
       attributes: richAttributes,
     },
     { types: ['link'], attributes: languageAttributes },
+    {
+      types: TEXT_BLOCKS,
+      attributes: {
+        id: {
+          default: null,
+          parseHTML: (el) => borrowedId(el) || null,
+          renderHTML: ({ id }) => (id ? { [BORROWED_ID]: id } : {}),
+        },
+      },
+    },
   ],
 });
 
@@ -5925,9 +6098,10 @@ export function astrolabeExtensions(
       link: { openOnClick: false, HTMLAttributes: { target: null, rel: null, class: null } },
     }),
     ...formatMarks,
-    ...spanMarks(['a', INK_TAG, ...words]),
+    ...spanMarks(['a', INK_TAG, ANCHORED, ...words]),
     boxesExtension,
     inkMark,
+    anchorMark,
     contentAttributes,
     docNode,
     pageNode(authoring, options.pageActions),
@@ -5942,6 +6116,8 @@ export function astrolabeExtensions(
     stepsExtension(authoring, (node) => types.has(node.type.name)),
     bubbleNode(authoring, hooks?.style && (() => hooks.style?.('bubble'))),
     bubblesExtension((node) => types.has(node.type.name)),
+    noteNode(authoring, hooks?.style && (() => hooks.style?.('note'))),
+    notesExtension(authoring, componentWords(manifests)),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring),

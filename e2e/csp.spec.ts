@@ -473,6 +473,32 @@ test("Given the strict CSP, When a view has speech bubbles, Then their module co
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has margin notes, Then their module comes with it, they stand in the margin with their arrows drawn, and no style is refused', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'choice/choice-notes-polish');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  expect(scripts.filter((script) => script.includes('/chunks/notes-'))).toHaveLength(1);
+  const [text, note] = [
+    player(page).locator('astl-page > p').first(),
+    player(page).locator('astl-note').first(),
+  ];
+  // The place of a note and the line of its arrow are worked out here and set through the CSSOM.
+  await expect(note).toHaveCSS('position', 'absolute');
+  await expect
+    .poll(async () => {
+      const [a, b] = [await text.boundingBox(), await note.boundingBox()];
+      return a !== null && b !== null && b.x >= a.x + a.width;
+    })
+    .toBe(true);
+  const arrows = player(page).locator('.astl-note-arrow path');
+  await expect(arrows.first()).toHaveAttribute('d', /^M/);
+  await expect(arrows.first()).toHaveCSS('stroke-width', '2.5px');
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a component copies its styled content into its shadow root, Then the copy keeps its style with no policy violation', async ({
   page,
 }) => {

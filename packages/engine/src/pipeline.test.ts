@@ -202,6 +202,7 @@ describe('generic issues', () => {
     'CHECK_TARGET_TWICE',
     'BADGE_TOO_LONG',
     'BUBBLE_SPEAKER_MISSING',
+    'NOTE_TARGET_UNKNOWN',
     'DIAGRAM_NODE_LONG',
     'CHART_VALUE_OUT_OF_RANGE',
   ]);
@@ -466,6 +467,11 @@ describe('generic issues', () => {
       EngineIssue.BUBBLE_SPEAKER_MISSING,
       doc(`<astl-bubble>A ${GAP}</astl-bubble>`),
       { tag: 'astl-bubble', path: 'astl-doc > astl-bubble[1]' },
+    ],
+    [
+      EngineIssue.NOTE_TARGET_UNKNOWN,
+      doc(`<p>${GAP}</p><astl-note for="map"><p>Look here.</p></astl-note>`),
+      { tag: 'astl-note', path: 'astl-doc > astl-note[1]' },
     ],
     [
       EngineIssue.TABLE_INVALID,

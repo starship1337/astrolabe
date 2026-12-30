@@ -21,13 +21,14 @@ import {
 
 const PICTURE = /<img\b[^>]*\balt="([^"]*)"[^>]*>/g;
 
-/** Its source with a figure in the place of each picture that says something. */
+/** Its source with a figure in the place of each picture that says something, named as it is where a note names it. */
 function withFigures({ source }: Fixture): string {
   let n = 0;
   return source.replace(PICTURE, (picture: string, alt: string) => {
     if (alt.trim() === '') return picture;
+    const id = / id="([^"]*)"/.exec(picture)?.[1] ?? `swapped-${++n}`;
     const style = / style="[^"]*"/.exec(picture)?.[0] ?? '';
-    return `<astl-figure id="swapped-${++n}" alt="${alt}"${style}>${DRAWINGS.sketch}</astl-figure>`;
+    return `<astl-figure id="${id}" alt="${alt}"${style}>${DRAWINGS.sketch}</astl-figure>`;
   });
 }
 

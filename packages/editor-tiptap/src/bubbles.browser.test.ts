@@ -396,6 +396,18 @@ describe('the keys in speech bubbles', () => {
     expect(body(editor)).toBe(`${TALK.replace('Hello!', 'Hello!!')}<p>After</p>`);
   });
 
+  it('Backspace and Delete at the edge of a page that is a bubble’s join no pages', async () => {
+    const paged = doc(
+      `<astl-page id="p1"><p>One</p><astl-bubble speaker="Ola">Bye</astl-bubble></astl-page><astl-page id="p2"><astl-bubble speaker="Ola">Hi</astl-bubble><p>Two</p></astl-page>`,
+    );
+    const { editor } = await mountEditor({ value: paged });
+    await caretBefore(editor, 'Hi');
+    await type(editor, '{Backspace}');
+    await caretAfter(editor, 'Bye');
+    await type(editor, '{Delete}');
+    expect(editor.value).toBe(paged);
+  });
+
   it('Backspace and Delete join no bubble to a paragraph: it stays who said what', async () => {
     const value = doc(`<p>Before</p>${BUBBLE('Hi!', OLA)}<p>After</p>`);
     const { editor } = await mountEditor({ value });

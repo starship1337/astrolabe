@@ -39,6 +39,7 @@ import {
   LAYOUTS,
   type LayoutName,
   layoutHtml,
+  NOTE_SOURCE,
   STEPS_SOURCE,
   type TableShape,
   tableHtml,
@@ -124,6 +125,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   [
     'bubble',
     svg`<path d="M4 9.5a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5zM1 17.5a3 3 0 0 1 6 0"/><path d="M9 3.5h7a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5L8 13.5V5A1.5 1.5 0 0 1 9 3.5z"/><path d="M10.75 6.5h4M10.75 8.75h2.5" opacity="0.45"/>`,
+  ],
+  // A margin note: the page's text, the card beside it and the arrow from the card to a line.
+  [
+    'note',
+    svg`<path d="M11.5 2.5h5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M13 5.25h2.5M13 7.75h1.5"/><path d="M2.5 4.5h5M2.5 8.5h5M2.5 13.5h3.5M2.5 17.5h11" opacity="0.45"/><path d="M14 10.5c0 2.4-1.6 3.3-5 3M11 11.5l-2.25 2 2.25 2"/>`,
   ],
   // A table: a box of rows and columns, its header row apart.
   [
@@ -672,6 +678,16 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts a margin note at the cursor (`EditorStyles.insertLayout`), the cursor in it; with something selected, about
+   * that. Returns the HTML of an empty note, or null without an editor or one that cannot.
+   */
+  insertNote(): string | null {
+    if (this.adapter?.style?.insertLayout(NOTE_SOURCE) !== true) return null;
+    this.#inserted(NOTE_SOURCE);
+    return NOTE_SOURCE;
+  }
+
+  /**
    * Inserts a task at the cursor (`insertTask`), with a fresh id, the cursor in its instruction. Returns its HTML, or null
    * without an editor or one that cannot.
    */
@@ -1183,6 +1199,16 @@ export class AstlInsertMenu extends AuthoringElement {
               { content: 'bubble' },
               () => {
                 this.insertBubble();
+              },
+            ),
+            this.#button(
+              'block',
+              'note',
+              this.t('insert.note'),
+              this.t('insert.note.description'),
+              { content: 'note' },
+              () => {
+                this.insertNote();
               },
             ),
             sheet

@@ -1,0 +1,17 @@
+<astl-doc lang="en">
+  <h2>Treasure on the island</h2>
+  <astl-note kind="tip" for="scale"><p>Write the scale down: you need it for every walk.</p></astl-note>
+  <p>Here is a map of a small island. One square on it is <strong id="scale">ten steps</strong> long.</p>
+  <p><img id="map" src="https://assets.astrolabe.test/gap/fixtures/gap-notes/map.svg" alt="A map of an island, drawn in squares. The lighthouse stands four squares above the harbour, and an old oak two squares to the right of the lighthouse." width="560" height="320"></p>
+  <astl-note kind="hint" for="map"><p>North is at the top of the map, east on the right.</p></astl-note>
+  <astl-note for="map" palette="3"><p>A pirate has <em>one</em> map and <em>no</em> compass.</p></astl-note>
+  <p>From the harbour to the lighthouse it is <astl-gap id="lighthouse" answer="40" type="number"></astl-gap> steps to the <astl-gap id="way" answer="north"></astl-gap>.</p>
+  <astl-task id="dig">
+    <astl-instruction>Find the treasure.</astl-instruction>
+    <p>It lies under the old oak: <astl-gap id="oak" answer="20" type="number"></astl-gap> steps from the lighthouse.</p>
+    <astl-note for="oak">
+      <p>Which way is it from the lighthouse to the oak?</p>
+      <p>To the <astl-gap id="turn" answer="east"></astl-gap>.</p>
+    </astl-note>
+  </astl-task>
+</astl-doc>

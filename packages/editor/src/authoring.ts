@@ -30,6 +30,7 @@ import {
   DRAWN_FIGURE_TAG,
   type EditorAdapter,
   type EditorDescriptor,
+  type EditorNoteTarget,
   type EditorTemplate,
   type ElementNode,
   ENGINE_NAMESPACE,
@@ -52,6 +53,7 @@ import {
   type MessageCatalog,
   type MessageParams,
   type Metadata,
+  NOTE_TAG,
   type Node,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
@@ -328,7 +330,7 @@ const FORMAT_IDS: ReadonlySet<string> = new Set([
 
 /**
  * What holds blocks the outline lists in reading order, being no block itself: a frame, a task, a sub-task, steps, what
- * to get ready for them and each step.
+ * to get ready for them and each step, a margin note.
  */
 const CONTAINERS: ReadonlySet<string> = new Set([
   BOX_TAG,
@@ -337,6 +339,7 @@ const CONTAINERS: ReadonlySet<string> = new Set([
   STEPS_TAG,
   MATERIALS_TAG,
   STEP_TAG,
+  NOTE_TAG,
 ]);
 
 /** What such an element holds besides its head: its blocks. */
@@ -525,6 +528,25 @@ export function insertCheck(authoring: Authoring, adapter: EditorAdapter): strin
     adapter.replaceElement(id, html);
   }
   return html;
+}
+
+/** The longest text in the name of what a margin note points at, in characters. */
+const MAX_TARGET_TEXT = 40;
+
+/**
+ * The name of what a margin note points at, or could (`EditorNoteState.targets`), in the authoring locale: what it is and
+ * the start of what it says, as in "Picture: a map of the bay". The style form lists it so, and the TipTap surface says
+ * it on the note; for a host's own form.
+ */
+export function noteTargetName(authoring: Authoring, { tag, text }: EditorNoteTarget): string {
+  const descriptor = authoring.descriptor(tag);
+  const label =
+    descriptor === null
+      ? authoring.t(EDITOR_NAMESPACE, 'note.target', { tag })
+      : authoring.t(descriptor.manifest.messages, descriptor.label);
+  if (text === '') return label;
+  const start = text.length > MAX_TARGET_TEXT ? `${text.slice(0, MAX_TARGET_TEXT).trimEnd()}…` : text;
+  return authoring.t(EDITOR_NAMESPACE, 'label.text', { label, text: start });
 }
 
 export interface OutlineComponent {

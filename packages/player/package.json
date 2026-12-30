@@ -77,6 +77,11 @@
       "types": "./dist/player/steps.d.ts",
       "default": "./dist/player/steps.js"
     },
+    "./notes": {
+      "@astl/source": "./src/player/notes.ts",
+      "types": "./dist/player/notes.d.ts",
+      "default": "./dist/player/notes.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

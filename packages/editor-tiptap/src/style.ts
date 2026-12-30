@@ -27,6 +27,8 @@ import {
   FIGURE_TAG,
   INSTRUCTION_TAG,
   type InkShape,
+  NOTE_FOR_ATTRIBUTE,
+  NOTE_TAG,
   RULE_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -58,6 +60,7 @@ import {
   INSTRUCTION,
   LAYOUT,
   LAYOUT_COLUMN,
+  NOTE,
   RULE,
   STEP_TITLE,
   STEPS,
@@ -69,6 +72,17 @@ import { CHART, chartAt, chartState, editChartIn } from './charts.js';
 import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
+import {
+  ANCHOR,
+  type ComponentWords,
+  editNoteIn,
+  idFor,
+  idsOf,
+  noteAt,
+  noteState,
+  selectedTarget,
+  writeId,
+} from './notes.js';
 import { drawnIn, editPictureIn, FIGURE, PICTURE, pictureAt, pictureState } from './pictures.js';
 import { isBox, isSameSpan, reaches, replaceSpans, SPANS, spansOf } from './spans.js';
 import { editStepsIn, stepsAt, stepsState } from './steps.js';
@@ -95,6 +109,7 @@ const INSERTED: ReadonlyMap<string, string> = new Map([
   [TASK_TAG, TASK],
   [STEPS_TAG, STEPS],
   [BUBBLE_TAG, BUBBLE],
+  [NOTE_TAG, NOTE],
   [TABLE_TAG, TABLE],
   [DIAGRAM_TAG, DIAGRAM],
   [CHART_TAG, CHART],
@@ -294,38 +309,28 @@ function inkRunAt(doc: PMNode, pos: number): { from: number; to: number; id: str
   return { from, to, id: (mark.attrs.attributes as Record<string, string>).id ?? '' };
 }
 
+const anchorOf = (node: PMNode): PMMark | undefined => node.marks.find((mark) => mark.type.name === ANCHOR);
+
 /**
  * The stretches of text between `from` and `to` a mark may cover: text, not linked, unbroken by a component, a
- * picture or the end of a block.
+ * picture, the end of a block or an edge of the words a margin note points at, which would cut the mark in two.
  */
 function inkStretches(doc: PMNode, from: number, to: number): { from: number; to: number }[] {
   const stretches: { from: number; to: number }[] = [];
+  let anchor: PMMark | undefined;
   doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isInline) return true;
     if (!node.isText || node.marks.some((mark) => mark.type.name === 'link')) return false;
     const start = Math.max(pos, from);
     const end = Math.min(pos + node.nodeSize, to);
     const last = stretches.at(-1);
-    if (last !== undefined && last.to === start) last.to = end;
+    const goesOn = anchorOf(node) === anchor;
+    anchor = anchorOf(node);
+    if (last !== undefined && last.to === start && goesOn) last.to = end;
     else if (end > start) stretches.push({ from: start, to: end });
     return false;
   });
   return stretches;
-}
-
-/** Every id in the document: its nodes' and its marks'. */
-function idsOf(doc: PMNode): Set<string> {
-  const ids = new Set<string>();
-  doc.descendants((node) => {
-    const id = (node.attrs.attributes as Record<string, string> | undefined)?.id;
-    if (id !== undefined) ids.add(id);
-    for (const mark of node.marks) {
-      const own = (mark.attrs.attributes as Record<string, string> | undefined)?.id;
-      if (own !== undefined) ids.add(own);
-    }
-    return true;
-  });
-  return ids;
 }
 
 /** `ink-<n>` with the smallest n not in `taken`, which takes it. */
@@ -354,6 +359,7 @@ export function createStyles(
   isComponent: (node: PMNode) => boolean,
   tagOf: (node: PMNode) => string,
   insert: (html: string) => void,
+  words: ComponentWords,
 ): EditorStyles {
   /** The mark of a span just made, the innermost: its look shows over any other's. */
   const spanType = () => editor.schema.marks[SPANS[2]];
@@ -442,6 +448,8 @@ export function createStyles(
           node: selected,
           holder: 'attributes',
         });
+      else if (selected.type.name === NOTE)
+        out.push({ kind: 'note', tag: NOTE_TAG, pos: selection.from, node: selected, holder: 'attributes' });
       else if (selected.type.name === BUBBLE) out.push(blockPlace(selected, selection.from));
       else if (selected.type.name === TABLE)
         out.push({
@@ -499,6 +507,8 @@ export function createStyles(
         out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === STEPS)
         out.push({ kind: 'steps', tag: STEPS_TAG, pos, node, holder: 'attributes' });
+      else if (node.type.name === NOTE)
+        out.push({ kind: 'note', tag: NOTE_TAG, pos, node, holder: 'attributes' });
       // With the cursor in its words, it is there already.
       else if (node.type.name === BUBBLE && selected !== null) out.push(blockPlace(node, pos));
       else if (node.type.name === TABLE) {
@@ -906,12 +916,24 @@ export function createStyles(
     },
     insertLayout(html) {
       const before = editor.state.doc;
-      closeHistoryNow();
-      insert(html);
-      if (editor.state.doc === before) return false;
-      // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title),
-      // task (its instruction), steps (the first one's title) or table (its first cell); into the words of a bubble.
       const tag = /^\s*<([\w-]+)/.exec(html)?.[1]?.toLowerCase() ?? '';
+      // A note is about what is selected, unless it says itself what it is about.
+      const about =
+        tag === NOTE_TAG && !/^[^>]*\sfor=/i.test(html) ? selectedTarget(editor.state, words) : null;
+      const id = about === null ? null : idFor(before, about);
+      closeHistoryNow();
+      insert(id === null ? html : html.replace(/<[\w-]+/, `$& ${NOTE_FOR_ATTRIBUTE}="${id}"`));
+      if (editor.state.doc === before) return false;
+      // What a note is about gets the id it names, where it was, before the note: of the same undo step, though an
+      // attribute has no place in the text by which the history would see so.
+      if (about !== null && id !== null && !about.ids.includes(id)) {
+        const { tr } = editor.state;
+        writeId(tr, about, id);
+        editor.view.dispatch(tr.setMeta('appendedTransaction', tr));
+      }
+      // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title),
+      // task (its instruction), steps (the first one's title), margin note or table (its first cell); into the words of
+      // a bubble.
       const name = INSERTED.get(tag) ?? LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
@@ -1022,6 +1044,20 @@ export function createStyles(
       // The next bubble takes the cursor, to be written in; the bubble gone, the text. The look, who speaks and the order
       // keep the focus in the form, for the next.
       if (done && (edit === 'add' || edit === 'unwrap' || edit === 'delete')) editor.view.focus();
+      else if (done) forgetPageSelection(editor);
+      return done;
+    },
+    note() {
+      if (editor.isDestroyed) return null;
+      const at = noteAt(editor.state);
+      return at === null ? null : noteState(editor.state.doc, at, words);
+    },
+    editNote(edit) {
+      const at = noteAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editNoteIn(tr, at, edit, words));
+      // The note gone, the text takes the cursor. The look and what it points at keep the focus in the form.
+      if (done && (edit === 'unwrap' || edit === 'delete')) editor.view.focus();
       else if (done) forgetPageSelection(editor);
       return done;
     },

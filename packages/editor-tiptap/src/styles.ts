@@ -11,6 +11,7 @@ import {
   inkCss,
   mathCss,
   nativeSelectCss,
+  noteCss,
   PALETTE,
   stepsCss,
   tableCss,
@@ -20,6 +21,9 @@ import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
 export const SURFACE_CLASS = 'astl-surface';
+
+/** The surface in high contrast: `<astl-editor>` has its theme in `data-theme`. */
+const CONTRAST = "astl-editor[data-theme='hc'] .astl-surface";
 
 /** The palette colour of a band of scores (`data-band`): beside its text and on the bar. */
 const bandPalette = unsafeCSS(
@@ -1634,6 +1638,62 @@ const bubbleStyles: CSSResult = css`
 `;
 
 /**
+ * Margin notes as the player draws them (`noteCss`), each where it is written, as wide as the text. The head says what it
+ * points at after its label: a press there opens its form. The one with the cursor, which the form changes, has a dashed
+ * line in the accent colour round its card, and so has what it points at.
+ */
+const noteStyles: CSSResult = css`
+  ${unsafeCSS(noteCss('.astl-surface', CONTRAST))}
+  .astl-surface .astl-note-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75em;
+    margin-block-end: 0.2em;
+    cursor: pointer;
+  }
+  .astl-surface .astl-note-head > .astl-note-label {
+    margin-block-end: 0;
+  }
+  .astl-surface .astl-note-about {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+  }
+  .astl-surface .astl-note-sign {
+    flex: none;
+    inline-size: 1.1em;
+    block-size: 1.1em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .astl-surface .astl-note-body > :first-child {
+    margin-block-start: 0;
+  }
+  .astl-surface .astl-note-body > :last-child {
+    margin-block-end: 0;
+  }
+  .astl-surface astl-note.astl-note-current {
+    outline: var(--astl-outline-width) dashed var(--astl-accent);
+    outline-offset: 3px;
+  }
+  .astl-surface .astl-note-target {
+    outline: var(--astl-outline-width) dashed var(--astl-accent);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .astl-surface :is(astl-note.astl-note-current, .astl-note-target) {
+      outline-color: Highlight;
+    }
+  }
+`;
+
+/**
  * Tables as the player draws them (`tableCss`), each in its box that scrolls sideways. The cell with the cursor, which
  * the table's commands act on, has a dashed line in the accent colour inside its edge, so nothing moves.
  */
@@ -1698,7 +1758,7 @@ const chartStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${stepsStyles}${bubbleStyles}${tableStyles}${diagramStyles}${chartStyles}`;
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${stepsStyles}${bubbleStyles}${noteStyles}${tableStyles}${diagramStyles}${chartStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

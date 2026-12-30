@@ -1,0 +1,57 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p1 > astl-note[1]"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p1 > astl-note[1]"
+  },
+  {
+    "code": "NOTE_TARGET_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > astl-note[2]"
+  },
+  {
+    "code": "NOTE_TARGET_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > astl-note[3]"
+  },
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > astl-note#outer"
+  },
+  {
+    "code": "NOTE_TARGET_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > astl-note#outer"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p1 > astl-note#outer > astl-note[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p1 > p[2] > astl-note[1]"
+  },
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p1 > p#nobody"
+  },
+  {
+    "code": "ID_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-page#p2 > p#birds"
+  },
+  {
+    "code": "NOTE_TARGET_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > astl-page#p2 > astl-note[1]"
+  }
+]

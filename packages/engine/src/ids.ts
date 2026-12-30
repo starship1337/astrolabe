@@ -1,6 +1,7 @@
 /**
  * Opaque ids and keyed permutations. Every view id is derived from HMAC-SHA-256(secret, salt U+001F path), with
- * paths `page:<id>` (implicit page: `page:#0`), `reference:<id>` (a reference sheet), `el:<id>` and `el:<id>/<localId>`.
+ * paths `page:<id>` (implicit page: `page:#0`), `reference:<id>` (a reference sheet), `el:<id>`, `el:<id>/<localId>` and
+ * `target:<id>` (what a margin note is about, but for a component, which has its own).
  * Ports in other languages must implement exactly this to produce byte-identical views.
  */
 
@@ -40,6 +41,10 @@ export function referencePath(sourceId: string): string {
 
 export function elementPath(sourceId: string, localId?: string): string {
   return localId === undefined ? `el:${sourceId}` : `el:${sourceId}/${localId}`;
+}
+
+export function targetPath(sourceId: string): string {
+  return `target:${sourceId}`;
 }
 
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';

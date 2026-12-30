@@ -65,6 +65,8 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   FRAME_SOURCE: 'frame insertion, for a surface of one own',
   STEPS_SOURCE: 'steps insertion, for a surface of one own',
   BUBBLE_SOURCE: 'speech bubble insertion, for a surface of one own',
+  NOTE_SOURCE: 'margin note insertion, for a surface of one own',
+  noteTargetName: 'names of what a margin note points at, for a surface or a form of one own',
   taskHtml: 'task insertion, for a surface of one own',
   diagramHtml: 'diagram insertion, for a surface of one own',
   chartHtml: 'chart insertion, for a surface of one own',

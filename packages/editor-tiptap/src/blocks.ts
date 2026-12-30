@@ -78,16 +78,28 @@ export const STEP_TITLE = 'astlStepTitle';
 /** The node of a speech bubble (`<astl-bubble>`): its words, with the speaker's picture as data. */
 export const BUBBLE = 'astlBubble';
 
+/** The node of a margin note (`<astl-note>`): blocks beside the page's text, about something on it. */
+export const NOTE = 'astlNote';
+
 const HEADS: ReadonlySet<string> = new Set([BOX_TITLE, BOX_LABEL, INSTRUCTION, TASK_LABEL, STEP_TITLE]);
 
 /** Whether a node is the head of a frame (its title, its tag), a task (its instruction, a tag) or a step: no block. */
 export const isHead = (node: PMNode): boolean => HEADS.has(node.type.name);
 
-const CONTAINERS: ReadonlySet<string> = new Set([BOX, TASK, SUBTASK, STEPS, MATERIALS, STEP_LIST, STEP]);
+const CONTAINERS: ReadonlySet<string> = new Set([
+  BOX,
+  TASK,
+  SUBTASK,
+  STEPS,
+  MATERIALS,
+  STEP_LIST,
+  STEP,
+  NOTE,
+]);
 
 /**
  * Whether a node holds blocks the page lists in reading order, being no block itself: a frame, a task, a sub-task,
- * steps and their parts.
+ * steps and their parts, a margin note.
  */
 export const isContainer = (node: PMNode): boolean => CONTAINERS.has(node.type.name);
 
@@ -138,6 +150,23 @@ export const HELP = 'help';
 
 /** The meta of a transaction that puts a copy of something of the document in it, whose ids are then to be new. */
 export const COPIES = 'astlCopies';
+
+/** The ranges of the final document that paste and drop transactions inserted, or a command that copies (`COPIES`). */
+export function pastedRanges(transactions: readonly Transaction[]): [number, number][] {
+  let ranges: [number, number][] = [];
+  for (const tr of transactions) {
+    ranges = ranges.map(([from, to]) => [tr.mapping.map(from, 1), tr.mapping.map(to, -1)]);
+    const event = tr.getMeta('uiEvent');
+    if (event !== 'paste' && event !== 'drop' && tr.getMeta(COPIES) !== true) continue;
+    tr.steps.forEach((step, index) => {
+      const after = tr.mapping.slice(index + 1);
+      step.getMap().forEach((_from, _to, start, end) => {
+        ranges.push([after.map(start, 1), after.map(end, -1)]);
+      });
+    });
+  }
+  return ranges;
+}
 
 /** The node of `<astl-check>`, a Check for several questions: a block of its own. */
 export const CHECK_NODE = 'astlCheck';

@@ -1,0 +1,88 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "ile-trwa": "empty",
+        "ktora": "empty",
+        "z-czego": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "ile-trwa": "@ile-trwa/dwadziescia",
+      "ktora": "szóstą",
+      "z-czego": "lodu"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "ile-trwa": "correct",
+        "ktora": "correct",
+        "z-czego": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "ile-trwa": "@ile-trwa/jeden",
+      "ktora": "piątą",
+      "z-czego": "sera"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "ile-trwa": "incorrect",
+        "ktora": "incorrect",
+        "z-czego": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the question in the margin right, the text left out",
+    "answers": {
+      "ile-trwa": "@ile-trwa/dwadziescia"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "ile-trwa": "correct",
+        "ktora": "empty",
+        "z-czego": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "ile-trwa": ["@ile-trwa/dwadziescia"],
+      "ktora": 6,
+      "z-czego": {
+        "text": "lodu"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "ile-trwa": "empty",
+        "ktora": "empty",
+        "z-czego": "empty"
+      }
+    }
+  }
+]

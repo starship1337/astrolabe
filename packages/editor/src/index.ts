@@ -27,6 +27,7 @@ export {
   insertFigure,
   insertScoreBands,
   insertTask,
+  noteTargetName,
   pictureHtml,
   pictureSize,
   taskHtml,
@@ -111,6 +112,7 @@ export {
   LAYOUT_SHAPES,
   LAYOUTS,
   layoutHtml,
+  NOTE_SOURCE,
   STEPS_SOURCE,
   tableHtml,
 } from './style-model.js';

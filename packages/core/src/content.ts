@@ -277,6 +277,27 @@ export type BubbleSide = (typeof BUBBLE_SIDES)[number];
 export const BUBBLE_ATTRIBUTES: readonly string[] = ['speaker', 'side', 'palette'];
 
 /**
+ * A margin note: a short aside beside what it is about (a hint, a tip, what to get ready, a question on the side). A
+ * block where a frame may stand (directly on a page, in the document, a column, a task or a sub-task), in a frame or in
+ * a step, never in another note. It holds what a step holds after its title: rich content, components included, whose
+ * questions grade as they would on the page, but no layout, frame, task or steps. On a wide player it stands in the
+ * margin of its page, on a narrow one in the text.
+ *
+ * `for` is the id of what it is about, on the same page: any element but a formula, outside components and other notes,
+ * which may then have an `id` although no other element of rich text may. In the view the note comes right after the
+ * block that element is in or is, so it is read after it, and `for` and that `id` are opaque. Without `for`, or with one
+ * that names nothing there (`NOTE_TARGET_UNKNOWN`, a warning), the note stays where it is written, beside the block
+ * before it.
+ * `kind` gives the note its label, icon and colour; `palette`, 1 to 8, another colour.
+ */
+export const NOTE_TAG = 'astl-note';
+export const NOTE_FOR_ATTRIBUTE = 'for';
+export const NOTE_KINDS = ['hint', 'tip', 'materials'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+/** What a note carries besides `lang`, `dir` and `style`; in a view `for` is opaque. */
+export const NOTE_ATTRIBUTES: readonly string[] = ['kind', NOTE_FOR_ATTRIBUTE, 'palette'];
+
+/**
  * A badge: a number or a short text in a shape (a lesson number in a shield, a level pill, a tag). Inline, in text as
  * an inline component sits there, outside the children of components and never in a link or another badge; a rich
  * block's content (a callout's) may hold one. It holds plain text, at most MAX_BADGE_LENGTH characters
@@ -454,6 +475,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   [STEPS_TAG]: STEPS_ATTRIBUTES,
   [STEP_TAG]: STEP_ATTRIBUTES,
   [BUBBLE_TAG]: BUBBLE_ATTRIBUTES,
+  [NOTE_TAG]: NOTE_ATTRIBUTES,
   [TABLE_HEADER_CELL_TAG]: ['scope', 'colspan', 'rowspan'],
   [TABLE_CELL_TAG]: ['colspan', 'rowspan'],
 };

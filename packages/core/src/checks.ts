@@ -17,6 +17,7 @@ import {
   COLUMNS_TAG,
   INSTRUCTION_TAG,
   MATERIALS_TAG,
+  NOTE_TAG,
   STEP_TAG,
   STEP_TITLE_TAG,
   STEPS_TAG,
@@ -153,11 +154,13 @@ const HEADINGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4']);
  * columns in turn, each between edges, and a frame's content between edges too (its title holds no question); so is a
  * task's, each of its sub-tasks between edges, then its own Check when it has one (`taskCheck`), which names every
  * graded question in the task. Steps are read one after another, each between edges, after what they list to get ready.
- * What lies between block components, checks, headings and edges is one run of text: its graded inline questions (none
- * inside a component); a heading opens the next one.
+ * A margin note is no part of the text it stands by, which goes on past it: what the notes hold comes last, each between
+ * edges. What lies between block components, checks, headings and edges is one run of text: its graded inline questions
+ * (none inside a component); a heading opens the next one.
  */
 export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckPart[] {
   const parts: CheckPart[] = [];
+  const notes: T[] = [];
   let run: string[] | null = null;
   const flush = () => {
     if (run !== null) parts.push({ kind: 'text', questions: run });
@@ -180,6 +183,8 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
       if (tag === CHECK_TAG) {
         flush();
         parts.push({ kind: 'check', for: tree.checkFor(node) });
+      } else if (tag === NOTE_TAG) {
+        notes.push(node);
       } else if (component?.block) {
         flush();
         parts.push({ kind: 'block', question: component.graded ? component.id : null });
@@ -236,6 +241,13 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
   };
   walk(content);
   flush();
+  // Not in one another: walking them finds no more of them.
+  for (const note of notes) {
+    parts.push({ kind: 'edge' });
+    walk(tree.children(note));
+    flush();
+    parts.push({ kind: 'edge' });
+  }
   return parts;
 }
 
@@ -255,36 +267,37 @@ const stepParts = <T>(steps: T, tree: Pick<CheckTree<T>, 'tag' | 'children'>): T
 /**
  * The Check elements of a page's content (or a document's without pages) in the order `checkParts` meets them, so the
  * nth is the one `planChecks` gives the nth targets: directly in the content, in its layouts' columns, in its frames,
- * in its steps and in its tasks and their sub-tasks, and a task with a Check of its own (`taskCheck`) after what it holds.
+ * in its steps and in its tasks and their sub-tasks, a task with a Check of its own (`taskCheck`) after what it holds,
+ * and last in the margin notes.
  */
 export function checkNodes<T>(
   content: readonly T[],
   tree: Pick<CheckTree<T>, 'tag' | 'children' | 'taskCheck'>,
 ): T[] {
   const out: T[] = [];
-  for (const node of content) {
-    const tag = tree.tag(node);
-    if (tag === CHECK_TAG) out.push(node);
-    else if (tag === COLUMNS_TAG) {
-      for (const column of tree.children(node)) {
-        if (tree.tag(column) === COLUMN_TAG) out.push(...checkNodes(tree.children(column), tree));
+  const notes: T[] = [];
+  const walk = (nodes: readonly T[]): void => {
+    for (const node of nodes) {
+      const tag = tree.tag(node);
+      if (tag === CHECK_TAG) out.push(node);
+      else if (tag === NOTE_TAG) notes.push(node);
+      else if (tag === COLUMNS_TAG) {
+        for (const column of tree.children(node))
+          if (tree.tag(column) === COLUMN_TAG) walk(tree.children(column));
+      } else if (tag === BOX_TAG) {
+        walk(tree.children(node).filter((child) => !isBoxHead(tree.tag(child))));
+      } else if (tag === TASK_TAG) {
+        for (const child of tree.children(node)) {
+          if (isTaskHead(tree.tag(child))) continue;
+          walk(tree.tag(child) === SUBTASK_TAG ? tree.children(child) : [child]);
+        }
+        if (tree.taskCheck?.(node) === true) out.push(node);
+      } else if (tag === STEPS_TAG) {
+        for (const part of stepParts(node, tree)) walk(part);
       }
-    } else if (tag === BOX_TAG) {
-      out.push(
-        ...checkNodes(
-          tree.children(node).filter((child) => !isBoxHead(tree.tag(child))),
-          tree,
-        ),
-      );
-    } else if (tag === TASK_TAG) {
-      for (const child of tree.children(node)) {
-        if (isTaskHead(tree.tag(child))) continue;
-        out.push(...checkNodes(tree.tag(child) === SUBTASK_TAG ? tree.children(child) : [child], tree));
-      }
-      if (tree.taskCheck?.(node) === true) out.push(node);
-    } else if (tag === STEPS_TAG) {
-      for (const part of stepParts(node, tree)) out.push(...checkNodes(part, tree));
     }
-  }
+  };
+  walk(content);
+  for (const note of notes) walk(tree.children(note));
   return out;
 }

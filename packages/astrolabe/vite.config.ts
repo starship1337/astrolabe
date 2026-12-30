@@ -52,9 +52,9 @@ export function trimCss(): Plugin {
  * over the card these three stand their buttons in (`player/bar.ts`); nor what only players that keep their snapshots in
  * the browser need: the module that does (`player/saved.ts`) and its messages; nor a native select's chevron (tokens'
  * `select.ts`), which only the kit and the elements with a native select take; nor the look of badges, frames,
- * tasks and tables (tokens' `badge.ts`, `box.ts`, `task.ts` and `table.ts`), which only the module of styles, a
- * passage's copy and the editor's surface take; nor paper (tokens' `paper.ts`), which only the module of styles and
- * the long answer draw; nor hand-drawn marks: their look (tokens' `ink.ts`), which only their module and the
+ * tasks and tables (tokens' `badge.ts`, `box.ts` with its icons, `task.ts` and `table.ts`), which only the module of
+ * styles, a passage's copy and the editor's surface take; nor paper (tokens' `paper.ts`), which only the module of
+ * styles and the long answer draw; nor hand-drawn marks: their look (tokens' `ink.ts`), which only their module and the
  * editor's surface take, and the player's module that draws them (`player/ink.ts`), with the views that have marks;
  * nor diagrams: their look (tokens' `diagram.ts`), their strings and the player's module that lays them out and draws
  * them (`player/diagram.ts`), with the views that have diagrams; nor charts: their look (tokens' `chart.ts`), their
@@ -63,11 +63,13 @@ export function trimCss(): Plugin {
  * (`player/pen.ts`); nor steps: their look (tokens' `steps.ts`), their strings and the player's module that fits them to
  * their room (`player/steps.ts`), with the views that have steps; nor speech bubbles: their look (tokens' `bubble.ts`),
  * their strings and the player's module that shows who speaks (`player/bubbles.ts`), with the views that have bubbles;
- * nor the module that keeps fields in running text with the text glued to them (`player/words.ts`), with views of
- * components; nor the module that lets a no-break space give way before a word breaks (`player/ties.ts`), with the
- * views that have one; nor formulas: the MathML subset (core's `mathml.ts`), their look (tokens' `math.ts`) and the
- * player's module that cleans and draws them (`player/math.ts`, with their line of text in `player/math-text.ts`, which
- * the shared controls read a pasted formula with), with the views that hold formulas and with help; nor
+ * nor margin notes: their look (tokens' `note.ts`), their strings and the player's module that finds their place
+ * (`player/notes.ts`), with the views that have notes; nor the module that keeps fields in running text with the text
+ * glued to them (`player/words.ts`), with views of components; nor the module that lets a no-break space give way
+ * before a word breaks (`player/ties.ts`), with the views that have one; nor formulas: the MathML subset (core's
+ * `mathml.ts`), their look (tokens' `math.ts`) and the player's module that cleans and draws them (`player/math.ts`,
+ * with their line of text in `player/math-text.ts`, which the shared controls read a pasted formula with), with the
+ * views that hold formulas and with help; nor
  * the notation students type formulas in (core's `formula.ts`), with the formula field (`player/formula-field.ts`) that
  * formula gaps and the editor share, and the field on its own with the author's tab (`player/formula-input.ts`); nor
  * the format of formatted answers (core's `writing.ts`), with the elements that take them; nor
@@ -81,7 +83,7 @@ export function trimCss(): Plugin {
  * (core's `function.ts`), which the engine describes graphs with.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|bubble|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|bubbles|figure|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|bubbles|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|box-icons|bubble|task|table|paper|ink|diagram|chart|steps|note|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|bubbles|notes|figure|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|bubbles|notes|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

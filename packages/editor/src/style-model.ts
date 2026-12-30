@@ -143,6 +143,9 @@ export const STEPS_SOURCE: string = `<astl-steps>${'<astl-step><astl-step-title>
 /** The source of a new speech bubble (`astl-bubble`, the insert menu's "Speech bubble"): nobody in it speaks yet. */
 export const BUBBLE_SOURCE = '<astl-bubble></astl-bubble>';
 
+/** The source of a new margin note (`astl-note`, the insert menu's "Margin note"): of no kind, about nothing yet. */
+export const NOTE_SOURCE = '<astl-note><p></p></astl-note>';
+
 /** The source of a layout; `picture-text` takes the source of its picture. */
 export function layoutHtml(name: LayoutName, picture = ''): string {
   const columns =

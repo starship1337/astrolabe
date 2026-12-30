@@ -52,6 +52,9 @@
 // - The player's speech bubbles (who speaks and their look: player/bubbles.ts) are in its first load only behind a
 //   dynamic import: they come with the views that have them. astrolabe-player.js must reach them, or the marker is
 //   stale.
+// - The player's margin notes (their place, their arrows and their look: player/notes.ts) are in its first load only
+//   behind a dynamic import: they come with the views that have them. astrolabe-player.js must reach them, or the marker
+//   is stale.
 // - The player's words around fields in running text (player/words.ts) are in its first load only behind a dynamic
 //   import: they come with the views of components. astrolabe-player.js must reach them, or the marker is stale.
 // - The player's words tied by a no-break space (player/ties.ts) are in its first load only behind a dynamic import:
@@ -77,8 +80,8 @@
 //   the player's (the drawing element with its board has a budget of its own), what the first axes and the first figure
 //   add to a board, what styles and layouts, the help, rubrics, books, the table of contents, reference sheets, the
 //   scratchpad (closed and opened), what `persist` keeps, the editor of a formatted answer (and the first drawing in
-//   one), hand-drawn marks, diagrams, charts, drawn figures, steps, speech bubbles, the words around fields, tied words
-//   and formulas add to it, and astrolabe.standalone.js.
+//   one), hand-drawn marks, diagrams, charts, drawn figures, steps, speech bubbles, margin notes, the words around
+//   fields, tied words and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -193,8 +196,11 @@ const BUDGETS = {
   // 133.25 raw until 2026-12-30: speech bubbles (their names and an issue code in the format, keeping one in the cleaning,
   // the import of their module) came to 133.5. The rest of them comes with the views that have any (`bubbles` below).
   // 133.75 / 45.75 until 2026-12-30: colouring (one more type among the lazy elements and in the notebook look, the nine
-  // crayons in every theme) came to 134.3 / 46.0. The rest of it comes with its element.
-  firstLoad: { raw: 134.5 * KIB, gzip: 46.25 * KIB },
+  // crayons in every theme) came to 134.3 / 46.0. The rest of it comes with its element. 134.5 / 46.25 until 2026-12-30:
+  // margin notes (their names and an issue code in the format, keeping one in the cleaning, the import of their module,
+  // whether the card has a margin now) came to 135.2 / 46.2. The rest of them comes with the views that have any
+  // (`notes` below).
+  firstLoad: { raw: 135.5 * KIB, gzip: 46.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -470,7 +476,10 @@ const BUDGETS = {
   // until 2026-12-30: colouring (its definition's fifteen issues, a form for a picture and one for the two shapes with
   // a line of help for each field, nine colours by name and two starters in en and pl; the engine's kind of slot for the
   // parts of a shape; what shows a table or a picture of the inspector) came to 1015.6 / 318.9 with a type more.
-  editorFirstLoad: (types) => ({ raw: (740.75 + 11 * types) * KIB, gzip: (231.5 + 3.5 * types) * KIB }),
+  // 740.75 / 231.5 until 2026-12-30: margin notes (the engine's reading of what one points at, by an id that any element
+  // may have for it, and its issue in en and pl, their entry in the insert menu, the names of what they point at in en
+  // and pl) came to 1022.1 / 321.5. Their fields load with the style form.
+  editorFirstLoad: (types) => ({ raw: (747.25 + 11 * types) * KIB, gzip: (234.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -608,6 +617,10 @@ const BUDGETS = {
   // Everything a view with speech bubbles downloads after the first load: their module, which puts the speaker beside
   // the words, its one string in en and pl, and their stylesheet (tokens' bubble.ts). Measured 6.5 / 2.5 on 2026-12-30.
   bubbles: { raw: 6.75 * KIB, gzip: 2.75 * KIB },
+  // Everything a view with margin notes downloads after the first load: their module, which finds the place of each note
+  // and draws its arrow, its strings in en and pl, their stylesheet (tokens' note.ts) and the icons they share with
+  // frames (tokens' box-icons.ts). Measured 11.0 / 5.0 on 2026-12-30.
+  notes: { raw: 11.25 * KIB, gzip: 5.25 * KIB },
   // Everything a view of components downloads after the first load to keep its fields in running text with the text
   // glued to them: the module of words with its stylesheet. Measured 3.7 / 1.7 on 2026-12-08. 4 / 2 until 2026-12-16:
   // a field at the edge of a box in the line (a word kept in the box, or a label taken whole into the word) came to
@@ -759,8 +772,10 @@ const BUDGETS = {
   // with its bar, its fields and its commands) came to 2665.0 / 787.3. 2665.25 / 787.5 until 2026-12-30: speech bubbles
   // (see `editorFirstLoad` and `bubbles`; one on the surface with its keys and commands, its fields in the style form)
   // came to 2687.4 / 793.1. 2687.75 / 793.5 until 2026-12-30: colouring (see `editorFirstLoad`; its element, which draws
-  // the shapes, the crayons' patterns and what is painted) came to 2727.1 / 804.9.
-  standalone: { raw: 2727.5 * KIB, gzip: 805.25 * KIB },
+  // the shapes, the crayons' patterns and what is painted) came to 2727.1 / 804.9. 2727.5 / 805.25 until 2026-12-30:
+  // margin notes (see `editorFirstLoad` and `notes`; one on the surface with its keys and commands, what it points at
+  // with the id it gets, its fields in the style form) came to 2760.8 / 815.0.
+  standalone: { raw: 2761.25 * KIB, gzip: 815.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -783,6 +798,7 @@ const CHART_SOURCES = [['the charts', /\/player\/src\/player\/chart\.ts$/]];
 const DRAWN_SOURCES = [['the drawn figures', /\/player\/src\/player\/figure\.ts$/]];
 const STEPS_SOURCES = [['the steps', /\/player\/src\/player\/steps\.ts$/]];
 const BUBBLE_SOURCES = [['the speech bubbles', /\/player\/src\/player\/bubbles\.ts$/]];
+const NOTE_SOURCES = [['the margin notes', /\/player\/src\/player\/notes\.ts$/]];
 const WORDS_SOURCES = [['the words around fields', /\/player\/src\/player\/words\.ts$/]];
 const TIES_SOURCES = [['the tied words', /\/player\/src\/player\/ties\.ts$/]];
 const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
@@ -1000,6 +1016,12 @@ if (markers(closure(player, false), BUBBLE_SOURCES).length > 0) {
 }
 if (markers(closure(player, true), BUBBLE_SOURCES).length !== BUBBLE_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the speech bubbles: update the check');
+}
+if (markers(closure(player, false), NOTE_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the margin notes up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), NOTE_SOURCES).length !== NOTE_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the margin notes: update the check');
 }
 if (markers(closure(player, false), WORDS_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the words around fields up front, not behind a dynamic import');
@@ -1280,6 +1302,13 @@ for (const key of bubbles) {
   const adding = adds(key, player);
   line('  + speech bubbles', adding.text);
   over('bubbles', adding, BUDGETS.bubbles);
+}
+const notes = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/notes.ts'));
+if (notes.length === 0) problems.push('astrolabe-player.js has no chunk of margin notes');
+for (const key of notes) {
+  const adding = adds(key, player);
+  line('  + margin notes', adding.text);
+  over('notes', adding, BUDGETS.notes);
 }
 const words = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/words.ts'));
 if (words.length === 0) problems.push('astrolabe-player.js has no chunk of words around fields');

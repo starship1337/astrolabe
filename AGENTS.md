@@ -139,7 +139,11 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   blocks, where a frame goes or in one, never in steps (`STEPS_NESTED`); the player's lazy `player/steps.ts` numbers
   them and puts a row only where it fits, on the editor's surface too. Speech bubbles: `astl-bubble` (`speaker`, `side`,
   `palette`), a paragraph's content where a frame goes, in one or in a step; its first child, an `img`, is who speaks
-  (the player's lazy `player/bubbles.ts`; `tokens`' `bubble.ts` says which styles are the row's). Diagrams:
+  (the player's lazy `player/bubbles.ts`; `tokens`' `bubble.ts` says which styles are the row's). Margin notes:
+  `astl-note` (`kind`, `palette`, `for`: the id of what it is about on its page, which any rich element may have for a
+  note alone), a step's content where a frame goes, in one or in a step, never in a note; the compiler writes it after
+  the block it is about, the player's lazy `player/notes.ts` puts it in a margin where there is room and draws the
+  arrow, and the TipTap surface keeps those ids on one element each (`notes.ts`). Diagrams:
   `astl-diagram` (`shape`, `variant`; its boxes `astl-node`, with `parent` and `palette`) where a frame goes, laid out
   from the shape by the player's lazy `player/diagram.ts`: the view holds the boxes in reading order with their
   `level`, never an `id` or a `parent`. Charts: `astl-chart` (`type`, the axis, `values`, `data`, `variant`) around

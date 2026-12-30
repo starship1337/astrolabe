@@ -354,6 +354,7 @@ describe('"Elements" and "Templates"', () => {
       'frame',
       'steps',
       'bubble',
+      'note',
       'task',
       'rule',
       'table',

@@ -1,0 +1,16 @@
+<astl-doc lang="en">
+  <astl-page id="p1">
+    <p id="cats">I have <astl-gap id="two" answer="two"></astl-gap> cats.</p>
+    <astl-note kind="warning" for="cats" palette="9"><p>No such kind, no such colour.</p></astl-note>
+    <astl-note kind="tip" for="dogs"><p>Nothing has this id.</p></astl-note>
+    <astl-note for="birds"><p>What it names is on the next page.</p></astl-note>
+    <astl-note id="outer" for="inner"><p id="inner">It names what is in a note.</p><astl-note><p>A note in a note.</p></astl-note></astl-note>
+    <p>A line <astl-note><p>with a note in it</p></astl-note>.</p>
+    <p id="nobody">No note names this paragraph.</p>
+  </astl-page>
+  <astl-page id="p2">
+    <p id="birds">I have <astl-gap id="one" answer="one"></astl-gap> bird.</p>
+    <p id="birds">The same id again.</p>
+    <astl-note for="two birds"><p>Two ids at once.</p></astl-note>
+  </astl-page>
+</astl-doc>

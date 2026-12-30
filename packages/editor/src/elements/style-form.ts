@@ -19,6 +19,7 @@ import {
   type EditorFrameEdit,
   type EditorLayoutEdit,
   type EditorLayoutShape,
+  type EditorNoteEdit,
   type EditorStepsCommand,
   type EditorStepsEdit,
   type EditorStyleChanges,
@@ -28,6 +29,8 @@ import {
   type EditorTableCommand,
   type EditorTableEdit,
   MAX_BADGE_PALETTE,
+  NOTE_FOR_ATTRIBUTE,
+  NOTE_KINDS,
   PAPERS,
   RULE_TAG,
   STEPS_VARIANTS,
@@ -49,6 +52,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { live } from 'lit/directives/live.js';
+import { noteTargetName } from '../authoring.js';
 import { styleMessages } from '../style-messages.js';
 import { LAYOUT_SHAPES } from '../style-model.js';
 import { PLACEMENTS, type Placement, positionChanges, positionOf, widthChanges } from '../style-placing.js';
@@ -160,6 +164,9 @@ const sectionsOf = (
       return [box, spacing, text];
     case 'bubble':
       // Who speaks, its side and its colour are its own fields; its style draws the box of its words another way.
+      return [box, spacing, text];
+    case 'note':
+      // Its kind, its colour and what it points at are its own fields; its style draws its card another way.
       return [box, spacing, text];
     case 'table':
       // Its rows, columns, cells and headers are its own commands; its style draws its border, corners and ground.
@@ -733,6 +740,12 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editNote(edit: EditorNoteEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editNote?.(edit);
+    this.requestUpdate();
+  }
+
   /** Asks for the picture of who speaks in the bubble (`current`, to change it), or takes it away (`null`). */
   async #setFace(change: { readonly current: EditorBubblePicture | null } | null): Promise<void> {
     let picture: EditorBubblePicture | null = null;
@@ -781,11 +794,11 @@ export class AstlStyleForm extends AuthoringElement {
   }
 
   /**
-   * The row that removes a layout, a frame, steps or a speech bubble, keeping the content or with it: asks first when
-   * there is some to lose.
+   * The row that removes a layout, a frame, steps, a speech bubble or a margin note, keeping the content or with it: asks
+   * first when there is some to lose.
    */
   #removeRow(
-    kind: 'layout' | 'frame' | 'steps' | 'bubble',
+    kind: 'layout' | 'frame' | 'steps' | 'bubble' | 'note',
     empty: boolean,
     edit: (edit: 'unwrap' | 'delete') => void,
   ): TemplateResult {
@@ -1075,6 +1088,76 @@ export class AstlStyleForm extends AuthoringElement {
       </div>
     </details>
     <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>`;
+  }
+
+  /**
+   * The margin note's own fields, first in its form and open: its kind, what on its page it points at (each by its name,
+   * `noteTargetName`; what it names that is not there stays its value, said so) and its colour (each written value, or
+   * the default, which writes none); then the note removed with its content kept or deleted with it, which asks first
+   * when there is some. Its style sections follow, closed.
+   */
+  #note(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.note?.() ?? null;
+    const { authoring } = this;
+    if (styles?.editNote === undefined || state === null || !authoring) return nothing;
+    const { kind, palette, target, current, targets } = state;
+    const select = (
+      name: string,
+      now: string,
+      options: readonly { readonly value: string; readonly label: string }[],
+      edit: (value: string | null) => EditorNoteEdit,
+      help = '',
+    ) => html`<div class="field ${help === '' ? '' : 'wide'}" part="field">
+      <label for="note-${name}" part="label">${this.t(`note.${name}`)}</label>
+      <select
+        id="note-${name}"
+        data-note=${name}
+        aria-describedby=${help === '' ? nothing : `note-${name}-help`}
+        @change=${(event: Event) => this.#editNote(edit((event.target as HTMLSelectElement).value || null))}
+      >
+        ${options.map(
+          ({ value, label }) => html`<option value=${value} ?selected=${value === now}>${label}</option>`,
+        )}
+      </select>
+      ${help === '' ? nothing : html`<span class="note" id="note-${name}-help">${help}</span>`}
+    </div>`;
+    const lost = target !== null && current === null;
+    return html`<details open part="section" data-section="note">
+      <summary>${this.t('note.section')}</summary>
+      <div class="fields">
+        ${select(
+          'kind',
+          kind ?? '',
+          ['', ...NOTE_KINDS].map((value) => ({ value, label: this.t(`note.kind.${value || 'none'}`) })),
+          (value) => ({ attribute: 'kind', value }),
+        )}
+        ${select(
+          'palette',
+          String(palette ?? ''),
+          [
+            { value: '', label: this.t('note.palette.none') },
+            ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
+              value: String(i + 1),
+              label: this.t('style.color.swatch', { n: i + 1 }),
+            })),
+          ],
+          (value) => ({ attribute: 'palette', value }),
+        )}
+        ${select(
+          NOTE_FOR_ATTRIBUTE,
+          lost ? 'lost' : String(current ?? ''),
+          [
+            { value: '', label: this.t('note.for.none') },
+            ...(lost ? [{ value: 'lost', label: this.t('note.for.lost', { id: target }) }] : []),
+            ...targets.map((one, i) => ({ value: String(i), label: noteTargetName(authoring, one) })),
+          ],
+          (value) => ({ target: value === null ? null : Number(value) }),
+          this.t('note.forHelp'),
+        )}
+        ${this.#removeRow('note', state.empty, (edit) => this.#editNote(edit))}
+      </div>
+    </details>`;
   }
 
   /**
@@ -1480,12 +1563,14 @@ export class AstlStyleForm extends AuthoringElement {
               : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
-    // A layout's, a frame's, steps', a bubble's or a table's form starts with its commands; then its style, closed.
+    // A layout's, a frame's, steps', a bubble's, a note's or a table's form starts with its commands; then its style,
+    // closed.
     const layout =
       element?.kind === 'layout' ||
       element?.kind === 'frame' ||
       element?.kind === 'steps' ||
       element?.kind === 'bubble' ||
+      element?.kind === 'note' ||
       element?.kind === 'table' ||
       element?.kind === 'diagram' ||
       element?.kind === 'chart';
@@ -1499,13 +1584,15 @@ export class AstlStyleForm extends AuthoringElement {
               ? this.#steps()
               : element?.kind === 'bubble'
                 ? this.#bubble()
-                : element?.kind === 'table'
-                  ? this.#table()
-                  : element?.kind === 'diagram'
-                    ? this.#diagram()
-                    : element?.kind === 'chart'
-                      ? this.#chart()
-                      : nothing
+                : element?.kind === 'note'
+                  ? this.#note()
+                  : element?.kind === 'table'
+                    ? this.#table()
+                    : element?.kind === 'diagram'
+                      ? this.#diagram()
+                      : element?.kind === 'chart'
+                        ? this.#chart()
+                        : nothing
       }
       ${sections.map(
         (

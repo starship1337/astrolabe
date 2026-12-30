@@ -4,7 +4,7 @@
  * CKEditor, Lexical, a plain textarea) plugs in by implementing EditorAdapter. The kit builds inspectors, insert
  * menus, issue lists and previews on top of this contract.
  */
-import type { BubbleSide, InkShape, Paper } from './content.js';
+import type { BubbleSide, InkShape, NoteKind, Paper } from './content.js';
 import type { FormulaNotation } from './formula.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { ComponentManifest } from './manifest.js';
@@ -392,8 +392,8 @@ export interface EditorInsertOptions {
 /**
  * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
  * block with the cursor (a paragraph, a heading, a caption, an option, a table's cell), a component, a column, a
- * layout, a frame (`astl-box`), steps (`astl-steps`), a speech bubble (`astl-bubble`), a selected horizontal rule or a
- * table.
+ * layout, a frame (`astl-box`), steps (`astl-steps`), a speech bubble (`astl-bubble`), a margin note (`astl-note`), a
+ * selected horizontal rule or a table.
  */
 export type EditorStyleTargetKind =
   | 'picture'
@@ -405,6 +405,7 @@ export type EditorStyleTargetKind =
   | 'frame'
   | 'steps'
   | 'bubble'
+  | 'note'
   | 'rule'
   | 'table'
   | 'diagram'
@@ -508,11 +509,12 @@ export interface EditorStyles {
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
   /**
    * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, steps, `<astl-steps>`, a speech bubble,
-   * `<astl-bubble>`, one table or one diagram, `<astl-diagram>`) as `insert` does, the cursor in its first empty block (a
-   * new frame's: its title; steps': the title of the first; a bubble's: its words; a table's: its first cell; a
-   * diagram's: the end of its first node). A frame never goes into a frame, nor a layout into a frame in a column, nor
-   * steps, a frame, a layout or a task into steps, nor a table into a table, nor a diagram into a diagram, nor anything
-   * into a bubble: from inside one, it goes after it.
+   * `<astl-bubble>`, a margin note, `<astl-note>`, one table or one diagram, `<astl-diagram>`) as `insert` does, the
+   * cursor in its first empty block (a new frame's: its title; steps': the title of the first; a bubble's: its words; a
+   * table's: its first cell; a diagram's: the end of its first node). A frame never goes into a frame, nor a layout into
+   * a frame in a column, nor steps, a frame, a layout or a task into steps or a margin note, nor a note into a note, nor
+   * a table into a table, nor a diagram into a diagram, nor anything into a bubble: from inside one, it goes after it. A
+   * new margin note with something selected (words of one block of text, a picture, a component) points at it (`for`).
    */
   insertLayout(html: string): boolean;
   /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
@@ -570,6 +572,16 @@ export interface EditorStyles {
    * to.
    */
   editBubble?(edit: EditorBubbleEdit): boolean;
+  /** The margin note (`astl-note`) the cursor is in, or null. Absent: the editor cannot change one once inserted. */
+  note?(): EditorNoteState | null;
+  /**
+   * Changes the margin note the cursor is in, in one undo step: its `kind` or its `palette` to a value, or to none
+   * (null); what it points at (`target`): one of `EditorNoteState.targets` by its index, which gets an id where it has
+   * none, or nothing (null); `unwrap` removes the note and keeps its content in place; `delete` removes it with its
+   * content (a host asks first when it holds any). Returns false, changing nothing, without a note at the cursor or for
+   * what it already has.
+   */
+  editNote?(edit: EditorNoteEdit): boolean;
   /** The table the cursor is in, or null. Absent: the editor cannot change a table once inserted. */
   table?(): EditorTableState | null;
   /**
@@ -678,6 +690,37 @@ export interface EditorBubbleState {
   /** Whether each command would change it now. */
   readonly can: Readonly<Record<EditorBubbleCommand, boolean>>;
   /** Whether it holds no words: it can go without asking. */
+  readonly empty: boolean;
+}
+
+/** What a margin note can point at (`EditorNoteState.targets`): an element of its page. */
+export interface EditorNoteTarget {
+  /** Its tag in the source: `p`, `h2`, `figure`, `astl-choice`. */
+  readonly tag: string;
+  /** What tells it from the others: its text, a picture's alt text, a frame's or a step's title. May be empty. */
+  readonly text: string;
+}
+
+/** What `EditorStyles.editNote` does to the margin note at the cursor. */
+export type EditorNoteEdit =
+  | 'unwrap'
+  | 'delete'
+  | { readonly attribute: 'kind' | 'palette'; readonly value: string | null }
+  | { readonly target: number | null };
+
+/** The margin note at the cursor (`EditorStyles.note`). */
+export interface EditorNoteState {
+  /** Its kind; null for a plain note. */
+  readonly kind: NoteKind | null;
+  /** Its palette slot (null: the colour of its kind). */
+  readonly palette: number | null;
+  /** The id it points at, as written in its `for`; null: at nothing, it stands beside the block before it. */
+  readonly target: string | null;
+  /** Which of `targets` that is; null without one, or when no element of its page has that id. */
+  readonly current: number | null;
+  /** What it can point at, in reading order: elements of its page that hold something. */
+  readonly targets: readonly EditorNoteTarget[];
+  /** Whether it holds nothing: it can go without asking. */
   readonly empty: boolean;
 }
 

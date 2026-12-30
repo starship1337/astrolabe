@@ -197,8 +197,8 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
  * a rubric, and a question's hint with it (its box, a field's "?" after it), is UI text in the UI language (`locale`);
  * its hints, feedback, criteria and model answer carry their element's language when they show. So are the words a
  * diagram's node says after its own (how it hangs on the others), a chart's summary and the button that shows its table,
- * a step's number in words, and "says:" after who speaks in a bubble. The heading of what to get ready for steps is in
- * the language of the content.
+ * a step's number in words, and "says:" after who speaks in a bubble. The heading of what to get ready for steps and
+ * the label of a margin note are in the language of the content.
  */
 export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
@@ -215,6 +215,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
     expect(says.lang, 'speech bubble lang').toBe(locale);
   for (const head of doc.querySelectorAll<HTMLElement>('.astl-materials-head'))
     expect(head.lang, 'materials heading lang').toBe(model.metadata.lang);
+  for (const label of doc.querySelectorAll<HTMLElement>('.astl-note-label'))
+    expect(label.lang, 'margin note label lang').toBe(model.metadata.lang);
   const template = document.createElement('template');
   template.innerHTML = model.view;
   // Off the card in the player too: see `expectReference`.
@@ -229,6 +231,7 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
           !el.classList.contains('astl-chart-summary') &&
           !el.classList.contains('astl-chart-toggle') &&
           !el.classList.contains('astl-materials-head') &&
+          !el.classList.contains('astl-note-label') &&
           !el.matches('astl-step > .astl-vh, .astl-bubble-who > .astl-vh') &&
           !el.closest(ROWS),
       )

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 712 250" width="712" height="250">
+  <title>Saturn</title>
+  <rect width="712" height="250" rx="8" fill="#1d2444"/>
+  <g fill="#f4f0d8">
+    <circle cx="60" cy="40" r="2.4"/>
+    <circle cx="130" cy="190" r="1.6"/>
+    <circle cx="96" cy="120" r="1.6"/>
+    <circle cx="600" cy="60" r="2.4"/>
+    <circle cx="660" cy="170" r="1.6"/>
+    <circle cx="560" cy="214" r="1.6"/>
+    <circle cx="210" cy="34" r="2.4"/>
+    <circle cx="480" cy="30" r="1.6"/>
+    <circle cx="30" cy="226" r="1.6"/>
+    <circle cx="690" cy="110" r="2.4"/>
+    <circle cx="250" cy="220" r="1.6"/>
+  </g>
+  <g fill="none" transform="rotate(-14 356 125)">
+    <ellipse cx="356" cy="125" rx="170" ry="37" stroke="#dcc79c" stroke-width="20"/>
+    <ellipse cx="356" cy="125" rx="151" ry="29" stroke="#8c7b5d" stroke-width="4"/>
+    <circle cx="356" cy="125" r="84" fill="#e8cf97"/>
+    <path d="M274 107q82 22 164 0M277 98q79 18 158 0" stroke="#d3b374" stroke-width="7"/>
+    <path d="M275 149q81 24 162 0M289 172q67 18 134 0" stroke="#c9a565" stroke-width="8"/>
+    <path d="M186 125a170 37 0 0 0 340 0" stroke="#dcc79c" stroke-width="20"/>
+    <path d="M205 125a151 29 0 0 0 302 0" stroke="#8c7b5d" stroke-width="4"/>
+  </g>
+</svg>

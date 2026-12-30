@@ -146,6 +146,11 @@ export const EngineIssue = {
   /** A speech bubble with no `speaker` and no picture with an `alt` before its words: who speaks? (warning). */
   BUBBLE_SPEAKER_MISSING: 'BUBBLE_SPEAKER_MISSING',
   /**
+   * A margin note's `for` names nothing on its page that a note can be about (any element but a formula, outside
+   * components and notes): it stands beside the block before it (warning).
+   */
+  NOTE_TARGET_UNKNOWN: 'NOTE_TARGET_UNKNOWN',
+  /**
    * A table of the wrong shape: a part out of its place (a cell outside a row, a row outside a table), text or another
    * element between rows and cells, rows that cover different columns, a span past its rows, no rows at all.
    */

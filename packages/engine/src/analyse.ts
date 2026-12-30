@@ -107,6 +107,9 @@ import {
   MIN_DIAGRAM_NODES,
   MODEL_ANSWER_TAG,
   maxAnswerLength,
+  NOTE_FOR_ATTRIBUTE,
+  NOTE_KINDS,
+  NOTE_TAG,
   type Node,
   type NormalisationProfile,
   OPEN_SLOT_KIND,
@@ -233,6 +236,7 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   STEP_TAG,
   STEP_TITLE_TAG,
   BUBBLE_TAG,
+  NOTE_TAG,
   // A formula's, MathML's and LaTeX's alike: both are `math` in the view.
   MATH_TAG,
   ...TABLE_TAGS,
@@ -350,6 +354,17 @@ export interface DocRecord {
    * wobble from it.
    */
   readonly seeded: ReadonlyMap<ElementNode, string>;
+  /** Margin notes about an element of their page, by sanitised node identity, in document order. */
+  readonly notes: ReadonlyMap<ElementNode, NoteRecord>;
+}
+
+/** What a margin note is about, all by sanitised node identity. */
+export interface NoteRecord {
+  /** The source id its `for` names. */
+  readonly id: string;
+  readonly target: ElementNode;
+  /** The block the target is in, or is: the note comes right after it. */
+  readonly block: ElementNode;
 }
 
 export interface Analysis {
@@ -574,9 +589,23 @@ function isBlank(nodes: readonly Node[]): boolean {
           n.tag === STEPS_TAG ||
           n.tag === MATERIALS_TAG ||
           n.tag === STEP_TAG ||
-          n.tag === BUBBLE_TAG) &&
+          n.tag === BUBBLE_TAG ||
+          n.tag === NOTE_TAG) &&
           isBlank(n.children)),
   );
+}
+
+/** What margin notes stand in, beside the document without pages: their blocks are what they go after. */
+const NOTE_PARENTS: ReadonlySet<string> = new Set([BOX_TAG, COLUMN_TAG, TASK_TAG, SUBTASK_TAG, STEP_TAG]);
+
+/** Reads the ids the margin notes in a source name. */
+function readTargets(nodes: readonly Node[], into: Set<string>): void {
+  for (const node of nodes) {
+    if (node.type !== 'element') continue;
+    const target = node.tag === NOTE_TAG ? own(node.attrs, NOTE_FOR_ATTRIBUTE)?.trim() : undefined;
+    if (target !== undefined) into.add(target);
+    readTargets(node.children, into);
+  }
 }
 
 /**
@@ -636,6 +665,7 @@ function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
     scope.parent === TASK_TAG ||
     scope.parent === SUBTASK_TAG ||
     scope.parent === STEP_TAG ||
+    scope.parent === NOTE_TAG ||
     // One in a table's data cell or a diagram's node (visitComponent counts them).
     scope.parent === TABLE_CELL_TAG ||
     scope.parent === DIAGRAM_NODE_TAG
@@ -751,6 +781,17 @@ class Analyser {
     /** A task's own help. */
     readonly help?: HelpParts;
   }[] = [];
+  /** The ids the margin notes name, read first: what a note is about may stand before it. */
+  private readonly pointedAt = new Set<string>();
+  /** The elements with one of those ids, by sanitised node identity. */
+  private readonly targets = new Map<ElementNode, string>();
+  /** The margin notes with a `for`, resolved once the whole document is read; `sheet` is a page or a reference sheet. */
+  private readonly notes: {
+    readonly node: ElementNode;
+    readonly target: string;
+    readonly sheet: number;
+    readonly where: Where;
+  }[] = [];
   private order = 0;
   private errors = 0;
   /**
@@ -834,6 +875,7 @@ class Analyser {
       return this.result(null);
     }
 
+    readTargets(raw.children, this.pointedAt);
     const content = this.readRules(raw);
     const attrs: Record<string, string> = {};
     const onRoot: Where = { ...doc, tag: DOC_TAG };
@@ -959,6 +1001,14 @@ class Analyser {
     else if (this.componentCount === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
     for (const check of this.checks) check();
     const checks = this.resolveChecks(pageNodes, children);
+    const notes = this.resolveNotes(
+      new Map([
+        ...(explicit
+          ? [...pageNodes].map(([page, index]) => [index, page.children] as const)
+          : ([[0, children]] as const)),
+        ...references.map(({ node }, i) => [-1 - i, node.children] as const),
+      ]),
+    );
 
     return this.result({
       root: element(DOC_TAG, attrs, children),
@@ -975,6 +1025,7 @@ class Analyser {
       components: this.components,
       checks,
       seeded: this.seeded,
+      notes,
     });
   }
 
@@ -1095,7 +1146,17 @@ class Analyser {
       const index = (counts.get(child.tag) ?? 0) + 1;
       counts.set(child.tag, index);
       const place: Place = { path: `${parentPath} > ${segment(child, index)}`, order, index };
-      for (const node of special?.(child, place) ?? this.visitElement(child, scope, place)) {
+      const nodes = special?.(child, place) ?? this.visitElement(child, scope, place);
+      // Kept as itself, not taken apart: what a margin note may be about. A formula has no id.
+      const id = own(child.attrs, 'id');
+      if (
+        id !== undefined &&
+        this.pointedAt.has(id) &&
+        isElement(nodes[0], child.tag) &&
+        child.tag !== MATH_TAG
+      )
+        this.targets.set(nodes[0], id);
+      for (const node of nodes) {
         if (node.type === 'text') appendText(out, node.value);
         else out.push(node);
       }
@@ -1328,6 +1389,7 @@ class Analyser {
     if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
     if (tag === STEPS_TAG) return this.visitSteps(el, scope, place, where);
     if (tag === BUBBLE_TAG) return this.visitBubble(el, scope, place, where);
+    if (tag === NOTE_TAG) return this.visitNote(el, scope, place, where);
     // A step or its materials outside steps: their content stays, to be validated.
     if (tag === STEP_TAG || tag === MATERIALS_TAG) {
       this.add(EngineIssue.STEPS_INVALID, {}, where);
@@ -1430,6 +1492,7 @@ class Analyser {
         scope.parent === TASK_TAG ||
         scope.parent === SUBTASK_TAG ||
         scope.parent === STEP_TAG ||
+        scope.parent === NOTE_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? null };
@@ -2085,6 +2148,62 @@ class Analyser {
   }
 
   /**
+   * A margin note: where a frame may stand, in a frame or in a step (`layoutPlace`), never in another note; elsewhere
+   * PLACEMENT_INVALID, and its content is validated where it stands. It holds what a step does. What it is about is
+   * found once the whole document is read (`resolveNotes`).
+   */
+  private visitNote(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    if (!this.layoutPlace(scope) || scope.parent === NOTE_TAG) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: NOTE_TAG }, where);
+      return this.visitNodes(el, scope, place.path);
+    }
+    const attrs = this.richAttributes(el, where, scope);
+    const kind = own(attrs, 'kind');
+    if (kind !== undefined && !(NOTE_KINDS as readonly string[]).includes(kind)) {
+      this.invalid(NOTE_TAG, 'kind', kind, 'enum', NOTE_KINDS, where);
+      delete attrs.kind;
+    }
+    this.checkPalette(attrs, NOTE_TAG, where);
+    const target = own(attrs, NOTE_FOR_ATTRIBUTE)?.trim() ?? '';
+    delete attrs[NOTE_FOR_ATTRIBUTE];
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: NOTE_TAG };
+    const node = element(NOTE_TAG, attrs, this.visitNodes(el, inner, place.path));
+    if (target !== '') this.notes.push({ node, target, sheet: scope.pageIndex, where });
+    return [node];
+  }
+
+  /**
+   * What each margin note with a `for` is about, and the block that element is in or is: the nearest one that stands
+   * where a note may. It is looked for on the note's own page or reference sheet, outside components and notes; not
+   * found, NOTE_TARGET_UNKNOWN, and the note has no record.
+   */
+  private resolveNotes(sheets: ReadonlyMap<number, readonly Node[]>): Map<ElementNode, NoteRecord> {
+    const records = new Map<ElementNode, NoteRecord>();
+    if (this.notes.length === 0) return records;
+    const found = new Map<number, Map<string, NoteRecord>>();
+    for (const [index, content] of sheets) {
+      const targets = new Map<string, NoteRecord>();
+      const walk = (nodes: readonly Node[], inBlock: ElementNode | null): void => {
+        for (const node of nodes) {
+          if (node.type !== 'element' || node.tag === NOTE_TAG || node.tag === CHECK_TAG) continue;
+          const block = inBlock ?? node;
+          const id = this.targets.get(node);
+          if (id !== undefined) targets.set(id, { id, target: node, block });
+          if (!this.components.has(node)) walk(node.children, NOTE_PARENTS.has(node.tag) ? null : block);
+        }
+      };
+      walk(content, null);
+      found.set(index, targets);
+    }
+    for (const { node, target, sheet, where } of this.notes) {
+      const record = found.get(sheet)?.get(target);
+      if (record !== undefined) records.set(node, record);
+      else this.add(EngineIssue.NOTE_TARGET_UNKNOWN, { id: target }, where, 'warning');
+    }
+    return records;
+  }
+
+  /**
    * A diagram: where a frame may stand (a page, the document without pages, a column, a task, a sub-task), in a frame or
    * a step, outside components and help; elsewhere PLACEMENT_INVALID, and its content is validated where it stands. Its id is
    * required, checked as any element's, and seeds its wobble: the view holds `seed`, a number made from it, never the
@@ -2444,8 +2563,8 @@ class Analyser {
 
   /**
    * The attributes a rich-text element keeps: `lang`, `dir` and its `style` after the rules, plus its own
-   * (TAG_ATTRIBUTES). A picture also needs a `src` the URL policy accepts (else an error: a picture without one cannot
-   * be shown) and an `alt`.
+   * (TAG_ATTRIBUTES). One a margin note is about may have an `id`, checked here. A picture also needs a `src` the URL
+   * policy accepts (else an error: a picture without one cannot be shown) and an `alt`.
    */
   private richAttributes(el: ElementNode, where: Where, around: Colours): Record<string, string> {
     const attrs: Record<string, string> = {};
@@ -2455,6 +2574,9 @@ class Analyser {
       if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
       if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
+      } else if (name === 'id' && this.pointedAt.has(value)) {
+        // What a margin note is about: which element that is, `visitNodes` keeps.
+        this.sourceId(value, el.tag, where);
       } else if (!extra.includes(name)) {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute: name }, where, 'warning');
       } else if (name === URL_ATTRIBUTES[el.tag]) {
@@ -2514,7 +2636,7 @@ class Analyser {
 
   /**
    * Where a diagram, a chart or a speech bubble may stand: where a frame may (a page, the document without pages, a
-   * column, a task, a sub-task), in a frame or in a step, outside components and help.
+   * column, a task, a sub-task), in a frame, in a step or in a margin note, outside components and help.
    */
   private layoutPlace(scope: Scope): boolean {
     return (
@@ -2527,13 +2649,14 @@ class Analyser {
         scope.parent === TASK_TAG ||
         scope.parent === SUBTASK_TAG ||
         scope.parent === STEP_TAG ||
+        scope.parent === NOTE_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages))
     );
   }
 
   /**
    * Where a figure or a table may stand: directly in a page, the document, a column, a frame, a task, a step or the
-   * materials of steps, a rich block or help.
+   * materials of steps, a margin note, a rich block or help.
    */
   private blockPlace(scope: Scope): boolean {
     return (
@@ -2545,6 +2668,7 @@ class Analyser {
       scope.parent === SUBTASK_TAG ||
       scope.parent === STEP_TAG ||
       scope.parent === MATERIALS_TAG ||
+      scope.parent === NOTE_TAG ||
       scope.parent === CHART_TAG ||
       scope.parent === scope.host?.manifest.tag ||
       HELP_TAGS.has(scope.parent)
@@ -3006,7 +3130,8 @@ class Analyser {
         child.tag === BOX_TAG ||
         child.tag === TASK_TAG ||
         child.tag === STEPS_TAG ||
-        child.tag === BUBBLE_TAG
+        child.tag === BUBBLE_TAG ||
+        child.tag === NOTE_TAG
       ) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       } else if (

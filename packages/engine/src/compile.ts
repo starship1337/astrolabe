@@ -29,6 +29,7 @@ import {
   type KeyScoreBands,
   type KeySlot,
   type Metadata,
+  NOTE_FOR_ATTRIBUTE,
   type Node,
   type NormalisationProfile,
   PAGE_ATTRIBUTES,
@@ -70,6 +71,7 @@ import {
   referencePath,
   seedWords,
   sha256Hex,
+  targetPath,
 } from './ids.js';
 import { parseDecimalValue } from './kit/attributes.js';
 import { round6 } from './round.js';
@@ -146,6 +148,14 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   }
   for (const check of doc.checks.values()) paths.push(elementPath(check.sourceId));
   for (const id of doc.seeded.values()) paths.push(elementPath(id));
+  // What the margin notes are about, each once: a component has a view id, anything else gets one.
+  const targets = new Map(
+    [...doc.notes.values()].map((note) => [
+      note.target,
+      (doc.components.has(note.target) ? elementPath : targetPath)(note.id),
+    ]),
+  );
+  for (const [target, path] of targets) if (!doc.components.has(target)) paths.push(path);
   const digestList = await Promise.all(paths.map((p) => setup.hmac(idMessage(setup.salt, p))));
   const digests = new Map<string, Uint8Array>();
   const ids = new Map<string, string>();
@@ -172,6 +182,18 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const seed = seeds.get(node);
     return seed === undefined ? node.attrs : { ...node.attrs, seed };
   };
+  /** The view attributes of an element that is no component: with the id a margin note names, or the one it names. */
+  const viewAttrs = (node: ElementNode): Readonly<Record<string, string>> => {
+    const attrs = seededAttrs(node);
+    const target = targets.get(node);
+    if (target !== undefined) return { id: idOf(target), ...attrs };
+    const note = doc.notes.get(node);
+    if (note === undefined) return attrs;
+    return { ...attrs, [NOTE_FOR_ATTRIBUTE]: idOf(targets.get(note.target) as string) };
+  };
+  /** The margin notes that come right after a block, in the order they are written. */
+  const beside = new Map<ElementNode, ElementNode[]>();
+  for (const [node, { block }] of doc.notes) beside.set(block, [...(beside.get(block) ?? []), node]);
   /** An element with the seeds of the marks in it (a rich block's), for its definition's view. */
   const seeded = (node: ElementNode): ElementNode =>
     element(
@@ -249,16 +271,19 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     return [element(CHECK_TAG, attrs, [])];
   };
   const viewNodes = (nodes: readonly Node[]): Node[] =>
-    nodes.flatMap((node) =>
-      node.type === 'element' && node.tag === CHECK_TAG ? viewCheck(node) : [viewNode(node)],
-    );
+    nodes.flatMap((node) => {
+      if (node.type === 'text') return [node];
+      // A note about an element is read after it, wherever it is written.
+      const here = doc.notes.has(node) ? [] : node.tag === CHECK_TAG ? viewCheck(node) : [viewNode(node)];
+      return [...here, ...(beside.get(node) ?? []).map(viewNode)];
+    });
   const viewNode = (node: Node): Node => {
     if (node.type === 'text') return node;
     const rec = doc.components.get(node);
     // A task's own Check is a Check element at its end, as one written there would be.
     if (rec === undefined && node.tag === TASK_TAG)
-      return element(node.tag, node.attrs, [...viewNodes(node.children), ...viewCheck(node)]);
-    if (rec === undefined) return element(node.tag, seededAttrs(node), viewNodes(node.children));
+      return element(node.tag, viewAttrs(node), [...viewNodes(node.children), ...viewCheck(node)]);
+    if (rec === undefined) return element(node.tag, viewAttrs(node), viewNodes(node.children));
     const ctx = contextOf(rec);
     const source = seeds.size === 0 ? rec.element : seeded(rec.element);
     const view = rec.definition.toView(source, ctx);
