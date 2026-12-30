@@ -1,0 +1,13 @@
+<astl-doc lang="pl">
+  <astl-page id="czas" label="Godziny i minuty" check>
+    <astl-task id="film" check>
+      <astl-instruction><strong>Oblicz</strong>, ile trwają film i cały seans.</astl-instruction>
+      <p>Film trwa 1 godzinę i 45 minut, czyli <astl-gap id="minuty" type="number" answer="105"><astl-hint>Ile minut ma godzina?</astl-hint><astl-hint importance="key" cost="0.5">Najpierw zamień godzinę na minuty: 1 godzina to 60 minut.</astl-hint></astl-gap> minut.</p>
+      <p>Przed filmem jest kwadrans reklam. Cały seans trwa <astl-gap id="seans" type="number" answer="120"></astl-gap> minut.</p>
+      <astl-hint importance="key"><p>Dodawaj <strong>minuty do minut</strong>, a nie do godzin.</p></astl-hint>
+      <astl-hint importance="normal"><p>Kwadrans to 15 minut.</p></astl-hint>
+    </astl-task>
+    <p>Dwie godziny to <astl-gap id="dwie" type="number" answer="120"><astl-hint>Policz 2 · 60.</astl-hint></astl-gap> minut.</p>
+    <astl-hint importance="key"><p>Godzina ma 60 minut, a nie 100.</p></astl-hint>
+  </astl-page>
+</astl-doc>

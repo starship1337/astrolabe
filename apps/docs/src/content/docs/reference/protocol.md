@@ -153,7 +153,8 @@ the answer is right.
 Hints, an explanation and feedback texts (`<astl-hint cost>`, `<astl-explanation>`, `<astl-feedback when>` in the
 [content format](/reference/content-format/)) usually give the answer away, so compile moves them into the answer key
 (`AnswerKey.help`). The view only says what an interaction or page offers: `hints="0 0.25"` (the cost of each hint),
-`explanation` and `feedback="correct incorrect"`. A grader sends them as the attempt's policy says:
+`hint-importance="normal key"` (how much each matters, when one matters more), `explanation` and
+`feedback="correct incorrect"`. A grader sends them as the attempt's policy says:
 
 | `AttemptPolicy` field | Values | Practice default | Test default |
 |---|---|---|---|

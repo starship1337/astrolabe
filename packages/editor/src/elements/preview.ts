@@ -21,7 +21,7 @@ type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
  * host's stylesheet for what its students see reaches the preview's too (`astl-preview::part(hint-cost)`).
  */
 const PLAYER_PARTS =
-  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-icon, hint-cost, hints, hint, hint-label, help-feedback, help-why, help-problem, help-top, help-offer, help-button, help-icon, help-note, help-note-label, why-offer, why-button, why-icon, why, why-label, hint-close, why-close, help-close, help-tip, rubric, rubric-actions, rubric-button, rubric-reason, rubric-box, rubric-title, model-answer, criteria, criterion, rubric-missing';
+  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-icon, hint-cost, hints, hint, hint-label, hint-key, hint-button-key, hint-label-key, hint-star, help-feedback, help-why, help-problem, help-top, help-offer, help-button, help-icon, help-note, help-note-label, why-offer, why-button, why-icon, why, why-label, hint-close, why-close, help-close, help-tip, rubric, rubric-actions, rubric-button, rubric-reason, rubric-box, rubric-title, model-answer, criteria, criterion, rubric-missing';
 
 /**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`

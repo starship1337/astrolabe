@@ -575,12 +575,15 @@ describe('tokens and the preview boundary', () => {
 });
 
 describe('the help layout of the preview', () => {
-  /** Two pages, a question with hints on each, the second hint with a cost; two fields that share a Check. */
+  /**
+   * Two pages, a question with hints on each, the first one important, the second with a cost; two fields that share a
+   * Check.
+   */
   const HINTED =
     '<astl-doc lang="en">' +
     '<astl-page id="p1" label="Rivers"><astl-choice id="q1"><astl-prompt>Which animal lives by the river?</astl-prompt>' +
     '<astl-option id="a" correct>An otter</astl-option><astl-option id="b">A mole</astl-option>' +
-    '<astl-hint><p>It swims.</p></astl-hint><astl-hint cost="0.25"><p>It eats fish.</p></astl-hint>' +
+    '<astl-hint importance="key"><p>It swims.</p></astl-hint><astl-hint cost="0.25"><p>It eats fish.</p></astl-hint>' +
     '<astl-explanation><p>Otters swim and fish in rivers.</p></astl-explanation>' +
     '<astl-feedback when="correct"><p>Well done.</p></astl-feedback></astl-choice>' +
     '<p>An otter eats <astl-gap id="g1" answer="fish"></astl-gap> and a mole eats <astl-gap id="g2" answer="worms"></astl-gap>.</p>' +
@@ -603,6 +606,10 @@ describe('the help layout of the preview', () => {
     'hints',
     'hint',
     'hint-label',
+    'hint-key',
+    'hint-button-key',
+    'hint-label-key',
+    'hint-star',
     'help-feedback',
     'help-why',
     'help-problem',

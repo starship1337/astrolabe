@@ -57,6 +57,8 @@ export const rubricParts = (rubric: KeyRubric): readonly RubricPart[] =>
 export function helpAttributes(help: ElementHelp): Record<string, string> {
   const out: Record<string, string> = {};
   if (help.hints.length > 0) out.hints = help.hints.map(String).join(' ');
+  if (help.hintImportance?.some((level) => level !== 'normal'))
+    out['hint-importance'] = help.hintImportance.join(' ');
   if (help.explanation) out.explanation = '';
   if (help.feedback.length > 0) out.feedback = help.feedback.join(' ');
   return out;

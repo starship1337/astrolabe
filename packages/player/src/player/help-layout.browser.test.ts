@@ -23,6 +23,7 @@ import {
 import { trueFalseElement } from '../../../components/src/true-false/element.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
+import { TEST_THEMES } from '../testing/matrix.js';
 
 beforeAll(() => {
   definePlayer({ elements: [gapElement, choiceElement, selectElement, trueFalseElement] });
@@ -431,6 +432,159 @@ describe('hint-position="top", a block question', () => {
     const box = (byPart(top, 'hint-button') as HTMLElement).getBoundingClientRect();
     expect(box.bottom).toBeLessThanOrEqual(question.getBoundingClientRect().top);
     expect(Math.abs(box.right - top.getBoundingClientRect().right)).toBeLessThan(2);
+  });
+});
+
+/** A question whose second hint its author calls important, then a field whose only one is. */
+const LEVELS = `<astl-doc lang="pl"><astl-page id="p1">
+<astl-choice id="film">
+  <astl-prompt>Film trwa 1 godzinę i 45 minut. Ile to minut?</astl-prompt>
+  <astl-option id="a">145</astl-option>
+  <astl-option id="b" correct>105</astl-option>
+  <astl-hint><p>Ile kwadransów ma godzina?</p></astl-hint>
+  <astl-hint importance="key" cost="0.5"><p>Najpierw zamień godziny na minuty.</p></astl-hint>
+</astl-choice>
+<p>Kwadrans ma <astl-gap id="quarter" answer="15"><astl-hint importance="key">To ćwierć godziny.</astl-hint></astl-gap> minut.</p>
+</astl-page></astl-doc>`;
+
+describe('how much a hint matters', () => {
+  /** Whether a control or a text is marked as an important hint's, by the parts of its own. */
+  const marks = (box: ParentNode | null) =>
+    parts(box as Element).filter((part) => part.startsWith('hint') && !/-(offer|cost|icon|star)/.test(part));
+  const live = (player: AstlPlayer) => norm(root(player).querySelector('.live'));
+
+  it('in a row: the button that offers an important hint says so and has a part of its own, and so do the hint and its label', async () => {
+    const player = await play(LEVELS);
+    const [row] = rows(player);
+    if (row === undefined) throw new Error('no row');
+    expect(marks(row)).toEqual(['hint-button help-button']);
+    byPart(row, 'hint-button')?.click();
+    await vi.waitFor(() => expect(byPart(row, 'hints')).not.toBeNull());
+    await settle(player);
+    expect(norm(byPart(row, 'hint-button'))).toBe('Ważna podpowiedź 2 z 2');
+    expect(marks(row)).toEqual([
+      'hint-button help-button hint-button-key',
+      'hints',
+      'hint help-note',
+      'hint-label help-note-label',
+    ]);
+    byPart(row, 'hint-button')?.click();
+    await vi.waitFor(() => expect(row.querySelectorAll('.help-hints li')).toHaveLength(2));
+    await settle(player);
+    expect(marks(row)).toEqual([
+      'hints',
+      'hint help-note',
+      'hint-label help-note-label',
+      'hint help-note hint-key',
+      'hint-label help-note-label hint-label-key',
+    ]);
+    expect([...row.querySelectorAll('[part~="hint-label"]')].map(norm)).toEqual([
+      'Podpowiedź 1',
+      'Ważna podpowiedź 2',
+    ]);
+    // Never only seen: the word is read out with it.
+    await vi.waitFor(() =>
+      expect(live(player)).toBe('Ważna podpowiedź 2: Najpierw zamień godziny na minuty.'),
+    );
+  });
+
+  it('with the question: the "?" is marked while the hint it offers, or one of those it opens, is important', async () => {
+    const player = await play(LEVELS, { 'hint-position': 'top' });
+    const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
+    const opener = () => top.querySelector<HTMLElement>('.help-corner [part~="hint-button"]') as HTMLElement;
+    const key = (el: Element | null | undefined) => el?.getAttribute('part')?.includes('hint-button-key');
+    // The first hint is a usual one.
+    expect(key(opener())).toBe(false);
+    opener().click();
+    await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(1));
+    await settle(player);
+    const next = top.querySelector<HTMLElement>('.help-next [part~="hint-button"]');
+    expect([key(opener()), key(next)]).toEqual([false, true]);
+    expect(norm(next?.querySelector('.astl-vh') ?? null)).toBe('Ważna podpowiedź 2 z 2');
+    next?.click();
+    await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(2));
+    await settle(player);
+    expect(key(opener())).toBe(true);
+
+    // A field's "?", with an important hint alone: marked from the start, and once the hint is there.
+    const mark = markOf(root(player).querySelector('astl-gap') as Element);
+    const own = () => byPart(mark, 'hint-button');
+    expect(key(own())).toBe(true);
+    expect(norm(own()?.querySelector('.astl-vh') ?? null)).toBe('Ważna podpowiedź 1 z 1');
+    own()?.click();
+    await vi.waitFor(() =>
+      expect(root(player).querySelector('[data-line] [part~="hint-key"]')).not.toBeNull(),
+    );
+    expect(key(own())).toBe(true);
+  });
+
+  it.each(TEST_THEMES)(
+    'stands out without any host CSS, by its edge, its fill and a star, and reads well (%s)',
+    async (theme) => {
+      const player = await play(LEVELS, { theme });
+      const [row, field] = rows(player);
+      for (const at of [row, row, field]) {
+        const given = at?.querySelectorAll('.help-hints li').length ?? 0;
+        byPart(at, 'hint-button')?.click();
+        await vi.waitFor(() => expect(at?.querySelectorAll('.help-hints li')).toHaveLength(given + 1));
+        await settle(player);
+      }
+      const [usual, important] = [...(row?.querySelectorAll<HTMLElement>('.help-hints li') ?? [])];
+      const look = (note: HTMLElement | undefined) => {
+        const { borderTopColor, borderTopStyle } = getComputedStyle(note as HTMLElement);
+        return { borderTopColor, borderTopStyle, star: byPart(note, 'hint-star') !== null };
+      };
+      expect(look(usual).star).toBe(false);
+      expect(look(important).star).toBe(true);
+      // In high contrast every edge is ink: there the star and the word tell them apart.
+      if (theme !== 'hc') expect(look(important).borderTopColor).not.toBe(look(usual).borderTopColor);
+      // Dashed, dotted and double edges are for verdicts.
+      expect(look(important).borderTopStyle).toBe('solid');
+      await expectNoSeriousViolations(player);
+    },
+  );
+
+  it("a host's own rules per level reach the button, the note and its label, and leave a usual hint alone", async () => {
+    sheet(`
+      astl-player::part(hint-button-key) { background-color: rgb(1, 2, 3); }
+      astl-player::part(hint-key) { background-color: rgb(4, 5, 6); }
+      astl-player::part(hint-label-key) { color: rgb(7, 8, 9); }
+      astl-player::part(hint-star) { display: none; }
+    `);
+    const player = await play(LEVELS);
+    const [row] = rows(player);
+    const ground = (el: HTMLElement | null) => getComputedStyle(el as HTMLElement).backgroundColor;
+    expect(ground(byPart(row, 'hint-button'))).not.toBe('rgb(1, 2, 3)');
+    byPart(row, 'hint-button')?.click();
+    await vi.waitFor(() => expect(byPart(row, 'hint-button-key')).not.toBeNull());
+    await vi.waitFor(() => expect(ground(byPart(row, 'hint-button'))).toBe('rgb(1, 2, 3)'));
+    byPart(row, 'hint-button')?.click();
+    await vi.waitFor(() => expect(byPart(row, 'hint-key')).not.toBeNull());
+    await settle(player);
+    expect(
+      [...(row?.querySelectorAll<HTMLElement>('[part~="hint"]') ?? [])].map(
+        (note) => ground(note) === 'rgb(4, 5, 6)',
+      ),
+    ).toEqual([false, true]);
+    expect(getComputedStyle(byPart(row, 'hint-label-key') as HTMLElement).color).toBe('rgb(7, 8, 9)');
+    expect(getComputedStyle(byPart(row, 'hint-star') as HTMLElement).display).toBe('none');
+  });
+
+  it.each([
+    ['one level for two hints', 'key'],
+    ['a level it does not know', 'normal high'],
+  ])('a view that says it wrongly (%s) has usual hints', async (_, value) => {
+    const compiled = await engine.compile(LEVELS, { salt: CONFORMANCE_SALT });
+    if (!compiled.ok) throw new Error('does not compile');
+    const view = compiled.view.replace('hint-importance="normal key"', `hint-importance="${value}"`);
+    expect(view).not.toBe(compiled.view);
+    const player = await mountCompiled({ ...compiled, view }, {}, 'pl', PRACTICE_POLICY);
+    const [row] = rows(player);
+    byPart(row, 'hint-button')?.click();
+    await vi.waitFor(() => expect(byPart(row, 'hints')).not.toBeNull());
+    await settle(player);
+    expect(norm(byPart(row, 'hint-button'))).toBe('Podpowiedź 2 z 2');
+    expect(byPart(row, 'hint-button-key')).toBeNull();
   });
 });
 

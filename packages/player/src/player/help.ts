@@ -29,7 +29,9 @@
  * "?", the "i" and the row's hint button), `help-icon`, `help-offer` (a field's "?" with its cost, and its "i"),
  * `help-note` (a hint given, an explanation shown), `help-note-label` and `help-close` (the "×" of an open note with
  * the question, `hint-close` or `why-close` too); an explanation with its question has its own beside them
- * (`why-offer`, `why-button`, `why-icon`, `why`, `why-label`). The "?" and the "i" are as large as
+ * (`why-offer`, `why-button`, `why-icon`, `why`, `why-label`), and a hint its author calls important has `hint-key` on
+ * its note, `hint-label-key` on its label, with a star (`hint-star`) in it, and `hint-button-key` on the button that
+ * offers it or opens the hints it is one of; it says so in words too. The "?" and the "i" are as large as
  * `--astl-hint-size` says (24 px at least); the "?" draws the icon `--astl-hint-icon` names (`question`, the default,
  * or `bulb`), the "i" the one `--astl-why-icon` names (`info`, the default, or `bubble`), read when the rows are
  * drawn.
@@ -64,6 +66,7 @@ import {
   type GradeResult,
   type GroupResult,
   type GroupVerdict,
+  HINT_IMPORTANCES,
   helpPolicy,
   isUngradedElement,
   type MessageCatalog,
@@ -145,20 +148,30 @@ const POINTS = /^\d{1,9}(?:\.\d{1,6})?$/;
 
 /**
  * What a view element offers, from its `HELP_ATTRIBUTES`; null when nothing. Costs outside 0..1 are left out, and
- * points that do not go one to one with the costs.
+ * points and importances that do not go one to one with the costs.
  */
 export function readHelp(el: Element): ElementHelp | null {
   const words = (name: string) => (el.getAttribute(name) ?? '').split(' ').filter(Boolean);
   const hints = words('hints').flatMap((w) => (COST.test(w) ? [Number(w)] : []));
   const points = words('hint-points');
+  const levels = words('hint-importance').flatMap((w) => HINT_IMPORTANCES.find((l) => l === w) ?? []);
   const written = new Set(words('feedback'));
   const feedback = FEEDBACK_VARIANTS.filter((v) => written.has(v));
   const explanation = el.hasAttribute('explanation');
   if (hints.length === 0 && feedback.length === 0 && !explanation) return null;
-  return points.length === hints.length && points.every((w) => POINTS.test(w))
-    ? { hints, hintPoints: points.map(Number), explanation, feedback }
-    : { hints, explanation, feedback };
+  return {
+    hints,
+    ...(points.length === hints.length && points.every((w) => POINTS.test(w))
+      ? { hintPoints: points.map(Number) }
+      : {}),
+    ...(levels.length === hints.length ? { hintImportance: levels } : {}),
+    explanation,
+    feedback,
+  };
 }
+
+/** Whether the author calls hint `n` (from 1) important. */
+const isKey = (entry: Row, n: number): boolean => entry.offer.hintImportance?.[n - 1] === 'key';
 
 /** What a graded interaction without help of its own offers, where practice checks one question at a time. */
 const NO_HELP: ElementHelp = { hints: [], explanation: false, feedback: [] };
@@ -326,6 +339,9 @@ const GLYPHS = {
   info: svg`<circle cx="10" cy="4.75" r="1.5" fill="currentColor" stroke="none"></circle><path d="M8 8.5h2.25v8M7.5 16.5h5.5"></path>`,
   bubble: svg`<path d="M3.5 4.5h13v8.5h-7l-4 3.5v-3.5h-2z"></path>`,
 } as const;
+
+/** Before the words of an important hint: the star of the frames' icons, filled. */
+const STAR = html`<svg class="help-star" part="hint-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z"></path></svg>`;
 
 /** The block a word's line is in: its nearest container that is no inline box (a paragraph, a list item, a cell). */
 function blockOf(word: Element): Element {
@@ -850,7 +866,13 @@ export function mountHelp(host: HelpHost): Help {
       entry.hintsOpen = true;
       entry.used = index + 1;
       entry.total = isCount(hint.left) ? entry.used + hint.left : Math.max(entry.total, entry.used);
-      host.announce(t('help.hintAnnounce', { n: index + 1, text: shown.textContent?.trim() ?? '' }));
+      host.announce(
+        t('help.hintAnnounce', {
+          n: index + 1,
+          key: isKey(entry, index + 1) ? 'yes' : 'no',
+          text: shown.textContent?.trim() ?? '',
+        }),
+      );
     } catch (error) {
       const code =
         error instanceof CheckerError
@@ -957,7 +979,7 @@ export function mountHelp(host: HelpHost): Help {
   /**
    * A button that gives help with a question, the same for a hint and an explanation: `help-button` and its kind's part
    * (`hint-button`, `why-button`); round with the question (`compact`: its icon, its name for screen readers, and what
-   * it is in its tooltip, `tip`, its name unless said), its name as text in a row.
+   * it is in its tooltip, `tip`, its name unless said), its name as text in a row. `key`: an important hint's.
    */
   const trigger = (
     kind: HelpKind,
@@ -970,13 +992,14 @@ export function mountHelp(host: HelpHost): Help {
       readonly expanded?: boolean;
       readonly controls?: string;
       readonly tip?: string;
+      readonly key?: boolean;
     },
     press: () => void,
   ): TemplateResult =>
     html`<button
       type="button"
-      class=${compact ? 'button help-hint-compact' : 'button'}
-      part="${kind}-button help-button"
+      class="button${compact ? ' help-hint-compact' : ''}${state.key === true ? ' help-key' : ''}"
+      part="${kind}-button help-button${state.key === true ? ' hint-button-key' : ''}"
       data-tip=${compact ? (state.tip ?? name) : nothing}
       aria-describedby=${state.describedBy ?? nothing}
       aria-disabled=${state.disabled === true ? 'true' : nothing}
@@ -985,15 +1008,17 @@ export function mountHelp(host: HelpHost): Help {
       ?data-busy=${state.busy === true}
       @click=${press}
     >
-      ${compact ? html`${glyph(kind)}<span class="astl-vh">${name}</span>` : name}${working(state.busy === true, 'help.hintWaiting')}
+      ${compact ? html`${glyph(kind)}<span class="astl-vh">${name}</span>` : html`${state.key === true ? STAR : nothing}${name}`}${working(state.busy === true, 'help.hintWaiting')}
     </button>`;
 
   /**
    * What a button with the question shows, the same for a hint given and an explanation opened: its label
    * (`help-note-label`, and `hint-label` or `why-label`) above its text, in a `help-note` framed alike.
    */
-  const note = (kind: HelpKind, label: string, content: HTMLElement | null): TemplateResult =>
-    html`<span class="help-label" part="${kind}-label help-note-label">${label}</span>${content}`;
+  const note = (kind: HelpKind, label: string, content: HTMLElement | null, key = false): TemplateResult =>
+    html`<span class="help-label" part="${kind}-label help-note-label${key ? ' hint-label-key' : ''}"
+        >${key ? STAR : nothing}${label}</span
+      >${content}`;
 
   /**
    * The button with the question that opens and closes a kind's note: a field's "?" or "i" after it, a block's in the
@@ -1057,13 +1082,15 @@ export function mountHelp(host: HelpHost): Help {
             >${points === undefined ? t('help.hintCost', { percent: Math.round(cost * 100) }) : t('help.hintPoints', { points })}</span
           >`
         : nothing;
-    const label = next === null ? '' : t('help.hint', { n: next + 1, total: entry.total });
+    const key = next !== null && isKey(entry, next + 1);
+    const label =
+      next === null ? '' : t('help.hint', { n: next + 1, total: entry.total, key: key ? 'yes' : 'no' });
     const button = (compact: boolean) =>
       trigger(
         'hint',
         compact,
         label,
-        { describedBy: cost > 0 ? costId : undefined, disabled: entry.pending, busy: entry.hintBusy },
+        { describedBy: cost > 0 ? costId : undefined, disabled: entry.pending, busy: entry.hintBusy, key },
         () => void ask(entry),
       );
     const given = entry.hints.length > 0;
@@ -1076,7 +1103,12 @@ export function mountHelp(host: HelpHost): Help {
             'hint',
             true,
             entry.topLabel ?? label,
-            { expanded: entry.hintsOpen, controls: hintsId, tip: t('help.hints') },
+            {
+              expanded: entry.hintsOpen,
+              controls: hintsId,
+              tip: t('help.hints'),
+              key: entry.hints.some((hint) => isKey(entry, hint.n)),
+            },
             () => {
               entry.hintsOpen = !entry.hintsOpen;
               update();
@@ -1092,6 +1124,7 @@ export function mountHelp(host: HelpHost): Help {
               busy: entry.hintBusy,
               // Nothing to point at before the first hint: it controls the hints once they are given.
               expanded: false,
+              key,
             },
             () => void ask(entry),
           );
@@ -1106,14 +1139,19 @@ export function mountHelp(host: HelpHost): Help {
     const hintsView = !given
       ? nothing
       : html`<ol class="help-hints" part="hints" id=${hintsId} ?hidden=${shut}>
-            ${entry.hints.map(
-              (hint, i) =>
-                html`<li tabindex="-1" class="help-note" part="hint help-note">
-                  ${note('hint', t('help.hintItem', { n: hint.n }), hint.content)}${
-                    i === 0 && top !== null ? closer(entry, 'hint') : nothing
-                  }${i === entry.hints.length - 1 ? nextView : nothing}
-                </li>`,
-            )}
+            ${entry.hints.map((hint, i) => {
+              const own = isKey(entry, hint.n);
+              const name = t('help.hintItem', { n: hint.n, key: own ? 'yes' : 'no' });
+              return html`<li
+                tabindex="-1"
+                class="help-note${own ? ' help-key' : ''}"
+                part="hint help-note${own ? ' hint-key' : ''}"
+              >
+                ${note('hint', name, hint.content, own)}${
+                  i === 0 && top !== null ? closer(entry, 'hint') : nothing
+                }${i === entry.hints.length - 1 ? nextView : nothing}
+              </li>`;
+            })}
           </ol>`;
     const problemView =
       entry.problem === null
@@ -1681,6 +1719,29 @@ const helpSheet = css`
     background: var(--astl-surface-raised);
     color: var(--astl-ink);
   }
+  .help-note.help-key {
+    border-color: var(--astl-accent);
+    background: var(--astl-accent-soft);
+  }
+  .button.help-key:not([aria-disabled='true']) {
+    border-color: var(--astl-accent);
+    background: var(--astl-accent-soft);
+    color: var(--astl-accent);
+  }
+  .button.help-key:hover {
+    text-decoration: underline;
+  }
+  .help-hint-compact.help-key:not([aria-disabled='true']) {
+    background: var(--astl-accent);
+    color: var(--astl-on-accent);
+  }
+  .help-star {
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline-end: var(--astl-space-1);
+    fill: currentColor;
+    vertical-align: -0.125em;
+  }
   .help-note:has(> .help-close) {
     position: relative;
     padding-inline-end: calc(var(--astl-help-close) + var(--astl-space-2));
@@ -1742,6 +1803,9 @@ const helpSheet = css`
     color: var(--astl-ink-muted);
     font-size: var(--astl-size-small);
     font-weight: 600;
+  }
+  .help-key > .help-label {
+    color: var(--astl-accent);
   }
   .help-feedback {
     border-style: var(--astl-verdict-border);

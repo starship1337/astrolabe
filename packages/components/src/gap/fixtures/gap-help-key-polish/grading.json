@@ -1,0 +1,53 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "minuty": "empty", "seans": "empty", "dwie": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "minuty": "105", "seans": "120", "dwie": "120" },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "minuty": "correct", "seans": "correct", "dwie": "correct" }
+    }
+  },
+  {
+    "name": "all wrong: an hour taken for a hundred minutes",
+    "answers": { "minuty": "145", "seans": "160", "dwie": "200" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "minuty": "incorrect", "seans": "incorrect", "dwie": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "minuty": ["105"], "seans": null },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "minuty": "empty", "seans": "empty", "dwie": "empty" }
+    }
+  },
+  {
+    "name": "an important hint costs what its author says, no more",
+    "hintsUsed": { "minuty": 2, "film": 1, "czas": 1 },
+    "answers": { "minuty": "105", "seans": "120", "dwie": "120" },
+    "expect": {
+      "score": 2.5,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "minuty": "correct", "seans": "correct", "dwie": "correct" }
+    }
+  }
+]

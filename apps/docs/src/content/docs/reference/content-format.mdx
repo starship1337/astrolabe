@@ -1117,7 +1117,7 @@ directly in a task with `check` (the task's help).
   <astl-option id="mercury" correct>Mercury</astl-option>
   <astl-option id="venus">Venus</astl-option>
   <astl-hint><p>It is the smallest planet.</p></astl-hint>
-  <astl-hint cost="0.25"><p>It shares its name with a Roman god.</p></astl-hint>
+  <astl-hint cost="0.25" importance="key"><p>Count the planets from the Sun outwards.</p></astl-hint>
   <astl-explanation><p>It orbits about 58 million km from the Sun.</p></astl-explanation>
   <astl-feedback when="correct"><p>Well done.</p></astl-feedback>
   <astl-feedback when="incorrect"><p>Think of the order of the planets.</p></astl-feedback>
@@ -1126,7 +1126,7 @@ directly in a task with `check` (the task's help).
 
 | Element | Attributes | What it is |
 |---|---|---|
-| `<astl-hint>` | `cost`: a share of the points, `0` to `1` (default `0`, free); the editor offers free, `0.1`, `0.25` and `0.5` | One hint; a student gets them one at a time, in source order |
+| `<astl-hint>` | `cost`: a share of the points, `0` to `1` (default `0`, free); the editor offers free, `0.1`, `0.25` and `0.5`. `importance`: `normal` (the default) or `key`, for a hint a student should not miss | One hint; a student gets them one at a time, in source order |
 | `<astl-explanation>` | none | Why the answer is what it is, under "Why?" after a check; one per element |
 | `<astl-feedback>` | `when` (required): `correct`, `incorrect`, `partial` or `omitted` | The text for that verdict; one per verdict |
 
@@ -1139,6 +1139,12 @@ directly in a task with `check` (the task's help).
   count }`), which the checker that gave the hints keeps. A page's hints are free: the editor writes none with a cost.
   One with a cost (a source written for 0.1) keeps costing that share of every group on its page. A task's hint costs
   that share of every question its Check has; `hintsUsed` names it by the task's Check (its view id).
+- **Importance.** `importance="key"` marks a hint that matters more than the others: the one that says how to begin,
+  or the rule the whole task turns on. The player draws it stronger, with a star, and calls it "Important hint 2", on
+  the button that offers it too, so nobody learns it from its colour alone. It changes neither the order of the hints
+  nor what they cost. A host restyles each level with
+  [the player's parts](/guides/looks/#how-much-a-hint-matters). Mark one hint of a question, not all of them. A value
+  the engine does not know is read as `normal`, with the warning `ATTRIBUTE_INVALID`.
 - **A page's check.** `<astl-page check>` gives the page its own Check in practice ("Check this page"): one check of
   all its questions at once, after which the page's feedback and explanation show. A check of one question never
   brings a page's help. A page with help and without `check` gets the same Check from the player, and a warning,
@@ -1157,7 +1163,8 @@ directly in a task with `check` (the task's help).
   after each check, in a test nothing until the hand-in, and then only with `reveal: 'answers'`.
 - **The view keeps none of it.** Compiling moves the texts into the key (`help`, below); the view keeps only what is
   offered: `hints` (the costs, in order), `hint-points` (what each takes off in points, when one of them costs
-  something), a bare `explanation`, and `feedback` (the verdicts with a text), as in
+  something), `hint-importance` (how much each matters, as in `normal key`, when one of them is `key`), a bare
+  `explanation`, and `feedback` (the verdicts with a text), as in
   `<astl-gap id="kbz4..." v="1" size="8" hints="0 0.5" feedback="correct incorrect" hint-points="0 0.5"></astl-gap>`.
   A page keeps `check` as the source has it. A task's help is offered on the Check element at its end, as in
   `<astl-check id="k4ql..." for="kvxl... k66i..." hints="0 0.5" explanation></astl-check>`, and the key holds it by

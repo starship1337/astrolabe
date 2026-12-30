@@ -503,8 +503,10 @@ const BUDGETS = {
   // table) came to 35.7 / 12.7. 36 / 12.75 until 2026-12-11: a task's own help in its Check's row (the row with the
   // Check, how its questions came out and the task's hints, feedback and explanation, what a check of the task says,
   // its words in en and pl) came to 37.1 / 13.0. 37.5 / 13.25 until 2026-12-24: the rows under a question in a module
-  // of their own, which rubrics share, came to 37.6 / 13.6.
-  help: { raw: 37.75 * KIB, gzip: 13.75 * KIB },
+  // of their own, which rubrics share, came to 37.6 / 13.6. 37.75 / 13.75 until 2026-12-30: how much a hint matters
+  // (read from the view, a part and a look of its own on the button, the note and the label, the star, the words in en
+  // and pl) came to 39.2 / 14.1.
+  help: { raw: 39.5 * KIB, gzip: 14.25 * KIB },
   // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
   // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
   // Measured 17.3 / 7.6 on 2026-12-24. 17.5 / 7.75 until 2026-12-25: a place under each question for the host's own
@@ -729,8 +731,10 @@ const BUDGETS = {
   // drawing and commands, their messages; see `editorFirstLoad` and `drawn`) came to 2614.4 / 772.9. 2614.5 / 773 until
   // 2026-12-28: an author's say in the scratchpads (see `editorFirstLoad` and `scratchpad`) and a line in the place of a
   // list (see `writing`) came to 2618.5 / 774.1. 2618.75 / 774.25 until 2026-12-30: written calculations (the engine's
-  // rows and results, the element, its card and starters, their messages) came to 2640.8 / 780.3.
-  standalone: { raw: 2641.25 * KIB, gzip: 780.75 * KIB },
+  // rows and results, the element, its card and starters, their messages) came to 2640.8 / 780.3. 2641.25 / 780.75 until
+  // 2026-12-30: how much a hint matters (see `help`; its field in the card and in a page's boxes) came to 2644.4 /
+  // 781.1.
+  standalone: { raw: 2644.75 * KIB, gzip: 781.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

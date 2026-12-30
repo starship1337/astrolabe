@@ -1,16 +1,17 @@
 /**
  * `<astl-help-form>`: the inspector's "Help for students" section of a graded element, a disclosure closed for each
  * element until it is opened (its button, a tag on the element's frame, the insert menu): closed, it says what the
- * element has ("2 hints · explanation"); open, its hints in order, each with its cost (Up, Down, a drag, Remove, Add),
- * its explanation and its four feedback texts. Every edit rewrites the element's help (`writeHelp`) through
- * `EditorAdapter.replaceElement`; a hint added here is a draft until it has text, so nothing empty reaches the source. A
- * module of its own, outside the editor's first load (`loadHelpForm`), with its messages; `addHelp` is the insert
- * menu's way in, `openHelp` the inspector's.
+ * element has ("2 hints · explanation"); open, its hints in order, each with its cost and how much it matters (Up,
+ * Down, a drag, Remove, Add), its explanation and its four feedback texts. Every edit rewrites the element's help
+ * (`writeHelp`) through `EditorAdapter.replaceElement`; a hint added here is a draft until it has text, so nothing empty
+ * reaches the source. A module of its own, outside the editor's first load (`loadHelpForm`), with its messages;
+ * `addHelp` is the insert menu's way in, `openHelp` the inspector's.
  */
 import {
   type EditorAdapter,
   FEEDBACK_VARIANTS,
   type FeedbackVariant,
+  HINT_IMPORTANCES,
   isUngradedElement,
   type MessageCatalog,
 } from '@astl/core';
@@ -27,7 +28,15 @@ import {
 } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { Authoring } from '../authoring.js';
-import { type HelpValue, helpFormatted, helpText, readHelp, textHelp, writeHelp } from '../help.js';
+import {
+  type HelpHint,
+  type HelpValue,
+  helpFormatted,
+  helpText,
+  readHelp,
+  textHelp,
+  writeHelp,
+} from '../help.js';
 import en from '../messages/help/en.json' with { type: 'json' };
 import pl from '../messages/help/pl.json' with { type: 'json' };
 import { EDITOR_NAMESPACE } from '../messages.js';
@@ -105,6 +114,13 @@ const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
 
 /** A hint's cost as one of the select's values: '0' without one, else as written. */
 const costOf = (cost: string | null): string => cost ?? '0';
+
+/** A hint's importance as one of the select's values: the first (a usual hint) without one, else as written. */
+const importanceOf = (importance: string | null): string => importance ?? HINT_IMPORTANCES[0];
+
+/** What a hint not written yet has: what was picked for it, no text. */
+type HintDraft = Omit<HelpHint, 'html'>;
+const NEW_HINT: HintDraft = { cost: null, importance: null };
 
 /** Rounds points for display, to at most 2 decimals. */
 const round = (n: number): number => Math.round(n * 100) / 100;
@@ -248,7 +264,7 @@ export class AstlHelpForm extends AuthoringElement {
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      .cost {
+      .choice {
         display: flex;
         align-items: center;
         gap: var(--astl-space-1);
@@ -257,7 +273,7 @@ export class AstlHelpForm extends AuthoringElement {
         font-weight: 400;
         overflow-wrap: break-word;
       }
-      .cost select {
+      .choice select {
         inline-size: auto;
         min-inline-size: 0;
         max-inline-size: 100%;
@@ -286,8 +302,8 @@ export class AstlHelpForm extends AuthoringElement {
   #dragged: number | null = null;
   /** Whether the section is open: closed for each element until it is opened. */
   #open = false;
-  /** A hint added and not yet written, with the cost picked for it: it goes into the source with its first text. */
-  #draft: { readonly cost: string | null } | null = null;
+  /** A hint added and not yet written, as picked for it so far: it goes into the source with its first text. */
+  #draft: HintDraft | null = null;
   /** The field to focus once the form shows it. */
   #focus: string | null = null;
 
@@ -335,7 +351,7 @@ export class AstlHelpForm extends AuthoringElement {
     pending = null;
     const { help } = current;
     this.#open = true;
-    if (place === 'hint-new') this.#draft ??= { cost: null };
+    if (place === 'hint-new') this.#draft ??= NEW_HINT;
     if (place === 'hints') this.#focus = help.hints.length > 0 ? 'hint-0' : 'add-hint';
     else if (place === 'hint-new') this.#focus = `hint-${help.hints.length}`;
     else if (place === 'feedback')
@@ -392,10 +408,26 @@ export class AstlHelpForm extends AuthoringElement {
     });
   }
 
-  /** What the element has, as the closed section says it: "2 hints · explanation · feedback", or "none". */
+  /** The importance select's options: the levels, and one the source has besides as it is written. */
+  #importances(importance: string | null): { readonly value: string; readonly label: string }[] {
+    const own = importanceOf(importance);
+    const known: readonly string[] = HINT_IMPORTANCES;
+    return [
+      ...known.map((value) => ({ value, label: this.t(`help.importance.${value}`) })),
+      ...(known.includes(own) ? [] : [{ value: own, label: own }]),
+    ];
+  }
+
+  /**
+   * What the element has, as the closed section says it: "2 hints (1 important) · explanation · feedback", or "none".
+   */
   #summary(help: HelpValue): string {
+    const key = help.hints.filter((hint) => hint.importance === 'key').length;
+    const hints = this.t('surface.helpHints', { n: help.hints.length });
     const parts = [
-      ...(help.hints.length > 0 ? [this.t('surface.helpHints', { n: help.hints.length })] : []),
+      ...(help.hints.length === 0
+        ? []
+        : [key === 0 ? hints : this.t('help.summaryImportant', { hints, n: key })]),
       ...(help.explanation !== null ? [this.t('help.summaryExplanation')] : []),
       ...(Object.keys(help.feedback).length > 0 ? [this.t('help.summaryFeedback')] : []),
     ];
@@ -451,7 +483,7 @@ export class AstlHelpForm extends AuthoringElement {
 
   /** "Add a hint": a draft row (one at a time), focused. */
   #addHint(help: HelpValue): void {
-    this.#draft ??= { cost: null };
+    this.#draft ??= NEW_HINT;
     this.#refocus(`hint-${help.hints.length}`);
   }
 
@@ -474,13 +506,22 @@ export class AstlHelpForm extends AuthoringElement {
 
   #hint(help: HelpValue, index: number, points: number | null): TemplateResult {
     const draft = index === help.hints.length;
-    const hint: HelpValue['hints'][number] = draft
-      ? { html: '', cost: this.#draft?.cost ?? null }
-      : (help.hints[index] as HelpValue['hints'][number]);
+    const hint: HelpHint = draft
+      ? { ...(this.#draft ?? NEW_HINT), html: '' }
+      : (help.hints[index] as HelpHint);
     const n = index + 1;
     const field = `hint-${index}`;
     const last = index === help.hints.length - 1;
     const formatted = this.#formatted(field, hint.html);
+    /** What a select of the hint picks: kept with a draft, else written at once. */
+    const pick = (picked: Partial<HintDraft>) => {
+      if (draft) this.#draft = { ...(this.#draft ?? NEW_HINT), ...picked };
+      else
+        this.#write((h) => ({
+          ...h,
+          hints: h.hints.map((x, i) => (i === index ? { ...x, ...picked } : x)),
+        }));
+    };
     const over = (event: DragEvent, on: boolean) => {
       if (this.#dragged === null || draft) return;
       event.preventDefault();
@@ -552,40 +593,51 @@ export class AstlHelpForm extends AuthoringElement {
             }));
             return;
           }
-          // The draft's first text writes it, with the cost picked for it.
+          // The draft's first text writes it, with what was picked for it.
           if (inputValue(e).trim() === '') return;
-          const cost = this.#draft?.cost ?? null;
+          const picked = this.#draft ?? NEW_HINT;
           this.#draft = null;
-          this.#write((h) => ({ ...h, hints: [...h.hints, { html: text, cost }] }));
+          this.#write((h) => ({ ...h, hints: [...h.hints, { ...picked, html: text }] }));
         }}
         @change=${() => this.#done(field)}
       ></textarea>
       ${formatted ?? nothing}
-      <label class="cost">
-        ${this.t('help.cost')}
-        <select
-          aria-label=${this.t('help.costN', { n })}
-          data-help=${`cost-${index}`}
-          @change=${(e: Event) => {
-            const value = inputValue(e);
-            const cost = value === '0' ? null : value;
-            if (draft) {
-              this.#draft = { cost };
-              return;
-            }
-            this.#write((h) => ({
-              ...h,
-              hints: h.hints.map((x, i) => (i === index ? { ...x, cost } : x)),
-            }));
-          }}
-        >
-          ${this.#costs(hint.cost, points).map(
-            ({ value, label }) =>
-              html`<option value=${value} ?selected=${value === costOf(hint.cost)}>${label}</option>`,
-          )}
-        </select>
-      </label>
+      <div class="row choices">
+        ${this.#choice(
+          `cost-${index}`,
+          this.t('help.cost'),
+          this.t('help.costN', { n }),
+          costOf(hint.cost),
+          this.#costs(hint.cost, points),
+          (value) => pick({ cost: value === '0' ? null : value }),
+        )}
+        ${this.#choice(
+          `importance-${index}`,
+          this.t('help.importance'),
+          this.t('help.importanceN', { n }),
+          importanceOf(hint.importance),
+          this.#importances(hint.importance),
+          (value) => pick({ importance: value === HINT_IMPORTANCES[0] ? null : value }),
+        )}
+      </div>
     </li>`;
+  }
+
+  /** A select of a hint, its label short beside it, its name (`name`) with the hint's number. */
+  #choice(
+    field: string,
+    label: string,
+    name: string,
+    value: string,
+    options: readonly { readonly value: string; readonly label: string }[],
+    set: (value: string) => void,
+  ): TemplateResult {
+    return html`<label class="choice">
+      ${label}
+      <select aria-label=${name} data-help=${field} @change=${(e: Event) => set(inputValue(e))}>
+        ${options.map((o) => html`<option value=${o.value} ?selected=${o.value === value}>${o.label}</option>`)}
+      </select>
+    </label>`;
   }
 
   /**

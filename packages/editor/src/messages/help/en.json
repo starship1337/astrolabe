@@ -1,6 +1,7 @@
 {
   "help.title": "Help for students",
   "help.summaryNone": "none",
+  "help.summaryImportant": "{hints} ({n} important)",
   "help.summaryExplanation": "explanation",
   "help.summaryFeedback": "feedback",
   "help.hints": "Hints",
@@ -8,6 +9,8 @@
   "help.hintN": "Hint {n}",
   "help.cost": "Cost",
   "help.costN": "Hint {n}: cost",
+  "help.importance": "Importance",
+  "help.importanceN": "Hint {n}: importance",
   "help.costShare": "-{percent}% of this question's points",
   "help.costPoints": "-{percent}%: -{points} of {max, plural, one {# point} other {# points}}",
   "help.addHint": "Add a hint",

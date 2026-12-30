@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "13d3dd03ed87e0cc69e7e036c6cfd4dd772fbaa9a3691e939dc6c29c6a19663a",
+  "pages": ["kpc6zb2ec6dfbiiua"],
+  "slots": {
+    "k2s6uwcb7qr2fegkk": {
+      "kind": "number",
+      "group": "k2s6uwcb7qr2fegkk",
+      "page": "kpc6zb2ec6dfbiiua",
+      "key": {
+        "values": [105],
+        "tolerance": 0,
+        "lang": "pl"
+      }
+    },
+    "kmxreu5s6uxawvj2o": {
+      "kind": "number",
+      "group": "kmxreu5s6uxawvj2o",
+      "page": "kpc6zb2ec6dfbiiua",
+      "key": {
+        "values": [120],
+        "tolerance": 0,
+        "lang": "pl"
+      }
+    },
+    "kyex5hvulssldndto": {
+      "kind": "number",
+      "group": "kyex5hvulssldndto",
+      "page": "kpc6zb2ec6dfbiiua",
+      "key": {
+        "values": [120],
+        "tolerance": 0,
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "k2s6uwcb7qr2fegkk",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k2s6uwcb7qr2fegkk"],
+      "page": "kpc6zb2ec6dfbiiua"
+    },
+    {
+      "id": "kmxreu5s6uxawvj2o",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kmxreu5s6uxawvj2o"],
+      "page": "kpc6zb2ec6dfbiiua"
+    },
+    {
+      "id": "kyex5hvulssldndto",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kyex5hvulssldndto"],
+      "page": "kpc6zb2ec6dfbiiua"
+    }
+  ],
+  "help": {
+    "k2s6uwcb7qr2fegkk": {
+      "hints": [
+        {
+          "html": "Ile minut ma godzina?",
+          "cost": 0
+        },
+        {
+          "html": "Najpierw zamień godzinę na minuty: 1 godzina to 60 minut.",
+          "cost": 0.5
+        }
+      ],
+      "explanation": null,
+      "feedback": {}
+    },
+    "k47v4jljf3xt7v2uw": {
+      "hints": [
+        {
+          "html": "<p>Dodawaj <strong>minuty do minut</strong>, a nie do godzin.</p>",
+          "cost": 0
+        },
+        {
+          "html": "<p>Kwadrans to 15 minut.</p>",
+          "cost": 0
+        }
+      ],
+      "explanation": null,
+      "feedback": {},
+      "elements": ["k2s6uwcb7qr2fegkk", "kmxreu5s6uxawvj2o"]
+    },
+    "kyex5hvulssldndto": {
+      "hints": [
+        {
+          "html": "Policz 2 · 60.",
+          "cost": 0
+        }
+      ],
+      "explanation": null,
+      "feedback": {}
+    },
+    "kpc6zb2ec6dfbiiua": {
+      "hints": [
+        {
+          "html": "<p>Godzina ma 60 minut, a nie 100.</p>",
+          "cost": 0
+        }
+      ],
+      "explanation": null,
+      "feedback": {}
+    }
+  }
+}

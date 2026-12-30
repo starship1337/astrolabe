@@ -1,6 +1,7 @@
 {
   "help.title": "Pomoc dla ucznia",
   "help.summaryNone": "brak",
+  "help.summaryImportant": "{hints} ({n, plural, one {# ważna} few {# ważne} many {# ważnych} other {# ważnej}})",
   "help.summaryExplanation": "wyjaśnienie",
   "help.summaryFeedback": "informacja zwrotna",
   "help.hints": "Podpowiedzi",
@@ -8,6 +9,8 @@
   "help.hintN": "Podpowiedź {n}",
   "help.cost": "Koszt",
   "help.costN": "Podpowiedź {n}: koszt",
+  "help.importance": "Ważność",
+  "help.importanceN": "Podpowiedź {n}: ważność",
   "help.costShare": "-{percent}% punktów za to pytanie",
   "help.costPoints": "-{percent}%: -{points} z {max, plural, one {# punktu} few {# punktów} many {# punktów} other {# punktu}}",
   "help.addHint": "Dodaj podpowiedź",

@@ -16,8 +16,8 @@ describe('the help of an element', () => {
   it('reads its hints in order with their costs, its explanation and its feedback texts, as written', () => {
     expect(readHelp(CHOICE)).toEqual({
       hints: [
-        { html: '<p>The smallest.</p>', cost: null },
-        { html: '<p>A <strong>Roman god</strong>.</p>', cost: '0.25' },
+        { html: '<p>The smallest.</p>', cost: null, importance: null },
+        { html: '<p>A <strong>Roman god</strong>.</p>', cost: '0.25', importance: null },
       ],
       explanation: '<p>About 58 million km.</p>',
       feedback: { incorrect: '<p>Not quite.</p>', correct: 'Well done.' },
@@ -48,13 +48,14 @@ describe('the help of an element', () => {
   it('adds, reorders and removes, and writes nothing for an element without help', () => {
     const gap = '<astl-gap id="g" answer="Warszawa"><astl-alt>Warsaw</astl-alt></astl-gap>';
     const one = writeHelp(gap, {
-      hints: [{ html: 'Nad Wisłą.', cost: '0.5' }],
+      hints: [{ html: 'Nad Wisłą.', cost: '0.5', importance: 'key' }],
       explanation: null,
       feedback: {},
     });
     expect(one).toBe(
-      '<astl-gap id="g" answer="Warszawa"><astl-alt>Warsaw</astl-alt><astl-hint cost="0.5">Nad Wisłą.</astl-hint></astl-gap>',
+      '<astl-gap id="g" answer="Warszawa"><astl-alt>Warsaw</astl-alt><astl-hint cost="0.5" importance="key">Nad Wisłą.</astl-hint></astl-gap>',
     );
+    expect(readHelp(one).hints).toEqual([{ html: 'Nad Wisłą.', cost: '0.5', importance: 'key' }]);
     expect(writeHelp(one, { hints: [], explanation: null, feedback: {} })).toBe(gap);
     expect(
       writeHelp('<astl-gap id="g" answer="x"></astl-gap>', { hints: [], explanation: 'Why.', feedback: {} }),

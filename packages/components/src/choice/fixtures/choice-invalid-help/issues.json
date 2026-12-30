@@ -25,6 +25,11 @@
     "path": "astl-doc > astl-choice#q > astl-hint[4]"
   },
   {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "warning",
+    "path": "astl-doc > astl-choice#q > astl-hint[5]"
+  },
+  {
     "code": "FEEDBACK_WHEN_INVALID",
     "severity": "error",
     "path": "astl-doc > astl-choice#q > astl-feedback[1]"

@@ -225,6 +225,99 @@ describe('the card and the page in 0.2', () => {
     expect(editor.value).toContain('<astl-hint><p>Najmniejsza.</p></astl-hint>');
   });
 
+  it('marks a hint as important, before its text or after: in the source, in the closed section and in the preview', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await opened(editor);
+    const level = (n: number) => field(shadow, `importance-${n}`) as unknown as HTMLSelectElement;
+    await press(shadow, 'Dodaj podpowiedź');
+    await waitFor(() => hasFocus(shadow, 'hint-0'));
+    expect([...level(0).options].map((o) => [o.value, o.text])).toEqual([
+      ['normal', 'Zwykła'],
+      ['key', 'Ważna'],
+    ]);
+    // A draft keeps what was picked for it until its first text writes it.
+    await userEvent.selectOptions(level(0), 'key');
+    expect(editor.value).not.toContain('<astl-hint');
+    await type(field(shadow, 'hint-0'), 'Policz od Słońca.');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint importance="key"><p>Policz od Słońca.</p></astl-hint>');
+    await press(shadow, 'Dodaj podpowiedź');
+    await waitFor(() => hasFocus(shadow, 'hint-1'));
+    await type(field(shadow, 'hint-1'), 'Ma nazwę po bogu.');
+    await userEvent.selectOptions(field(shadow, 'cost-1') as unknown as HTMLSelectElement, '0.5');
+    await userEvent.selectOptions(level(1), 'key');
+    await settled(editor);
+    expect(editor.value).toContain(
+      '<astl-hint cost="0.5" importance="key"><p>Ma nazwę po bogu.</p></astl-hint>',
+    );
+    await expect.element(page.getByRole('combobox', { name: 'Podpowiedź 2: ważność' })).toBeVisible();
+    // A usual one is what a hint is without a word: nothing is written.
+    await userEvent.selectOptions(level(0), 'normal');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint><p>Policz od Słońca.</p></astl-hint>');
+    await userEvent.click(toggle(shadow));
+    await waitFor(() => shadow.querySelector('[part~="help-summary"]'));
+    expect(text(shadow.querySelector('[part~="help-summary"]'))).toBe('2 podpowiedzi (1 ważna)');
+    await expectNoSeriousViolations(
+      root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
+    );
+    // The preview plays it as students see it.
+    const { preview } = kit(editor);
+    await preview.refresh();
+    const player = preview.player as AstlPlayer;
+    await waitFor(() => player.shadowRoot?.querySelector('.astl-help button'));
+    const button = () => player.shadowRoot?.querySelector<HTMLElement>('.astl-help [part~="hint-button"]');
+    button()?.click();
+    await waitFor(() => (button()?.getAttribute('part')?.includes('hint-button-key') ? true : null));
+    expect(text(button() ?? null)).toBe('Ważna podpowiedź 2 z 2');
+  });
+
+  it('keeps an importance it does not know as an option of its own, until another is picked', async () => {
+    const value = CHOICE.replace(
+      '</astl-option></astl-choice>',
+      '</astl-option><astl-hint importance="high"><p>Najmniejsza.</p></astl-hint></astl-choice>',
+    );
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await opened(editor);
+    const level = field(shadow, 'importance-0') as unknown as HTMLSelectElement;
+    expect([level.value, ...[...level.options].map((o) => o.text)]).toEqual([
+      'high',
+      'Zwykła',
+      'Ważna',
+      'high',
+    ]);
+    expect(codes(editor)).toContain('ATTRIBUTE_INVALID');
+    await userEvent.selectOptions(level, 'key');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint importance="key"><p>Najmniejsza.</p></astl-hint>');
+    expect(codes(editor)).not.toContain('ATTRIBUTE_INVALID');
+  });
+
+  it("a page's hint and a task's say how much they matter in their box on the page", async () => {
+    const value = `<astl-doc lang="pl"><astl-page id="p1" check>
+  <astl-task id="t1" check><p>2 · 3 = <astl-gap id="a" answer="6"></astl-gap></p><astl-hint cost="0.25"><p>Dodaj 3 i 3.</p></astl-hint></astl-task>
+  <astl-hint importance="key"><p>Pomyśl o tabliczce.</p></astl-hint>
+</astl-page></astl-doc>`;
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    const [task, onPage] = [
+      ...(surface(editor)?.querySelectorAll<HTMLSelectElement>('.astl-help-importance') ?? []),
+    ];
+    expect([task?.value, onPage?.value]).toEqual(['normal', 'key']);
+    expect(onPage?.getAttribute('aria-label')).toBe('Ważność podpowiedzi');
+    expect([...(onPage?.options ?? [])].map((o) => o.text)).toEqual(['Zwykła', 'Ważna']);
+    expect(onPage?.checkVisibility()).toBe(true);
+    expectTargets(surface(editor) as HTMLElement, 'help boxes', { buttons: 24, fields: 24 });
+    await userEvent.selectOptions(task as HTMLSelectElement, 'key');
+    await userEvent.selectOptions(onPage as HTMLSelectElement, 'normal');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint cost="0.25" importance="key"><p>Dodaj 3 i 3.</p></astl-hint>');
+    expect(editor.value).toContain('<astl-hint><p>Pomyśl o tabliczce.</p></astl-hint>');
+  });
+
   it("a page's hint has no cost to pick; an older one with a cost says so and goes free in one click", async () => {
     const value = CHOICE.replace(
       '<p>Tekst pod pytaniem.</p>',

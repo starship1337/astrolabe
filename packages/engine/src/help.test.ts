@@ -158,6 +158,49 @@ describe('compile', () => {
     expect(attrs(pages[1])).not.toHaveProperty('check');
   });
 
+  it('writes how much each hint matters where one matters more, of a question, a page and a task, and nothing else', async () => {
+    const result = await compiled(`<astl-doc lang="en"><astl-page id="p1" check>
+  <astl-task id="t1" check>
+    <p><x-word id="w1" answer="cat"><astl-hint>It purrs.</astl-hint><astl-hint cost="0.5" importance="key">Three letters.</astl-hint></x-word></p>
+    <astl-hint importance="key"><p>A pet.</p></astl-hint>
+  </astl-task>
+  <p><x-word id="w2" answer="dog"><astl-hint importance="normal">Barks.</astl-hint></x-word></p>
+  <astl-hint importance="key"><p>Pets.</p></astl-hint><astl-hint><p>Two of them.</p></astl-hint>
+</astl-page></astl-doc>`);
+    expect(result.issues).toEqual([]);
+    const levels = [...result.view.matchAll(/<(x-word|astl-check|astl-page)[^>]*>/g)].map(([tag, name]) => [
+      name,
+      /hint-importance="([^"]*)"/.exec(tag)?.[1],
+    ]);
+    // Every hint normal, in words or without: nothing to say.
+    expect(levels).toEqual([
+      ['astl-page', 'key normal'],
+      ['x-word', 'normal key'],
+      ['astl-check', 'key'],
+      ['x-word', undefined],
+    ]);
+    // The key serves the texts and their costs, as before.
+    expect(Object.values(result.key.help ?? {}).flatMap((help) => help.hints)).toEqual(
+      expect.arrayContaining([{ html: 'Three letters.', cost: 0.5 }]),
+    );
+    expect(JSON.stringify(result.key)).not.toContain('importance');
+  });
+
+  it('warns of a level it does not know, which reads as normal, and of one on help that has none', async () => {
+    const result = await compiled(`<astl-doc lang="en"><astl-page id="p1" check>
+  <p><x-word id="w1" answer="cat"><astl-hint importance="high">It purrs.</astl-hint><astl-hint importance="key">Three letters.</astl-hint><astl-explanation importance="key">Cats purr.</astl-explanation></x-word></p>
+</astl-page></astl-doc>`);
+    expect(result.issues.map((i) => [i.code, i.severity, i.params])).toEqual([
+      [
+        'ATTRIBUTE_INVALID',
+        'warning',
+        { tag: 'astl-hint', attribute: 'importance', value: 'high', type: 'enum', values: 'normal, key' },
+      ],
+      ['ATTRIBUTE_REMOVED', 'warning', { tag: 'astl-explanation', attribute: 'importance' }],
+    ]);
+    expect(result.view).toContain('hints="0 0" hint-importance="normal key" explanation');
+  });
+
   it('warns of help on a page without a page check, which the player adds by itself', async () => {
     const { issues } = await compiled();
     expect(issues.map((i) => [i.code, i.severity, i.params])).toEqual([
@@ -219,6 +262,8 @@ describe('compile', () => {
         attributes: [{ name: 'hints', type: 'string' as const, visibility: 'public' as const }],
       },
     };
+    expect(() => createEngine({ components: [attribute] })).toThrow(/reserved/);
+    attribute.manifest.attributes = [{ name: 'hint-importance', type: 'string', visibility: 'public' }];
     expect(() => createEngine({ components: [attribute] })).toThrow(/reserved/);
     const child = {
       ...word,
@@ -432,6 +477,12 @@ describe('policy and view attributes', () => {
       },
     );
     expect(helpAttributes({ hints: [], explanation: false, feedback: [] })).toEqual({});
+    const hints = { hints: [0, 0], explanation: false, feedback: [] };
+    expect(helpAttributes({ ...hints, hintImportance: ['key', 'normal'] })).toEqual({
+      hints: '0 0',
+      'hint-importance': 'key normal',
+    });
+    expect(helpAttributes({ ...hints, hintImportance: ['normal', 'normal'] })).toEqual({ hints: '0 0' });
   });
 });
 

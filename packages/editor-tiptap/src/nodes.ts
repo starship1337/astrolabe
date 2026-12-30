@@ -57,6 +57,7 @@ import {
   FEEDBACK_VARIANTS,
   FIGURE_TAG,
   HELP_TAGS,
+  HINT_IMPORTANCES,
   HINT_TAG,
   INERT_STYLE,
   INK_TAG,
@@ -779,6 +780,24 @@ const FLOW = `(${FLOW_NODES.join(' | ')})+`;
 /** Costs a question's hint offers, as written in `cost` ('0': free, no attribute); a cost besides them stays. */
 const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
 
+/** Fills a select of a help box with `values`, each named by `label`, and picks `value`. */
+function choose(
+  select: HTMLSelectElement,
+  values: readonly string[],
+  value: string,
+  label: (value: string) => string,
+): void {
+  select.replaceChildren(
+    ...values.map((v) => {
+      const option = document.createElement('option');
+      option.value = v;
+      option.textContent = label(v);
+      return option;
+    }),
+  );
+  select.value = value;
+}
+
 /**
  * Whether help in `parent` is the page's or a task's, not a question's: directly on a page or a reference sheet, in a
  * column, in a task, or in a document without pages.
@@ -961,6 +980,10 @@ function helpNode(tag: string, authoring?: Authoring): Node {
         const select = tag === EXPLANATION_TAG ? null : head.appendChild(document.createElement('select'));
         const values = tag === HINT_TAG ? COSTS : FEEDBACK_VARIANTS;
         select?.setAttribute('aria-label', t(tag === HINT_TAG ? 'help.costLabel' : 'help.whenLabel'));
+        // How much a hint matters, on a page too, where its cost is none.
+        const importance = tag === HINT_TAG ? head.appendChild(document.createElement('select')) : null;
+        importance?.classList.add('astl-help-importance');
+        importance?.setAttribute('aria-label', t('help.importanceLabel'));
         // A page's hint is free: no cost to pick. One with a cost (an older source) says so, with "Make it free".
         const notice = tag === HINT_TAG ? head.appendChild(document.createElement('span')) : null;
         const free = tag === HINT_TAG ? head.appendChild(document.createElement('button')) : null;
@@ -1025,15 +1048,22 @@ function helpNode(tag: string, authoring?: Authoring): Node {
           const change = { key: 'surface.moved', params: { name: nameOf({ node: owner, tag: question }) } };
           if (moveHelpIn(editor, pos, target, change)) editor.view.focus();
         });
-        select?.addEventListener('change', () => {
+        /** Writes an attribute of the box, or takes it away where the value is what it means without one. */
+        const write = (name: string, value: string, none: string | null) => {
           const pos = getPos();
           const current = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
-          if (current === null || typeof pos !== 'number' || select === null) return;
+          if (current === null || typeof pos !== 'number') return;
           const attributes: Attributes = { ...(current.attrs.attributes as Attributes) };
-          if (tag === HINT_TAG && select.value === '0') delete attributes.cost;
-          else attributes[tag === HINT_TAG ? 'cost' : 'when'] = select.value;
+          if (value === none) delete attributes[name];
+          else attributes[name] = value;
           editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', attributes));
-        });
+        };
+        select?.addEventListener('change', () =>
+          tag === HINT_TAG ? write('cost', select.value, '0') : write('when', select.value, null),
+        );
+        importance?.addEventListener('change', () =>
+          write('importance', importance.value, HINT_IMPORTANCES[0]),
+        );
         // "Remove" at the end of the head, an icon named by the kind of box: a box the menu added empty has no other way
         // out.
         const remove = head.appendChild(Object.assign(document.createElement('button'), { type: 'button' }));
@@ -1077,6 +1107,13 @@ function helpNode(tag: string, authoring?: Authoring): Node {
               ? t('surface.hintPageCost', { percent: Math.round(Number(cost) * 100) })
               : '';
           }
+          if (importance !== null) {
+            const level = attributes.importance ?? HINT_IMPORTANCES[0];
+            const known: readonly string[] = HINT_IMPORTANCES;
+            choose(importance, known.includes(level) ? known : [...known, level], level, (v) =>
+              known.includes(v) ? t(`help.importance.${v}`) : v,
+            );
+          }
           if (select === null) return;
           select.hidden = tag === HINT_TAG && onPage;
           const value =
@@ -1086,22 +1123,11 @@ function helpNode(tag: string, authoring?: Authoring): Node {
             : tag === HINT_TAG
               ? [...values, value].sort((a, b) => Number(a) - Number(b))
               : [...values, value];
-          select.replaceChildren(
-            ...options.map((v) => {
-              const option = document.createElement('option');
-              option.value = v;
-              option.textContent =
-                tag !== HINT_TAG
-                  ? t(`help.when.${v}`)
-                  : v === '0'
-                    ? t('help.costFree')
-                    : Number.isFinite(Number(v))
-                      ? `-${Math.round(Number(v) * 100)}%`
-                      : v;
-              return option;
-            }),
-          );
-          select.value = value;
+          choose(select, options, value, (v) => {
+            if (tag !== HINT_TAG) return t(`help.when.${v}`);
+            if (v === '0') return t('help.costFree');
+            return Number.isFinite(Number(v)) ? `-${Math.round(Number(v) * 100)}%` : v;
+          });
         };
         render(node.attrs);
         // Once the view that creates the box is built, its place is known.

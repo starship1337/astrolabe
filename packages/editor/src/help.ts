@@ -1,8 +1,8 @@
 /**
  * The help for students of one graded element, read from and written to its source HTML: its hints (in order, each
- * with its cost), its explanation and its feedback texts, its direct children. Writing replaces them all, after the
- * element's other children, and leaves everything else byte-identical. The help form edits plain text: a text becomes
- * paragraphs (text alone in an element in a line of text); a text not edited keeps its HTML.
+ * with its cost and its importance), its explanation and its feedback texts, its direct children. Writing replaces them
+ * all, after the element's other children, and leaves everything else byte-identical. The help form edits plain text: a
+ * text becomes paragraphs (text alone in an element in a line of text); a text not edited keeps its HTML.
  */
 import {
   type ElementNode,
@@ -26,6 +26,8 @@ export interface HelpHint {
   readonly html: string;
   /** Its `cost` attribute as written, null when it has none (free). */
   readonly cost: string | null;
+  /** Its `importance` attribute as written, null when it has none (`normal`). */
+  readonly importance: string | null;
 }
 
 /** An element's help. Contents are HTML as written; an absent explanation or feedback text is null or missing. */
@@ -46,7 +48,12 @@ export function readHelp(html: string): HelpValue {
   const feedback: Partial<Record<FeedbackVariant, string>> = {};
   for (const child of root?.children.filter((c) => HELP_TAGS.has(c.name)) ?? []) {
     const content = contentOf(html, child);
-    if (child.name === HINT_TAG) hints.push({ html: content, cost: attributeValue(child.startTag, 'cost') });
+    if (child.name === HINT_TAG)
+      hints.push({
+        html: content,
+        cost: attributeValue(child.startTag, 'cost'),
+        importance: attributeValue(child.startTag, 'importance'),
+      });
     else if (child.name === EXPLANATION_TAG) explanation ??= content;
     else {
       const when = attributeValue(child.startTag, 'when');
@@ -58,9 +65,13 @@ export function readHelp(html: string): HelpValue {
 
 /** The help as source: hints, the explanation, then the feedback texts in the order of `FEEDBACK_VARIANTS`. */
 function helpSource(help: HelpValue): string[] {
-  const cost = (value: string | null) => (value === null ? '' : ` cost="${escapeAttribute(value)}"`);
+  const attribute = (name: string, value: string | null) =>
+    value === null ? '' : ` ${name}="${escapeAttribute(value)}"`;
   return [
-    ...help.hints.map((h) => `<${HINT_TAG}${cost(h.cost)}>${h.html}</${HINT_TAG}>`),
+    ...help.hints.map(
+      (h) =>
+        `<${HINT_TAG}${attribute('cost', h.cost)}${attribute('importance', h.importance)}>${h.html}</${HINT_TAG}>`,
+    ),
     ...(help.explanation === null ? [] : [`<${EXPLANATION_TAG}>${help.explanation}</${EXPLANATION_TAG}>`]),
     ...FEEDBACK_VARIANTS.flatMap((when) => {
       const text = help.feedback[when];

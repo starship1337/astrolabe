@@ -66,7 +66,9 @@ import {
   GRADER_NOTE_TAG,
   type GroundColors,
   HELP_TAGS,
+  HINT_IMPORTANCES,
   HINT_TAG,
+  type HintImportance,
   INK_SHAPES,
   INK_TAG,
   INLINE_TAGS,
@@ -251,10 +253,16 @@ export interface ComponentRecord {
   readonly rubric: RubricRecord | null;
 }
 
+export interface HintRecord {
+  readonly content: readonly Node[];
+  readonly cost: number;
+  readonly importance: HintImportance;
+}
+
 /** The help of an interaction or a page as the source has it: the sanitised content of each part. */
 export interface HelpRecord {
   /** In source order; `cost` a fraction 0..1 of the points. */
-  readonly hints: readonly { readonly content: readonly Node[]; readonly cost: number }[];
+  readonly hints: readonly HintRecord[];
   readonly explanation: readonly Node[] | null;
   readonly feedback: Readonly<Partial<Record<FeedbackVariant, readonly Node[]>>>;
 }
@@ -386,7 +394,7 @@ interface RubricParts extends RubricRecord {
 
 /** Help read so far for one owner; `where` says where each part was, for issues found once the owner is read. */
 interface HelpParts {
-  readonly hints: { readonly content: readonly Node[]; readonly cost: number }[];
+  readonly hints: HintRecord[];
   explanation: readonly Node[] | null;
   readonly feedback: Partial<Record<FeedbackVariant, readonly Node[]>>;
   readonly where: { readonly tag: string; readonly at: Where }[];
@@ -3011,8 +3019,8 @@ class Analyser {
 
   /**
    * One part of the help of `host` (a component) or of a page, into `parts`, never into the tree (compile puts it into
-   * the key): a hint's `cost`, a feedback text's `when`, no other attribute, and content as a page holds it (inline
-   * for an inline component), without components.
+   * the key): a hint's `cost` and `importance` (`normal` where it is unknown), a feedback text's `when`, no other
+   * attribute, and content as a page holds it (inline for an inline component), without components.
    */
   private visitHelp(
     el: ElementNode,
@@ -3024,6 +3032,7 @@ class Analyser {
   ): void {
     const tag = el.tag;
     let cost = 0;
+    let importance: HintImportance = 'normal';
     let when: FeedbackVariant | null = null;
     let valid = true;
     for (const [name, value] of Object.entries(el.attrs)) {
@@ -3034,6 +3043,10 @@ class Analyser {
           this.add(EngineIssue.HINT_COST_INVALID, { value }, where);
           valid = false;
         }
+      } else if (tag === HINT_TAG && name === 'importance') {
+        const level = HINT_IMPORTANCES.find((l) => l === value);
+        if (level !== undefined) importance = level;
+        else this.invalid(tag, name, value, 'enum', HINT_IMPORTANCES, where, 'warning');
       } else if (tag === FEEDBACK_TAG && name === 'when') {
         const variant = FEEDBACK_VARIANTS.find((v) => v === value);
         if (variant !== undefined) when = variant;
@@ -3072,7 +3085,7 @@ class Analyser {
         return;
       }
       parts.feedback[when] = content;
-    } else parts.hints.push({ content, cost });
+    } else parts.hints.push({ content, cost, importance });
     parts.where.push({ tag, at: where });
   }
 
@@ -3281,9 +3294,10 @@ class Analyser {
     type: AttributeSpec['type'],
     values: readonly string[],
     where: Where,
+    severity: Severity = 'error',
   ): void {
     const params = { tag, attribute, value, type, values: values.join(', ') };
-    this.add(EngineIssue.ATTRIBUTE_INVALID, params, where);
+    this.add(EngineIssue.ATTRIBUTE_INVALID, params, where, severity);
   }
 
   /**

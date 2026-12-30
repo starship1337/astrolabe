@@ -189,7 +189,7 @@ drawing element's, with the board it is drawn on, 126 / 48 KiB, the first axes o
 more, with the graphs of formulas, and the first figure on one at most 28 / 12 KiB more; a formatted answer at most
 43.25 / 18 KiB to show and 307 / 101.5 KiB to write, with the engine of its editor, and the first drawing in one at
 most 17 / 7.75 KiB more to show and 63.25 / 24.75 KiB to draw; the module of styles, layouts, badges, frames, tasks,
-tables and paper at most 38.5 / 12.75 KiB, the help for students at most 37.75 / 13.75 KiB, rubrics at most 17.75 / 7.75
+tables and paper at most 38.5 / 12.75 KiB, the help for students at most 39.5 / 14.25 KiB, rubrics at most 17.75 / 7.75
 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4.25 KiB, the reference sheets at most 30.5
 / 10 KiB, the scratchpads at most 35.25 / 12.25 KiB with the contents that hold a button of one, 122.5 / 46.25 KiB once
 one opens with its board and 44.75 / 18.25 KiB for the small picture of what is on one, what the player keeps in the
@@ -199,7 +199,7 @@ around fields at most 4.5 / 2.25 KiB, tied words at most 2.5 / 1.5 KiB, formulas
 converter only behind a dynamic import, never in a player), the formula field with the reader of the students' notation
 (`@astl/player/formula-field`, which the editor's formula dialog and inspector share) at most 53.75 / 19.75 KiB (loaded
 with the first formula gap or formula on a board or in a text); the editor's first load 721.75 + 11 KiB raw and 225.5 +
-3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 2641.25 / 780.75
+3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 2644.75 / 781.5
 KiB.
 
 ## The editor side

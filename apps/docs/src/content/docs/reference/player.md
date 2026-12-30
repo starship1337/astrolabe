@@ -245,6 +245,11 @@ sets for the other: `hint-position` places both, `--astl-hint-size` sizes both, 
 icon: `--astl-hint-icon: bulb` draws a light bulb in place of the question mark, `--astl-why-icon: bubble` a speech
 bubble in place of the "i".
 
+A hint its author calls important (`importance="key"`) stands out: its note has the accent's edge and fill and a star
+before its label, "Important hint 2"; the button that offers it is drawn in the accent, round or with words, and so is
+the "?" that opens it once it was given. It is named, and read out when it comes, as "Important hint 2 of 2". Each has a
+[part of its own](/guides/looks/#how-much-a-hint-matters).
+
 The "?" is named "Hint 1 of 2" for screen readers; the box is a group named "Hints for this question" ("Hints for
 field 2"; the row keeps "Help with this question"); in the DOM, and so in the reading and tab order, a field's "?"
 comes right after the field and a block's box right before the block. When a hint given takes its button away (the
@@ -590,7 +595,9 @@ narrow because its content is narrow takes the smaller spacing too. A resize app
 of a check for several questions and `check-summary` on what it says after a check; in a row, `help-actions` (its
 controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-icon` (the "?" or
 the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its
-"Hint 1"), `help-feedback`, `help-why` and `help-problem`; with the question, `why-offer`, `why-button` and
+"Hint 1"), and for a hint its author calls [important](/reference/content-format/#help-for-students), beside those,
+`hint-button-key` (the button that offers it, or opens the hints it is one of), `hint-key` (the hint given),
+`hint-label-key` (its "Important hint 2") and `hint-star` (the star before the words); `help-feedback`, `help-why` and `help-problem`; with the question, `why-offer`, `why-button` and
 `why-icon` (a question's "i") and `why` with `why-label` (its explanation opened); `help-top`, a question's box of
 hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of an open note with the question;
 `help-tip`, the tooltip of a round button; shared by a hint and an explanation, beside their own: `help-button` (the

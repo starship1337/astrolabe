@@ -133,7 +133,7 @@ inside it: [the inspector](#the-inspector), and its help for students as `inspec
 `inspector-rubric-picture`, `inspector-rubric-tool`, `inspector-rubric-add`, `inspector-rubric-remove`,
 `inspector-rubric-total` and `inspector-rubric-clear`: [Grading an open answer](#grading-an-open-answer); and
 `inspector-check-targets` and `inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview` (with its player's help parts
-`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows), and its [rubric parts](/reference/player/#parts) as `preview-rubric`, `preview-rubric-actions` ... `preview-rubric-missing`). The insert menus have no part of their own:
+`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-hint-key`, `preview-hint-button-key`, `preview-hint-label-key`, `preview-hint-star`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows), and its [rubric parts](/reference/player/#parts) as `preview-rubric`, `preview-rubric-actions` ... `preview-rubric-missing`). The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
@@ -430,14 +430,14 @@ astl-editor::part(inspector) {
 
 A graded element's card opens with "Help for students" ("Pomoc dla ucznia"), right under its head, before its fields,
 loaded on first use. It is a disclosure, closed for each element until it is opened: its button (a chevron, the title,
-`aria-expanded`) says what the element has while closed ("2 hints · explanation · feedback", or "none"). Open, it shows
-the hints in order, each with its text, its cost, "Move hint 1 up", "Move hint 1 down" and "Remove hint 1" (icon
+`aria-expanded`) says what the element has while closed ("2 hints (1 important) · explanation · feedback", or "none").
+Open, it shows the hints in order, each with its text, its cost, its importance, "Move hint 1 up", "Move hint 1 down" and "Remove hint 1" (icon
 buttons, their names also their tooltips; a drag of its handle orders them too), then "Add a hint"; the explanation;
 and the four feedback texts ("Correct", "Wrong", "Partly correct", "Skipped"). A hint's cost is a select: "Free", or
 10%, 25% or 50% of the question's points, said in points from a compilation of the element alone ("-25%: -0.5 of 2
 points"; the share alone while it does not compile); a cost the source has besides those stays as an option of its
-own. "Add a hint" adds a draft: the source gets the hint with its first text (and the cost picked for it), and a draft
-the focus leaves empty goes, so adding never leaves an empty hint behind (`HELP_EMPTY`). An empty explanation or
+own. Its importance is a select too, "Normal" or "Important" (`importance="key"`). "Add a hint" adds a draft: the source
+gets the hint with its first text (and what was picked for it), and a draft the focus leaves empty goes, so adding never leaves an empty hint behind (`HELP_EMPTY`). An empty explanation or
 feedback text is none; while the element has one, "Remove the explanation" (an icon beside its label) takes it away.
 The fields edit plain text: blank lines part paragraphs and a single line break stays one (text alone in a field in a
 line of text), so a text edited there loses the formatting it had; one left alone keeps it, and a field whose text has
@@ -462,8 +462,8 @@ no key selects it on the surface.
 
 Help on the page (outside every question) is a compact labelled box in place, editable like the rest, with a select for
 a feedback text's verdict and a cross that takes it away ("Remove the hint"); an empty box has a line that says what to
-write there ("Write the hint...") and also goes with Backspace or Delete. A page's hints are free, so a hint on the page
-has no cost to pick; one with a cost (a source written for 0.1) says so, with "Make it free". A hint or the explanation
+write there ("Write the hint...") and also goes with Backspace or Delete. A hint's box has a select for its importance.
+A page's hints are free, so a hint on the page has no cost to pick; one with a cost (a source written for 0.1) says so, with "Make it free". A hint or the explanation
 on the page has "Move to question...": it lists the page's graded questions and moves the box into the chosen one,
 after its help, in one undo step (into a field in a line of text as text, its paragraphs joined by line breaks); a
 question with an explanation takes no second one, and says so in the list. The preview plays the

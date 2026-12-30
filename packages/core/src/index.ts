@@ -251,13 +251,14 @@ export {
   SOURCE_ID_PATTERN,
   SUPPORTED_FORMATS,
 } from './format.js';
-export type { ElementHelp, Feedback, FeedbackVariant } from './help.js';
+export type { ElementHelp, Feedback, FeedbackVariant, HintImportance } from './help.js';
 export {
   EXPLANATION_TAG,
   FEEDBACK_TAG,
   FEEDBACK_VARIANTS,
   HELP_ATTRIBUTES,
   HELP_TAGS,
+  HINT_IMPORTANCES,
   HINT_TAG,
 } from './help.js';
 export type { CatalogProblem } from './i18n/check.js';

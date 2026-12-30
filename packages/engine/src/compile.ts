@@ -198,6 +198,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
       attrs,
       helpAttributes({
         hints: costs,
+        hintImportance: record.hints.map((h) => h.importance),
         explanation: record.explanation !== null,
         feedback: FEEDBACK_VARIANTS.filter((v) => Object.hasOwn(record.feedback, v)),
       }),
