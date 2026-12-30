@@ -133,6 +133,19 @@ export const openExercise = `<astl-doc lang="en">
   </astl-page>
 </astl-doc>`;
 
+/** Work done on paper: a photo of it is the answer, with criteria to compare it with. */
+export const filesExercise = `<astl-doc lang="en">
+  <astl-upload id="chain">
+    <astl-prompt>On paper, draw a food chain of four living things, with an arrow from each to the one that eats it. Attach a photo of your page.</astl-prompt>
+    <astl-rubric points="3">
+      <astl-criterion id="plant">It begins with a plant</astl-criterion>
+      <astl-criterion id="arrows">Every arrow points to the one that eats</astl-criterion>
+      <astl-criterion id="four">There are four living things in it</astl-criterion>
+      <astl-model-answer>Grass, a grasshopper, a frog and a stork, with an arrow from each to the next.</astl-model-answer>
+    </astl-rubric>
+  </astl-upload>
+</astl-doc>`;
+
 /** The smallest useful exercise: one gap, one closed question (also in the README). */
 export const firstExercise = `<astl-doc lang="en">
   <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>

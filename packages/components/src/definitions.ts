@@ -26,6 +26,7 @@ import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { timelineDefinition } from './timeline/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
+import { uploadDefinition } from './upload/definition.js';
 import { videoDefinition } from './video/definition.js';
 import { wordBankDefinition } from './word-bank/definition.js';
 import { wordSearchDefinition } from './word-search/definition.js';
@@ -49,6 +50,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   flashCardsDefinition,
   longAnswerDefinition,
   drawingDefinition,
+  uploadDefinition,
   markWordsDefinition,
   calloutDefinition,
   hotspotDefinition,

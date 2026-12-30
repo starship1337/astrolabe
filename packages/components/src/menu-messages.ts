@@ -26,6 +26,7 @@ import { orderMenuMessages } from './order/menu-messages.js';
 import { selectMenuMessages } from './select/menu-messages.js';
 import { timelineMenuMessages } from './timeline/menu-messages.js';
 import { trueFalseMenuMessages } from './true-false/menu-messages.js';
+import { uploadMenuMessages } from './upload/menu-messages.js';
 import { videoMenuMessages } from './video/menu-messages.js';
 import { wordBankMenuMessages } from './word-bank/menu-messages.js';
 import { wordSearchMenuMessages } from './word-search/menu-messages.js';
@@ -53,6 +54,7 @@ export const builtInMenuMessages: readonly MessageCatalog[] = [
   ...orderMenuMessages,
   ...selectMenuMessages,
   ...trueFalseMenuMessages,
+  ...uploadMenuMessages,
   ...videoMenuMessages,
   ...wordBankMenuMessages,
   ...wordSearchMenuMessages,

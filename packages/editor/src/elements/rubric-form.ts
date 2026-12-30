@@ -4,10 +4,11 @@
  * through `EditorAdapter.replaceElement`; a criterion added here is a draft until it has text, so nothing empty reaches
  * the source. A module of its own, outside the editor's first load (`loadRubricForm`), with its messages.
  *
- * A model answer in plain text is a field here. Any other, a drawing or formatted text, is made with the student's own
- * tool over the whole window (`PlayerElementApi.openWindow`), written into the source as it changes: the question alone
- * plays in an `<astl-player>` out of sight, which brings its picture, formulas and styles. The card shows the answer as
- * the student will see it beside their own, a locked copy of the question's element (`ElementContext.model`).
+ * A model answer in plain text (that of an attached file too) is a field here. Any other, a drawing or formatted text,
+ * is made with the student's own tool over the whole window (`PlayerElementApi.openWindow`), written into the source as
+ * it changes: the question alone plays in an `<astl-player>` out of sight, which brings its picture, formulas and
+ * styles. The card shows the answer as the student will see it beside their own, a locked copy of the question's
+ * element (`ElementContext.model`).
  *
  * Whether the question takes a rubric, and what kind of answer, the engine says (`questionAlone`). One that takes none
  * but has one (another type, a worked example) gets a button that removes it.
@@ -19,6 +20,7 @@ import {
   type ChangeDetail,
   DRAWING_SLOT_KIND,
   type ElementContext,
+  FILE_SLOT_KIND,
   type MessageCatalog,
   OPEN_SLOT_KIND,
   type PlayerElementApi,
@@ -459,9 +461,13 @@ export class AstlRubricForm extends AuthoringElement {
     return !this.#isPlain && this.#question?.rubric.modelAnswer !== '';
   }
 
-  /** The model answer is written in a field: it is plain text, or as good as that until errors are corrected. */
+  /**
+   * The model answer is written in a field: it is plain text, or as good as that until errors are corrected. That of an
+   * attached file is text too: what the student's work should have.
+   */
   get #isPlain(): boolean {
-    return this.#plain || (this.#kind ?? this.#slotKind) === OPEN_SLOT_KIND;
+    const kind = this.#kind ?? this.#slotKind;
+    return this.#plain || kind === OPEN_SLOT_KIND || kind === FILE_SLOT_KIND;
   }
 
   /** The first kind of answer the question's type has. */

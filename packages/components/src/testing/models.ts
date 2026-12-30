@@ -96,9 +96,9 @@ export interface FixtureModel extends Compilation {
   readonly components: readonly ComponentModel[];
   readonly plans: readonly AnswerPlan[];
   /**
-   * The most informative plan the UI can enter alone (well-formed, nothing set programmatically): most different
-   * verdicts, then one with a wrong answer, then the most answers. Used for one-off states (answered, snapshot,
-   * submit) and by the gallery.
+   * The most informative plan the UI can enter alone (well-formed, nothing set programmatically), or, where no key
+   * enters any answer (a file), any well-formed one: most different verdicts, then one with a wrong answer, then the
+   * most answers. Used for one-off states (answered, snapshot, submit) and by the gallery.
    */
   readonly mixed: AnswerPlan;
 }
@@ -238,9 +238,11 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
       new Set(verdicts).size * 1000 + (verdicts.includes('incorrect') ? 500 : 0) + Object.keys(p.sent).length
     );
   };
-  const candidates = plans.filter(
-    (p) => p.resolved.wellFormed && p.case.page === undefined && Object.keys(p.programmatic).length === 0,
+  const taken = plans.filter(
+    (p) => p.resolved.wellFormed && p.case.page === undefined && p.rejected.length === 0,
   );
+  const typed = taken.filter((p) => Object.keys(p.programmatic).length === 0);
+  const candidates = typed.some((p) => Object.keys(p.sent).length > 0) ? typed : taken;
   const mixed = candidates.reduce<AnswerPlan | undefined>(
     (best, p) => (best === undefined || score(p) > score(best) ? p : best),
     undefined,

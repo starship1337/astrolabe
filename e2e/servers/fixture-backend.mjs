@@ -4,8 +4,13 @@
 // Fixtures of the test-only components (never in the umbrella) get the same flow from a small app of their own:
 // an engine with their definitions, pages that register their elements, views under /testing/v/ and attempts under
 // /testing/api/attempts/.
+// It is also the host of the docs' guide on students' files, with the code that stands there: files under /files, and
+// /files.js, which gives a page's player its store. No page loads that script by itself: files are off by default.
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { stripTypeScriptTypes } from 'node:module';
 import { Readable } from 'node:stream';
+import { createFiles } from '../../apps/docs/src/examples/files/server.ts';
 import { createApp } from '../../examples/node-server/server.mjs';
 import { builtInDefinitions } from '../../packages/components/dist/definitions.js';
 import { PRACTICE_POLICY, TEST_POLICY } from '../../packages/core/dist/index.js';
@@ -29,12 +34,40 @@ const testApp = await createTestApp(
   valid.filter((fixture) => fixture.testOnly),
   process.env.ASTL_SECRET,
 );
+const files = createFiles(() => 'the one student');
+const store = new URL('../../apps/docs/src/examples/files/store.ts', import.meta.url);
+const filesScript = `${stripTypeScriptTypes(await readFile(store, 'utf8')).replace('@astl/astrolabe/player', '/astrolabe-player.js')}
+document.querySelector('astl-player').fileStore = files;
+`;
 const port = Number(process.env.PORT ?? 8791);
-createServer((req, res) => {
+createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname === '/files.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+    return res.end(filesScript);
+  }
+  // A student who stops sending leaves half a form.
+  if (/^\/files(\/|$)/.test(url.pathname)) return respond(req, res, files).catch(() => res.destroy());
   const test = url.pathname.startsWith('/testing/') || testApp.has(url.searchParams.get('exercise') ?? '');
   return test ? testApp.listener(req, res) : app(req, res);
 }).listen(port, () => console.log(`fixture backend: http://localhost:${port}/`));
+
+/** Answers with what a handler of standard requests says. */
+async function respond(req, res, handler) {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  const request = new Request(new URL(req.url ?? '/', 'http://localhost'), {
+    method: req.method,
+    headers,
+    body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Readable.toWeb(req),
+    duplex: 'half',
+  });
+  const response = await handler(request);
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
 
 /** The example's flow for the test-only components' fixtures; CDN files stay with the example's app. */
 async function createTestApp(fixtures, secret) {
@@ -78,21 +111,7 @@ async function createTestApp(fixtures, secret) {
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
       const api = /^\/testing\/api\/attempts\/([^/]+)\/([^/]+)$/.exec(url.pathname);
-      if (api !== null) {
-        const headers = new Headers();
-        for (const [name, value] of Object.entries(req.headers)) {
-          if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
-        }
-        const request = new Request(new URL(req.url ?? '/', 'http://localhost'), {
-          method: req.method,
-          headers,
-          body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Readable.toWeb(req),
-          duplex: 'half',
-        });
-        const response = await grading(request, { attemptId: api[1] });
-        res.writeHead(response.status, Object.fromEntries(response.headers));
-        return res.end(Buffer.from(await response.arrayBuffer()));
-      }
+      if (api !== null) return await respond(req, res, (request) => grading(request, { attemptId: api[1] }));
       if (url.pathname === '/testing/register.js') {
         return reply(res, 200, registerScript('/astrolabe-player.js', { compile: false }), 'text/javascript');
       }

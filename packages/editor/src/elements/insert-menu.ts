@@ -87,6 +87,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
     'chalkboard',
     svg`<rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M6 13l3.3-5 2.2 3L14 6.8"/>`,
   ],
+  // A photo or a file of the student's: a camera, its lens a path, as the menus fill a <circle>.
+  [
+    'camera',
+    svg`<path d="M2.5 6.5h3.4L7.4 4h5.2l1.5 2.5h3.4v9.5h-15z"/><path d="M10 8a3.1 3.1 0 1 0 0 6.2a3.1 3.1 0 1 0 0-6.2z"/>`,
+  ],
   // Help for students: a bulb, an "i" in a circle, a speech bubble.
   [
     'help-hint',

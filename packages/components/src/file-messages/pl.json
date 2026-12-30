@@ -1,0 +1,14 @@
+{
+  "ui.choose": "Wybierz plik",
+  "ui.stop": "Przerwij",
+  "ui.replace": "Zamień",
+  "ui.remove": "Usuń",
+  "ui.retry": "Spróbuj jeszcze raz",
+  "ui.sending": "Wysyłam plik „{name}”.",
+  "ui.stopped": "Przerwano wysyłanie.",
+  "ui.removed": "Plik usunięty.",
+  "ui.empty": "Plik „{name}” jest pusty.",
+  "ui.one": "Wybierz jeden plik. Kilka stron umieść w jednym pliku albo na jednym zdjęciu.",
+  "ui.failed": "Nie udało się wysłać pliku „{name}”. Sprawdź internet i spróbuj jeszcze raz.",
+  "ui.late": "Plik „{name}” nie został wysłany przed oddaniem pracy."
+}

@@ -57,7 +57,7 @@ import {
   type UploadAsset,
 } from '@astl/editor';
 import { createEngine } from '@astl/engine';
-import type { ElementEntry, FieldLook, HintPosition, PageNav } from '@astl/player';
+import type { ElementEntry, FieldLook, FileStore, HintPosition, PageNav } from '@astl/player';
 import { type ThemeSetting, tokens, tokensCss } from '@astl/tokens';
 import {
   type CSSResult,
@@ -581,6 +581,7 @@ export class AstlEditor extends LitElement {
     fieldLook: { attribute: 'field-look', reflect: true },
     pageNav: { attribute: 'page-nav', reflect: true },
     previewPolicy: { attribute: false },
+    fileStore: { attribute: false },
     adapter: { attribute: false },
   };
 
@@ -650,6 +651,11 @@ export class AstlEditor extends LitElement {
    * no check of one interaction). Null: `PRACTICE_POLICY`. A change plays a shown preview again.
    */
   declare previewPolicy: AttemptPolicy | null;
+  /**
+   * Where the preview's questions send the files an author tries them with, as `AstlPlayer.fileStore`. Null, the
+   * default: they say that files are off. Set it where your students have such a place, best to one that forgets.
+   */
+  declare fileStore: FileStore | null;
   /**
    * The editor the kit drives. Default: TipTap, on a surface this element creates when it first renders without an
    * adapter and without a `slot="surface"` child. Setting another adapter swaps the editor; null brings the TipTap
@@ -757,6 +763,7 @@ export class AstlEditor extends LitElement {
     this.fieldLook = 'box';
     this.pageNav = 'bar';
     this.previewPolicy = null;
+    this.fileStore = null;
     this.adapter = null;
     // A value set before the element was defined is an own property that hides the accessor.
     if (Object.hasOwn(this, 'value')) {
@@ -1176,7 +1183,7 @@ export class AstlEditor extends LitElement {
       </div>
       <astl-preview part="preview" exportparts=${PREVIEW_PARTS} data-theme=${theme} .authoring=${authoring}
         .adapter=${adapter} .policy=${this.previewPolicy ?? PRACTICE_POLICY} .hintPosition=${this.hintPosition} .fieldLook=${this.fieldLook}
-        .pageNav=${this.pageNav}></astl-preview>
+        .pageNav=${this.pageNav} .fileStore=${this.fileStore}></astl-preview>
     </div>`;
   }
 

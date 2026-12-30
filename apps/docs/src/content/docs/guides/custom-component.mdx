@@ -65,12 +65,13 @@ Reuse a built-in slot kind (`text`, `number`, `fraction`, `math`, `choice`, `fla
 with the same strings. A type whose answers the teacher reads instead (a long answer) is `graded: false` with
 `scoring: null` and `slotKinds: ['open']`, and its `slots()` returns `{ id, kind: 'open', key: {} }`: the answer is
 stored, never graded, and adds nothing to the maximum. The kind `writing` does the same for
-[formatted answers](/reference/formatted-answers/) and `drawing` for [drawings](/reference/drawings/). Such a question may
-hold a [rubric](/reference/content-format/#rubrics-for-open-answers); the player shows its model answer in a disabled copy
-of your element whose context has a `model`: draw the answer alone there, without the prompt, under that name. A graded type can
-leave single elements ungraded the same way: mark a boolean
-attribute `ungraded: true` in the manifest, list `open` beside its graded kinds, and return open slots from `slots()`
-for the elements that set it (a choice's `opinion` does this).
+[formatted answers](/reference/formatted-answers/), `drawing` for [drawings](/reference/drawings/) and `file` for the
+address of a [file](/guides/files/), which your element sends to `this.context.fileStore`. Such a question may hold a
+[rubric](/reference/content-format/#rubrics-for-open-answers); the player shows its model answer in a disabled copy of
+your element whose context has a `model`: draw the answer alone there, without the prompt, under that name. A graded type
+can leave single elements ungraded the same way: mark a boolean attribute `ungraded: true` in the manifest, list `open`
+beside its graded kinds, and return open slots from `slots()` for the elements that set it (a choice's `opinion` does
+this).
 
 A type without slots that only reads or shows something may stand in a
 [reference sheet](/reference/content-format/#reference-sheets); one with slots may not. A type without slots that serves
@@ -115,7 +116,8 @@ logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-
 
 What an element keeps beside its answers (the order the student sees, a digit carried on paper) it gives in
 `getUiState()` and takes back in `setUiState(state)`, so a reload does not lose it. It goes with the next answer; an
-element where it changes alone says so with an `astl-change` event without answers, `{ answers: {} }`.
+element where it changes alone says so with an `astl-change` event without answers, `{ answers: {} }`. While an answer is
+still on its way, a file being sent say, `pending` is `true`, and the player asks before it hands in without it.
 
 A picture in a child is an `<img>` or an [`<astl-figure>`](/reference/content-format/#figures-and-graphs), which its
 author drew. `PICTURES` of `@astl/core` selects both, and both say what they show in `alt`. A copy of a figure draws

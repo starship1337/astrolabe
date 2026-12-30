@@ -423,7 +423,7 @@ test('Given the strict CSP, When a student compares a drawing with the model ans
 });
 
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
-async function strictAttempt(page: Page, exercise: string, attributes = '') {
+async function strictAttempt(page: Page, exercise: string, attributes = '', script = '') {
   const backend = await (
     await page.request.get(`${FIXTURES_ORIGIN}/?exercise=${exercise}&mode=practice`)
   ).text();
@@ -432,7 +432,8 @@ async function strictAttempt(page: Page, exercise: string, attributes = '') {
     .replace('<astl-player', `<astl-player ${attributes}`);
   expect(element).toBeDefined();
   const body = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Strict CSP, backend</title>
-    <script type="module" src="/astrolabe-player.js"></script></head><body>${element}</body></html>`;
+    <script type="module" src="/astrolabe-player.js"></script>${script && `<script type="module" src="${script}"></script>`}</head>
+    <body>${element}</body></html>`;
   return strict(page, `${FIXTURES_ORIGIN}/strict-csp.html`, body);
 }
 
@@ -943,6 +944,25 @@ test('Given the strict CSP and a player that keeps the work in the browser, When
   await player(page).locator('.saved').getByRole('button', { name: 'Start over' }).click();
   await expect(player(page).locator('.confirm')).toBeFocused();
   expect(scripts.filter((script) => script.includes('/chunks/saved-')).length).toBeGreaterThan(0);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP and a page that keeps files, When a student attaches a photo and comes back to it, Then the picture is drawn each time with no picture from the memory of the page, and no policy is violated', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'upload/upload-basic', 'persist', '/files.js');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const question = player(page).locator('astl-upload');
+  const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 80, height: 60 } });
+  const input = question.locator('input[type="file"]').last();
+  await input.setInputFiles({ name: 'model.png', mimeType: 'image/png', buffer });
+  await expect(question).toContainText('The picture is attached.');
+  await expect(question.locator('canvas')).toBeVisible();
+  await page.reload();
+  await waitReady(page);
+  await expect(question).toContainText('model.png');
+  await expect(question.locator('canvas')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 

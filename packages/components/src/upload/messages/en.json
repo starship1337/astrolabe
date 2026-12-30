@@ -1,0 +1,15 @@
+{
+  "UPLOAD_PROMPT_MISSING": "Photo or file {id} has no question: without it the student does not know what to attach.",
+  "editor.label": "Photo or file",
+  "editor.accept": "What can be attached",
+  "editor.acceptHelp": "Files work only on a page that has a place to keep them. Elsewhere the student reads to do the work on paper and show it to the teacher.",
+  "editor.value.accept.image": "Picture",
+  "editor.value.accept.pdf": "PDF",
+  "editor.max": "Largest file, in MB",
+  "editor.maxHelp": "The page with the exercise may take smaller files only.",
+  "editor.template.model": "A photo of your work",
+  "template.prompt": "Type the task",
+  "template.model.title": "Planets on strings",
+  "template.model.instruction": "Make the planets of paper balls and hang them in a shoebox in the right order, the nearest to the Sun first.",
+  "template.model.question": "Take a photo of your model. All eight planets should be in it."
+}

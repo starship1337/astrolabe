@@ -14,6 +14,7 @@ import {
   type ElementNode,
   element,
   FIGURE_TAG,
+  FILE_SLOT_KIND,
   INLINE_TAGS,
   isElement,
   type JsonObject,
@@ -84,7 +85,10 @@ export interface BriefDrawing {
 export interface OpenBrief {
   /** The language of the question. */
   readonly lang: string;
-  /** The kind of the slot, which says what the answer is: `open` (plain text), `writing` or `drawing`. */
+  /**
+   * The kind of the slot, which says what the answer is: `open` (plain text), `writing`, `drawing`, or `file`, whose
+   * answer is the address the host gave the student's file, as it is: what the file shows is not in the brief.
+   */
   readonly kind: string;
   /** What stands on the page before the question, from the top; the answers of other questions are `___`. */
   readonly before: string;
@@ -425,7 +429,8 @@ export function openBrief(
     kind,
     before: lastLines(writeWriting(linesOf(above, questions)), options.before ?? 4000),
     question: writeWriting(linesOf([question], questions)),
-    answer: answerOf(given, kind, rtl),
+    // An address is no text: nothing in it is a sign of formatted text. Its model answer is words.
+    answer: kind === FILE_SLOT_KIND ? given : answerOf(given, kind, rtl),
     modelAnswer: modelAnswer === null ? null : answerOf(modelAnswer, kind, rtl),
     criteria: criteria.map(({ id, html, points: worth }) => ({
       id,

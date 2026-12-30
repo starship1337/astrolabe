@@ -1,0 +1,15 @@
+{
+  "UPLOAD_PROMPT_MISSING": "„Zdjęcie albo plik” {id} nie ma polecenia: uczeń nie wie, co ma dołączyć.",
+  "editor.label": "Zdjęcie albo plik",
+  "editor.accept": "Co można dołączyć",
+  "editor.acceptHelp": "Pliki działają tylko na stronie, która ma gdzie je trzymać. Gdzie indziej uczeń przeczyta, żeby zrobić pracę na kartce i pokazać ją nauczycielowi.",
+  "editor.value.accept.image": "Zdjęcie",
+  "editor.value.accept.pdf": "PDF",
+  "editor.max": "Największy plik, w MB",
+  "editor.maxHelp": "Strona, na której jest zadanie, może przyjmować tylko mniejsze pliki.",
+  "editor.template.model": "Zdjęcie własnej pracy",
+  "template.prompt": "Wpisz polecenie",
+  "template.model.title": "Planety na sznurkach",
+  "template.model.instruction": "Zrób planety z papierowych kul i powieś je w pudełku po butach w dobrej kolejności, zaczynając od tej najbliżej Słońca.",
+  "template.model.question": "Zrób zdjęcie swojego modelu. Ma być na nim wszystkich osiem planet."
+}

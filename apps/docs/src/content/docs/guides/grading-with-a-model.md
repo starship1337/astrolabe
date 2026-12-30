@@ -73,7 +73,7 @@ A student who writes `$5 \cdot 4=20$` and `The area is 20.` in the next line has
 | Field | What it holds |
 |---|---|
 | `lang` | the language of the question |
-| `kind` | what the answer is: `open` (plain text), `writing` ([text with a few signs](/reference/formatted-answers/)) or `drawing` |
+| `kind` | what the answer is: `open` (plain text), `writing` ([text with a few signs](/reference/formatted-answers/)), `drawing` or `file` (the address of [a photo or a PDF](/guides/files/#when-the-work-is-handed-in), whose content you add yourself) |
 | `before` | what stands on the page before the question, for a question that makes no sense without it: at most 4000 characters, the nearest ones. `openBrief(..., { before: 1000 })` sets another limit, `0` leaves it out |
 | `question` | the question's own text |
 | `answer` | what the student wrote, `""` when that is nothing; [of a drawing](#a-drawing), a list |

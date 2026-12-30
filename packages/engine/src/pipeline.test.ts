@@ -1315,19 +1315,22 @@ describe('open slots', () => {
     expect(open.validate(doc(ESSAY)).issues).toEqual([]);
   });
 
-  it.each(['writing', 'drawing'])('keeps a %s slot the same way, its kind in the key', async (kind) => {
-    const other: ComponentDefinition = {
-      ...essay,
-      manifest: { ...essayManifest, slotKinds: [kind] },
-      slots: (_el, ctx) => [{ id: ctx.opaque(), kind, key: {} }],
-    };
-    const engine = createEngine({ components: [blank, other], secret: SECRET });
-    const result = await engine.compile(doc(ESSAY));
-    if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    const [id = ''] = result.metadata.open;
-    expect(result.key.slots[id]).toMatchObject({ kind, key: {} });
-    expect([result.metadata.slots, result.metadata.groups, result.metadata.maxScore]).toEqual([1, 0, 0]);
-  });
+  it.each(['writing', 'drawing', 'file'])(
+    'keeps a %s slot the same way, its kind in the key',
+    async (kind) => {
+      const other: ComponentDefinition = {
+        ...essay,
+        manifest: { ...essayManifest, slotKinds: [kind] },
+        slots: (_el, ctx) => [{ id: ctx.opaque(), kind, key: {} }],
+      };
+      const engine = createEngine({ components: [blank, other], secret: SECRET });
+      const result = await engine.compile(doc(ESSAY));
+      if (!result.ok) throw new Error(JSON.stringify(result.issues));
+      const [id = ''] = result.metadata.open;
+      expect(result.key.slots[id]).toMatchObject({ kind, key: {} });
+      expect([result.metadata.slots, result.metadata.groups, result.metadata.maxScore]).toEqual([1, 0, 0]);
+    },
+  );
 
   it('pairs graded types with graded slot kinds and ungraded types with ungraded ones', () => {
     const graded = { ...essay, manifest: { ...blankManifest, tag: 'x-bad', slotKinds: ['open'] } };

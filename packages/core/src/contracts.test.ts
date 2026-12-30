@@ -40,8 +40,9 @@ describe('id grammar', () => {
 });
 
 describe('answer lengths', () => {
-  it('are per slot kind: 2000 for open slots, 100,000 for drawings, 20,000 more for writing, 500 for the others', () => {
-    expect(['open', 'writing', 'drawing', 'text', undefined].map(maxAnswerLength)).toEqual([
+  it('are per slot kind: 2000 for open slots and files, 100,000 for drawings, 20,000 more for writing, 500 for the others', () => {
+    expect(['open', 'file', 'writing', 'drawing', 'text', undefined].map(maxAnswerLength)).toEqual([
+      MAX_OPEN_ANSWER_LENGTH,
       MAX_OPEN_ANSWER_LENGTH,
       MAX_WRITING_LENGTH + MAX_DRAWING_LENGTH,
       MAX_DRAWING_LENGTH,

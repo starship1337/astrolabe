@@ -12,7 +12,6 @@ import {
   createI18n,
   type Direction,
   directionOf,
-  type ElementContext,
   type ElementFeedback,
   type GroupVerdict,
   type MessageCatalog,
@@ -28,9 +27,10 @@ import {
 } from '@astl/core';
 import { html, LitElement, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { announce, documentLiveRegion, renderVerdict, type VerdictOptions } from '../a11y.js';
+import type { PlayerContext } from '../files.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 
-function defaultContext(type: typeof AstlElement): ElementContext {
+function defaultContext(type: typeof AstlElement): PlayerContext {
   const i18n = createI18n({ catalogs: [...playerMessages, ...type.messages] });
   return {
     locale: 'en',
@@ -90,7 +90,7 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
   /** Correct answers to show next to the student's; null hides them. */
   declare solution: Solution | null;
   declare disabled: boolean;
-  #context: ElementContext | null = null;
+  #context: PlayerContext | null = null;
   /** `t` as a value, for `renderVerdict`. */
   readonly #t: Translate = (key, params) => this.t(key, params);
 
@@ -118,12 +118,12 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
   abstract units(): Units;
 
   /** The player's context, or the default English one. */
-  get context(): ElementContext {
+  get context(): PlayerContext {
     this.#context ??= defaultContext(this.constructor as typeof AstlElement);
     return this.#context;
   }
 
-  attach(context: ElementContext): void {
+  attach(context: PlayerContext): void {
     this.#context = context;
     this.requestUpdate();
   }

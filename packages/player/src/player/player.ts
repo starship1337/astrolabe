@@ -78,6 +78,7 @@ import {
 import { announce, verdictIcon } from '../a11y.js';
 import { type AttemptChange, AttemptController } from '../attempt/controller.js';
 import { httpChecker } from '../checker/http.js';
+import type { FileStore, PlayerContext } from '../files.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { loadElements, runtime } from '../runtime.js';
 import type { Book } from './book.js';
@@ -250,6 +251,7 @@ export class AstlPlayer extends LitElement {
     view: { attribute: false },
     policy: { attribute: false },
     checker: { attribute: false },
+    fileStore: { attribute: false },
     snapshot: { attribute: false },
     locale: {},
     src: {},
@@ -275,6 +277,11 @@ export class AstlPlayer extends LitElement {
   declare policy: AttemptPolicy;
   /** Grades checks and submits. Default: an HTTP checker for `endpoint`, if set. */
   declare checker: Checker | null;
+  /**
+   * Where the host keeps files its students attach (a photo of a page, a PDF). None by default: files are off, and a
+   * question that asks for one says so. A change applies at once.
+   */
+  declare fileStore: FileStore | null;
   /** Restored on load when its viewHash matches the view (or is null). */
   declare snapshot: Snapshot | null;
   /** UI locale; default: the `lang` attribute, else the browser languages. */
@@ -441,6 +448,7 @@ export class AstlPlayer extends LitElement {
     this.view = '';
     this.policy = PRACTICE_POLICY;
     this.checker = null;
+    this.fileStore = null;
     this.snapshot = null;
     this.locale = null;
     this.src = null;
@@ -733,6 +741,10 @@ export class AstlPlayer extends LitElement {
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
     if (changed.has('scratchpad') && this.#controller !== null) void this.#syncScratchpad();
     if (changed.has('persist') && this.#controller !== null) void this.#syncSaved();
+    if (changed.has('fileStore')) {
+      this.#refreshElements();
+      this.#rubrics?.refresh();
+    }
     if (changed.has('bookView') || changed.has('bookChoice')) this.#book?.refresh();
     this.#syncStates();
     this.#scratchpad?.rendered();
@@ -957,6 +969,8 @@ export class AstlPlayer extends LitElement {
     for (const { element, manifest } of this.#mounted) {
       if (manifest.graded) continue;
       const kind = manifest.slotKinds[0] ?? OPEN_SLOT_KIND;
+      // It takes no answer here (files are off): nothing of it goes to the teacher.
+      if (element.units().total === 0) continue;
       const compared = this.#rubrics?.has(element) === true;
       const worked = this.#worked(element);
       for (const id of element.slotIds) {
@@ -1060,7 +1074,7 @@ export class AstlPlayer extends LitElement {
 
   #onSubmit(): void {
     if (!this.#controller?.canSubmit()) return;
-    if (this.#emptyCount() === 0) {
+    if (this.#emptyCount() === 0 && !this.#pending) {
       void this.submit();
       return;
     }
@@ -1069,7 +1083,7 @@ export class AstlPlayer extends LitElement {
 
   /** "Start over" at the foot asks first where it would take what nobody types again in a moment. */
   #onReset(): void {
-    if (this.#scratched || this.#openAnswers().answered > 0) this.#ask('reset');
+    if (this.#scratched || this.#openAnswers().answered > 0 || this.#pending) this.#ask('reset');
     else this.reset();
   }
 
@@ -1086,9 +1100,14 @@ export class AstlPlayer extends LitElement {
 
   #renderQuestion(t: Translate, asking: Asking): TemplateResult {
     const handIn = asking === 'submit';
-    const question = handIn
-      ? t('confirm.empty', { count: this.#emptyCount() })
-      : t('confirm.reset', { scratchpad: this.#scratched ? 'used' : 'empty' });
+    const count = handIn ? this.#emptyCount() : 0;
+    // What it asks about may be over while it asks: the file has been sent, or it failed, as its question then says.
+    const settled = handIn && count === 0 && !this.#pending;
+    const question = !handIn
+      ? t('confirm.reset', { scratchpad: this.#scratched ? 'used' : 'empty' })
+      : settled
+        ? t('confirm.settled')
+        : t('confirm.empty', { count, pending: this.#pending ? 'file' : 'none' });
     const back = () => {
       this.#asking = null;
       this.requestUpdate();
@@ -1115,7 +1134,7 @@ export class AstlPlayer extends LitElement {
           class="button primary"
           @click=${answer(() => (handIn ? this.submit() : this.reset()))}
         >
-          ${t(handIn ? 'confirm.submit' : 'confirm.startOver')}
+          ${t(settled ? 'action.submit' : handIn ? 'confirm.submit' : 'confirm.startOver')}
         </button>
       </div>
     </div>`;
@@ -1532,8 +1551,8 @@ export class AstlPlayer extends LitElement {
 
     let inline = 0;
     const player = this;
-    const attach = ({ element, manifest }: Found, model?: string): void =>
-      element.attach({
+    const attach = ({ element, manifest }: Found, model?: string): void => {
+      const context: PlayerContext = {
         locale,
         t: elementTranslator(i18n, locale, manifest.messages),
         announce: (message) => this.#announce(message),
@@ -1546,8 +1565,13 @@ export class AstlPlayer extends LitElement {
         get kept() {
           return player.#saved != null && player.#kept;
         },
+        get fileStore() {
+          return player.fileStore;
+        },
         ...(model === undefined ? {} : { model }),
-      });
+      };
+      element.attach(context);
+    };
     const mounted: Mounted[] = found.map((one) => {
       attach(one);
       const page = pages.findIndex((p) => p.contains(one.element));
@@ -2140,11 +2164,11 @@ export class AstlPlayer extends LitElement {
   async #syncSaved(): Promise<void> {
     const generation = this.#generation;
     this.#saved = undefined;
-    if (!this.persist) return this.#tellKept();
+    if (!this.persist) return this.#refreshElements();
     const module = await this.#importSaved();
     if (generation !== this.#generation || !this.persist) return;
     this.#saved = module;
-    this.#tellKept();
+    this.#refreshElements();
     if (this.#state !== 'ready') this.#scheduleSnapshot();
   }
 
@@ -2219,11 +2243,11 @@ export class AstlPlayer extends LitElement {
     }
     if (kept === this.#kept) return;
     this.#kept = kept;
-    this.#tellKept();
+    this.#refreshElements();
   }
 
-  /** What an element says of it (ElementContext.kept) changes with it. */
-  #tellKept(): void {
+  /** The elements read what they say of the places their work is kept in (`kept`, `fileStore`) at each render. */
+  #refreshElements(): void {
     for (const { element } of this.#mounted) (element as Partial<LitElement>).requestUpdate?.();
   }
 
@@ -2301,6 +2325,11 @@ export class AstlPlayer extends LitElement {
       empty += Math.max(0, units.total - units.answered);
     }
     return empty;
+  }
+
+  /** An answer is still on its way: a file being sent. */
+  get #pending(): boolean {
+    return this.#mounted.some(({ element }) => element.pending === true);
   }
 
   /** Answered and all progress units of page `index`; 0 of 0 when it has nothing to answer. */

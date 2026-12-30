@@ -22,6 +22,7 @@ import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing
 import { builtInStyleTemplates } from '../../../../tokens/src/index.js';
 import { builtInElements } from '../../elements.js';
 import type { ComponentModel, PlayerElement } from '../../testing/driver.js';
+import { filesShown, testFiles } from '../../testing/files.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
 import type { AnswerPlan, FixtureModel } from '../../testing/models.js';
 import { press, type Step, tabs } from './keyboard.js';
@@ -88,6 +89,7 @@ export async function settle(mounted: Mounted): Promise<void> {
   for (let frame = 0; frame < 300 && !media.every((m) => m.readyState > 0 || m.error !== null); frame++) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
+  await filesShown(mounted.elements.values());
   // A table's box learns whether it scrolls (a stop of the keyboard then) from a ResizeObserver after a layout, and
   // updates a frame later; so does a timeline's axis, which fits its labels, fields and names to its width, a picture
   // to drag onto, whose fields stand on the picture or in a list (its buttons re-made under a Tab walk otherwise), and
@@ -120,6 +122,7 @@ export async function mountPlayer(model: FixtureModel, options: MountOptions): P
   player.locale = options.locale;
   player.theme = options.theme;
   player.persist = options.persist ?? false;
+  player.fileStore = testFiles();
   host.append(player);
   document.body.append(start, host, end);
   const policy = options.policy ?? PRACTICE_POLICY;

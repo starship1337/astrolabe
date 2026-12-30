@@ -3,6 +3,7 @@ export {
   countWords,
   DRAWING_SLOT_KIND,
   drawnLines,
+  FILE_SLOT_KIND,
   FLAG_SELECTED,
   fitsAnswer,
   isAnswers,
@@ -344,6 +345,7 @@ export {
   ProblemCode,
   ProtocolPath,
 } from './protocol.js';
+export { refusalOf, UploadRefused } from './refusal.js';
 export type {
   GradeResult,
   GroupResult,

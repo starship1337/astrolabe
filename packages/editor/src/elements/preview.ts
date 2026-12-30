@@ -1,5 +1,5 @@
 import { type AttemptPolicy, type Issue, PRACTICE_POLICY } from '@astl/core';
-import type { AstlPlayer, FieldLook, HintPosition, PageNav } from '@astl/player';
+import type { AstlPlayer, FieldLook, FileStore, HintPosition, PageNav } from '@astl/player';
 import {
   type CSSResultGroup,
   css,
@@ -35,6 +35,7 @@ export class AstlPreview extends AuthoringElement {
     hintPosition: { attribute: 'hint-position', reflect: true },
     fieldLook: { attribute: 'field-look', reflect: true },
     pageNav: { attribute: 'page-nav', reflect: true },
+    fileStore: { attribute: false },
   };
 
   static override styles: CSSResultGroup = [
@@ -81,6 +82,11 @@ export class AstlPreview extends AuthoringElement {
    * `contents`, a table of contents. Set it as the host's students' player has it. A change applies at once.
    */
   declare pageNav: PageNav;
+  /**
+   * Where the player's questions send the files an author tries them with (`AstlPlayer.fileStore`). Null, the default:
+   * they say that files are off. Set it where the host's students have such a place, best to one that forgets.
+   */
+  declare fileStore: FileStore | null;
 
   #state: PreviewState = 'idle';
   #issues: readonly Issue[] = [];
@@ -96,6 +102,7 @@ export class AstlPreview extends AuthoringElement {
     this.hintPosition = 'row';
     this.fieldLook = 'box';
     this.pageNav = 'bar';
+    this.fileStore = null;
   }
 
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
@@ -205,7 +212,8 @@ export class AstlPreview extends AuthoringElement {
         state === 'idle'
           ? nothing
           : html`<astl-player part="player" exportparts=${PLAYER_PARTS} locale=${authoring.locale} theme=${theme}
-              .hintPosition=${this.hintPosition} .fieldLook=${this.fieldLook} .pageNav=${this.pageNav} ?hidden=${state !== 'ready'}></astl-player>`
+              .hintPosition=${this.hintPosition} .fieldLook=${this.fieldLook} .pageNav=${this.pageNav} .fileStore=${this.fileStore}
+              ?hidden=${state !== 'ready'}></astl-player>`
       }
     </section>`;
   }

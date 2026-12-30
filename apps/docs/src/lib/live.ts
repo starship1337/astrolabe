@@ -8,6 +8,8 @@ import type { ComponentDefinition } from '@astl/core';
 import { createEngine, lazyLatexConverter, localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astl/player';
 import { builtInStyleTemplates } from '@astl/tokens';
+import { files as filesInBrowser } from '../examples/files/browser-store.js';
+import { filesInMemory } from '../examples/files/memory-store.js';
 import { followSiteTheme } from './theme.js';
 
 /** Public on purpose, like astrolabe.js: the answers are in the page, so the secret protects nothing here. */
@@ -64,6 +66,8 @@ export function startLivePlayers(
     },
   });
   for (const player of document.querySelectorAll<AstlPlayer>('astl-player[data-docs-live]')) {
+    // What a visitor attaches is kept as long as what they write.
+    player.fileStore = player.persist ? filesInBrowser : filesInMemory();
     followSiteTheme((theme) => {
       player.theme = theme;
     });

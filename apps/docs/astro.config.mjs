@@ -108,6 +108,7 @@ export default defineConfig({
             'guides/custom-component',
             'guides/looks',
             'guides/variants-and-versions',
+            'guides/files',
             'guides/grading-with-a-model',
             'guides/accessibility',
             'guides/i18n',

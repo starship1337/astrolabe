@@ -1,0 +1,10 @@
+{
+  "ui.photo": "Take a photo",
+  "ui.limit": "{kinds, select, image {A picture} pdf {A PDF} other {A picture or a PDF}}, at most {size}.",
+  "ui.drop": "You can also drag a file here.",
+  "ui.attached": "{kind, select, image {The picture is attached.} other {The file is attached.}}",
+  "ui.none": "No file was attached.",
+  "ui.off": "Files cannot be attached here. Do the work on paper and show it to your teacher.",
+  "ui.tooLarge": "“{name}” is {size}. Choose {kinds, select, image {a picture} pdf {a PDF} other {a picture or a PDF}} of at most {limit}.",
+  "ui.wrongType": "“{name}” cannot be attached. Choose {kinds, select, image {a JPG, PNG, WebP, GIF or AVIF picture} pdf {a PDF} other {a PDF or a JPG, PNG, WebP, GIF or AVIF picture}}."
+}

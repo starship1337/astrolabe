@@ -12,6 +12,7 @@ export { httpChecker } from './checker/http.js';
 export type { DefinePlayerOptions } from './define.js';
 export { definePlayer } from './define.js';
 export { AstlElement, SingleSlotElement, seededShuffle } from './element/base.js';
+export type { FileKind, FileStore, FileUploadOptions, PlayerContext } from './files.js';
 export { PLAYER_NAMESPACE, playerMessages } from './messages.js';
 export type { PageNav } from './player/contents.js';
 export type { HintPosition } from './player/help.js';

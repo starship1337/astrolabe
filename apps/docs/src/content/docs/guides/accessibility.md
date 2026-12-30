@@ -90,6 +90,13 @@ text. A drawing is one too ("Drawing, 3 items. Enter opens it, Delete removes it
 the lines, with the focus on it, and Escape leads to the line after it. In the text and after a hand-in it is an image
 that says how much is on it. Undo and redo say so. The whole window is a modal dialog with the question in it.
 
+**Photos and files.** A [question answered with a file](/reference/components/astl-upload/) is worked with buttons alone:
+dropping a file on it is one more way, never the only one, and beside the camera there is always a button for a file. Each
+step is announced: that the file is being sent, that it is attached, why it is not. How much is sent is a progress bar with
+a name. The focus stays in the question as its buttons change. A photo is described by the name of its file, for what is
+in it only the student knows. Work on paper is not for everybody: where that would leave a student out, ask for the same
+in words too.
+
 **Comparing an open answer.** A [model answer](/reference/player/#comparing-an-open-answer) follows the student's own in
 the reading order, under its name, with nothing to edit in it; a drawing is described as the student's own is. The
 criteria are a named group of checkboxes, and what is missing is read out after each tick. The button above them says

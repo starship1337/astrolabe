@@ -810,6 +810,19 @@ describe('the help layout of the preview', () => {
     expect(player(editor).pageNav).toBe('contents');
     await expect.poll(() => root(player(editor)).querySelectorAll('.contents-item').length).toBe(2);
   });
+
+  it('passes a place for files on to the preview and its player: none by default', async () => {
+    const { editor } = await mountEditor({ value: HINTED });
+    await editor.preview();
+    expect([editor.fileStore, kit(editor).preview.fileStore, player(editor).fileStore]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    const files = { upload: async () => ({ address: 'files/1' }) };
+    editor.fileStore = files;
+    await expect.poll(() => player(editor).fileStore).toBe(files);
+  });
 });
 
 describe('every valid fixture', () => {

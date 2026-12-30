@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "6fc94875868b50675727e433b18e018fb2e09aba1a821d6b64e653923618242a",
+  "pages": [
+    {
+      "id": "kx7fr5tko5bnljejy",
+      "label": "Find it",
+      "slots": 2,
+      "maxScore": 1
+    },
+    {
+      "id": "k7tqlfxnhfzvegy6c",
+      "label": "Fold it",
+      "slots": 1,
+      "maxScore": 0
+    }
+  ],
+  "elements": {
+    "astl-gap": 1,
+    "astl-upload": 2
+  },
+  "slots": 3,
+  "open": ["kfv5d4c3aaobo3t7f", "kejyy7gwq7ams3e3y"],
+  "groups": 1,
+  "maxScore": 1,
+  "words": 28,
+  "extra": {}
+}

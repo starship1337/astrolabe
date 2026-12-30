@@ -11,6 +11,7 @@
 
 import { builtInElements } from '@astl/components/elements';
 import { FIXTURE_ASSETS } from '@astl/components/testing/assets';
+import { filesShown, testFiles } from '@astl/components/testing/files';
 import { conformanceEngine } from '@astl/components/testing/fixtures';
 import { type FixtureModel, fixtureModels } from '@astl/components/testing/models';
 import {
@@ -84,6 +85,8 @@ function control(
 }
 
 const engine = conformanceEngine();
+/** Files are on: a question answered with one shows its buttons, and the file its answer names. */
+const files = testFiles();
 
 /**
  * The fixtures name their pictures and media on `${FIXTURE_ASSETS}<type>/fixtures/<case>/<file>`, an address that
@@ -163,6 +166,7 @@ async function play(player: AstlPlayer, model: FixtureModel, state: State, page:
   }
   if (page > 0) player.goTo(page);
   await player.updateComplete;
+  await filesShown(player.shadowRoot?.querySelectorAll('astl-upload') ?? []);
 }
 
 async function render(models: readonly FixtureModel[]): Promise<void> {
@@ -198,6 +202,7 @@ async function render(models: readonly FixtureModel[]): Promise<void> {
           theme: settings.theme,
           ...(settings.template === '' ? {} : { 'style-template': settings.template }),
         });
+        player.fileStore = files;
         frame.append(player);
         figure.append(element('figcaption', {}, label), frame);
         row.append(figure);

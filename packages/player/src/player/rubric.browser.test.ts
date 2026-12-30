@@ -21,6 +21,7 @@ import { choiceElement } from '../../../components/src/choice/element.js';
 import { drawingElement } from '../../../components/src/drawing/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import { longAnswerElement } from '../../../components/src/long-answer/element.js';
+import { testFiles } from '../../../components/src/testing/files.js';
 import {
   CONFORMANCE_SALT,
   compileFixture,
@@ -28,11 +29,12 @@ import {
   getFixture,
   resolveRef,
 } from '../../../components/src/testing/fixtures.js';
+import { uploadElement } from '../../../components/src/upload/element.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
 
 beforeAll(() => {
-  definePlayer({ elements: [gapElement, choiceElement, longAnswerElement, drawingElement] });
+  definePlayer({ elements: [gapElement, choiceElement, longAnswerElement, drawingElement, uploadElement] });
 });
 
 beforeEach(async () => {
@@ -415,6 +417,29 @@ describe('a drawing', () => {
       'So it is 26 m long.',
     ]);
     expect(copy.shadowRoot?.querySelector('button, [tabindex="0"], [contenteditable]')).toBeNull();
+    await expectNoSeriousViolations(player);
+  });
+});
+
+describe('a file', () => {
+  it('is asked for first; where files are off the work is on paper, there to compare at once', async () => {
+    const { player, asked } = await mount({ fixture: 'upload/upload-rubric' });
+    const row = only(player);
+    const compare = button(row) as HTMLButtonElement;
+    const reason = () => norm(row.querySelector('[part="rubric-reason"]'));
+    expect([compare.hasAttribute('aria-disabled'), reason()]).toEqual([false, null]);
+    player.fileStore = testFiles();
+    await settle(player);
+    expect([compare.getAttribute('aria-disabled'), reason()]).toEqual(['true', 'Add your work first.']);
+    await write(player, { bridge: 'files/bridge.jpg' });
+    expect([compare.hasAttribute('aria-disabled'), reason()]).toEqual([false, null]);
+    player.reset();
+    player.fileStore = null;
+    await settle(player);
+    await open(player, row);
+    expect(asked).toEqual([{ answers: {}, element: await resolveRef('bridge') }]);
+    expect(shown(row)?.startsWith('A sheet folded into a fan')).toBe(true);
+    expect(boxes(row)).toHaveLength(2);
     await expectNoSeriousViolations(player);
   });
 });

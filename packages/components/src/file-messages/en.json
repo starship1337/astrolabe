@@ -1,0 +1,14 @@
+{
+  "ui.choose": "Choose a file",
+  "ui.stop": "Stop",
+  "ui.replace": "Replace",
+  "ui.remove": "Remove",
+  "ui.retry": "Try again",
+  "ui.sending": "Sending “{name}”.",
+  "ui.stopped": "Sending was stopped.",
+  "ui.removed": "The file was removed.",
+  "ui.empty": "“{name}” has nothing in it.",
+  "ui.one": "Choose one file. To send several pages, put them in one file or one photo.",
+  "ui.failed": "“{name}” was not sent. Check your connection and try again.",
+  "ui.late": "“{name}” was not sent before the work was handed in."
+}

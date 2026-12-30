@@ -1,0 +1,112 @@
+---
+title: "Photos and files from students"
+description: "Where the files students attach go: a store you give the player, a server that keeps them, and what to mind when children send you photos."
+sidebar:
+  label: Files from students
+---
+
+import { Code } from '@astrojs/starlight/components';
+import LivePlayer from '../../../components/LivePlayer.astro';
+import browserStore from '../../../examples/files/browser-store.ts?raw';
+import memoryStore from '../../../examples/files/memory-store.ts?raw';
+import server from '../../../examples/files/server.ts?raw';
+import store from '../../../examples/files/store.ts?raw';
+import { filesExercise } from '../../../lib/examples.ts';
+
+Some work is done on paper, or with scissors and glue. With [`<astl-upload>`](/reference/components/astl-upload/) a
+photo of it is the answer, or a PDF. Try it: this page keeps your file in your own browser and sends it nowhere.
+
+<LivePlayer source={filesExercise} persist />
+
+Astrolabe has no place for files and sends none by itself. You give the player a place, its `fileStore`:
+
+```ts
+import { files } from './store.js';
+
+document.querySelector('astl-player').fileStore = files;
+```
+
+Without one files are off: the question says that nothing can be attached here, and takes no answer.
+
+## What a store does
+
+| `FileStore` | What it is for |
+|---|---|
+| `upload(file, { element, signal, progress })` | Keeps a file and resolves with `{ address }`, which is the student's answer from then on. `element` is the id of the question, `progress(fraction)` moves the bar the student sees, and `signal` says when to stop sending |
+| `open(address)`, optional | Resolves with the file, to show it when the page was loaded again. A smaller copy of a photo is enough. Without it the question shows the file's name |
+| `remove(address)`, optional | The student took this file out of the answer, or put another in its place |
+| `kinds`, optional | What you take, `['image']` or `['pdf']`; everything when left out. A question that asks for nothing of it is off |
+| `maxBytes`, optional | The largest file you take. A question's own `max` counts where it is lower |
+
+An address is any text of up to 2000 characters by which you know the file again, such as a path or an id. The player
+only passes it on and never opens it itself.
+
+How `upload` ends decides what the student sees:
+
+| `upload` | The student |
+|---|---|
+| resolves with an address | sees the picture, or the name of the file, and can replace it or take it out |
+| rejects with `new UploadRefused('...')` | reads your words, so write them in the language of the page |
+| rejects with any other error | is told that the file was not sent, and can send it again |
+| says nothing for a minute (longer at first for a large file) | is told the same, and `signal` aborts |
+| is still sending when the student hands in | is asked first; a file that is not there by then is not part of the answer, and `signal` aborts |
+
+The player checks the type and the size before it sends anything, and says each step aloud for a screen reader. Where the
+browser can open a camera, on a phone or a tablet, there is a button for it, always beside the one for a file.
+
+## A store that sends files to your server
+
+<Code code={store} lang="ts" title="store.ts" />
+
+## The server
+
+<Code code={server} lang="ts" title="server.ts" />
+
+This is a handler of standard requests, like the one that [grades](/guides/html-with-backend/#run-it-on-your-platform),
+so it runs on the same platforms in the same way. The end-to-end tests of this repository attach files through these two
+files as they stand here.
+
+## When the work is handed in
+
+An address travels with the other answers, in a slot of the kind `file`. The exercise's
+[metadata](/reference/contracts/) lists that slot among those for the teacher (`open`), and nothing grades it. An answer
+comes from the student's browser, so it can be any text:
+
+- **Look the address up among the files of that student**, in your own table. Never fetch it as it stands, and never
+  make a link or a picture of it unseen: it could be another student's file, or an address inside your network.
+- **Then show the file on the teacher's page** from your own storage. For [a model that helps to
+  grade](/guides/grading-with-a-model/), `openBrief` gives the address as the answer: put the picture in its place.
+
+## Files that stay in the browser
+
+A page with no accounts can keep files as `persist` keeps the rest of an attempt, in the student's own browser. Nobody
+else sees them. The question above uses this store:
+
+<Code code={browserStore} lang="ts" title="browser-store.ts" />
+
+## In the editor
+
+The preview of `<astl-editor>` says that files are off as well, until it has a place for them. Give it one if your
+students have one, and choose one that forgets, so that no trial ends up among students' work:
+
+<Code code={memoryStore} lang="ts" title="memory-store.ts" />
+
+```ts
+document.querySelector('astl-editor').fileStore = filesInMemory();
+```
+
+## What to mind
+
+- **Check everything again on the server.** Whatever the player checks, a student can send without it. Read the type
+  from the first bytes of the file, and refuse one that is too large before you read it. Set a limit for each student
+  too.
+- **A student's file is never a page of your site.** Send it with `Content-Disposition: attachment` and
+  `X-Content-Type-Options: nosniff`, as above, or from an origin of its own. Take no SVG and no HTML: both can carry
+  scripts.
+- **`remove` is a request, not an order.** It comes from a browser. Do not delete a file that has been handed in.
+- **Delete what nobody handed in.** Students close pages and start over, and the player then asks for nothing to be
+  deleted. A file whose address is in no answer after some days can go.
+- **A photo can say where it was taken**, and it can show faces. Take the metadata out on the server before anybody but
+  the teacher sees it, keep photos no longer than you need them, and tell students and parents where they go.
+- **A Content Security Policy** needs `connect-src` for the address you send files to, and nothing for the pictures: the
+  player draws them itself, so `img-src` does not have to allow `blob:`.

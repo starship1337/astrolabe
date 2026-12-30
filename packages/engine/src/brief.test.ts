@@ -132,6 +132,14 @@ describe('openBrief', () => {
     expect(brief.criteria.map(({ text }) => text)).toEqual(['It says **why**']);
   });
 
+  it('has the address of a file as the host gave it: what is in the file only the host can read', async () => {
+    const address = 'https://files.example.org/8a/bridge_*1*.jpg?for=$7';
+    const { kind, answer, modelAnswer, criteria } = await briefOf('upload/upload-rubric', 'bridge', address);
+    expect([kind, answer]).toEqual(['file', address]);
+    expect(modelAnswer).toMatch(/^A sheet folded into a fan: /);
+    expect(criteria.map((one) => one.points)).toEqual([1, 2]);
+  });
+
   it('is there for a question nobody has answered, without a rubric too', async () => {
     const { answer, modelAnswer, criteria, points, graderNote } = await briefOf(
       'long-answer/long-answer-rubric',

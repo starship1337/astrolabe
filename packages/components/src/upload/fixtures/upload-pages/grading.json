@@ -1,0 +1,60 @@
+[
+  {
+    "name": "named and photographed",
+    "answers": {
+      "name": "hexagon",
+      "photo": "files/tile.jpg",
+      "paper": "files/folded.jpg"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "name": "correct"
+      }
+    }
+  },
+  {
+    "name": "a photo under a wrong name",
+    "answers": {
+      "name": "pentagon",
+      "photo": "files/tile.jpg"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "name": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "name": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed: a number for a photo, a list in the gap",
+    "answers": {
+      "name": ["hexagon"],
+      "paper": 4
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "name": "empty"
+      }
+    }
+  }
+]

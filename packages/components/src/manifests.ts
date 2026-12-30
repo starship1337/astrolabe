@@ -22,6 +22,7 @@ import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { timelineManifest } from './timeline/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
+import { uploadManifest } from './upload/manifest.js';
 import { videoManifest } from './video/manifest.js';
 import { wordBankManifest } from './word-bank/manifest.js';
 import { wordSearchManifest } from './word-search/manifest.js';
@@ -45,6 +46,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   flashCardsManifest,
   longAnswerManifest,
   drawingManifest,
+  uploadManifest,
   markWordsManifest,
   calloutManifest,
   hotspotManifest,

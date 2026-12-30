@@ -79,8 +79,13 @@ export interface PlayerElementApi {
   /** Shows the correct answers next to the student's; null hides them. */
   solution: Solution | null;
   disabled: boolean;
-  /** Progress units, e.g. 3 of 5 cards placed. */
+  /** Progress units, e.g. 3 of 5 cards placed; 0 of 0 while the element takes no answer. */
   units(): Units;
+  /**
+   * An answer is on its way (a file being sent), so a hand-in now would go without it: the player asks first. A change
+   * of it that changes no answer sends a `PlayerEvent.change` with none. Absent where there is no such wait.
+   */
+  readonly pending?: boolean;
   /** Called by the player once, before the first render. Elements must work with a default context too. */
   attach(context: ElementContext): void;
   /**

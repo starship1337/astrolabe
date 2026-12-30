@@ -1,0 +1,22 @@
+[
+  {
+    "name": "the page, under a long name",
+    "answers": {
+      "story": "files/my-great-grandmother-who-built-the-first-school-in-our-village.pdf"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

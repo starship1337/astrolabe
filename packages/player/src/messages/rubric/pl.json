@@ -1,7 +1,7 @@
 {
   "rubric.show": "{has, select, criteria {Sprawdź, co masz} other {Porównaj z rozwiązaniem}}",
   "rubric.hide": "{has, select, criteria {Ukryj listę} other {Ukryj rozwiązanie}}",
-  "rubric.first": "{kind, select, drawing {Najpierw rozwiąż zadanie na tablicy.} other {Najpierw napisz odpowiedź.}}",
+  "rubric.first": "{kind, select, drawing {Najpierw rozwiąż zadanie na tablicy.} file {Najpierw dołącz swoją pracę.} other {Najpierw napisz odpowiedź.}}",
   "rubric.model": "Przykładowe rozwiązanie",
   "rubric.criteria": "{has, select, criteria {Co masz w swojej odpowiedzi?} other {Porównaj ze swoim. Co masz?}}",
   "rubric.none": "Zaznacz to, co jest w twoim rozwiązaniu.",

@@ -116,7 +116,7 @@ export interface ComponentManifest {
   readonly variants: VariantSpec | null;
   /**
    * Slot kinds the definition produces; each must be registered with the engine. Graded types list graded kinds only,
-   * ungraded types ungraded ones only (`open`, `writing`, `drawing`).
+   * ungraded types ungraded ones only (`open`, `writing`, `drawing`, `file`).
    */
   readonly slotKinds: readonly string[];
   /**

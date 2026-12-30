@@ -8,6 +8,7 @@
  * - Writing slots: what the student wrote with marks, lists, formulas and drawings, a text (`@astl/core/writing`), kept
  *   for a teacher.
  * - Drawing slots: what the student drew, a scene as JSON (`@astl/core/drawing`), kept for a teacher.
+ * - File slots: the address a host gave the file the student attached (a photo, a PDF), kept for a teacher.
  */
 export type SlotId = string;
 
@@ -21,15 +22,15 @@ export type Answers = Readonly<Record<SlotId, string>>;
 export type Scratchpads = Readonly<Record<string, string>>;
 
 /**
- * Longest accepted answer per slot, in Unicode code points, for every slot kind but `open`, `writing` and `drawing`.
- * Longer values count as unanswered (engine, servers, protocol 1).
+ * Longest accepted answer per slot, in Unicode code points, for every slot kind but `open`, `writing`, `drawing` and
+ * `file`. Longer values count as unanswered (engine, servers, protocol 1).
  */
 export const MAX_ANSWER_LENGTH = 500;
 
 /** The built-in slot kind of open answers: stored with the attempt for a teacher, never graded. */
 export const OPEN_SLOT_KIND = 'open';
 
-/** Longest open answer, in Unicode code points (so Polish and English letters count one each). */
+/** Longest open answer, in Unicode code points (so Polish and English letters count one each); the address of a file too. */
 export const MAX_OPEN_ANSWER_LENGTH = 2000;
 
 /** The built-in slot kind of formatted answers: stored for a teacher like an open answer, never graded. */
@@ -47,19 +48,26 @@ export const DRAWING_SLOT_KIND = 'drawing';
 /** Longest drawing, in Unicode code points: a full page of handwriting. */
 export const MAX_DRAWING_LENGTH = 100_000;
 
+/**
+ * The built-in slot kind of attached files: the address the host gave the student's file, stored for a teacher like an
+ * open answer, never graded. It comes from the student's browser: whoever shows it to somebody checks first that it is
+ * one the host gave.
+ */
+export const FILE_SLOT_KIND = 'file';
+
 /** Most slots one request may carry. */
 export const MAX_ANSWER_COUNT = 2000;
 
 export const FLAG_SELECTED = 'true';
 
 /**
- * The longest answer a slot of `kind` accepts, in code points: 2000 (open), 120,000 (writing: 20,000 of text and 100,000
- * of drawings), 100,000 (drawing) or 500 (the others).
+ * The longest answer a slot of `kind` accepts, in code points: 2000 (open and file), 120,000 (writing: 20,000 of text and
+ * 100,000 of drawings), 100,000 (drawing) or 500 (the others).
  */
 export function maxAnswerLength(kind: string | undefined): number {
   if (kind === DRAWING_SLOT_KIND) return MAX_DRAWING_LENGTH;
   if (kind === WRITING_SLOT_KIND) return MAX_WRITING_LENGTH + MAX_DRAWING_LENGTH;
-  return kind === OPEN_SLOT_KIND ? MAX_OPEN_ANSWER_LENGTH : MAX_ANSWER_LENGTH;
+  return kind === OPEN_SLOT_KIND || kind === FILE_SLOT_KIND ? MAX_OPEN_ANSWER_LENGTH : MAX_ANSWER_LENGTH;
 }
 
 const DRAWN = /(?<![^\r\n])\{[ \t]*"format"[ \t]*:[ \t]*"drawing\/[^\r\n]*/g;

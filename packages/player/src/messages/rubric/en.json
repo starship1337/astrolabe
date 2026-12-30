@@ -1,7 +1,7 @@
 {
   "rubric.show": "{has, select, criteria {Check what you have} other {Show the model answer}}",
   "rubric.hide": "{has, select, criteria {Hide the list} other {Hide the model answer}}",
-  "rubric.first": "{kind, select, drawing {Solve the task on the board first.} other {Write your answer first.}}",
+  "rubric.first": "{kind, select, drawing {Solve the task on the board first.} file {Add your work first.} other {Write your answer first.}}",
   "rubric.model": "Model answer",
   "rubric.criteria": "{has, select, criteria {What does your answer have?} other {Compare it with yours. What do you have?}}",
   "rubric.none": "Tick what your answer has.",

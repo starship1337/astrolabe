@@ -88,7 +88,8 @@ export interface Play {
 
 /**
  * Slot ids of the key that no scoring group holds and an ungraded type's element has: the open answers for the teacher.
- * An opinion's slots are open too, but it is answered, not marked: the result says nothing of them.
+ * An opinion's slots are open too, but it is answered, not marked: the result says nothing of them. Nor of a file: the
+ * fixtures' pages have no place for one, and a question that asks for it takes no answer there.
  */
 export function openSlotsOf(exercise: Exercise): string[] {
   const grouped = new Set(exercise.key.groups.flatMap((g) => g.slots));
@@ -98,7 +99,9 @@ export function openSlotsOf(exercise: Exercise): string[] {
       .filter((c) => ungraded.has(c.element.tag))
       .flatMap((c) => c.slots),
   );
-  return Object.keys(exercise.key.slots).filter((id) => !grouped.has(id) && forTeacher.has(id));
+  return Object.entries(exercise.key.slots)
+    .filter(([id, { kind }]) => !grouped.has(id) && forTeacher.has(id) && kind !== 'file')
+    .map(([id]) => id);
 }
 
 /** The component elements of a view with their slots in the key: their group's, or their open slots. */

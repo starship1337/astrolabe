@@ -1,0 +1,22 @@
+[
+  {
+    "name": "zdjęcie kartki",
+    "answers": {
+      "zielnik": "files/zielnik.jpg"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "bez zdjęcia",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

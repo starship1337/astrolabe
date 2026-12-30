@@ -182,7 +182,11 @@ export function mountRubrics(host: RubricsHost): Rubrics {
     });
   }
 
-  const answered = (row: Row): boolean => row.element.units().answered > 0 || host.worked(row.element);
+  /** There is something to compare with: an answer, or work done elsewhere where the question takes none (files off). */
+  const answered = (row: Row): boolean => {
+    const { answered: given, total } = row.element.units();
+    return given > 0 || total === 0 || host.worked(row.element);
+  };
 
   /** Content of the question's language among UI texts. */
   const inContent = <T extends HTMLElement>(row: Row, node: T): T => {

@@ -84,17 +84,19 @@ interface AttemptRecord {
 }
 
 interface Submission {
-  readonly answers: Answers; // those their slot's kind may keep, open answers and drawings included
+  readonly answers: Answers; // those their slot's kind may keep, open answers, drawings and addresses of files included
   readonly scratchpads?: Scratchpads; // the working, a drawing by the place of its task; absent: none
   readonly response: SubmitResponse; // what the student got; re-grade the answers to release more later
 }
 ```
 
-A submission keeps the answers for the teacher (slots of the kinds `open`, `writing` and `drawing`, listed in the
-exercise's `Metadata.open`); an answer longer than its kind allows (500 code points, 2000 for open slots, 20,000 for
-writing, 100,000 for a drawing and for all those in a text), or one of a drawing slot that is no drawing, counts as
+A submission keeps the answers for the teacher (slots of the kinds `open`, `writing`, `drawing` and `file`, listed in the
+exercise's `Metadata.open`); an answer longer than its kind allows (500 code points, 2000 for open and file slots, 20,000
+for writing, 100,000 for a drawing and for all those in a text), or one of a drawing slot that is no drawing, counts as
 unanswered and is not stored (the player does not count it as sent either). Open answers are the student's own text:
 escape them where a teacher reads them, and guard a CSV export against formulas ([Security](/guides/security/#content)).
+The address of a file is one too: look it up among that student's files, never fetch it as it stands ([Files from
+students](/guides/files/#when-the-work-is-handed-in)).
 Formatted ones are shown with `writingHtml` of `@astl/engine/writing` ([Formatted
 answers](/reference/formatted-answers/#show-one-without-the-player)), drawings with `drawingSvg` of
 `@astl/engine/drawing` ([Drawings](/reference/drawings/#show-a-drawing-without-the-player)). `openBrief` of

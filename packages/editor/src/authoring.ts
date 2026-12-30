@@ -246,26 +246,8 @@ export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }
  */
 export type PickPicture = (options: { readonly signal: AbortSignal }) => Promise<UploadedAsset | null>;
 
-/**
- * What a host's `uploadAsset` or `pickPicture` rejects with to tell the author why: its message, already in the
- * editor's locale, is shown as it is, instead of the generic failure text.
- */
-export class UploadRefused extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = 'UploadRefused';
-  }
-}
-
-/**
- * The words of a host's refusal: the message of an `UploadRefused`, known by its name so that another copy of this
- * package counts too; undefined for any other error and for a refusal without words.
- */
-export function refusalOf(error: unknown): string | undefined {
-  return error instanceof Error && error.name === 'UploadRefused' && error.message.trim() !== ''
-    ? error.message
-    : undefined;
-}
+// What `uploadAsset` and `pickPicture` reject with to tell the author why.
+export { refusalOf, UploadRefused } from '@astl/core';
 
 /** A picture as the picture dialog asks for it: `alt` is `''` for a decorative picture. */
 export interface PictureFields {

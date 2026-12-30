@@ -59,6 +59,7 @@ const PROMPTS = [
   'astl-order',
   'astl-timeline',
   'astl-true-false',
+  'astl-upload',
   'astl-word-search',
 ];
 

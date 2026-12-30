@@ -5,6 +5,7 @@
 import { createTextareaAdapter } from '@astl/editor';
 import { defineEditor } from '@astl/editor-tiptap';
 import { builtInStyleTemplates } from '@astl/tokens';
+import { filesInMemory } from '../examples/files/memory-store.js';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { followSiteTheme } from './theme.js';
 
@@ -22,6 +23,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-docs-kit]')) {
   const caret = Number(textarea.dataset.caret ?? 0);
   textarea.setSelectionRange(caret, caret);
   editor.adapter = createTextareaAdapter(textarea);
+  editor.fileStore = filesInMemory();
   followSiteTheme((theme) => {
     editor.theme = theme;
   });

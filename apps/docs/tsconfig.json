@@ -10,7 +10,8 @@
     "moduleResolution": "bundler",
     "customConditions": ["@astl/source"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "@astl/astrolabe/player": ["../../packages/astrolabe/src/player.ts"] }
   },
   "include": ["src/lib", "src/examples"]
 }

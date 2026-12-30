@@ -1,0 +1,44 @@
+[
+  {
+    "name": "a photo: its address is kept for the teacher, never graded",
+    "answers": {
+      "model": "files/planets.jpg"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "a file of another kind: the page knows what it took",
+    "answers": {
+      "model": "files/notes.pdf"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed: a list",
+    "answers": {
+      "model": ["files/planets.jpg"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

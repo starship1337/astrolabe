@@ -45,15 +45,16 @@ question with several answers has one `flag` slot per option. Answers are string
 | `open` | what the student wrote: stored with the attempt for the teacher, never graded |
 | `writing` | what the student wrote with bold, lists, formulas and drawings ([its format](/reference/formatted-answers/)): stored for the teacher the same way |
 | `drawing` | what the student drew ([its format](/reference/drawings/#the-answer)): stored for the teacher the same way |
+| `file` | the address your page gave to a photo or a file the student attached ([files from students](/guides/files/)): stored for the teacher the same way |
 
-An answer is at most 500 characters, 2000 for an `open` slot, 20,000 for a `writing` slot and 100,000 for a `drawing` or
-for all the drawings in a text, counted in Unicode code points (a Polish letter counts one); a longer one counts as
-unanswered.
+An answer is at most 500 characters, 2000 for an `open` or a `file` slot, 20,000 for a `writing` slot and 100,000 for a
+`drawing` or for all the drawings in a text, counted in Unicode code points (a Polish letter counts one); a longer one
+counts as unanswered.
 
 **Open answers.** `graded` in a manifest says whether a type is scored. Graded types produce graded slots and add to
 the maximum. Ungraded types (`graded: false`) add nothing to it: they have no slots (flash cards, media), or only
-`open`, `writing` or `drawing` slots (a long answer, a drawing). These are in the key (in no scoring group) and listed in
-`Metadata.open`; they get no verdict, the hand-in confirmation never counts them as empty, and the result says the
+`open`, `writing`, `drawing` or `file` slots (a long answer, a drawing, a photo). These are in the key (in no scoring
+group) and listed in `Metadata.open`; they get no verdict, the hand-in confirmation never counts them as empty, and the result says the
 answers went to the teacher.
 A graded type may leave one element ungraded by an attribute its manifest marks `ungraded` (a choice's `opinion`, a
 question with no correct answer): that element keeps its answers in open slots, with no verdict, points or Check.

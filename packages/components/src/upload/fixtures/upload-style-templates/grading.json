@@ -1,0 +1,23 @@
+[
+  {
+    "name": "both attached",
+    "answers": {
+      "leaf": "files/leaf.jpg",
+      "shadow": "files/shadow.jpg"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "b74fa42a6f71b01e1e0770a7eb0b189657348a99ec4473e8bc14d3d6fb609d12",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kxpmnzos7fppyifda": {
+      "kind": "file",
+      "group": "kxpmnzos7fppyifda",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [],
+  "rubrics": {
+    "kxpmnzos7fppyifda": {
+      "points": 4,
+      "criteria": [
+        {
+          "id": "khejxhhlmci5g6co3",
+          "html": "Trzy różne liście, każdy cały",
+          "points": 3
+        },
+        {
+          "id": "k3rhbzbkgudbb4p6o",
+          "html": "Przy każdym jest nazwa drzewa",
+          "points": 1
+        }
+      ],
+      "modelAnswer": "Trzy zasuszone liście, na przykład dębu, klonu i lipy, a pod każdym jego nazwa.",
+      "graderNote": null
+    }
+  }
+}

@@ -25,6 +25,7 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-flash-cards', load: async () => (await import('./flash-cards/element.js')).flashCardsElement },
   { tag: 'astl-long-answer', load: async () => (await import('./long-answer/element.js')).longAnswerElement },
   { tag: 'astl-drawing', load: async () => (await import('./drawing/element.js')).drawingElement },
+  { tag: 'astl-upload', load: async () => (await import('./upload/element.js')).uploadElement },
   { tag: 'astl-mark-words', load: async () => (await import('./mark-words/element.js')).markWordsElement },
   { tag: 'astl-callout', load: async () => (await import('./callout/element.js')).calloutElement },
   { tag: 'astl-hotspot', load: async () => (await import('./hotspot/element.js')).hotspotElement },

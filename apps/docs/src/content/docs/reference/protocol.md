@@ -105,14 +105,15 @@ Answers are strings only:
 | `open` | what the student wrote, for the teacher; never graded |
 | `writing` | what the student wrote with marks, lists, formulas and drawings, for the teacher; never graded: [text with a few signs](/reference/formatted-answers/) |
 | `drawing` | what the student drew, for the teacher; never graded: JSON in [the format of drawings](/reference/drawings/#the-answer) |
+| `file` | the address of a file the student attached, for the teacher; never graded: text of the host's own, [never to be trusted](/guides/files/#when-the-work-is-handed-in) |
 
 A missing key, `""` or a value longer than its slot kind allows counts as unanswered: 500 characters, 2000 for an `open`
-slot, 20,000 for a `writing` slot and [100,000 more for the drawings in it](/reference/formatted-answers/#limits),
-100,000 for a `drawing`, counted in Unicode code points. So does a value of a `drawing` slot that is no drawing. Unknown
+or a `file` slot, 20,000 for a `writing` slot and [100,000 more for the drawings in
+it](/reference/formatted-answers/#limits), 100,000 for a `drawing`, counted in Unicode code points. So does a value of a `drawing` slot that is no drawing. Unknown
 slot ids are ignored. A server stores a submission's answers within those rules only (`isStorable` of `@astl/engine`),
 the ones for the teacher included: `Metadata.open` lists their ids.
 
-A check needs the answers it grades. The player leaves out those of ungraded types (open answers, drawings) and sends
+A check needs the answers it grades. The player leaves out those of ungraded types (open answers, drawings, files) and sends
 them with the submit, so a check stays small however much a student has written or drawn.
 
 `scratchpads` is what the student worked out on [the boards beside the tasks](/reference/player/#scratchpads), for whoever

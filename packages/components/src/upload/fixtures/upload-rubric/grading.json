@@ -1,0 +1,22 @@
+[
+  {
+    "name": "a photo of the bridge",
+    "answers": {
+      "bridge": "files/bridge.jpg"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

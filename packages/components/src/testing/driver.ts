@@ -124,8 +124,11 @@ export interface ComponentDriver<M extends object = object, I = unknown> {
    * on its last stop. Called only when `stops` has one.
    */
   answer(element: PlayerElement, component: ComponentModel<M>, input: I | null): readonly Step[];
-  /** An edit that changes the answered element's answers; required for types with slots. */
-  edit?(element: PlayerElement, component: ComponentModel<M>): Edit;
+  /**
+   * An edit that changes the element's answers, null when no key alone does (no file is attached, and the browser's own
+   * window chooses one). Required for types with slots.
+   */
+  edit?(element: PlayerElement, component: ComponentModel<M>): Edit | null;
   /** What the element shows (compared with `expected` as plain data). */
   read(element: PlayerElement, component: ComponentModel<M>): unknown;
   /** What the element should show in `state`, with its UI translator. */

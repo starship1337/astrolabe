@@ -199,8 +199,10 @@ const BUDGETS = {
   // crayons in every theme) came to 134.3 / 46.0. The rest of it comes with its element. 134.5 / 46.25 until 2026-12-30:
   // margin notes (their names and an issue code in the format, keeping one in the cleaning, the import of their module,
   // whether the card has a margin now) came to 135.2 / 46.2. The rest of them comes with the views that have any
-  // (`notes` below).
-  firstLoad: { raw: 135.5 * KIB, gzip: 46.5 * KIB },
+  // (`notes` below). 135.5 / 46.5 until 2026-12-30: files from students (one more type among the lazy elements and in the
+  // notebook look, the host's place for them given to every element, asking before a hand-in while one is on its way, in
+  // en and pl) came to 136.2 / 46.6. The rest of it comes with the element.
+  firstLoad: { raw: 136.5 * KIB, gzip: 46.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -540,8 +542,9 @@ const BUDGETS = {
   // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
   // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
   // Measured 17.3 / 7.6 on 2026-12-24. 17.5 / 7.75 until 2026-12-25: a place under each question for the host's own
-  // element came to 17.6 / 7.7.
-  rubric: { raw: 17.75 * KIB, gzip: 7.75 * KIB },
+  // element came to 17.6 / 7.7. 7.75 gzip until 2026-12-30: what it asks for where the answer is a file ("Add your work
+  // first.") came to 17.7 / 7.8.
+  rubric: { raw: 17.75 * KIB, gzip: 8 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -776,8 +779,10 @@ const BUDGETS = {
   // came to 2687.4 / 793.1. 2687.75 / 793.5 until 2026-12-30: colouring (see `editorFirstLoad`; its element, which draws
   // the shapes, the crayons' patterns and what is painted) came to 2727.1 / 804.9. 2727.5 / 805.25 until 2026-12-30:
   // margin notes (see `editorFirstLoad` and `notes`; one on the surface with its keys and commands, what it points at
-  // with the id it gets, its fields in the style form) came to 2760.8 / 815.0.
-  standalone: { raw: 2761.25 * KIB, gzip: 815.5 * KIB },
+  // with the id it gets, its fields in the style form) came to 2760.8 / 815.0. 2761.25 / 815.5 until 2026-12-30: files
+  // from students (the element that sends one and shows it, its definition with its issues, its card, their strings in en
+  // and pl) came to 2784.1 / 821.9.
+  standalone: { raw: 2784.5 * KIB, gzip: 822.25 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

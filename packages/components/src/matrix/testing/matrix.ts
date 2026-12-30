@@ -207,27 +207,30 @@ async function answerAndCheck(
 }
 
 /**
- * Edits the first component with slots on the current page with the keyboard (its driver's `edit`); returns the slots
- * that changed, or null when the page has nothing to answer.
+ * Edits the first component on the current page that the keyboard can edit (its driver's `edit`); returns the slots
+ * that changed, or null when the page has none.
  */
 async function editFirst(
   mounted: Mounted,
 ): Promise<{ readonly component: ComponentModel; readonly slots: readonly string[] } | null> {
-  const component = mounted.model.pages[mounted.player.page]?.components.find((c) => c.slots.length > 0);
-  if (component === undefined) return null;
-  if (component.driver.edit === undefined)
-    throw new Error(`<${component.tag}> has slots but its driver no edit`);
-  const element = elementOf(mounted, component);
-  const before = element.getAnswers();
-  const { focus, steps } = component.driver.edit(element, component);
-  focus.focus();
-  await press(steps);
-  await settle(mounted);
-  const after = element.getAnswers();
-  const slots = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
-    (s) => (after[s] ?? '') !== (before[s] ?? ''),
-  );
-  return { component, slots };
+  for (const component of mounted.model.pages[mounted.player.page]?.components ?? []) {
+    if (component.slots.length === 0) continue;
+    if (component.driver.edit === undefined)
+      throw new Error(`<${component.tag}> has slots but its driver no edit`);
+    const element = elementOf(mounted, component);
+    const edit = component.driver.edit(element, component);
+    if (edit === null) continue;
+    const before = element.getAnswers();
+    edit.focus.focus();
+    await press(edit.steps);
+    await settle(mounted);
+    const after = element.getAnswers();
+    const slots = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+      (s) => (after[s] ?? '') !== (before[s] ?? ''),
+    );
+    return { component, slots };
+  }
+  return null;
 }
 
 export interface MatrixOptions {
@@ -305,7 +308,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
 
           // Editing a slot clears its own verdict (or its item's, and the group verdict); the others keep theirs.
           const edited = await editFirst(mounted);
-          // Ungraded components only: nothing to edit (the summary was checked above).
+          // Nothing on the page to edit (the summary was checked above).
           if (edited === null) return;
           const answers = mounted.player.getAnswers();
           expect(

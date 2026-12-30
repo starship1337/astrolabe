@@ -54,7 +54,7 @@ const essayManifest: ComponentManifest = {
   display: 'block',
   graded: false,
   attributes: [
-    { name: 'kept', type: 'enum', values: ['open', 'writing', 'drawing'], visibility: 'public' },
+    { name: 'kept', type: 'enum', values: ['open', 'writing', 'drawing', 'file'], visibility: 'public' },
     { name: 'shown', type: 'boolean', visibility: 'public' },
   ],
   children: [
@@ -68,7 +68,7 @@ const essayManifest: ComponentManifest = {
     },
   ],
   scoring: null,
-  slotKinds: ['open', 'writing', 'drawing'],
+  slotKinds: ['open', 'writing', 'drawing', 'file'],
   messages: 'x.essay',
 };
 
@@ -392,6 +392,8 @@ describe('issues', () => {
     const axes = `{"format":"drawing/2","items":[{"type":"axes","at":[120,120],"x":${axis},"y":${axis}}]}`;
     for (const source of [
       answer('open', 'Plain text, 2 &lt; 3'),
+      // What a photo should show, in words: an author has no address to give.
+      answer('file', 'All eight planets, Jupiter the largest'),
       answer('drawing', drawing),
       answer('drawing', axes),
       answer('writing', '**Bold**, &lt;u>underlined&lt;/u>, $x^2$'),
@@ -403,7 +405,12 @@ describe('issues', () => {
       expect(issue?.code).toBe('MODEL_ANSWER_INVALID');
       return issue === undefined ? '' : engine.describe(issue, 'en');
     };
-    expect(said('open', 'a'.repeat(2001))).toContain('at most 2,000 characters');
+    expect(said('open', 'a'.repeat(2001))).toBe(
+      'The model answer of q is plain text, as students write it there: no HTML, at most 2,000 characters.',
+    );
+    expect(said('file', 'a'.repeat(2001))).toBe(
+      'The model answer of q says in words what a good answer has in it: plain text without HTML, at most 2,000 characters.',
+    );
     expect(said('writing', '<strong>Bold</strong>')).toContain('**bold**');
     expect(said('writing', 'a'.repeat(20_001))).toContain('at most 20,000 characters without the drawings');
     expect(said('writing', `a\n${drawing.replace('line', 'cube')}`)).toContain(

@@ -309,6 +309,81 @@ test('Given the open answers example, When a visitor works a task out step by st
   await expect(lines.last()).toHaveText('It takes 20 hours.');
 });
 
+test('Given the guide to files from students, When a visitor attaches a photo and comes back, Then it is there from their own browser, nothing was sent, and it is forgotten after 30 days', async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') sent.push(request.url());
+  });
+  const live = page.locator('astl-player[data-docs-live]');
+  const question = live.locator('astl-upload').filter({ has: page.locator('.zone') });
+  const attach = async (name: string) => {
+    const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 300 } });
+    await question
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name, mimeType: 'image/png', buffer });
+    await expect(question).toContainText(name);
+    await expect(question).toContainText('The picture is attached.');
+  };
+  /** The files the example's store has in the browser. */
+  const kept = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const opening = indexedDB.open('student-files');
+          opening.onsuccess = () => {
+            const asked = opening.result.transaction('files').objectStore('files').getAll();
+            asked.onsuccess = () => resolve(asked.result.map(({ file }: { file: File }) => file.name).sort());
+          };
+        }),
+    );
+  await page.goto(docs('/guides/files/'));
+  await attach('chain.png');
+  await expect(question.locator('canvas')).toBeVisible();
+  // The player saves a moment after the last change.
+  await expect
+    .poll(() => page.evaluate(() => Object.values(localStorage).some((work) => /chain\.png/.test(work))))
+    .toBe(true);
+
+  await page.reload();
+  await expect(question).toContainText('chain.png');
+  await expect(question.locator('canvas')).toBeVisible();
+  expect(await kept()).toEqual(['chain.png']);
+
+  // Taken out, it is gone at once; one nobody asks for goes with the first file after 30 days.
+  await question.getByRole('button', { name: 'Remove' }).click();
+  await expect.poll(kept).toEqual([]);
+  await attach('page.png');
+  await page.goto(docs('/'));
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(docs('/guides/files/'));
+  await attach('today.png');
+  expect(await kept()).toEqual(['page.png', 'today.png']);
+  await page.clock.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000);
+  await attach('later.png');
+  expect(await kept()).toEqual(['later.png']);
+  expect(sent).toEqual([]);
+});
+
+test('Given the page of <astl-upload>, When a visitor attaches a photo, Then it shows, and the page forgets it', async ({
+  page,
+}) => {
+  await page.goto(docs('/reference/components/astl-upload/'));
+  const question = page
+    .locator('astl-player[data-docs-live] astl-upload')
+    .filter({ has: page.locator('.zone') });
+  const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 300 } });
+  const file = { name: 'model.png', mimeType: 'image/png', buffer };
+  await question.locator('input[type="file"]').first().setInputFiles(file);
+  await expect(question).toContainText('The picture is attached.');
+  await expect(question.locator('canvas')).toBeVisible();
+  await page.reload();
+  await expect(question).toContainText('Choose a file');
+  await expect(question).not.toContainText('model.png');
+});
+
 test('Given the custom component guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({
   page,
 }) => {

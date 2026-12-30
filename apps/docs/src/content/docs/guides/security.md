@@ -102,6 +102,9 @@ each item says why it matters.
   the source compiles. Sources are limited before parsing: 1,000,000 characters (`SOURCE_TOO_LARGE`), 256 attributes
   on one element (`SOURCE_TOO_COMPLEX`) and 100 levels of nesting (`SOURCE_TOO_DEEP`), so no input makes the parser
   slow.
+- **Files from students** go through your page and your server, never through Astrolabe. Check the type and the size on the
+  server, never serve such a file as a page of your site, and look an address in an answer up among that student's files:
+  [what to mind](/guides/files/#what-to-mind).
 - **Third-party components.** The engine checks every component's view against its manifest and fails the
   compile when a private value would reach the view. Review a definition before you register it all the same: it
   runs with your secret.

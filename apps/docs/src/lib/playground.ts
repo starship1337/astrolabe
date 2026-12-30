@@ -13,6 +13,7 @@ import {
 import { createEngine, lazyLatexConverter, localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { builtInStyleTemplates as styleTemplates, type ThemeSetting } from '@astl/tokens';
+import { filesInMemory } from '../examples/files/memory-store.js';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { decodeSource, encodeSource } from './share.js';
 import { STARTERS } from './starters.js';
@@ -58,6 +59,7 @@ function start(root: HTMLElement): void {
   const textarea = required<HTMLTextAreaElement>(root, 'textarea');
   const issues = required<AstlIssues>(root, 'astl-issues');
   const player = required<AstlPlayer>(root, 'astl-player');
+  player.fileStore = filesInMemory();
   const localeSelect = required<HTMLSelectElement>(root, '[data-pg-locale]');
   const themeSelect = required<HTMLSelectElement>(root, '[data-pg-theme]');
   const status = required<HTMLElement>(root, '[data-pg-status]');

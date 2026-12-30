@@ -22,6 +22,7 @@ import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
 import { timelineEditor } from './timeline/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
+import { uploadEditor } from './upload/editor.js';
 import { videoEditor } from './video/editor.js';
 import { wordBankEditor } from './word-bank/editor.js';
 import { wordSearchEditor } from './word-search/editor.js';
@@ -45,6 +46,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   flashCardsEditor,
   longAnswerEditor,
   drawingEditor,
+  uploadEditor,
   markWordsEditor,
   calloutEditor,
   hotspotEditor,

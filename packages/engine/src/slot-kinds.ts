@@ -3,6 +3,7 @@
  */
 import {
   DRAWING_SLOT_KIND,
+  FILE_SLOT_KIND,
   FLAG_SELECTED,
   type JsonObject,
   type NormalisationProfile,
@@ -379,6 +380,9 @@ export const writingSlot: SlotKind<OpenKey> = { ...openSlot, kind: WRITING_SLOT_
 /** A drawing (`@astl/core/drawing`, at most 100,000 code points): stored and never graded, like an open answer. */
 export const drawingSlot: SlotKind<OpenKey> = { ...openSlot, kind: DRAWING_SLOT_KIND };
 
+/** The address of an attached file, which the host gave it: stored and never graded, like an open answer. */
+export const fileSlot: SlotKind<OpenKey> = { ...openSlot, kind: FILE_SLOT_KIND };
+
 export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   textSlot,
   numberSlot,
@@ -392,4 +396,5 @@ export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   openSlot,
   writingSlot,
   drawingSlot,
+  fileSlot,
 ];

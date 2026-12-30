@@ -4,6 +4,7 @@ import {
   choiceSlot,
   countSlot,
   drawingSlot,
+  fileSlot,
   flagSlot,
   fractionSlot,
   letterSlot,
@@ -215,10 +216,10 @@ describe('letter slot', () => {
   });
 });
 
-describe('open, writing and drawing slots', () => {
+describe('open, writing, drawing and file slots', () => {
   it('are never graded: an empty key, no correct answer, no solution', () => {
-    const slots = [openSlot, writingSlot, drawingSlot];
-    expect(slots.map((slot) => slot.kind)).toEqual(['open', 'writing', 'drawing']);
+    const slots = [openSlot, writingSlot, drawingSlot, fileSlot];
+    expect(slots.map((slot) => slot.kind)).toEqual(['open', 'writing', 'drawing', 'file']);
     for (const slot of slots) {
       expect([slot.graded, slot.selection]).toEqual([false, false]);
       expect(slot.isKey({})).toBe(true);

@@ -1,8 +1,8 @@
 /**
  * Slot kinds: the open registry of grading semantics. The engine never switches on a kind; it asks the registered
  * SlotKind. Built-ins (engine): `text`, `number`, `fraction`, `math`, `choice`, `flag`, `mark`, `count`, `letter`, and
- * the ones stored for a teacher and never graded, `open` (text), `writing` (formatted text) and `drawing`.
- * Hosts and third parties may register more.
+ * the ones stored for a teacher and never graded, `open` (text), `writing` (formatted text), `drawing` and `file` (the
+ * address of an attached file). Hosts and third parties may register more.
  */
 import type { JsonObject } from './json.js';
 
@@ -18,9 +18,9 @@ export interface SlotKind<TKey extends JsonObject = JsonObject> {
   /** Whether an answer selects a selection slot; one that does not leaves it unselected. Default: only `'true'` does. */
   selects?(answer: string): boolean;
   /**
-   * False for a kind that is stored but never graded (the built-in `open`, `writing` and `drawing`): its slots belong to no scoring
-   * group, get no verdict and add nothing to the maximum, and only ungraded types (`graded: false`) produce them.
-   * Default true: graded types produce only graded kinds.
+   * False for a kind that is stored but never graded (the built-in `open`, `writing`, `drawing` and `file`): its slots
+   * belong to no scoring group, get no verdict and add nothing to the maximum, and only ungraded types
+   * (`graded: false`) produce them. Default true: graded types produce only graded kinds.
    */
   readonly graded?: boolean;
   /** Validates a stored key (compile output, or a key loaded from storage). */

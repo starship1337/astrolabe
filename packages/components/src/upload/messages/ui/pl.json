@@ -1,0 +1,10 @@
+{
+  "ui.photo": "Zrób zdjęcie",
+  "ui.limit": "{kinds, select, image {Zdjęcie} pdf {PDF} other {Zdjęcie albo PDF}}, najwyżej {size}.",
+  "ui.drop": "Możesz też przeciągnąć plik tutaj.",
+  "ui.attached": "{kind, select, image {Zdjęcie jest dołączone.} other {Plik jest dołączony.}}",
+  "ui.none": "Nie dołączono żadnego pliku.",
+  "ui.off": "Tu nie można dołączać plików. Pracę zrób na kartce i pokaż nauczycielowi.",
+  "ui.tooLarge": "Plik „{name}” ma {size}. Wybierz {kinds, select, image {zdjęcie} pdf {PDF} other {zdjęcie albo PDF}}, najwyżej {limit}.",
+  "ui.wrongType": "Nie można dołączyć pliku „{name}”. Wybierz {kinds, select, image {zdjęcie JPG, PNG, WebP, GIF albo AVIF} pdf {plik PDF} other {plik PDF albo zdjęcie JPG, PNG, WebP, GIF lub AVIF}}."
+}
