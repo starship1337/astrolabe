@@ -3,7 +3,7 @@
  * over four trees: the authoring kit's outline (the source), the engine (the view it compiles, `for` as opaque ids), the
  * TipTap surface (its nodes: the tag on each check, the automatic ones after their runs) and the player (the view in the
  * DOM: each check's row, the automatic rows, and which questions keep a Check of their own). They must agree on every
- * shape: a run of paragraphs, a heading in it, a list, columns, frames, tasks, speech bubbles, margin notes, a
+ * shape: a run of paragraphs, a heading in it, a list, columns, frames, tasks, steps, speech bubbles, margin notes, a
  * `for` that names a block question or one an earlier check has, a check with nothing above it, runs with no check at
  * all.
  */
@@ -43,8 +43,8 @@ const SHAPES: Readonly<Record<string, string>> = {
   'three sentences and no Check element: one automatic Check after the third': page(
     `<p>First ${gap('g1')}.</p><p>Second ${gap('g2')}.</p><p>Third ${gap('g3')}.</p>`,
   ),
-  'a frame and a task with its sub-tasks, each with a run of its own': page(
-    `<p>${gap('g1')}</p><astl-box><p>${gap('g2')} ${gap('g3')}</p></astl-box><astl-task id="t1"><p>${gap('g4')}</p><astl-subtask><p>${gap('g5')} ${gap('g6')}</p></astl-subtask></astl-task>`,
+  'a frame, a task with its sub-tasks and steps, each with a run of its own': page(
+    `<p>${gap('g1')}</p><astl-box><p>${gap('g2')} ${gap('g3')}</p></astl-box><astl-task id="t1"><p>${gap('g4')}</p><astl-subtask><p>${gap('g5')} ${gap('g6')}</p></astl-subtask></astl-task><astl-steps><astl-step><p>${gap('g7')} ${gap('g8')}</p></astl-step><astl-step><p>${gap('g9')}</p>${CHECK('c1')}</astl-step></astl-steps>`,
   ),
   'a dialogue in speech bubbles is the text around it': page(
     `<p>${gap('g1')}</p><astl-bubble speaker="Ola">Hi ${gap('g2')}!</astl-bubble><astl-bubble speaker="Ben" side="end">Oh, ${gap('g3')}.</astl-bubble>`,

@@ -184,6 +184,24 @@ describe('a Check element', () => {
     await expectNoSeriousViolations(player);
   });
 
+  it('the fields of one step share an automatic Check in it; the only field of a step has its own', async () => {
+    const field = (id: string) => `<astl-gap id="${id}" answer="a"></astl-gap>`;
+    const player = await mount(
+      PRACTICE_POLICY,
+      `<astl-doc lang="en"><astl-page id="p1"><p>${field('g1')}</p><astl-steps>
+<astl-materials><p>A pen, ${field('g2')} and ${field('g3')}</p></astl-materials>
+<astl-step><astl-step-title>One</astl-step-title><p>${field('g4')}</p><p>${field('g5')} ${field('g6')}</p></astl-step>
+<astl-step><p>${field('g7')}</p></astl-step></astl-steps></astl-page></astl-doc>`,
+    );
+    const shared = [...root(player).querySelectorAll<HTMLElement>('.astl-help[data-check="auto"]')];
+    expect(shared.map((row) => norm(row.querySelector('button')))).toEqual([
+      'Sprawdź 2 pytania',
+      'Sprawdź 3 pytania',
+    ]);
+    expect(shared.map((row) => row.parentElement?.localName)).toEqual(['astl-materials', 'astl-step']);
+    expect(ownChecks(player)).toEqual(['Sprawdź pole 1', 'Sprawdź pole 7']);
+  });
+
   it('does not show in a test or where practice checks everything at once', async () => {
     for (const policy of [TEST_POLICY, { ...PRACTICE_POLICY, checkScope: 'exercise' } as AttemptPolicy]) {
       const player = await mount(policy);

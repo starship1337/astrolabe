@@ -75,12 +75,15 @@ import {
   HINT_IMPORTANCES,
   helpPolicy,
   isUngradedElement,
+  MATERIALS_TAG,
   type MessageCatalog,
   PAGE_CHECK_ATTRIBUTE,
   type PlayerElementApi,
   planChecks,
   SCORE_BANDS_ATTRIBUTE,
   type ScoreAdvice,
+  STEP_TAG,
+  STEPS_TAG,
   type SubmitResponse,
   TASK_TAG,
   type Translate,
@@ -477,7 +480,11 @@ export function mountHelp(host: HelpHost): Help {
   const byElement = new Map<Element, HelpHost['mounted'][number]>(host.mounted.map((m) => [m.element, m]));
   const tree: CheckTree<Element> = {
     tag: (node) => node.localName,
-    children: (node) => Array.from(node.children),
+    // Steps stand in a list of the player's own (steps.ts), which the view does not have.
+    children: (node) =>
+      node.localName === STEPS_TAG
+        ? Array.from(node.querySelectorAll(`:scope > ${MATERIALS_TAG}, :scope > * > ${STEP_TAG}`))
+        : Array.from(node.children),
     component: (node) => {
       const mounted = byElement.get(node);
       if (mounted === undefined) return null;

@@ -533,8 +533,10 @@ const BUDGETS = {
   // of their own, which rubrics share, came to 37.6 / 13.6. 37.75 / 13.75 until 2026-12-30: how much a hint matters
   // (read from the view, a part and a look of its own on the button, the note and the label, the star, the words in en
   // and pl) came to 39.2 / 14.1. 39.5 / 14.25 until 2026-12-30: advice by score (its box in a page's row and in the
-  // result, its text cleaned and said, which check completes the others) came to 41.4 / 14.7.
-  help: { raw: 41.5 * KIB, gzip: 14.75 * KIB },
+  // result, its text cleaned and said, which check completes the others) came to 41.4 / 14.7. 41.5 / 14.75 until
+  // 2026-12-30: the steps found in the list the player draws them in, so that the fields of one share a Check, came to
+  // 41.5 / 14.7, a few bytes over.
+  help: { raw: 41.75 * KIB, gzip: 14.75 * KIB },
   // Everything a view with rubrics downloads after the first load: its module (the button, the model answer and the
   // list to tick, their look and their words in en and pl) and the rows under a question it shares with the help.
   // Measured 17.3 / 7.6 on 2026-12-24. 17.5 / 7.75 until 2026-12-25: a place under each question for the host's own
