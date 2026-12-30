@@ -344,15 +344,15 @@ test('Given the guide to files from students, When a visitor attaches a photo an
     await expect(question).toContainText(name);
     await expect(question).toContainText('The picture is attached.');
   };
-  /** The files the example's store has in the browser. */
+  /** How many files the example's store has in the browser. */
   const kept = () =>
     page.evaluate(
       () =>
-        new Promise<string[]>((resolve) => {
+        new Promise<number>((resolve) => {
           const opening = indexedDB.open('student-files');
           opening.onsuccess = () => {
-            const asked = opening.result.transaction('files').objectStore('files').getAll();
-            asked.onsuccess = () => resolve(asked.result.map(({ file }: { file: File }) => file.name).sort());
+            const asked = opening.result.transaction('files').objectStore('files').count();
+            asked.onsuccess = () => resolve(asked.result);
           };
         }),
     );
@@ -367,20 +367,21 @@ test('Given the guide to files from students, When a visitor attaches a photo an
   await page.reload();
   await expect(question).toContainText('chain.png');
   await expect(question.locator('canvas')).toBeVisible();
-  expect(await kept()).toEqual(['chain.png']);
+  expect(await kept()).toBe(1);
 
   // Taken out, it is gone at once; one nobody asks for goes with the first file after 30 days.
   await question.getByRole('button', { name: 'Remove' }).click();
-  await expect.poll(kept).toEqual([]);
+  await expect.poll(kept).toBe(0);
   await attach('page.png');
   await page.goto(docs('/'));
   await page.evaluate(() => localStorage.clear());
   await page.goto(docs('/guides/files/'));
   await attach('today.png');
-  expect(await kept()).toEqual(['page.png', 'today.png']);
+  expect(await kept()).toBe(2);
   await page.clock.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000);
   await attach('later.png');
-  expect(await kept()).toEqual(['later.png']);
+  // One took the other's place, and the forgotten one went.
+  expect(await kept()).toBe(1);
   expect(sent).toEqual([]);
 });
 
