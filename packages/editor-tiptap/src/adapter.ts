@@ -25,6 +25,7 @@ import { NodeSelection, type Selection, TextSelection, type Transaction } from '
 import {
   BADGE,
   BOX,
+  BUBBLE,
   CHECK_NODE,
   contentCount,
   contentEnd,
@@ -303,7 +304,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   const allowed = (): readonly EditorFormat[] => {
     const current = editor.state.selection;
     if (current instanceof NodeSelection && isElement(current.node)) return [];
-    if (hasField(current, childTags)) return MARKS;
+    // Nor in a speech bubble, a line of its own: a heading or a list made of it would forget who speaks.
+    if (hasField(current, { has: (name) => name === BUBBLE || childTags.has(name) })) return MARKS;
     for (let depth = current.$from.depth; depth > 0; depth--) {
       const node = current.$from.node(depth);
       if (isComponent(node)) return types.get(node.type.name)?.content === 'flow' ? FORMATS : MARKS;

@@ -16,6 +16,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  BUBBLE_TAG,
   CAPTION_TAG,
   CHART_TAG,
   COLUMN_TAG,
@@ -51,6 +52,7 @@ import {
   BOX,
   BOX_LABEL,
   BOX_TITLE,
+  BUBBLE,
   contentCount,
   INK,
   INSTRUCTION,
@@ -62,6 +64,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import { bubbleAt, bubbleState, editBubbleIn } from './bubbles.js';
 import { CHART, chartAt, chartState, editChartIn } from './charts.js';
 import { DIAGRAM, diagramAt, diagramState, editDiagramIn, isDiagramNode } from './diagrams.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
@@ -91,9 +94,20 @@ const INSERTED: ReadonlyMap<string, string> = new Map([
   [BOX_TAG, BOX],
   [TASK_TAG, TASK],
   [STEPS_TAG, STEPS],
+  [BUBBLE_TAG, BUBBLE],
   [TABLE_TAG, TABLE],
   [DIAGRAM_TAG, DIAGRAM],
   [CHART_TAG, CHART],
+]);
+
+/** The tags of the text blocks with nodes of their own that hold their attributes, by the name of the node. */
+const TEXT_TAGS: ReadonlyMap<string, string> = new Map([
+  [BOX_TITLE, BOX_TITLE_TAG],
+  [BOX_LABEL, BOX_LABEL_TAG],
+  [INSTRUCTION, INSTRUCTION_TAG],
+  [TASK_LABEL, TASK_LABEL_TAG],
+  [STEP_TITLE, STEP_TITLE_TAG],
+  [BUBBLE, BUBBLE_TAG],
 ]);
 
 /** A node's attributes that hold `style` and `class`: a record (`attributes`, or a figure's), or `null`: the node's own. */
@@ -353,31 +367,21 @@ export function createStyles(
     return true;
   };
 
-  /** The text block `node` as a target, with what holds its style. */
+  /** The text block `node` as a target, with what holds its style; a speech bubble is one of its own kind. */
   const blockPlace = (node: PMNode, pos: number): Place => {
     const figure = node.type.name === FIGURE;
     const rich = node.type.name === 'paragraph' || node.type.name === 'heading';
     return {
-      kind: 'block',
+      kind: node.type.name === BUBBLE ? 'bubble' : 'block',
       tag: figure
         ? CAPTION_TAG
         : node.type.name === 'paragraph'
           ? 'p'
           : node.type.name === 'heading'
             ? `h${node.attrs.level as number}`
-            : node.type.name === BOX_TITLE
-              ? BOX_TITLE_TAG
-              : node.type.name === BOX_LABEL
-                ? BOX_LABEL_TAG
-                : node.type.name === INSTRUCTION
-                  ? INSTRUCTION_TAG
-                  : node.type.name === TASK_LABEL
-                    ? TASK_LABEL_TAG
-                    : node.type.name === STEP_TITLE
-                      ? STEP_TITLE_TAG
-                      : isDiagramNode(node)
-                        ? DIAGRAM_NODE_TAG
-                        : (tableTagOf(node) ?? tagOf(node)),
+            : isDiagramNode(node)
+              ? DIAGRAM_NODE_TAG
+              : (TEXT_TAGS.get(node.type.name) ?? tableTagOf(node) ?? tagOf(node)),
       pos,
       node,
       holder: figure ? 'caption' : rich ? null : 'attributes',
@@ -438,6 +442,7 @@ export function createStyles(
           node: selected,
           holder: 'attributes',
         });
+      else if (selected.type.name === BUBBLE) out.push(blockPlace(selected, selection.from));
       else if (selected.type.name === TABLE)
         out.push({
           kind: 'table',
@@ -494,6 +499,8 @@ export function createStyles(
         out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === STEPS)
         out.push({ kind: 'steps', tag: STEPS_TAG, pos, node, holder: 'attributes' });
+      // With the cursor in its words, it is there already.
+      else if (node.type.name === BUBBLE && selected !== null) out.push(blockPlace(node, pos));
       else if (node.type.name === TABLE) {
         // A chart's table: the chart first, its own form before its table's.
         const around = depth > 1 ? $from.node(depth - 1) : null;
@@ -514,7 +521,11 @@ export function createStyles(
 
   /** The targets of a kind: every text block of the selection, or the one element around the cursor. */
   const placesOf = (state: EditorState, kind: EditorStyleTargetKind): Place[] => {
-    const first = places(state).find((place) => place.kind === kind);
+    const all = places(state);
+    // A speech bubble is the text block of its words too, for what sets those (the toolbar's alignment and spacing).
+    const first =
+      all.find((place) => place.kind === kind) ??
+      (kind === 'block' ? all.find((place) => place.kind === 'bubble') : undefined);
     if (first === undefined) return [];
     if (kind !== 'block') return [first];
     const { from, to } = state.selection;
@@ -899,7 +910,7 @@ export function createStyles(
       insert(html);
       if (editor.state.doc === before) return false;
       // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title),
-      // task (its instruction), steps (the first one's title) or table (its first cell).
+      // task (its instruction), steps (the first one's title) or table (its first cell); into the words of a bubble.
       const tag = /^\s*<([\w-]+)/.exec(html)?.[1]?.toLowerCase() ?? '';
       const name = INSERTED.get(tag) ?? LAYOUT;
       const { $from } = editor.state.selection;
@@ -917,7 +928,7 @@ export function createStyles(
         return true;
       }
       const start = at;
-      let target: number | null = null;
+      let target: number | null = layout.isTextblock ? start + 1 + layout.content.size : null;
       layout.descendants((node, pos) => {
         if (target === null && node.isTextblock && node.content.size === 0) target = start + 1 + pos + 1;
         return target === null;
@@ -934,11 +945,12 @@ export function createStyles(
       }
       const tr = editor.state.tr;
       if (target !== null) tr.setSelection(TextSelection.create(tr.doc, target));
-      // A layout that ends its page leaves nowhere to go on writing: a line after it, in the same step.
+      // A layout that ends its page leaves nowhere to go on writing: a line after it, in the same step. Enter leads on
+      // from a bubble.
       const end = start + layout.nodeSize;
       const paragraph = editor.schema.nodes.paragraph;
       const $end = tr.doc.resolve(end);
-      if ($end.index() === contentCount($end.parent) && paragraph !== undefined)
+      if (!layout.isTextblock && $end.index() === contentCount($end.parent) && paragraph !== undefined)
         tr.insert(end, paragraph.create());
       editor.view.dispatch(tr);
       // What is written in it next is an undo step of its own, however fast it follows.
@@ -995,6 +1007,21 @@ export function createStyles(
           ? edit === 'add' || edit === 'unwrap' || edit === 'delete'
           : 'materials' in edit && edit.materials;
       if (done && writes) editor.view.focus();
+      else if (done) forgetPageSelection(editor);
+      return done;
+    },
+    bubble() {
+      if (editor.isDestroyed) return null;
+      const at = bubbleAt(editor.state);
+      return at === null ? null : bubbleState(editor.state.doc, at);
+    },
+    editBubble(edit) {
+      const at = bubbleAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editBubbleIn(tr, at, edit));
+      // The next bubble takes the cursor, to be written in; the bubble gone, the text. The look, who speaks and the order
+      // keep the focus in the form, for the next.
+      if (done && (edit === 'add' || edit === 'unwrap' || edit === 'delete')) editor.view.focus();
       else if (done) forgetPageSelection(editor);
       return done;
     },

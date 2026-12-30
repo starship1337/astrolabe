@@ -34,6 +34,7 @@ import {
 } from '../authoring.js';
 import { scanElements } from '../scan.js';
 import {
+  BUBBLE_SOURCE,
   FRAME_SOURCE,
   LAYOUTS,
   type LayoutName,
@@ -118,6 +119,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   [
     'steps',
     svg`<path d="M5 2.5a2.25 2.25 0 1 1 0 4.5a2.25 2.25 0 1 1 0-4.5zM5 13a2.25 2.25 0 1 1 0 4.5a2.25 2.25 0 1 1 0-4.5zM5 7v6"/><path d="M10 4.75h7.5M10 15.25h7.5"/><path d="M10 8.5h5" opacity="0.45"/>`,
+  ],
+  // A speech bubble: who speaks (a head over shoulders), and the box of what they say, its tail to them.
+  [
+    'bubble',
+    svg`<path d="M4 9.5a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5zM1 17.5a3 3 0 0 1 6 0"/><path d="M9 3.5h7a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5L8 13.5V5A1.5 1.5 0 0 1 9 3.5z"/><path d="M10.75 6.5h4M10.75 8.75h2.5" opacity="0.45"/>`,
   ],
   // A table: a box of rows and columns, its header row apart.
   [
@@ -647,6 +653,18 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts a speech bubble at the cursor (`EditorStyles.insertLayout`), the cursor in its words; with the cursor in one,
+   * the answer to it, after it on the other side (`EditorStyles.editBubble`). Returns the HTML of an empty bubble, or null
+   * without an editor or one that cannot.
+   */
+  insertBubble(): string | null {
+    const styles = this.adapter?.style;
+    if (styles?.editBubble?.('add') !== true && styles?.insertLayout(BUBBLE_SOURCE) !== true) return null;
+    this.#inserted(BUBBLE_SOURCE);
+    return BUBBLE_SOURCE;
+  }
+
+  /**
    * Inserts a task at the cursor (`insertTask`), with a fresh id, the cursor in its instruction. Returns its HTML, or null
    * without an editor or one that cannot.
    */
@@ -1148,6 +1166,16 @@ export class AstlInsertMenu extends AuthoringElement {
               { content: 'steps' },
               () => {
                 this.insertSteps();
+              },
+            ),
+            this.#button(
+              'block',
+              'bubble',
+              this.t('insert.bubble'),
+              this.t('insert.bubble.description'),
+              { content: 'bubble' },
+              () => {
+                this.insertBubble();
               },
             ),
             sheet

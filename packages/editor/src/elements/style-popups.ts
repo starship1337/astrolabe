@@ -22,7 +22,7 @@ import {
   unsafeCSS,
 } from 'lit';
 import type { Authoring } from '../authoring.js';
-import { type EditorFont, styleMapOf } from '../style-model.js';
+import { blockTarget, type EditorFont, styleMapOf } from '../style-model.js';
 import { colorControl, colorStyles } from './color-control.js';
 import { type StyleOpen, targetMessage } from './style-load.js';
 
@@ -329,7 +329,7 @@ export function stylePopup(context: StylePopupContext): TemplateResult {
   if (popup === 'ink') return inkMenu(context);
   const { text } = styles;
   const none = { value: null, label: t('toolbar.default') };
-  const block = styleMapOf(styles.targets.find((target) => target.kind === 'block')?.style ?? '');
+  const block = styleMapOf(blockTarget(styles)?.style ?? '');
   const number = (value: string | undefined) =>
     value === undefined ? null : String(Number.parseFloat(value));
   if (popup === 'font')

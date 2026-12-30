@@ -143,6 +143,8 @@ export const EngineIssue = {
    * between them, or a step outside steps. The content is still validated, where it stands.
    */
   STEPS_INVALID: 'STEPS_INVALID',
+  /** A speech bubble with no `speaker` and no picture with an `alt` before its words: who speaks? (warning). */
+  BUBBLE_SPEAKER_MISSING: 'BUBBLE_SPEAKER_MISSING',
   /**
    * A table of the wrong shape: a part out of its place (a cell outside a row, a row outside a table), text or another
    * element between rows and cells, rows that cover different columns, a span past its rows, no rows at all.

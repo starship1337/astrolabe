@@ -197,7 +197,8 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
  * a rubric, and a question's hint with it (its box, a field's "?" after it), is UI text in the UI language (`locale`);
  * its hints, feedback, criteria and model answer carry their element's language when they show. So are the words a
  * diagram's node says after its own (how it hangs on the others), a chart's summary and the button that shows its table,
- * and a step's number in words. The heading of what to get ready for steps is in the language of the content.
+ * a step's number in words, and "says:" after who speaks in a bubble. The heading of what to get ready for steps is in
+ * the language of the content.
  */
 export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
@@ -210,6 +211,8 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
     expect(words.lang, 'chart words lang').toBe(locale);
   for (const said of doc.querySelectorAll<HTMLElement>('astl-step > .astl-vh'))
     expect(said.lang, 'step number lang').toBe(locale);
+  for (const says of doc.querySelectorAll<HTMLElement>('.astl-bubble-who > .astl-vh'))
+    expect(says.lang, 'speech bubble lang').toBe(locale);
   for (const head of doc.querySelectorAll<HTMLElement>('.astl-materials-head'))
     expect(head.lang, 'materials heading lang').toBe(model.metadata.lang);
   const template = document.createElement('template');
@@ -226,7 +229,7 @@ export function expectContentLanguage(mounted: Mounted, locale: string): void {
           !el.classList.contains('astl-chart-summary') &&
           !el.classList.contains('astl-chart-toggle') &&
           !el.classList.contains('astl-materials-head') &&
-          !el.matches('astl-step > .astl-vh') &&
+          !el.matches('astl-step > .astl-vh, .astl-bubble-who > .astl-vh') &&
           !el.closest(ROWS),
       )
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);
@@ -283,7 +286,13 @@ export function expectLayout(mounted: Mounted, where: string): void {
       (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim(),
     );
     if (!hasText && !['label', 'button', 'legend'].includes(el.localName)) continue;
-    expect(el.scrollWidth, `${name} text clipped horizontally`).toBeLessThanOrEqual(el.clientWidth + 1);
+    // A speech bubble's tail reaches out of the box of its words, to who speaks at the end of the row: it is no text.
+    const tail = el.matches('.astl-bubble-words')
+      ? Math.max(0, -parseFloat(getComputedStyle(el, '::after').insetInlineEnd))
+      : 0;
+    expect(el.scrollWidth - tail, `${name} text clipped horizontally`).toBeLessThanOrEqual(
+      el.clientWidth + 1,
+    );
     if (style.overflowY !== 'visible')
       expect(el.scrollHeight, `${name} text clipped vertically`).toBeLessThanOrEqual(el.clientHeight + 1);
   }

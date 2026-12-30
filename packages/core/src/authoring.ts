@@ -4,7 +4,7 @@
  * CKEditor, Lexical, a plain textarea) plugs in by implementing EditorAdapter. The kit builds inspectors, insert
  * menus, issue lists and previews on top of this contract.
  */
-import type { InkShape, Paper } from './content.js';
+import type { BubbleSide, InkShape, Paper } from './content.js';
 import type { FormulaNotation } from './formula.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { ComponentManifest } from './manifest.js';
@@ -379,7 +379,8 @@ export interface EditorInsertOptions {
 /**
  * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
  * block with the cursor (a paragraph, a heading, a caption, an option, a table's cell), a component, a column, a
- * layout, a frame (`astl-box`), steps (`astl-steps`), a selected horizontal rule or a table.
+ * layout, a frame (`astl-box`), steps (`astl-steps`), a speech bubble (`astl-bubble`), a selected horizontal rule or a
+ * table.
  */
 export type EditorStyleTargetKind =
   | 'picture'
@@ -390,6 +391,7 @@ export type EditorStyleTargetKind =
   | 'layout'
   | 'frame'
   | 'steps'
+  | 'bubble'
   | 'rule'
   | 'table'
   | 'diagram'
@@ -492,11 +494,12 @@ export interface EditorStyles {
    */
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
   /**
-   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, steps, `<astl-steps>`, one table or one
-   * diagram, `<astl-diagram>`) as `insert` does, the cursor in its first empty block (a new frame's: its title; steps':
-   * the title of the first; a table's: its first cell; a diagram's: the end of its first node). A frame never goes into a
-   * frame, nor a layout into a frame in a column, nor steps, a frame, a layout or a task into steps, nor a table into a
-   * table, nor a diagram into a diagram: from inside one, it goes after it.
+   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, steps, `<astl-steps>`, a speech bubble,
+   * `<astl-bubble>`, one table or one diagram, `<astl-diagram>`) as `insert` does, the cursor in its first empty block (a
+   * new frame's: its title; steps': the title of the first; a bubble's: its words; a table's: its first cell; a
+   * diagram's: the end of its first node). A frame never goes into a frame, nor a layout into a frame in a column, nor
+   * steps, a frame, a layout or a task into steps, nor a table into a table, nor a diagram into a diagram, nor anything
+   * into a bubble: from inside one, it goes after it.
    */
   insertLayout(html: string): boolean;
   /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
@@ -542,6 +545,18 @@ export interface EditorStyles {
    * without steps at the cursor, for what they already have or for a command `EditorStepsState.can` says no to.
    */
   editSteps?(edit: EditorStepsEdit): boolean;
+  /** The speech bubble (`astl-bubble`) the cursor is in, or null. Absent: the editor cannot change one once inserted. */
+  bubble?(): EditorBubbleState | null;
+  /**
+   * Changes the speech bubble the cursor is in, in one undo step: one of its attributes to a value, or to its default
+   * (null); the speaker's picture (null: none; the same file keeps its other attributes); `add` puts the next bubble of
+   * the dialogue after it, the cursor in it: on the other side, with the name, the picture and the look of the last
+   * bubble there, if any; `up` and `down` change its place with the bubble before or after it; `unwrap` makes its words
+   * a paragraph; `delete` removes it with its words (a host asks first when it holds any). Returns false, changing
+   * nothing, without a bubble at the cursor, for what it already has or for a command `EditorBubbleState.can` says no
+   * to.
+   */
+  editBubble?(edit: EditorBubbleEdit): boolean;
   /** The table the cursor is in, or null. Absent: the editor cannot change a table once inserted. */
   table?(): EditorTableState | null;
   /**
@@ -612,6 +627,44 @@ export interface EditorStepsState {
   /** Whether each command would change them now, at the step with the cursor. */
   readonly can: Readonly<Record<EditorStepsCommand, boolean>>;
   /** Whether they hold nothing: they can go without asking. */
+  readonly empty: boolean;
+}
+
+/** A command on a speech bubble (`EditorStyles.editBubble`). */
+export type EditorBubbleCommand = 'add' | 'up' | 'down' | 'unwrap' | 'delete';
+
+/**
+ * The speaker's picture in a speech bubble: its address (empty for a figure its author drew), its alt text (empty:
+ * decorative) and its size, when known.
+ */
+export interface EditorBubblePicture {
+  readonly src: string;
+  readonly alt: string;
+  readonly width?: number;
+  readonly height?: number;
+}
+
+/** The attributes of a speech bubble that `EditorStyles.editBubble` changes (`BUBBLE_ATTRIBUTES`). */
+export type EditorBubbleAttribute = 'speaker' | 'side' | 'palette';
+
+/** What `EditorStyles.editBubble` does to the speech bubble at the cursor. */
+export type EditorBubbleEdit =
+  | EditorBubbleCommand
+  | { readonly attribute: EditorBubbleAttribute; readonly value: string | null }
+  | { readonly picture: EditorBubblePicture | null };
+
+/** The speech bubble at the cursor (`EditorStyles.bubble`). */
+export interface EditorBubbleState {
+  /** Who speaks, as written; empty without a name. */
+  readonly speaker: string;
+  /** The side the speaker stands on. */
+  readonly side: BubbleSide;
+  /** Its palette slot (null: the look of the page). */
+  readonly palette: number | null;
+  readonly picture: EditorBubblePicture | null;
+  /** Whether each command would change it now. */
+  readonly can: Readonly<Record<EditorBubbleCommand, boolean>>;
+  /** Whether it holds no words: it can go without asking. */
   readonly empty: boolean;
 }
 

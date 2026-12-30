@@ -1,0 +1,42 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-bubble[1]"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-bubble[1]"
+  },
+  {
+    "code": "BUBBLE_SPEAKER_MISSING",
+    "severity": "warning",
+    "path": "astl-doc > astl-bubble[2]"
+  },
+  {
+    "code": "BUBBLE_SPEAKER_MISSING",
+    "severity": "warning",
+    "path": "astl-doc > astl-bubble[3]"
+  },
+  {
+    "code": "ELEMENT_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-bubble[4] > p[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-bubble[4] > astl-bubble[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-bubble[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-bubble[5] > astl-choice#pet"
+  }
+]

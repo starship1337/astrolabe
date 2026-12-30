@@ -31,6 +31,7 @@ import {
   BOX,
   BOX_LABEL,
   BOX_TITLE,
+  BUBBLE,
   cursorFrom,
   deleteBlockIn,
   headCount,
@@ -189,7 +190,7 @@ export function editFrameIn(tr: Transaction, at: FrameAt, edit: EditorFrameEdit)
 /**
  * The frame whose settings the selection brings, as the style targets list it: the frame selected whole, or the one
  * with the cursor in its title, its tag or its own text, when nothing of its own is between: no component, figure,
- * layout, steps, task or table there, no inline component next to the cursor. Null otherwise.
+ * layout, steps, task, speech bubble or table there, no inline component next to the cursor. Null otherwise.
  */
 export function currentFrameAt(
   state: Pick<EditorState, 'selection'>,
@@ -211,6 +212,7 @@ export function currentFrameAt(
       node.type.name === LAYOUT ||
       node.type.name === STEPS ||
       node.type.name === TASK ||
+      node.type.name === BUBBLE ||
       node.type.name === TABLE ||
       isComponent(node)
     )

@@ -25,6 +25,7 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
+  BUBBLE,
   cursorFrom,
   deleteBlockIn,
   MATERIALS,
@@ -227,12 +228,12 @@ export function editStepsIn(tr: Transaction, at: StepsAt, edit: EditorStepsEdit)
 }
 
 /** What between the cursor and the steps has settings of its own: from in there, the steps' are not the cursor's. */
-const BETWEEN: ReadonlySet<string> = new Set([FIGURE, TABLE, DIAGRAM, CHART]);
+const BETWEEN: ReadonlySet<string> = new Set([FIGURE, BUBBLE, TABLE, DIAGRAM, CHART]);
 
 /**
  * The steps whose settings the selection brings, as the style targets list them: the steps selected whole, or the ones
- * with the cursor in a title or their own text, when nothing of its own is between: no component, figure, table,
- * diagram or chart there, no inline component next to the cursor. Null otherwise.
+ * with the cursor in a title or their own text, when nothing of its own is between: no component, figure, speech
+ * bubble, table, diagram or chart there, no inline component next to the cursor. Null otherwise.
  */
 export function currentStepsAt(
   state: Pick<EditorState, 'selection'>,

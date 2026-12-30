@@ -1,5 +1,6 @@
 export { badgeCss } from './badge.js';
 export { BOX_ICON_PATHS, boxCss } from './box.js';
+export { BUBBLE_PLACE, bubbleCss } from './bubble.js';
 export { builtInStyleTemplates } from './built-in-templates.js';
 export { chartCss } from './chart.js';
 export { tokensCss } from './css.js';

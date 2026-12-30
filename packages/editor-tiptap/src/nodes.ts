@@ -28,6 +28,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  BUBBLE_TAG,
   CAPTION_TAG,
   CHART_TAG,
   CHECK_FOR_ATTRIBUTE,
@@ -151,8 +152,10 @@ import {
   BOX,
   BOX_LABEL,
   BOX_TITLE,
+  BUBBLE,
   blocksExtension,
   CHECK_NODE,
+  COPIES,
   contentCount,
   contentEnd,
   cursorFrom,
@@ -179,6 +182,14 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import {
+  breakBubbleIn,
+  breakLineIn,
+  bubbleAt,
+  bubbleStyle,
+  bubblesExtension,
+  joinBubbleIn,
+} from './bubbles.js';
 import { CHART, chartsExtension } from './charts.js';
 import {
   arrowFromNode,
@@ -196,8 +207,8 @@ import { BOX_EMPTY, BOX_ICON, framesExtension, isEmptyFrame, specIn } from './fr
 import { currentLayoutExtension, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import {
+  drawnIdIn,
   drawnIn,
-  elementAttributes,
   FIGURE,
   figureAlt,
   languageAt,
@@ -209,7 +220,7 @@ import {
   pictureText,
 } from './pictures.js';
 import { addBandIn, bandsOf, removeBandIn, SCORE_BAND, SCORE_BANDS, setRangeIn } from './score-bands.js';
-import { inert, STEP_LIST_CLASS } from './source.js';
+import { BUBBLE_WORDS_CLASS, firstIn, inert, pictureFirstIn, STEP_LIST_CLASS } from './source.js';
 import { keepBoxesWhole, lineAtEnd, SPANS } from './spans.js';
 import { isBlank, stepsExtension } from './steps.js';
 import { setPlacedStyle } from './style.js';
@@ -2445,8 +2456,27 @@ const pictureSpec = (attributes: Attributes, drawing: string | null): DOMOutputS
   drawing === null ? ['img', { ...attributes }] : [DRAWN_FIGURE_TAG, { ...attributes }, drawing];
 
 /**
- * A figure its author drew, as the page has it: the player's element, which loads the first time one shows. Named by
- * what students hear of it. A drawing that cannot be read says so in its place, as a picture that cannot show does.
+ * Shows a drawing in `figure`, the player's element in `place`, which loads the first time one shows, named by what
+ * students hear of it. In a moment: the view is on the page then, in the language of its place.
+ */
+function showDrawing(
+  authoring: Authoring,
+  figure: Element,
+  place: Element,
+  attributes: Attributes,
+  drawing: string,
+): void {
+  mirror(figure, attributes, [PAPER_ATTRIBUTE, 'lang']);
+  queueMicrotask(() => {
+    figure.setAttribute('alt', figureAlt(authoring, attributes, drawing, languageAt(place)));
+    figure.setAttribute('drawing', drawing);
+    void import('@astl/player/figure').then(({ loadFigures }) => loadFigures(place));
+  });
+}
+
+/**
+ * A figure its author drew, as the page has it (`showDrawing`). A drawing that cannot be read says so in its place, as a
+ * picture that cannot show does.
  */
 function drawnView(authoring: Authoring, tag: 'span' | 'div') {
   const dom = document.createElement(tag);
@@ -2465,14 +2495,8 @@ function drawnView(authoring: Authoring, tag: 'span' | 'div') {
       return;
     }
     label.remove();
-    mirror(figure, attributes, [PAPER_ATTRIBUTE, 'lang']);
     dom.prepend(figure);
-    // In a moment: the view is on the page then, in the language of its place.
-    queueMicrotask(() => {
-      figure.setAttribute('alt', figureAlt(authoring, attributes, drawing, languageAt(dom)));
-      figure.setAttribute('drawing', drawing);
-      void import('@astl/player/figure').then(({ loadFigures }) => loadFigures(dom));
-    });
+    showDrawing(authoring, figure, dom, attributes, drawing);
   };
   return { dom, render };
 }
@@ -2494,10 +2518,10 @@ export interface PictureHooks {
   /** A picture file was pasted or dropped, but there is no upload: say why nothing was inserted. */
   refuse(): void;
   /**
-   * Opens the style form of the selected picture, figure or component (`<astl-editor>`: as its toolbar's style menu
-   * does).
+   * Opens the style form of the selected picture, figure or component, or of the speech bubble with the cursor
+   * (`<astl-editor>`: as its toolbar's style menu does).
    */
-  style?(kind: 'picture' | 'figure' | 'component'): void;
+  style?(kind: 'picture' | 'figure' | 'component' | 'bubble'): void;
   /**
    * Opens the help for students of the component at the cursor at a part, from a tag on its frame (`<astl-editor>`:
    * `astl-help-open`, else its inspector).
@@ -3220,10 +3244,10 @@ const PAGE = 'astlPage';
 const HOLDERS: ReadonlySet<string> = new Set([PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK, MATERIALS, STEP]);
 
 /**
- * What a page or a document without pages holds: blocks, layouts, frames, steps, help for students and Check elements. A
- * reference sheet too: what may not stand there is kept as written, for the issues to name it.
+ * What a page or a document without pages holds: blocks, layouts, frames, steps, speech bubbles, help for students and
+ * Check elements. A reference sheet too: what may not stand there is kept as written, for the issues to name it.
  */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${HELP} | ${CHECK})+`;
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -3259,7 +3283,7 @@ const layoutNodes: readonly Node[] = [
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: `(block | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
+    content: `(block | ${BOX} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -3294,14 +3318,9 @@ function boxIcon(name: string | undefined): SVGSVGElement | null {
 function withHead(head: string): (dom: globalThis.Node) => HTMLElement {
   return (dom) => {
     const element = dom as HTMLElement;
-    const first = [...element.childNodes].find(
-      (node) =>
-        node.nodeType === globalThis.Node.ELEMENT_NODE ||
-        (node.nodeType === globalThis.Node.TEXT_NODE && /[^ \t\n\f\r]/.test(node.textContent ?? '')),
-    );
-    if ((first as Element | undefined)?.localName !== head) {
-      element.insertBefore(element.ownerDocument.createElement(head), first ?? null);
-    }
+    const first = firstIn(element);
+    if ((first as Element | null)?.localName !== head)
+      element.insertBefore(element.ownerDocument.createElement(head), first);
     return element;
   };
 }
@@ -3387,7 +3406,7 @@ const titleView =
 const boxNodes: readonly Node[] = [
   Node.create({
     name: BOX,
-    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${CHECK})+`,
+    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${STEPS} | ${TASK} | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     addKeyboardShortcuts() {
@@ -3637,7 +3656,7 @@ const stepsNodes = (authoring: Authoring): readonly Node[] => [
   }),
   Node.create({
     name: STEP,
-    content: `${STEP_TITLE} (block | ${DIAGRAM} | ${CHECK})+`,
+    content: `${STEP_TITLE} (block | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -3679,6 +3698,177 @@ function mirror(dom: Element, attributes: Attributes, names: readonly string[]):
   }
 }
 
+/** A speech bubble where the format lets one stand; a snippet, or what is pasted, is in a `div` or a `body`. */
+const BUBBLE_IN_PLACE = `:is(${[
+  'astl-doc',
+  'astl-page',
+  REFERENCE_TAG,
+  `${COLUMNS_TAG} > ${COLUMN_TAG}`,
+  BOX_TAG,
+  TASK_TAG,
+  SUBTASK_TAG,
+  STEP_TAG,
+  'div',
+  'body',
+].join()}) > ${BUBBLE_TAG}`;
+
+/**
+ * The view of a speech bubble: the player's parts, drawn by the same stylesheet: who speaks, and the box of the words,
+ * which an author's style dresses, all but where the bubble stands (`bubbleStyle`). Who speaks is no text of the page: a
+ * press there puts the cursor in the bubble and opens its form (`edit`), which sets it. The box draws its tail with both
+ * of its pseudo-elements, so the words are in an element of their own, with their placeholder.
+ */
+const bubbleView =
+  (authoring: Authoring, edit?: () => void): NonNullable<NodeConfig['addNodeView']> =>
+  () =>
+  ({ node, getPos, editor }) => {
+    const t = (key: string) => authoring.t(EDITOR_NAMESPACE, key);
+    const part = (tag: 'span' | 'div', name: string, parent: HTMLElement): HTMLElement => {
+      const el = parent.appendChild(document.createElement(tag));
+      el.className = `astl-bubble-${name}`;
+      return el;
+    };
+    const dom = document.createElement(BUBBLE_TAG);
+    const who = part('span', 'who', dom);
+    who.contentEditable = 'false';
+    who.title = t('style.target.bubble');
+    const box = part('div', 'words', part('div', 'say', dom));
+    box.setAttribute('role', 'blockquote');
+    const contentDOM = box.appendChild(document.createElement('div'));
+    contentDOM.dataset.placeholder = t('surface.bubbleWords');
+    const paint = painter(box, BUBBLE_TAG);
+    /** The speaker's picture, an empty round in its place when it cannot show, and their name, or what to write. */
+    const showSpeaker = (name: string, face: Attributes | null) => {
+      who.replaceChildren();
+      if (face !== null) {
+        const { src = '', alt = '', drawing } = face;
+        const tag = drawing === undefined ? 'img' : DRAWN_FIGURE_TAG;
+        const shown =
+          drawing === undefined
+            ? src.trim() !== '' && authoring.urlPolicy(src, { tag: 'img', attribute: 'src' })
+            : readDrawing(drawing) !== null;
+        const picture = document.createElement(shown ? tag : 'span');
+        painter(picture, tag)(face);
+        picture.classList.add('astl-bubble-face');
+        who.append(picture);
+        if (picture instanceof HTMLImageElement)
+          Object.assign(picture, { draggable: false, referrerPolicy: 'no-referrer', alt, src });
+        else if (shown) showDrawing(authoring, picture, who, face, drawing as string);
+        else if (drawing === undefined)
+          picture.title = `${pictureText(authoring, alt)} ${t('surface.picture.blocked')}`;
+        else picture.title = t('surface.figure.broken');
+      }
+      if (name === '' && face !== null) return;
+      const label = part('span', 'name', who);
+      label.textContent = name === '' ? t('surface.bubbleSpeaker') : name;
+      if (name === '') Object.assign(label, { lang: authoring.locale, dir: directionOf(authoring.locale) });
+      label.toggleAttribute('data-empty', name === '');
+    };
+    let shown: PMNode['attrs'] | null = null;
+    const render = (next: PMNode) => {
+      contentDOM.toggleAttribute('data-empty', next.content.size === 0);
+      // Only what is said changed: the picture is not loaded again at every key.
+      if (next.attrs === shown) return;
+      shown = next.attrs;
+      const attributes = next.attrs.attributes as Attributes;
+      const { place, box: dress } = bubbleStyle(attributes.style ?? '');
+      dom.style.cssText = place;
+      paint({ ...attributes, style: dress });
+      mirror(dom, attributes, ['side', 'palette', 'lang', 'dir']);
+      showSpeaker(attributes.speaker ?? '', next.attrs.face as Attributes | null);
+    };
+    render(node);
+    // The press keeps the focus and the cursor of the text; the click moves the cursor in, when it is elsewhere.
+    who.addEventListener('mousedown', (event) => event.preventDefault());
+    who.addEventListener('click', () => {
+      const pos = getPos();
+      if (typeof pos !== 'number') return;
+      editor.view.focus();
+      if (bubbleAt(editor.state)?.pos !== pos) {
+        const { doc, tr } = editor.state;
+        const end = pos + 1 + (doc.nodeAt(pos)?.content.size ?? 0);
+        editor.view.dispatch(tr.setSelection(TextSelection.create(doc, end)));
+      }
+      edit?.();
+    });
+    return {
+      dom,
+      contentDOM,
+      update(next) {
+        if (next.type.name !== BUBBLE) return false;
+        render(next);
+        return true;
+      },
+      stopEvent: (event) => who.contains(event.target as globalThis.Node),
+      ignoreMutation: (mutation) => mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
+    };
+  };
+
+/**
+ * A speech bubble (`<astl-bubble>`): text, as a paragraph holds it, with the speaker's picture, which it opens with in a
+ * source, as data (`face`; a figure its author drew has its `drawing` there). Isolating, outside the `block` group: it
+ * goes where the format lets one stand, and no list, quote or heading is made of it. The keys make a dialogue of bubbles:
+ * Enter goes on in the answer, the next bubble, on the other side, and in an empty one ends the dialogue; Backspace takes
+ * an empty bubble away and joins one to the bubble right before it, as Delete does with the one after it (`bubbles.ts`).
+ */
+const bubbleNode = (authoring: Authoring, edit?: () => void): Node =>
+  Node.create({
+    name: BUBBLE,
+    content: 'inline*',
+    isolating: true,
+    addAttributes: () => ({
+      ...sourceAttributes,
+      face: {
+        default: null,
+        rendered: false,
+        parseHTML: (el: HTMLElement) => {
+          const picture = pictureFirstIn(el);
+          if (picture === null) return null;
+          const drawing = drawingOf(picture);
+          return { ...pictureAttributesOf(picture), ...(drawing === null ? {} : { drawing }) };
+        },
+      },
+    }),
+    addKeyboardShortcuts() {
+      const run = (editor: Editor, build: (tr: Transaction) => boolean): boolean => {
+        const tr = closeHistory(editor.state.tr);
+        if (!build(tr)) return false;
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      };
+      return {
+        Enter: ({ editor }) => run(editor, breakBubbleIn),
+        'Shift-Enter': ({ editor }) => run(editor, breakLineIn),
+        Backspace: ({ editor }) => run(editor, (tr) => joinBubbleIn(tr, -1)),
+        Delete: ({ editor }) => run(editor, (tr) => joinBubbleIn(tr, 1)),
+      };
+    },
+    parseHTML: () => [
+      {
+        tag: BUBBLE_IN_PLACE,
+        // The words: in the clipboard they are in an element of their own; in a source, all but the speaker's picture,
+        // read by now (the element is the parser's own copy).
+        contentElement: (dom) => {
+          const bubble = dom as HTMLElement;
+          pictureFirstIn(bubble)?.remove();
+          return bubble.querySelector<HTMLElement>(`:scope > .${BUBBLE_WORDS_CLASS}`) ?? bubble;
+        },
+      },
+      // Out of place (in a paragraph, a list, a cell), its words stay where they are.
+      { tag: BUBBLE_TAG, skip: true, priority: 40 },
+    ],
+    renderHTML: ({ node }) => {
+      const { drawing, ...face } = (node.attrs.face ?? {}) as Attributes;
+      return [
+        BUBBLE_TAG,
+        { ...node.attrs.attributes },
+        ...(node.attrs.face === null ? [] : [pictureSpec(face, drawing ?? null)]),
+        ['span', { class: BUBBLE_WORDS_CLASS }, 0],
+      ];
+    },
+    addNodeView: bubbleView(authoring, edit),
+  });
+
 /**
  * A task: `<astl-task>` with its instruction (`<astl-instruction>`, always there in the editor: empty, it is not
  * written), up to MAX_TASK_LABELS tags (`<astl-tag>`), then blocks, layouts, frames, Check elements and its sub-tasks
@@ -3691,7 +3881,7 @@ function mirror(dom: Element, attributes: Attributes, names: readonly string[]):
 const taskNodes: readonly Node[] = [
   Node.create({
     name: TASK,
-    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
+    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${BUBBLE} | ${CHECK} | ${SUBTASK} | ${HELP})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -3817,7 +4007,7 @@ const taskNodes: readonly Node[] = [
   }),
   Node.create({
     name: SUBTASK,
-    content: `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${CHECK})+`,
+    content: `(block | ${LAYOUT} | ${BOX} | ${STEPS} | ${DIAGRAM} | ${BUBBLE} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [
@@ -4711,9 +4901,11 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
   const children = new Set(fields.map((c) => nodeName(c.tag)));
   const singles = new Set(fields.filter((c) => c.max === 1 || leading(c)).map((c) => nodeName(c.tag)));
   const components = new Set(manifests.map((m) => nodeName(m.tag)));
+  // A speech bubble is a line of its own too: a heading or a list made of it would forget who speaks.
+  const lines = new Set([...children, BUBBLE]);
   /** Whether the selection has a field in it, or is a whole component: no paragraphs to make headings or lists of. */
   const noParagraph = ({ selection }: EditorState): boolean =>
-    hasField(selection, children) ||
+    hasField(selection, lines) ||
     (selection instanceof NodeSelection && components.has(selection.node.type.name));
   return Extension.create({
     name: 'astlChildren',
@@ -5132,13 +5324,13 @@ function richBlocksExtension(authoring: Authoring, manifests: readonly Component
   });
 }
 
-/** The ranges of the final document that paste and drop transactions inserted. */
+/** The ranges of the final document that paste and drop transactions inserted, or a command that copies (`COPIES`). */
 function pastedRanges(transactions: readonly Transaction[]): [number, number][] {
   let ranges: [number, number][] = [];
   for (const tr of transactions) {
     ranges = ranges.map(([from, to]) => [tr.mapping.map(from, 1), tr.mapping.map(to, -1)]);
     const event = tr.getMeta('uiEvent');
-    if (event !== 'paste' && event !== 'drop') continue;
+    if (event !== 'paste' && event !== 'drop' && tr.getMeta(COPIES) !== true) continue;
     tr.steps.forEach((step, index) => {
       const after = tr.mapping.slice(index + 1);
       step.getMap().forEach((_from, _to, start, end) => {
@@ -5160,7 +5352,7 @@ function idsIn(doc: PMNode): Set<string> {
     }
   };
   doc.descendants((node) => {
-    const id = elementAttributes(node)?.id;
+    const id = (node.attrs[drawnIdIn(node) ?? 'attributes'] as Attributes | undefined)?.id;
     if (id !== undefined) ids.add(id);
     if (Array.isArray(node.attrs.children)) kept(node.attrs.children as Kept[]);
     return true;
@@ -5169,11 +5361,11 @@ function idsIn(doc: PMNode): Set<string> {
 }
 
 /**
- * A pasted or dropped page, reference sheet, component or drawn figure whose id another one has gets a fresh one, made
- * as the insert menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. They all share one id
- * namespace;
- * the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a drag) keeps
- * its id: the original is gone when it lands. A page that a pasted page splits keeps its id in its first half.
+ * A pasted or dropped page, reference sheet, component or drawn figure (who speaks in a bubble too) whose id another one
+ * has gets a fresh one, made as the insert menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document
+ * uses; so does what a command copied (`COPIES`). They all share one id namespace; the ids inside a component (option
+ * ids) are local to it, so a copy keeps them. A move (cut and paste, a drag) keeps its id: the original is gone when it
+ * lands. A page that a pasted page splits keeps its id in its first half.
  *
  * Picture files pasted or dropped go through the host's upload and the picture dialog (`hooks`), which asks for the
  * alt text; without an upload nothing is inserted and `hooks.refuse` says why. Pasted with text (a word processor's
@@ -5187,7 +5379,7 @@ function pastedIdsExtension(
 ): Extension {
   // Check elements share the namespace: a pasted one whose id is taken gets `check-<n>`.
   const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
-  const tagOf = (node: PMNode) => (drawnIn(node) === null ? tags.get(node.type.name) : DRAWN_FIGURE_TAG);
+  const tagOf = (node: PMNode) => (drawnIdIn(node) === null ? tags.get(node.type.name) : DRAWN_FIGURE_TAG);
   const prefixOf = (node: PMNode): string => {
     const tag = tagOf(node);
     if (tag === undefined) return node.type.name === SHEET ? 'reference' : 'page';
@@ -5205,7 +5397,8 @@ function pastedIdsExtension(
       // Components do not nest, but a prompt or an option holds figures.
       return true;
     });
-    const idOf = (node: PMNode) => elementAttributes(node)?.id ?? '';
+    const idOf = (node: PMNode) =>
+      (node.attrs[drawnIdIn(node) ?? 'attributes'] as Attributes | undefined)?.id ?? '';
     const taken = new Set(owners.filter((o) => !o.pasted).map((o) => idOf(o.node)));
     const used = idsIn(state.doc);
     const tr = state.tr;
@@ -5222,7 +5415,8 @@ function pastedIdsExtension(
       const next = `${prefix}-${n}`;
       used.add(next);
       taken.add(next);
-      tr.setNodeAttribute(pos, drawnIn(node) ?? 'attributes', { ...elementAttributes(node), id: next });
+      const place = drawnIdIn(node) ?? 'attributes';
+      tr.setNodeAttribute(pos, place, { ...node.attrs[place], id: next });
     }
     return tr.docChanged ? tr : null;
   };
@@ -5495,12 +5689,24 @@ function rulesCss(rules: readonly Attributes[], id: string): string {
     const implicit = target === 'astl-page' ? `, ${scope}:not(:has(${named(target)}))` : '';
     return `${scope} :is(${target}, ${named(target)})${implicit}`;
   };
+  const css = (target: string, style: string) => (style === '' ? [] : [`${target} { ${style}; }`]);
   const ordered = [...rules].sort((a, b) => Number(a.name !== undefined) - Number(b.name !== undefined));
   return ordered
     .flatMap((rule) => {
-      const style = cleanStyle(rule.style ?? '').style;
+      const { style = '', name } = rule;
       const target = selector(rule);
-      return style === '' || target === null ? [] : [`${target} { ${style}; }`];
+      if (target === null) return [];
+      // Where a speech bubble stands is its whole row's, the rest its words' (`bubbleStyle`).
+      const { place, box } = bubbleStyle(style);
+      const words = `.${BUBBLE_WORDS_CLASS}`;
+      if (rule.for === BUBBLE_TAG)
+        return [...css(`${scope} ${BUBBLE_TAG}`, place), ...css(`${scope} ${BUBBLE_TAG} ${words}`, box)];
+      if (name === undefined || place === '') return css(target, cleanStyle(style).style);
+      return [
+        ...css(`${target}:not(${words})`, cleanStyle(style).style),
+        ...css(`${target}${words}`, box),
+        ...css(`${scope} ${BUBBLE_TAG}:has(.${CSS.escape(name)}${words})`, place),
+      ];
     })
     .join('\n');
 }
@@ -5698,6 +5904,8 @@ export function astrolabeExtensions(
     tasksExtension((node) => types.has(node.type.name)),
     ...stepsNodes(authoring),
     stepsExtension(authoring, (node) => types.has(node.type.name)),
+    bubbleNode(authoring, hooks?.style && (() => hooks.style?.('bubble'))),
+    bubblesExtension((node) => types.has(node.type.name)),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring),

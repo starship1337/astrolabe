@@ -5,6 +5,7 @@
 import {
   badgeCss,
   boxCss,
+  bubbleCss,
   chartCss,
   diagramCss,
   inkCss,
@@ -1593,6 +1594,43 @@ const stepsStyles: CSSResult = css`
 `;
 
 /**
+ * Speech bubbles as the player draws them (`bubbleCss`), as wide as the surface lets them be. The one with the cursor,
+ * which its form and the keys act on, has a dashed line in the accent colour around its box, outside it, so nothing
+ * moves. A bubble without a word says what to write there, and one without a speaker asks who speaks: a press on who
+ * speaks opens the form that says it. A picture that may not show leaves its round, with an edge of its own, as the fill
+ * of high contrast is the page's.
+ */
+const bubbleStyles: CSSResult = css`
+  ${unsafeCSS(bubbleCss('.astl-surface', '(max-inline-size: 30rem)', '(max-inline-size: 14rem)'))}
+  .astl-surface astl-bubble > .astl-bubble-who {
+    cursor: pointer;
+  }
+  .astl-surface span.astl-bubble-face {
+    border: var(--astl-outline-width) solid var(--astl-line);
+  }
+  .astl-surface .astl-bubble-name[data-empty],
+  .astl-surface .astl-bubble-words > [data-empty]::before {
+    color: var(--astl-ink-muted);
+    font-weight: 400;
+  }
+  .astl-surface .astl-bubble-words > [data-empty]::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    block-size: 0;
+    pointer-events: none;
+  }
+  .astl-surface astl-bubble.astl-bubble-current > .astl-bubble-say > .astl-bubble-words {
+    outline: var(--astl-outline-width) dashed var(--astl-accent);
+    outline-offset: 3px;
+  }
+  @media (forced-colors: active) {
+    .astl-surface astl-bubble.astl-bubble-current > .astl-bubble-say > .astl-bubble-words {
+      outline-color: Highlight;
+    }
+  }
+`;
+
+/**
  * Tables as the player draws them (`tableCss`), each in its box that scrolls sideways. The cell with the cursor, which
  * the table's commands act on, has a dashed line in the accent colour inside its edge, so nothing moves.
  */
@@ -1657,7 +1695,7 @@ const chartStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${stepsStyles}${tableStyles}${diagramStyles}${chartStyles}`;
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${pictureBarStyles}${listStyles}${zoneStyles}${wordStyles}${zonePalette}${layoutStyles}${badgeStyles}${formulaStyles}${frameStyles}${taskStyles}${stepsStyles}${bubbleStyles}${tableStyles}${diagramStyles}${chartStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

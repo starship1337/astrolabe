@@ -457,6 +457,22 @@ test("Given the strict CSP, When a view has authors' styles and layouts, Then th
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test("Given the strict CSP, When a view has speech bubbles, Then their module comes with it, an author's style dresses the box of the words, and no style is refused", async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'select/select-bubbles');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  expect(scripts.filter((script) => script.includes('/chunks/bubbles-'))).toHaveLength(1);
+  const parrot = player(page).locator('astl-bubble').last();
+  await expect(parrot.locator('.astl-bubble-face')).toHaveCSS('border-radius', '50%');
+  await expect(parrot.locator('.astl-bubble-words')).toHaveCSS('background-color', 'rgb(246, 236, 250)');
+  // Where the bubble stands is the whole row's, its colours are not.
+  await expect(parrot).toHaveCSS('margin-bottom', '8px');
+  await expect(parrot).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a component copies its styled content into its shadow root, Then the copy keeps its style with no policy violation', async ({
   page,
 }) => {

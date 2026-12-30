@@ -10,6 +10,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  BUBBLE_TAG,
   CHART_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_TAG,
@@ -1338,6 +1339,14 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
+    // And for speech bubbles, who speaks and their look: without their module their words stand as they are.
+    const bubbling =
+      fragment.querySelector(BUBBLE_TAG) !== null
+        ? import('./bubbles.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for charts, their drawing, their look and their strings: without their module a chart is its table.
     const charting =
       fragment.querySelector(CHART_TAG) !== null
@@ -1395,6 +1404,7 @@ export class AstlPlayer extends LitElement {
     const ink = await inking;
     const diagram = await diagramming;
     const steps = await stepping;
+    const bubbles = await bubbling;
     const chart = await charting;
     await figuring;
     const math = await mathing;
@@ -1407,6 +1417,7 @@ export class AstlPlayer extends LitElement {
     ink?.adoptInkSheet(this.renderRoot);
     diagram?.adoptDiagramSheet(this.renderRoot);
     steps?.adoptStepsSheet(this.renderRoot);
+    bubbles?.adoptBubbleSheet(this.renderRoot);
     chart?.adoptChartSheet(this.renderRoot);
     math?.adoptMathSheet(this.renderRoot);
     cleanView(
@@ -1436,6 +1447,8 @@ export class AstlPlayer extends LitElement {
       styled?.markTasks(content, t);
       styled?.markTables(content, t);
       styled?.markPaper(content);
+      // Before the hand-drawn marks, which follow the size of the box they are in.
+      bubbles?.markBubbles(content, locale);
       ink?.markInk(content);
       diagram?.markDiagrams(content, locale);
       chart?.markCharts(content, locale);
@@ -1688,6 +1701,7 @@ export class AstlPlayer extends LitElement {
         tag === STEPS_TAG ||
         tag === MATERIALS_TAG ||
         tag === STEP_TAG ||
+        tag === BUBBLE_TAG ||
         !tag.includes('-')
       ) {
         this.#collect(child, found, notice, fit);
@@ -1897,10 +1911,11 @@ export class AstlPlayer extends LitElement {
 
   /**
    * Narrow content, the canvas's room (padding aside) at 30rem or less: `data-tight` on the canvas, which the styles
-   * and layouts follow (floats, margins, paddings and tasks: styled.ts). Measured, not queried: as a size container the
-   * canvas took no width from its content, so a player in a float, an inline-block, a flex row or a grid column sized
-   * by its content was 12 px wide once its view had styles or layouts. Measured after each render and with the
-   * player's width (`#watchWidth`).
+   * and layouts follow (floats, margins, paddings and tasks: styled.ts), and `data-tight="very"` at 14rem or less, as
+   * in large text on a phone (speech bubbles: bubbles.ts). Measured, not queried: as a size container the canvas took
+   * no width from its content, so a player in a float, an inline-block, a flex row or a grid column sized by its
+   * content was 12 px wide once its view had styles or layouts. Measured after each render and with the player's
+   * width (`#watchWidth`).
    */
   /** The narrow step and visibility the canvas was last measured at (`updated`). */
   #fitted = '';
@@ -1914,7 +1929,8 @@ export class AstlPlayer extends LitElement {
       Number.parseFloat(style.paddingInlineEnd);
     if (!(room > 0)) return;
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    canvas.toggleAttribute('data-tight', room <= 30 * rem);
+    if (room > 30 * rem) delete canvas.dataset.tight;
+    else canvas.dataset.tight = room > 14 * rem ? '' : 'very';
   }
 
   #setNarrow(step: 0 | 1 | 2 | null): void {

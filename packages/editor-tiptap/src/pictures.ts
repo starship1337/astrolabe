@@ -31,6 +31,14 @@ export interface PictureAt {
 export const drawnIn = (node: PMNode): PictureAt['holder'] | null =>
   typeof node.attrs.drawing !== 'string' ? null : node.type.name === FIGURE ? 'picture' : 'attributes';
 
+/**
+ * Where a node keeps the id of a figure its author drew: as `drawnIn`, or in a speech bubble's `face`, when it is the
+ * picture of who speaks, its `drawing` among its attributes there.
+ */
+export const drawnIdIn = (node: PMNode): PictureAt['holder'] | 'face' | null =>
+  drawnIn(node) ??
+  ((node.attrs.face as Attributes | null | undefined)?.drawing === undefined ? null : 'face');
+
 /** The attributes of the element a node stands for: its own, or those of the drawn figure in a `<figure>`. */
 export const elementAttributes = (node: PMNode): Attributes | undefined =>
   node.attrs[drawnIn(node) ?? 'attributes'] as Attributes | undefined;

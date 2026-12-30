@@ -201,6 +201,7 @@ describe('generic issues', () => {
     'CHECK_TARGET_OTHER_PAGE',
     'CHECK_TARGET_TWICE',
     'BADGE_TOO_LONG',
+    'BUBBLE_SPEAKER_MISSING',
     'DIAGRAM_NODE_LONG',
     'CHART_VALUE_OUT_OF_RANGE',
   ]);
@@ -460,6 +461,11 @@ describe('generic issues', () => {
       EngineIssue.STEPS_INVALID,
       doc(`<astl-steps><p>${GAP}</p></astl-steps>`),
       { tag: 'astl-steps', path: 'astl-doc > astl-steps[1]' },
+    ],
+    [
+      EngineIssue.BUBBLE_SPEAKER_MISSING,
+      doc(`<astl-bubble>A ${GAP}</astl-bubble>`),
+      { tag: 'astl-bubble', path: 'astl-doc > astl-bubble[1]' },
     ],
     [
       EngineIssue.TABLE_INVALID,

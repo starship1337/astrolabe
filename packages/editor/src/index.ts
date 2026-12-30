@@ -102,6 +102,7 @@ export type { ScannedElement } from './scan.js';
 export { scanElements } from './scan.js';
 export type { EditorFont, EditorStylePreset, LayoutName, TableShape } from './style-model.js';
 export {
+  BUBBLE_SOURCE,
   DEFAULT_FONTS,
   DEFAULT_STYLES,
   FRAME_SOURCE,

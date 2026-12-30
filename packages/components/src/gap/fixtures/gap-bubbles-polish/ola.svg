@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Ola</title>
+  <rect width="64" height="64" fill="#fdeab9"/>
+  <path d="M15 36C13 17 23 9.5 32 9.5S51 17 49 36l1 12c-5 4-31 4-36 0z" fill="#6b3f2a"/>
+  <path d="M8 66c1-12 11-17 24-17s23 5 24 17z" fill="#c2477a"/>
+  <path d="M26.5 40h11v8c0 3-2.5 5-5.5 5s-5.5-2-5.5-5z" fill="#ecbd95"/>
+  <ellipse cx="32" cy="31" rx="12.5" ry="13.5" fill="#f7d3b0"/>
+  <path d="M19 31c0-9 5-15 13-15s13 6 13 15c-5-1-10-4-12.5-8.5C29.5 27 25 30 19 31z" fill="#6b3f2a"/>
+  <circle cx="27" cy="33" r="1.7" fill="#2b2320"/>
+  <circle cx="37" cy="33" r="1.7" fill="#2b2320"/>
+  <path d="M28 38.5q4 3.5 8 0" fill="none" stroke="#a04a3a" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

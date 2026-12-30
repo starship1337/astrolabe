@@ -2,7 +2,13 @@
  * What the first load of the kit reads: the declarations of a style as a map, the host's fonts, the ready styles, the
  * layouts and a new table's source. A layout's source goes through the format's rules like any other.
  */
-import { type EditorLayoutShape, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '@astl/core';
+import {
+  type EditorLayoutShape,
+  type EditorStyleState,
+  type EditorStyleTarget,
+  MAX_TABLE_COLUMNS,
+  MAX_TABLE_ROWS,
+} from '@astl/core';
 
 /** The declarations of a `style` value as a map, read as they are written (they come from the allow-list). */
 export const styleMapOf = (style: string): ReadonlyMap<string, string> =>
@@ -22,6 +28,10 @@ export const styleMapOf = (style: string): ReadonlyMap<string, string> =>
           ];
     }),
   );
+
+/** The text block at the cursor, for what sets its alignment and spacing: a speech bubble is the block of its words. */
+export const blockTarget = ({ targets }: EditorStyleState): EditorStyleTarget | undefined =>
+  targets.find(({ kind }) => kind === 'block' || kind === 'bubble');
 
 /**
  * A font a host offers (`defineEditor({ fonts })`): its name in the menus, and its CSS stack. The kit shows its message
@@ -129,6 +139,9 @@ export const FRAME_SOURCE = '<astl-box><astl-box-title></astl-box-title><p></p><
 
 /** The source of new steps (`astl-steps`, the insert menu's "Steps"): three, each an empty title over an empty line. */
 export const STEPS_SOURCE: string = `<astl-steps>${'<astl-step><astl-step-title></astl-step-title><p></p></astl-step>'.repeat(3)}</astl-steps>`;
+
+/** The source of a new speech bubble (`astl-bubble`, the insert menu's "Speech bubble"): nobody in it speaks yet. */
+export const BUBBLE_SOURCE = '<astl-bubble></astl-bubble>';
 
 /** The source of a layout; `picture-text` takes the source of its picture. */
 export function layoutHtml(name: LayoutName, picture = ''): string {

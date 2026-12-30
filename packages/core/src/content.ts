@@ -262,6 +262,21 @@ export const STEPS_ATTRIBUTES: readonly string[] = ['variant'];
 export const STEP_ATTRIBUTES: readonly string[] = ['palette'];
 
 /**
+ * A speech bubble: what one person or character says. A block where a frame may stand (directly on a page, in the
+ * document, a column, a task or a sub-task), in a frame or in a step. It holds text as a paragraph does (formatting,
+ * badges, marks, formulas, pictures and inline components, a line break between its lines), whose questions grade as
+ * they would in a paragraph. `speaker` is the name shown with it; a picture the text opens with is the speaker's own,
+ * shown round beside the bubble, over the name. Who speaks is read out before the words, so a bubble has a name or a
+ * picture with an `alt` (else `BUBBLE_SPEAKER_MISSING`, a warning). `side` says where the speaker stands, `start` (the
+ * default) or `end`: two people talking stand on the two sides. `palette`, 1 to 8, colours the bubble.
+ */
+export const BUBBLE_TAG = 'astl-bubble';
+export const BUBBLE_SIDES = ['start', 'end'] as const;
+export type BubbleSide = (typeof BUBBLE_SIDES)[number];
+/** What a bubble carries in a view besides `lang`, `dir` and `style`, as in a source. */
+export const BUBBLE_ATTRIBUTES: readonly string[] = ['speaker', 'side', 'palette'];
+
+/**
  * A badge: a number or a short text in a shape (a lesson number in a shield, a level pill, a tag). Inline, in text as
  * an inline component sits there, outside the children of components and never in a link or another badge; a rich
  * block's content (a callout's) may hold one. It holds plain text, at most MAX_BADGE_LENGTH characters
@@ -438,6 +453,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   [SUBTASK_TAG]: ['level'],
   [STEPS_TAG]: STEPS_ATTRIBUTES,
   [STEP_TAG]: STEP_ATTRIBUTES,
+  [BUBBLE_TAG]: BUBBLE_ATTRIBUTES,
   [TABLE_HEADER_CELL_TAG]: ['scope', 'colspan', 'rowspan'],
   [TABLE_CELL_TAG]: ['colspan', 'rowspan'],
 };

@@ -7,6 +7,7 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  BUBBLE_TAG,
   CHART_TAG,
   COLUMN_TAG,
   COLUMNS_TAG,
@@ -328,10 +329,10 @@ export function scanRanges(source: string): ScannedElementRange[] {
   const walk = (ranges: readonly ElementRange[]) => {
     for (const range of ranges) {
       const { name } = range;
-      // Neither a named style nor a layout nor a frame nor a diagram nor a chart nor steps are a component; what a
-      // layout, a frame, a diagram's box, a chart's table or a step holds is on its page, and so is what follows a
-      // self-closed named style, which HTML reads as its content. Nor is a task's head or one of its sub-tasks: what
-      // they hold is in the task.
+      // Neither a named style nor a layout nor a frame nor a diagram nor a chart nor steps nor a speech bubble are a
+      // component; what a layout, a frame, a diagram's box, a chart's table, a step or a bubble holds is on its page,
+      // and so is what follows a self-closed named style, which HTML reads as its content. Nor is a task's head or one
+      // of its sub-tasks: what they hold is in the task.
       // Nor is help for students on a page, or advice by score, or a rubric outside a question: what they hold (a
       // component, wrongly) is on the page too.
       if (
@@ -351,6 +352,7 @@ export function scanRanges(source: string): ScannedElementRange[] {
         name === MATERIALS_TAG ||
         name === STEP_TAG ||
         name === STEP_TITLE_TAG ||
+        name === BUBBLE_TAG ||
         HELP_TAGS.has(name) ||
         SCORE_BANDS_TAGS.has(name) ||
         RUBRIC_TAGS.has(name)
@@ -378,10 +380,10 @@ export function scanRanges(source: string): ScannedElementRange[] {
  * Pages (`astl-page`), reference sheets (`astl-reference`), tasks (`astl-task`) and components in document order, with
  * offsets into `source`, for text-based adapters. A component is any custom element outside another component (so a
  * misspelt tag is found too), but for the tags of the format: a layout, a frame, a diagram and its boxes, a task's head
- * and sub-tasks, steps and what is in them are looked through, named styles are skipped; custom elements inside a
- * component are its children, and inside a page, a sheet or a task what they hold. A figure (`astl-figure`) is found
- * wherever it stands, in the text of a component too. Tolerant of messy input: comments, quoted `>` in attributes, any
- * case, unclosed or self-closed elements.
+ * and sub-tasks, steps, a speech bubble and what is in them are looked through, named styles are skipped; custom
+ * elements inside a component are its children, and inside a page, a sheet or a task what they hold. A figure
+ * (`astl-figure`) is found wherever it stands, in the text of a component too. Tolerant of messy input: comments, quoted
+ * `>` in attributes, any case, unclosed or self-closed elements.
  */
 export function scanElements(source: string): ScannedElement[] {
   return scanRanges(source).map(({ tag, id, start, end }) => ({ tag, id, start, end }));

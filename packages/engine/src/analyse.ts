@@ -16,6 +16,8 @@ import {
   BOX_TITLE_PLACES,
   BOX_TITLE_TAG,
   BOX_VARIANTS,
+  BUBBLE_SIDES,
+  BUBBLE_TAG,
   CAPTION_TAG,
   CHART_DATA_MODES,
   CHART_ICONS,
@@ -190,8 +192,8 @@ import { round6 } from './round.js';
 import { isModelAnswer } from './storable.js';
 
 /**
- * Where inline components may sit: text-holding blocks, captions, table cells, diagram nodes and inline formatting,
- * never inside a link (and a rule, a line break or a picture holds nothing).
+ * Where inline components may sit: text-holding blocks, captions, table cells, diagram nodes, speech bubbles and inline
+ * formatting, never inside a link (and a rule, a line break or a picture holds nothing).
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
   ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol' && t !== RULE_TAG),
@@ -201,6 +203,7 @@ const TEXT_PARENTS: ReadonlySet<string> = new Set([
   TABLE_HEADER_CELL_TAG,
   TABLE_CELL_TAG,
   DIAGRAM_NODE_TAG,
+  BUBBLE_TAG,
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
@@ -229,6 +232,7 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   MATERIALS_TAG,
   STEP_TAG,
   STEP_TITLE_TAG,
+  BUBBLE_TAG,
   // A formula's, MathML's and LaTeX's alike: both are `math` in the view.
   MATH_TAG,
   ...TABLE_TAGS,
@@ -569,7 +573,8 @@ function isBlank(nodes: readonly Node[]): boolean {
           n.tag === SUBTASK_TAG ||
           n.tag === STEPS_TAG ||
           n.tag === MATERIALS_TAG ||
-          n.tag === STEP_TAG) &&
+          n.tag === STEP_TAG ||
+          n.tag === BUBBLE_TAG) &&
           isBlank(n.children)),
   );
 }
@@ -1322,6 +1327,7 @@ class Analyser {
     if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
     if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
     if (tag === STEPS_TAG) return this.visitSteps(el, scope, place, where);
+    if (tag === BUBBLE_TAG) return this.visitBubble(el, scope, place, where);
     // A step or its materials outside steps: their content stays, to be validated.
     if (tag === STEP_TAG || tag === MATERIALS_TAG) {
       this.add(EngineIssue.STEPS_INVALID, {}, where);
@@ -1529,12 +1535,7 @@ class Analyser {
       this.invalid(INK_TAG, 'shape', shape, 'enum', INK_SHAPES, at);
       delete attrs.shape;
     }
-    const palette = own(attrs, 'palette');
-    const slot = palette === undefined ? null : parseIntegerValue(palette);
-    if (palette !== undefined && !(slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE)) {
-      this.invalid(INK_TAG, 'palette', palette, 'integer', [], at);
-      delete attrs.palette;
-    }
+    this.checkPalette(attrs, INK_TAG, at);
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: INK_TAG, inMark: true };
     const mark = element(INK_TAG, attrs, this.visitNodes(el, inner, place.path));
     if (id !== undefined) this.seeded.set(mark, id);
@@ -1977,16 +1978,21 @@ class Analyser {
     ];
   }
 
+  /** A slot of the author palette, 1 to 8, on an element that takes one: anything else is reported and goes. */
+  private checkPalette(attrs: Record<string, string>, tag: string, where: Where): void {
+    const palette = own(attrs, 'palette');
+    if (palette === undefined) return;
+    const slot = parseIntegerValue(palette);
+    if (slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE) return;
+    this.invalid(tag, 'palette', palette, 'integer', [], where);
+    delete attrs.palette;
+  }
+
   /** A step: its title may only lead it, inline text without components; then a frame's content but no frame in it. */
   private visitStep(el: ElementNode, scope: Scope, place: Place): ElementNode {
     const where = this.where(scope, place, STEP_TAG);
     const attrs = this.richAttributes(el, where, scope);
-    const palette = own(attrs, 'palette');
-    const slot = palette === undefined ? null : parseIntegerValue(palette);
-    if (palette !== undefined && !(slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE)) {
-      this.invalid(STEP_TAG, 'palette', palette, 'integer', [], where);
-      delete attrs.palette;
-    }
+    this.checkPalette(attrs, STEP_TAG, where);
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: STEP_TAG };
     const first = el.children.find((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
     const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
@@ -2050,6 +2056,35 @@ class Analyser {
   }
 
   /**
+   * A speech bubble (`layoutPlace`); elsewhere PLACEMENT_INVALID, and its content is validated where it stands. It holds
+   * what a paragraph does, questions included. Somebody speaks in it: a name, or a picture that says who it shows before
+   * the words, else BUBBLE_SPEAKER_MISSING.
+   */
+  private visitBubble(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    if (!this.layoutPlace(scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: BUBBLE_TAG }, where);
+      return this.visitNodes(el, scope, place.path);
+    }
+    const attrs = this.richAttributes(el, where, scope);
+    const side = own(attrs, 'side');
+    if (side !== undefined && !(BUBBLE_SIDES as readonly string[]).includes(side)) {
+      this.invalid(BUBBLE_TAG, 'side', side, 'enum', BUBBLE_SIDES, where);
+      delete attrs.side;
+    }
+    this.checkPalette(attrs, BUBBLE_TAG, where);
+    const speaker = own(attrs, 'speaker')?.trim() ?? '';
+    if (speaker === '') delete attrs.speaker;
+    const words: Scope = { ...scope, ...this.below(attrs, scope), parent: BUBBLE_TAG, mode: 'inline' };
+    const children = this.visitNodes(el, words, place.path);
+    const first = children.find((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
+    const face =
+      first?.type === 'element' && PICTURE_TAGS.has(first.tag) ? own(first.attrs, 'alt') : undefined;
+    if (speaker === '' && (face ?? '').trim() === '')
+      this.add(EngineIssue.BUBBLE_SPEAKER_MISSING, {}, where, 'warning');
+    return [element(BUBBLE_TAG, attrs, children)];
+  }
+
+  /**
    * A diagram: where a frame may stand (a page, the document without pages, a column, a task, a sub-task), in a frame or
    * a step, outside components and help; elsewhere PLACEMENT_INVALID, and its content is validated where it stands. Its id is
    * required, checked as any element's, and seeds its wobble: the view holds `seed`, a number made from it, never the
@@ -2060,18 +2095,7 @@ class Analyser {
   private visitDiagram(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? where.element };
-    const placed =
-      scope.host === null &&
-      scope.help === null &&
-      scope.mode === 'flow' &&
-      (scope.parent === PAGE_TAG ||
-        scope.parent === COLUMN_TAG ||
-        scope.parent === BOX_TAG ||
-        scope.parent === TASK_TAG ||
-        scope.parent === SUBTASK_TAG ||
-        scope.parent === STEP_TAG ||
-        (scope.parent === DOC_TAG && !this.explicitPages));
-    if (!placed) {
+    if (!this.layoutPlace(scope)) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: DIAGRAM_TAG }, at);
       return this.visitNodes(el, scope, place.path);
     }
@@ -2146,18 +2170,7 @@ class Analyser {
   private visitChart(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? where.element };
-    const placed =
-      scope.host === null &&
-      scope.help === null &&
-      scope.mode === 'flow' &&
-      (scope.parent === PAGE_TAG ||
-        scope.parent === COLUMN_TAG ||
-        scope.parent === BOX_TAG ||
-        scope.parent === TASK_TAG ||
-        scope.parent === SUBTASK_TAG ||
-        scope.parent === STEP_TAG ||
-        (scope.parent === DOC_TAG && !this.explicitPages));
-    if (!placed) {
+    if (!this.layoutPlace(scope)) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHART_TAG }, at);
       return this.visitNodes(el, scope, place.path);
     }
@@ -2330,12 +2343,7 @@ class Analyser {
       ([name]) => name !== 'id' && name !== 'parent' && name !== 'level',
     );
     const attrs = this.richAttributes(element(DIAGRAM_NODE_TAG, Object.fromEntries(written), []), at, scope);
-    const palette = own(attrs, 'palette');
-    const slot = palette === undefined ? null : parseIntegerValue(palette);
-    if (palette !== undefined && !(slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE)) {
-      this.invalid(DIAGRAM_NODE_TAG, 'palette', palette, 'integer', [], at);
-      delete attrs.palette;
-    }
+    this.checkPalette(attrs, DIAGRAM_NODE_TAG, at);
     const content: Scope = {
       ...scope,
       ...this.below(attrs, scope),
@@ -2502,6 +2510,25 @@ class Analyser {
     if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) other = true;
     if (pictures !== 1 || captions > 1 || other) this.add(EngineIssue.FIGURE_INVALID, {}, where);
     return element(FIGURE_TAG, attrs, children);
+  }
+
+  /**
+   * Where a diagram, a chart or a speech bubble may stand: where a frame may (a page, the document without pages, a
+   * column, a task, a sub-task), in a frame or in a step, outside components and help.
+   */
+  private layoutPlace(scope: Scope): boolean {
+    return (
+      scope.host === null &&
+      scope.help === null &&
+      scope.mode === 'flow' &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        scope.parent === BOX_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG ||
+        scope.parent === STEP_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages))
+    );
   }
 
   /**
@@ -2978,7 +3005,8 @@ class Analyser {
         child.tag === STYLE_TAG ||
         child.tag === BOX_TAG ||
         child.tag === TASK_TAG ||
-        child.tag === STEPS_TAG
+        child.tag === STEPS_TAG ||
+        child.tag === BUBBLE_TAG
       ) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       } else if (

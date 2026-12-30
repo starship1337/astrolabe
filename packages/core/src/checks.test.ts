@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { type ElementNode, element, type Node, text } from './ast.js';
 import { CHECK_TAG, type CheckTree, checkFor, checkNodes, checkParts, planChecks } from './checks.js';
-import { COLUMN_TAG, COLUMNS_TAG, MATERIALS_TAG, STEP_TAG, STEP_TITLE_TAG, STEPS_TAG } from './content.js';
+import {
+  BUBBLE_TAG,
+  COLUMN_TAG,
+  COLUMNS_TAG,
+  MATERIALS_TAG,
+  STEP_TAG,
+  STEP_TITLE_TAG,
+  STEPS_TAG,
+} from './content.js';
 
 /** A tree of core AST nodes: `astl-gap` and `astl-select` are inline questions, `astl-choice` a block one, `astl-video` a block that is no question. */
 const INLINE = new Set(['astl-gap', 'astl-select']);
@@ -98,6 +106,16 @@ describe('checkParts', () => {
     ]);
     expect(planChecks(parts)).toMatchObject({ targets: [['g3', 'g4']], uncovered: [['g1'], ['g2'], ['g5']] });
     expect(checkNodes(content, tree)).toEqual([last]);
+  });
+
+  it('reads a dialogue as the text around it: one automatic Check after its last bubble', () => {
+    const said = (...children: Node[]): ElementNode => element(BUBBLE_TAG, { speaker: 'Ola' }, children);
+    const face = element('img', { src: 'https://example.org/ola.png', alt: '' }, []);
+    const parts = checkParts(
+      [p(text('Who is right?')), said(face, gap('g1')), said(element('em', {}, [gap('g2')])), p(gap('g3'))],
+      tree,
+    );
+    expect(parts).toEqual([{ kind: 'text', questions: ['g1', 'g2', 'g3'] }]);
   });
 
   it('makes one run of three paragraphs with a field each: one automatic Check after the third', () => {

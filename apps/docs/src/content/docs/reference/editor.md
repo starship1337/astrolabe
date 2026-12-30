@@ -218,8 +218,8 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Figure or graph", "Formula", "Badge", the help for
   students, "Check button" and "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Task", "Horizontal line",
-  "Table" (a picker beside the list, in its place on a phone), the six diagrams and the four charts.
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Steps", "Speech bubble", "Task",
+  "Horizontal line", "Table" (a picker beside the list, in its place on a phone), the six diagrams and the four charts.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -369,10 +369,11 @@ source stays as it is.
   layout's text and in no frame there, or the layout or one of its columns selected whole, the layout carries it
   instead (with the class `astl-layout-current`): the cases where the style targets list the layout before any other
   element. So does a [frame](#styles) (`astl-box`, with the class `astl-box-current`) with the cursor in its title, its
-  tag or its own text, in no exercise, figure, layout, steps, task or table there, or selected whole, a task
-  (`astl-task`, with the class `astl-task-current`) with the cursor in its own text, steps (`astl-steps`, with the class
-  `astl-steps-current`) with the cursor in a title or a step's own text or in what to get ready, and a table (its box,
-  with the class `astl-table-current`) with the cursor in its caption or a cell's own text. In other text there is none.
+  tag or its own text, in no exercise, figure, layout, steps, speech bubble, task or table there, or selected whole, a
+  task (`astl-task`, with the class `astl-task-current`) with the cursor in its own text, steps (`astl-steps`, with the
+  class `astl-steps-current`) with the cursor in a title or a step's own text or in what to get ready, a speech bubble
+  (`astl-bubble`, with the class `astl-bubble-current`) with the cursor in its words, and a table (its box, with the
+  class `astl-table-current`) with the cursor in its caption or a cell's own text. In other text there is none.
   At most one element has it.
 - A frame (`astl-box`), a task (`astl-task`), a sub-task and steps are no blocks: the blocks they hold are on the page's
   list, in reading order, their heads aside. A move takes a block next to one into it (its last place going up, its
@@ -967,6 +968,20 @@ keeps the cursor and undoes in one step.
   for the step with the cursor, "Add a step after it", "Move up", "Move down" and "Remove this step", and last "Remove
   the steps, keep the content" (each title a heading) and "Delete with content", which asks first when they hold
   anything; a command that would change nothing there is disabled. Undo takes each back.
+- **Speech bubbles.** "Speech bubble" in the toolbar's "Layout" puts an `astl-bubble` after the block with the cursor (in
+  the place of an empty line), the cursor in its words ("What do they say?" while there are none). On the surface it is
+  drawn as the player draws it, "Who speaks?" beside it while nothing says so. Enter goes on with the answer: a bubble
+  after it, on the other side, with the name, the picture and the look of the last one there, so a dialogue is typed
+  without the mouse; in the middle of the words it takes the rest of them along. Enter in an empty bubble ends the
+  dialogue: the bubble becomes a paragraph. Shift+Enter breaks the line. Backspace at the start of the words joins them to
+  the bubble before, Delete at their end the one after to them; neither joins a bubble and a paragraph. "Speech bubble" in
+  the menu with the cursor in a bubble adds the answer too. The words take the formats of text, never a heading or a list,
+  and an inline component; a block inserted there goes after the bubble. While the cursor is in the words, a dashed line
+  in the accent colour goes around them and the bubble carries `data-astl-current`. Its style form starts with "Speech
+  bubble", open: "Who speaks" (the name), "Picture" (the [picture dialog](#pictures) without a caption),
+  "Side" and "Colour", then "Add a bubble after it", "Move up" and "Move down" (past a bubble beside it), "Remove the
+  bubble, keep the text" and "Delete with content", which asks first when there are words. A press on who speaks opens
+  that form, as the style menu's "Bubble style" does. Undo takes each back.
 - **Tasks.** "Task" in the toolbar's "Layout" puts an `astl-task` with a fresh id (`task-<n>`) after the block with the
   cursor (never in another task: from inside one, after it), the cursor in its instruction, written in place ("Task
   instruction" while it is empty; an empty instruction is not written), and an empty line under it. On the surface its

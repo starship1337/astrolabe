@@ -689,7 +689,7 @@ export class AstlEditor extends LitElement {
       this.#notice = { key: 'picture.pasteRefused' };
       this.requestUpdate();
     },
-    style: (kind: 'picture' | 'figure' | 'component') => {
+    style: (kind: 'picture' | 'figure' | 'component' | 'bubble') => {
       void this.renderRoot.querySelector<AstlToolbar>('astl-toolbar')?.openStyle(kind);
     },
     // A tag on a frame: `astl-help-open` for a host's inspector, else this element's own opens the help there.

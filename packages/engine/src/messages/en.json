@@ -48,6 +48,7 @@
   "TASK_NESTED": "A task cannot stand inside another task: put it after the task, or make it a sub-task (astl-subtask).",
   "STEPS_NESTED": "Steps cannot stand inside other steps: put them after the steps, or make one list of them.",
   "STEPS_INVALID": "Steps hold what to get ready (<astl-materials>, once, first), then at least one step (<astl-step>), with nothing else between them, and a step stands only in steps.",
+  "BUBBLE_SPEAKER_MISSING": "A speech bubble does not say who speaks. Give it a name (speaker), or a picture of the speaker first, with an alt text that says who it is.",
   "TABLE_INVALID": "A table holds a caption (<caption>, optional, first), then rows (<tr>) in a head (<thead>) and bodies (<tbody>), and each row cells (<th>, <td>) that cover the same columns as the other rows; a span (colspan, rowspan) stays within the rows of its part.",
   "TABLE_TOO_LARGE": "A table has at most {maxColumns} columns and {maxRows} rows; this one has {columns} columns and {rows} rows.",
   "DIAGRAM_INVALID": "A diagram holds nodes (<astl-node>) and nothing else between them, and a node stands only in a diagram.",

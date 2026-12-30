@@ -85,7 +85,7 @@ to go back a page for them ([a live example](/examples/reference-sheets/)).
 - **A title.** `label` is the sheet's name in the list and its heading, so it is required (`ATTRIBUTE_REQUIRED`), as is
   its `id`. `paper`, `style`, `class`, `lang` and `dir` are as on a page.
 - **What it holds.** What a page holds, except anything to answer: text, pictures, formulas, tables, diagrams, charts,
-  layouts, frames, steps, callouts, audio, video and flash cards. A question, a word bank, a task, a Check element, a
+  layouts, frames, steps, speech bubbles, callouts, audio, video and flash cards. A question, a word bank, a task, a Check element, a
   hint, an explanation and feedback are `REFERENCE_QUESTION`. An empty sheet gets the warning `REFERENCE_EMPTY`.
 - **Public from the start.** A sheet is in the view and open under every policy, a test too, from the first moment.
   Never write an answer in one, or anything students should see only later: that is what an
@@ -901,7 +901,8 @@ anything.
   tinted box beside the steps, or above them where there is no room for both, under the heading "You will need:", in
   the language of the content where the player has strings in it. The heading is not in the source.
 - A step's first child may be `<astl-step-title>`: text with formatting, a badge or a picture, not a component. Then the
-  step holds text, figures, tables, block components, diagrams, charts and Check elements: no layout, frame or task. Its
+  step holds text, figures, tables, block components, diagrams, charts, speech bubbles and Check elements: no layout,
+  frame or task. Its
   questions grade as on the page, and a Check in a step without `for` takes the questions right above it there.
 - `variant` is the look. `list` (the default): the numbers in circles down the side. `pictures`: the steps in a row,
   joined by arrows, each under its picture, which is the picture or the figure the step opens with (after its title),
@@ -916,6 +917,41 @@ anything.
   numbers drawn are not read twice, and what to get ready is a group named by its heading.
 - `style` and `class` work on it and on its parts as on any element, and so does a tag's rule
   (`<astl-style for="astl-step-title">`).
+
+### Speech bubbles
+
+```html
+<astl-bubble speaker="Ola" palette="2">
+  <img src="https://assets.example.org/ola.svg" alt="">Where does a bee live?
+</astl-bubble>
+<astl-bubble speaker="Dan" side="end" palette="1">
+  <img src="https://assets.example.org/dan.svg" alt="">In a <astl-gap id="home" answer="hive"></astl-gap>!
+</astl-bubble>
+<astl-bubble speaker="Ola" palette="2">
+  <img src="https://assets.example.org/ola.svg" alt="">What does it make there?<br>Oh, I know!
+</astl-bubble>
+```
+
+- `<astl-bubble>` is what one person or character says; several in a row are a conversation. It goes where a frame goes,
+  in a frame and in a step; anywhere else, in a line of text, a list, a table's cell or another bubble, it is
+  `PLACEMENT_INVALID`.
+- It holds what a paragraph holds: text with formatting, `<br>`, badges, formulas, pictures and inline components, whose
+  questions grade as they do in a paragraph. No blocks: a `<p>` goes and leaves its text (`ELEMENT_REMOVED`), a frame or
+  a block component is `PLACEMENT_INVALID`.
+- `speaker` is the name of who speaks. A picture the bubble opens with, an `<img>` or an `<astl-figure>` before any word,
+  is theirs: the player shows it in a round beside the bubble, at one size whatever its own, with the name under it.
+  Without a picture the name stands there. A picture that opens the words, not the speaker's, goes in a `<span>`.
+- Screen readers say who speaks, then the words as a quotation ("Ola says:"), so a bubble needs a name, or a picture whose
+  `alt` tells who it shows; with neither there is the warning `BUBBLE_SPEAKER_MISSING`. Beside a name the picture's `alt`
+  may be empty.
+- `side` is where the speaker stands: `start` (the default, the left in a language read from the left) or `end`. Two
+  people talking stand on the two sides, on a phone too; nothing puts them there by itself, as only the author knows who
+  answers. Where the words would have too little room beside them, as in large text on a phone, the speaker stands over
+  the words, still on their side. Another value is `ATTRIBUTE_INVALID`.
+- `palette`, 1 to 8, colours the bubble from the author palette: one colour for each person. Without it a bubble has the
+  colours of the page.
+- `style` and `class` on it, and a rule (`<astl-style for="astl-bubble">`), dress the box of the words, its tail too; its
+  margins and its width are the whole row's.
 
 ### Named styles
 

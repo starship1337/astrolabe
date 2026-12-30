@@ -22,7 +22,7 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import { styleMapOf } from '../style-model.js';
+import { blockTarget, styleMapOf } from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import {
   type AstlInsertMenu,
@@ -182,6 +182,15 @@ const isMenu = (popup: Popup): popup is InsertMenu => INSERT_MENUS.has(popup);
 const popoverOf = (popup: Popup) => (isMenu(popup) ? 'insert' : popup);
 /** The button a popup hangs from: the panel, reached from the style menu, hangs from that. */
 const openerOf = (popup: Popup) => (popup === 'panel' ? 'style' : popup);
+
+/** The dialogs of the kit, which stand over a popup in the top layer. */
+const DIALOGS: ReadonlySet<string> = new Set([
+  'astl-picture-dialog',
+  'astl-formula-dialog',
+  'astl-figure-dialog',
+]);
+const inDialog = (event: Event): boolean =>
+  event.composedPath().some((node) => node instanceof Element && DIALOGS.has(node.localName));
 
 /** A view the toolbar's view switch offers (`AstlToolbar.views`). */
 export interface ToolbarView {
@@ -775,8 +784,7 @@ export class AstlToolbar extends AuthoringElement {
     const opener = this.renderRoot.querySelector(`[data-popup="${openerOf(this.#popup)}"]`);
     if ((popup !== null && path.includes(popup)) || (opener !== null && path.includes(opener))) return;
     // The dialogs an insert menu asks with sit outside the popover in the top layer, above it.
-    const dialogs = ['astl-picture-dialog', 'astl-formula-dialog', 'astl-figure-dialog'];
-    if (path.some((node) => node instanceof Element && dialogs.includes(node.localName))) return;
+    if (inDialog(event)) return;
     this.#close(false);
   };
 
@@ -788,7 +796,8 @@ export class AstlToolbar extends AuthoringElement {
    */
   #escape = (event: KeyboardEvent): void => {
     const open = this.#popup;
-    if (open === null || event.key !== 'Escape') return;
+    // In a dialog over the popup, a picture's that its form asks for, the key is the dialog's.
+    if (open === null || event.key !== 'Escape' || inDialog(event)) return;
     const popup = this.renderRoot.querySelector(`#${popoverOf(open)}`);
     const inside = popup !== null && event.composedPath().includes(popup);
     event.stopPropagation();
@@ -949,8 +958,8 @@ export class AstlToolbar extends AuthoringElement {
   #styleItems(): Item[] {
     const styles = this.#styles;
     if (styles === null) return [];
-    const { text, textEnabled, targets } = styles;
-    const hasBlock = targets.some((target) => target.kind === 'block');
+    const { text, textEnabled } = styles;
+    const block = blockTarget(styles);
     const popupItem = (
       popup: StylePopup,
       label: string,
@@ -983,8 +992,7 @@ export class AstlToolbar extends AuthoringElement {
       text: value === '' ? this.t(`toolbar.${popup}.name`) : value,
       menu: true,
     });
-    const blockStyle = targets.find((target) => target.kind === 'block')?.style ?? '';
-    const align = styleMapOf(blockStyle).get('text-align');
+    const align = styleMapOf(block?.style ?? '').get('text-align');
     const alignIcon =
       align === 'right' || align === 'end'
         ? 'align-end'
@@ -1014,15 +1022,15 @@ export class AstlToolbar extends AuthoringElement {
         ICONS.ink,
         'ink',
       ),
-      popupItem('align', this.t('toolbar.align'), hasBlock, ICONS[alignIcon], alignIcon),
-      popupItem('spacing', this.t('toolbar.spacing'), hasBlock, ICONS.spacing, 'spacing'),
+      popupItem('align', this.t('toolbar.align'), block !== undefined, ICONS[alignIcon], alignIcon),
+      popupItem('spacing', this.t('toolbar.spacing'), block !== undefined, ICONS.spacing, 'spacing'),
       {
         id: 'clear',
         label: this.t('toolbar.clear'),
         text: null,
         icon: ICONS.clear,
         iconName: 'clear',
-        disabled: !textEnabled && !hasBlock,
+        disabled: !textEnabled && block === undefined,
         press: () => {
           this.adapter?.style?.clear();
           this.#done();

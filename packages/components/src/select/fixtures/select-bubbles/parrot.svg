@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>A parrot</title>
+  <rect width="64" height="64" fill="#dff3e4"/>
+  <path d="M12 66c0-14 6-24 20-24s20 10 20 24z" fill="#2f9e5b"/>
+  <path d="M16 34C14 18 22 9 33 9s18 9 17 22c-1 11-9 17-18 17S17 44 16 34z" fill="#43b36c"/>
+  <path d="M24 10c4-6 10-7 14-4-3 0-5 2-6 5z" fill="#e2574c"/>
+  <circle cx="28" cy="27" r="6" fill="#ffffff"/>
+  <circle cx="29" cy="27" r="2.6" fill="#20312a"/>
+  <path d="M38 24c10 0 14 7 11 17-2-5-6-7-11-7-3 0-4-2-4-5s1-5 4-5z" fill="#f2b632"/>
+</svg>

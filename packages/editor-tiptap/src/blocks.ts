@@ -75,6 +75,9 @@ export const STEP_LIST = 'astlStepList';
 export const STEP = 'astlStep';
 export const STEP_TITLE = 'astlStepTitle';
 
+/** The node of a speech bubble (`<astl-bubble>`): its words, with the speaker's picture as data. */
+export const BUBBLE = 'astlBubble';
+
 const HEADS: ReadonlySet<string> = new Set([BOX_TITLE, BOX_LABEL, INSTRUCTION, TASK_LABEL, STEP_TITLE]);
 
 /** Whether a node is the head of a frame (its title, its tag), a task (its instruction, a tag) or a step: no block. */
@@ -132,6 +135,9 @@ export function contentEnd(doc: PMNode): number {
  * it): it cannot be selected, so no key reaches it unseen.
  */
 export const HELP = 'help';
+
+/** The meta of a transaction that puts a copy of something of the document in it, whose ids are then to be new. */
+export const COPIES = 'astlCopies';
 
 /** The node of `<astl-check>`, a Check for several questions: a block of its own. */
 export const CHECK_NODE = 'astlCheck';

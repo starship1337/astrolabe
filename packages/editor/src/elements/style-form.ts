@@ -2,11 +2,16 @@ import {
   BOX_ICONS,
   BOX_TITLE_PLACES,
   BOX_VARIANTS,
+  BUBBLE_SIDES,
   CHART_ICONS,
   CHART_TYPES,
   CHART_VARIANTS,
   DIAGRAM_SHAPES,
   DIAGRAM_VARIANTS,
+  type EditorBubbleAttribute,
+  type EditorBubbleCommand,
+  type EditorBubbleEdit,
+  type EditorBubblePicture,
   type EditorChartAttribute,
   type EditorChartEdit,
   type EditorDiagramEdit,
@@ -49,7 +54,8 @@ import { LAYOUT_SHAPES } from '../style-model.js';
 import { PLACEMENTS, type Placement, positionChanges, positionOf, widthChanges } from '../style-placing.js';
 import { AuthoringElement } from './base.js';
 import { colorControl, colorStyles } from './color-control.js';
-import { kitStyles } from './styles.js';
+import type { AstlPictureDialog } from './picture-dialog.js';
+import { inheritTokens, kitStyles } from './styles.js';
 
 /** A field of the form, table-driven: one property, with the control its values ask for. */
 type Field =
@@ -152,6 +158,9 @@ const sectionsOf = (
     case 'steps':
       // Their look, colours and order are their own commands; their style spaces them and sets their text and ground.
       return [box, spacing, text];
+    case 'bubble':
+      // Who speaks, its side and its colour are its own fields; its style draws the box of its words another way.
+      return [box, spacing, text];
     case 'table':
       // Its rows, columns, cells and headers are its own commands; its style draws its border, corners and ground.
       return [box, spacing, text];
@@ -222,6 +231,8 @@ export class AstlStyleForm extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
     colorStyles,
+    // The picture dialog redeclares the tokens on its :host: it takes this element's (theme, host overrides).
+    inheritTokens('astl-picture-dialog'),
     // A summary stays a list item, which keeps the marker that says it opens; its padding makes the line a target. The
     // commands of a layout or a frame go in a row from the start, wrapping when narrow; its question has a line of its
     // own.
@@ -316,6 +327,15 @@ export class AstlStyleForm extends AuthoringElement {
       }
       .layout [role='alert'] {
         flex-basis: 100%;
+      }
+      .face {
+        flex: none;
+        box-sizing: border-box;
+        inline-size: var(--astl-target-min);
+        block-size: var(--astl-target-min);
+        border: var(--astl-outline-width) solid var(--astl-line);
+        border-radius: 50%;
+        object-fit: cover;
       }
       .check {
         display: flex;
@@ -707,6 +727,29 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editBubble(edit: EditorBubbleEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editBubble?.(edit);
+    this.requestUpdate();
+  }
+
+  /** Asks for the picture of who speaks in the bubble (`current`, to change it), or takes it away (`null`). */
+  async #setFace(change: { readonly current: EditorBubblePicture | null } | null): Promise<void> {
+    let picture: EditorBubblePicture | null = null;
+    if (change !== null) {
+      const { current } = change;
+      const dialog = this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog');
+      const fields = await dialog?.ask({ caption: false, ...(current === null ? {} : { current }) });
+      if (fields === null || fields === undefined) return;
+      const { caption: _, ...asked } = fields;
+      picture = asked;
+    }
+    this.#editBubble({ picture });
+    // The buttons are others now: the focus goes on to the first of them, never to the page.
+    await this.updateComplete;
+    this.renderRoot.querySelector<HTMLElement>('[data-bubble="picture"]')?.focus();
+  }
+
   #editDiagram(edit: EditorDiagramEdit): void {
     this.#askDelete = false;
     this.#styles()?.editDiagram?.(edit);
@@ -738,11 +781,11 @@ export class AstlStyleForm extends AuthoringElement {
   }
 
   /**
-   * The row that removes a layout, a frame or steps, keeping the content or with it: asks first when there is some to
-   * lose.
+   * The row that removes a layout, a frame, steps or a speech bubble, keeping the content or with it: asks first when
+   * there is some to lose.
    */
   #removeRow(
-    kind: 'layout' | 'frame' | 'steps',
+    kind: 'layout' | 'frame' | 'steps' | 'bubble',
     empty: boolean,
     edit: (edit: 'unwrap' | 'delete') => void,
   ): TemplateResult {
@@ -943,6 +986,95 @@ export class AstlStyleForm extends AuthoringElement {
         ${this.#removeRow('steps', state.empty, (edit) => this.#editSteps(edit))}
       </div>
     </details>`;
+  }
+
+  /**
+   * The bubble's own fields, first in its form and open: who speaks, by name and by picture (the picture dialog asks for
+   * it), the side they are on and the colour of the bubble (each written value, or the default, which writes none); the
+   * answer added after it, the bubble moved past the one before or after it (each disabled where it would change
+   * nothing); then the bubble removed with its words kept or deleted with it, which asks first when there are some. Its
+   * style sections follow, closed.
+   */
+  #bubble(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.bubble?.() ?? null;
+    if (styles?.editBubble === undefined || state === null) return nothing;
+    const { picture } = state;
+    const command = (edit: EditorBubbleCommand) =>
+      html`<button type="button" data-edit=${edit} ?disabled=${!state.can[edit]} @click=${() => this.#editBubble(edit)}>
+        ${this.t(`bubble.${edit}`)}
+      </button>`;
+    const set = (attribute: EditorBubbleAttribute) => (event: Event) => {
+      const { value } = event.target as HTMLInputElement | HTMLSelectElement;
+      this.#editBubble({ attribute, value: value === '' ? null : value });
+    };
+    const select = (
+      attribute: EditorBubbleAttribute,
+      now: string,
+      options: readonly { readonly value: string; readonly label: string }[],
+    ) => html`<div class="field" part="field">
+      <label for="bubble-${attribute}" part="label">${this.t(`bubble.${attribute}`)}</label>
+      <select id="bubble-${attribute}" data-bubble=${attribute} @change=${set(attribute)}>
+        ${options.map(
+          ({ value, label }) => html`<option value=${value} ?selected=${value === now}>${label}</option>`,
+        )}
+      </select>
+    </div>`;
+    const shown =
+      picture !== null && this.authoring?.urlPolicy(picture.src, { tag: 'img', attribute: 'src' }) === true;
+    return html`<details open part="section" data-section="bubble">
+      <summary>${this.t('bubble.section')}</summary>
+      <div class="fields">
+        <div class="field wide" part="field">
+          <label for="bubble-speaker" part="label">${this.t('bubble.speaker')}</label>
+          <input
+            id="bubble-speaker"
+            type="text"
+            autocomplete="off"
+            data-bubble="speaker"
+            .value=${live(state.speaker)}
+            @change=${set('speaker')}
+          />
+        </div>
+        <fieldset part="field">
+          <legend part="label">${this.t('bubble.picture')}</legend>
+          <div class="field layout">
+            ${shown ? html`<img class="face" src=${picture.src} alt="" referrerpolicy="no-referrer" />` : nothing}
+            <button type="button" data-bubble="picture" @click=${() => void this.#setFace({ current: picture })}>
+              ${this.t(picture === null ? 'bubble.picture.add' : 'bubble.picture.change')}
+            </button>
+            ${
+              picture === null
+                ? nothing
+                : html`<button type="button" data-bubble="no-picture" @click=${() => void this.#setFace(null)}>
+                    ${this.t('bubble.picture.remove')}
+                  </button>`
+            }
+          </div>
+        </fieldset>
+        ${select(
+          'side',
+          state.side === BUBBLE_SIDES[0] ? '' : state.side,
+          BUBBLE_SIDES.map((side, i) => ({
+            value: i === 0 ? '' : side,
+            label: this.t(`bubble.side.${side}`),
+          })),
+        )}
+        ${select('palette', String(state.palette ?? ''), [
+          { value: '', label: this.t('bubble.palette.none') },
+          ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
+            value: String(i + 1),
+            label: this.t('style.color.swatch', { n: i + 1 }),
+          })),
+        ])}
+        <div class="layout wide field" role="group" aria-label=${this.t('bubble.dialogue')}>
+          <span class="note">${this.t('bubble.note')}</span>
+          ${command('add')} ${command('up')} ${command('down')}
+        </div>
+        ${this.#removeRow('bubble', state.empty, (edit) => this.#editBubble(edit))}
+      </div>
+    </details>
+    <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>`;
   }
 
   /**
@@ -1348,11 +1480,12 @@ export class AstlStyleForm extends AuthoringElement {
               : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
-    // A layout's, a frame's, steps' or a table's form starts with its commands; then its style, closed.
+    // A layout's, a frame's, steps', a bubble's or a table's form starts with its commands; then its style, closed.
     const layout =
       element?.kind === 'layout' ||
       element?.kind === 'frame' ||
       element?.kind === 'steps' ||
+      element?.kind === 'bubble' ||
       element?.kind === 'table' ||
       element?.kind === 'diagram' ||
       element?.kind === 'chart';
@@ -1364,13 +1497,15 @@ export class AstlStyleForm extends AuthoringElement {
             ? this.#frame()
             : element?.kind === 'steps'
               ? this.#steps()
-              : element?.kind === 'table'
-                ? this.#table()
-                : element?.kind === 'diagram'
-                  ? this.#diagram()
-                  : element?.kind === 'chart'
-                    ? this.#chart()
-                    : nothing
+              : element?.kind === 'bubble'
+                ? this.#bubble()
+                : element?.kind === 'table'
+                  ? this.#table()
+                  : element?.kind === 'diagram'
+                    ? this.#diagram()
+                    : element?.kind === 'chart'
+                      ? this.#chart()
+                      : nothing
       }
       ${sections.map(
         (

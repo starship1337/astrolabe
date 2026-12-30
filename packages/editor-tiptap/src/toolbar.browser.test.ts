@@ -353,6 +353,7 @@ describe('"Elements" and "Templates"', () => {
       'layout-picture-text',
       'frame',
       'steps',
+      'bubble',
       'task',
       'rule',
       'table',

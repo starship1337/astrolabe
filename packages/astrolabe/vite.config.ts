@@ -61,7 +61,8 @@ export function trimCss(): Plugin {
  * strings, the numbers and the axis they share with the engine (core's `numbers.ts` and `chart-scale.ts`) and the
  * player's module that draws them (`player/chart.ts`), with the views that have charts; nor the pen the drawings share
  * (`player/pen.ts`); nor steps: their look (tokens' `steps.ts`), their strings and the player's module that fits them to
- * their room (`player/steps.ts`), with the views that have steps;
+ * their room (`player/steps.ts`), with the views that have steps; nor speech bubbles: their look (tokens' `bubble.ts`),
+ * their strings and the player's module that shows who speaks (`player/bubbles.ts`), with the views that have bubbles;
  * nor the module that keeps fields in running text with the text glued to them (`player/words.ts`), with views of
  * components; nor the module that lets a no-break space give way before a word breaks (`player/ties.ts`), with the
  * views that have one; nor formulas: the MathML subset (core's `mathml.ts`), their look (tokens' `math.ts`) and the
@@ -80,7 +81,7 @@ export function trimCss(): Plugin {
  * (core's `function.ts`), which the engine describes graphs with.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|figure|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|bubble|task|table|paper|ink|diagram|chart|steps|math)\.ts$)|core[\\/]src[\\/](?!(?:declarations|mathml|formula|numbers|chart-scale|writing|drawing|graph|function|figure|geometry)\.ts$)|player[\\/]src[\\/](?!(?:interaction|board)[\\/]|player[\\/](?:styled|help|rubric|rows|book|contents|reference|bar|scratchpad|task-pad|saved|ink|pen|diagram|chart|steps|bubbles|figure|words|ties|math|math-text|formula-field|formula-input)\.ts$|messages[\\/](?:help|rubric|contents|reference|scratchpad|saved|diagram|chart|steps|bubbles|board|controls|graphs|figures|formula-field|formula-input)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

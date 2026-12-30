@@ -1316,9 +1316,13 @@ export class AstlInspector extends AuthoringElement {
     const kinds = targets.map(({ kind, tag }) => (tag === DRAWN_FIGURE_TAG ? tag : kind)).join(' ');
     if (kinds === this.#styleKinds) return;
     this.#styleKinds = kinds;
-    // A picture or a rule has nothing else to set here, and its look is why it was selected. A drawn figure has a card.
+    // A picture or a rule has nothing else to set here, and its look is why it was selected; a speech bubble's form says
+    // who speaks. A drawn figure has a card.
     const first = targets[0];
-    const only = first?.kind === 'rule' || (first?.kind === 'picture' && first.tag !== DRAWN_FIGURE_TAG);
+    const only =
+      first?.kind === 'rule' ||
+      first?.kind === 'bubble' ||
+      (first?.kind === 'picture' && first.tag !== DRAWN_FIGURE_TAG);
     this.#styleOpen = only ? (first?.kind ?? null) : null;
     if (this.#styleOpen !== null) void this.#showStyle(this.#styleOpen);
     this.requestUpdate();

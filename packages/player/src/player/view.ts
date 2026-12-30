@@ -8,6 +8,8 @@ import {
   BOX_LABEL_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
+  BUBBLE_ATTRIBUTES,
+  BUBBLE_TAG,
   CAPTION_TAG,
   CHART_ATTRIBUTES,
   CHART_TAG,
@@ -285,6 +287,10 @@ export function cleanContent(
       // A step's title: inline text, a badge or a picture, no component.
       keepAttributes(el, CONTENT_ATTRIBUTES);
       cleanContent(el, cleaning, true, false);
+    } else if (tag === BUBBLE_TAG && components && !inline) {
+      // A speech bubble: who speaks, and text as a paragraph holds it.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...BUBBLE_ATTRIBUTES]);
+      cleanContent(el, cleaning, true, true);
     } else if (tag === CHECK_TAG && components && !inline) {
       // A Check element: its attributes only, and what it offers of help (a task's own); the help module draws it
       // where practice checks a question at a time, and a task's help in any mode.
@@ -425,6 +431,7 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   MATERIALS_TAG,
   STEP_TAG,
   STEP_TITLE_TAG,
+  BUBBLE_TAG,
   REFERENCE_TAG,
   DRAWN_FIGURE_TAG,
 ]);
