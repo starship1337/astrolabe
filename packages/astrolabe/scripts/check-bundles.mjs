@@ -615,7 +615,8 @@ const BUDGETS = {
   // drawing cut close around it, the reader of its format and that of the formulas on it (all but the element are those
   // of a scratchpad's small picture). What draws axes with their graphs, and what draws figures, loads with the first
   // drawing that has some: core's graph.ts and figure.ts, without the board's panels. Measured 46.9 / 19.2 on 2026-12-27.
-  drawn: { raw: 47 * KIB, gzip: 19.25 * KIB },
+  // 47 raw until 2026-12-30: a degree sign that follows nothing (the reader of formulas) came to a few bytes over it.
+  drawn: { raw: 47.25 * KIB, gzip: 19.25 * KIB },
   // Everything a view with steps downloads after the first load: their module, which makes them a list for screen
   // readers and fits a row of them, or a strip with its titles, to the room they have, their words in en and pl, and
   // their stylesheet (tokens' steps.ts). Measured 13.4 / 4.8 on 2026-12-24. 13.75 / 5 until 2026-12-27: a figure as

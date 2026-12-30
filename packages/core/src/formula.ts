@@ -646,8 +646,9 @@ class MathParser {
       } else break;
     }
     if (sub === null && sup === null) return base;
-    // `^\circ` is a degree sign, as `°` is.
-    if (sub === null && sup?.type === 'op' && sup.text === '∘') return postfix(base, '°');
+    // `^\circ` is a degree sign, as `°` is, after a part or on its own.
+    if (sub === null && sup?.type === 'op' && sup.text === '∘')
+      return base.type === 'empty' ? op('°') : postfix(base, '°');
     return { type: 'scripts', base, sub, sup };
   }
 

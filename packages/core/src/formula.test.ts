@@ -233,6 +233,7 @@ describe('maths: the normal form grading compares', () => {
     expect(key('a \\leq b')).toBe(key('a<=b'));
     expect(key('x²')).toBe(key('x^2'));
     expect(key('90^\\circ')).toBe(key('90°'));
+    expect(key('{^\\circ}^3')).toBe(key('{°}^3'));
     expect(key('5−2')).toBe(key('5-2'));
   });
 
