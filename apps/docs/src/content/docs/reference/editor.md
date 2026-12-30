@@ -364,7 +364,9 @@ source stays as it is.
 
 - A frame has a label tab at its top start: the type's icon, its name in bold and a summary, how many items it holds
   of the kinds it repeats (options, words, cards) and its points: "Closed question · 4 items · 1 pt" ("4 elementy ·
-  1 pkt" in Polish). Never an id.
+  1 pkt" in Polish). Never an id. A press on the tab puts the cursor in the component, or selects one with no text to
+  write in, so that the inspector shows it. The line under a task that says what only the settings hold (the numbers of
+  a written calculation, the parts of a shape to colour) does the same.
 - The frame with the cursor is marked: its border in the accent colour, its tab filled. In the light DOM it carries
   the attribute `data-astl-current` (and the class `astl-frame-current`), on that one frame: a host finds it with
   `editor.querySelector('[data-astl-current]')` to draw a line from it to its own panel. With the cursor in a

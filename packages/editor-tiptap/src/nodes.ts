@@ -185,6 +185,7 @@ import {
   STEPS,
   SUBTASK,
   type SurfaceChange,
+  selectBlock,
   TASK,
   TASK_LABEL,
 } from './blocks.js';
@@ -1921,6 +1922,8 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
         if (says !== null && authoring !== undefined) {
           says.className = 'astl-block-summary';
           says.contentEditable = 'false';
+          // It is written in the card, so a press on it opens that.
+          says.addEventListener('click', () => selectBlock(editor.view, getPos()));
           Object.assign(says, { lang: authoring.locale, dir: directionOf(authoring.locale) });
         }
         let add: HTMLButtonElement | null = null;

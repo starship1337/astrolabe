@@ -760,7 +760,7 @@ const baseSurfaceStyles: CSSResult = css`
     outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
     outline-offset: var(--astl-editor-focus-offset, 1px);
   }
-  .astl-surface .astl-block.astl-atom {
+  .astl-surface :is(.astl-block.astl-atom, .astl-frame-tab, .astl-block-summary) {
     cursor: pointer;
   }
   .astl-surface .astl-atom-summary {

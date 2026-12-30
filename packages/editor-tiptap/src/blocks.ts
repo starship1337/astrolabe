@@ -326,6 +326,13 @@ function selectionAt(doc: PMNode, pos: number): Selection {
   return Selection.near(doc.resolve(pos + 1));
 }
 
+/** The cursor on the block component at `pos`, with the focus on the page: what a press on its name does. */
+export function selectBlock(view: EditorView, pos: number | undefined): void {
+  if (pos === undefined) return;
+  view.dispatch(view.state.tr.setSelection(selectionAt(view.state.doc, pos)));
+  view.focus();
+}
+
 /** The cursor at the first place for text from `pos` on (`dir` 1), or back from it (-1), or the nearest one. */
 export function cursorFrom(tr: Transaction, pos: number, dir: 1 | -1 = 1): void {
   const $pos = tr.doc.resolve(Math.min(pos, tr.doc.content.size));
@@ -652,8 +659,9 @@ function helpIn(node: PMNode, name: (tag: string) => string): Record<HelpPart, n
  * page is framed (`astl-frame` on its node), with a label tab at the frame's top start (`astl-frame-tab`: the type's
  * icon, its label and a summary: how many repeated children it holds, `surface.items`, and its points, then a graded
  * one's tags for the help for students it has, `astl-frame-help`: "2 hints", "Explanation", "Feedback", each of which
- * puts the cursor in it and opens that help in the card, `openHelp`; its help itself is not drawn). The frame with
- * the cursor takes `astl-frame-current` and `data-astl-current` (the accent; its tab filled). The frames validate the document a moment after
+ * puts the cursor in it and opens that help in the card, `openHelp`; its help itself is not drawn). A press on the tab
+ * selects the component, so its settings open. The frame with the cursor takes `astl-frame-current` and
+ * `data-astl-current` (the accent; its tab filled). The frames validate the document a moment after
  * each change: one with issues (those of its components, as the outline counts them) takes `astl-frame-error` or
  * `astl-frame-warning`, dashed in that colour, and says them under its tab, errors first, as `authoring.describe`
  * names them without the page. `name` maps a tag to its node type's name.
@@ -709,6 +717,10 @@ export function blocksExtension(
     if (tab.classes.includes('astl-frame-current')) head.classList.add('astl-frame-head-current');
     const dom = head.appendChild(Object.assign(document.createElement('div'), { className: tab.classes }));
     fillTab(dom, tab);
+    // The keyboard gets there by the arrow keys, which take the cursor from the text before into the component.
+    dom.addEventListener('click', (event) => {
+      if (!event.defaultPrevented) selectBlock(view, getPos());
+    });
     // The tags: a press puts the cursor in the component and opens that help in the card.
     for (const { part, text } of tab.help) {
       const tag = dom.appendChild(document.createElement(openHelp === undefined ? 'span' : 'button'));

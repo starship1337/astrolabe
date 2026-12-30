@@ -95,6 +95,33 @@ describe('frames', () => {
     expect(editor.value).toBe(DOC);
   });
 
+  it('select the component at a press on its tab: the cursor goes in it, or it is selected whole, and the page has the focus', async () => {
+    const value = DOC.replace(
+      END,
+      `${END}<astl-crossword id="x1"><astl-crossword-word id="w1" answer="cat" row="1" column="1" direction="across">Purrs</astl-crossword-word></astl-crossword>`,
+    );
+    const { editor } = await mountEditor({ value });
+    const names = shown(editor).map(([type]) => type);
+    expect(names).toEqual(['Closed question', 'Crossword', 'Word bank']);
+    const press = async (type: string) => {
+      const tab = tabs(editor)[names.indexOf(type)] as HTMLElement;
+      expect(getComputedStyle(tab).cursor).toBe('pointer');
+      await userEvent.click(tab.querySelector('.astl-frame-type') as HTMLElement);
+      await settled(editor);
+      return editor.adapter?.getSelection();
+    };
+    await caretAfter(editor, 'The end');
+    expect(editor.adapter?.getSelection()).toBeNull();
+    expect(await press('Closed question')).toEqual({ id: 'q1', tag: 'astl-choice' });
+    expect(tabs(editor)[0]?.classList.contains('astl-frame-current')).toBe(true);
+    // The cursor stands where one types: at the start of the question.
+    expect(deepActiveElement()?.closest('.ProseMirror')).not.toBeNull();
+    await userEvent.keyboard('So: ');
+    expect(editor.value).toContain('<astl-prompt>So: Which one flies?</astl-prompt>');
+    expect(await press('Crossword')).toEqual({ id: 'x1', tag: 'astl-crossword' });
+    expect(await press('Word bank')).toEqual({ id: 'days', tag: 'astl-word-bank' });
+  });
+
   it('say it in Polish too, with Polish plurals', async () => {
     const { editor } = await mountEditor({
       value: DOC.replace('lang="en"', 'lang="pl"'),
@@ -701,6 +728,16 @@ describe('what only the attributes say', () => {
     expect(text(line(editor))).toBe('34 − ?');
     // No part of the source, and no line for a type whose text says it all.
     expect(editor.value).not.toContain('summary');
+    // The numbers are written in the card, so a press on them opens it.
+    const beside = await mountEditor({
+      value: SUM.replace('<astl-arithmetic', '<p>Start.</p><astl-arithmetic'),
+    });
+    await caretAfter(beside.editor, 'Start');
+    expect(beside.editor.adapter?.getSelection()).toBeNull();
+    await userEvent.click(line(beside.editor));
+    await settled(beside.editor);
+    expect(beside.editor.adapter?.getSelection()).toEqual({ id: 'c1', tag: 'astl-arithmetic' });
+    expect(deepActiveElement()?.closest('.ProseMirror')).not.toBeNull();
     const other = await mountEditor({ value: DOC });
     expect(surface(other.editor)?.querySelectorAll('.astl-block-summary')).toHaveLength(0);
   });
