@@ -15,6 +15,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
+import { blockOf, followLine, isFitted } from '../line.js';
 import {
   answerOf,
   type BoxEdit,
@@ -80,22 +81,6 @@ function decimalOf(lang: string): string {
     return '.';
   }
 }
-
-/** The nearest block around an element, across shadow roots: the box whose width the line of boxes shares. */
-function blockOf(element: Element): Element | null {
-  let node: Element = element;
-  for (;;) {
-    const parent: Element | null = node.parentElement ?? ((node.getRootNode() as ShadowRoot).host || null);
-    if (parent === null) return null;
-    const display = getComputedStyle(parent).display;
-    if (display !== 'inline' && display !== 'contents') return parent;
-    node = parent;
-  }
-}
-
-/** Whether a block is as wide as its content, unless it has a width: a box in a line of text (a speech bubble) or a float. */
-const isFitted = (block: CSSStyleDeclaration): boolean =>
-  block.display === 'inline-block' || block.float !== 'none';
 
 /**
  * `<astl-gap>`: a text field inside running text. One slot, the element id. Editable it is an `<input>`; read-only
@@ -483,18 +468,9 @@ export class GapElement extends InlineFieldElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (this.#resize === null && typeof ResizeObserver === 'function') {
-      // A frame later: a fit changes the block's height, which a fit inside the observer's callback would report again.
-      this.#resize = new ResizeObserver(() => requestAnimationFrame(() => this.#fit()));
-      // With the block around one that is as wide as its content: that one may stay as wide while its line gets wider.
-      for (let block = blockOf(this); block !== null; ) {
-        this.#resize.observe(block);
-        block = isFitted(getComputedStyle(block)) ? blockOf(block) : null;
-      }
-      // The field is a box wide: it follows the text size, which the block's width may not.
-      const input = this.#input;
-      if (input !== null) this.#resize.observe(input);
-    }
+    // The field is a box wide: it follows the text size, which the block's width may not.
+    const input = this.#input;
+    this.#resize ??= followLine(this, input === null ? [] : [input], () => this.#fit());
     this.#fit();
     if (!this.#boxed) return;
     this.#shareRuns();

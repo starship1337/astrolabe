@@ -1038,6 +1038,161 @@ describe('punctuation glued to a field', () => {
     }
   });
 
+  it('follows the last row of a select\'s buttons, in a box no wider than they are, its "?" and verdict too, at every width', async () => {
+    const states = (id: string, more = '') =>
+      `<astl-select id="${id}" variant="buttons"><astl-option id="${id}s">ciałem stałym</astl-option>` +
+      `<astl-option id="${id}l">cieczą</astl-option><astl-option id="${id}g" correct>gazem</astl-option>${more}</astl-select>`;
+    const hint = '<astl-hint>Czym oddychasz?</astl-hint>';
+    const player = await play(
+      `<astl-doc lang="pl"><astl-page id="p1">
+<p>Wypełniam cały balon, a gdy pęknie, rozchodzę się po pokoju. Jestem ${states('a')}.</p>
+<p>Para wodna jest ${states('b', `${hint}<astl-explanation>Para to gaz.</astl-explanation>`)}.</p>
+<p>${states('c', hint)} jest powietrze.</p>
+<p><span style="display: inline-block; padding: 12px; border: 1px solid">Hel jest ${states('d')}.</span></p>
+</astl-page></astl-doc>`,
+      620,
+    );
+    const seen = new Set<number>();
+    const expectRows = (at: string) => {
+      const card = canvas(player).getBoundingClientRect();
+      for (const field of fields(player)) {
+        const where = `${at}: ${field.id}`;
+        const tray = control(field);
+        const chips = [...(field.shadowRoot as ShadowRoot).querySelectorAll('[part~="option"]')].map((c) =>
+          c.getBoundingClientRect(),
+        );
+        const last = chips.at(-1) as DOMRect;
+        const rows = new Set(chips.map((c) => Math.round(c.top))).size;
+        seen.add(rows);
+        const start = Math.min(...chips.map((c) => c.left)) - tray.left;
+        const end = tray.right - Math.max(...chips.map((c) => c.right));
+        expect(end - start, `${where}: room after its widest row`).toBeLessThanOrEqual(2);
+        const items = reading(field);
+        const next = items[items.indexOf(field) + 1] as Char;
+        const mark = markOf(field);
+        const after = [
+          ...(next.char === '.' ? [next.rect] : []),
+          ...(mark?.matches('.astl-help-mark:not([hidden])') ? [mark.getBoundingClientRect()] : []),
+          ...drawn(field.closest('p') as Element, 'verdict').map((el) => el.getBoundingClientRect()),
+        ];
+        for (const [i, part] of after.entries()) {
+          expect(
+            Math.abs(middle(part) - middle(last)),
+            `${where}: part ${i} after its last row`,
+          ).toBeLessThan(last.height / 2);
+          expect(part.left, `${where}: part ${i} after its box`).toBeGreaterThanOrEqual(tray.right - 1);
+          expect(part.right, `${where}: part ${i} in the card`).toBeLessThanOrEqual(card.right);
+        }
+        if (next.char === '.') expect(next.rect.left - tray.right, `${where}: the full stop`).toBeLessThan(6);
+      }
+    };
+    const sweep = async (at: string) => {
+      for (let width = 300; width <= 620; width += 16) {
+        await page.viewport(width, 900);
+        await frames();
+        await frames();
+        expectRows(`${width} px, ${at}`);
+      }
+    };
+    await sweep('at first');
+    expect([...seen].sort()).toEqual([1, 2, 3]);
+    for (const field of fields(player)) field.shadowRoot?.querySelector('input')?.click();
+    await player.check();
+    await sweep('once checked');
+  });
+
+  it('fits a select\'s buttons again when its "?" and "i" come or go, and in a page that enlarges itself; in a cell they take its width', async () => {
+    const more =
+      '<astl-hint>Czym oddychasz?</astl-hint><astl-explanation>Powietrze to gaz.</astl-explanation>';
+    const select = (id: string) =>
+      `<astl-select id="${id}" variant="buttons"><astl-option id="${id}s">ciałem stałym</astl-option>` +
+      `<astl-option id="${id}l">cieczą</astl-option><astl-option id="${id}g" correct>gazem</astl-option>${more}</astl-select>`;
+    const player = await play(
+      `<astl-doc lang="pl"><astl-page id="p1"><p>${select('a')} jest powietrze.</p></astl-page></astl-doc>`,
+      480,
+    );
+    /** The tray's rows and those it has with no size of its own; the room it leaves after the widest one. */
+    const measure = () => {
+      const [field] = fields(player) as [HTMLElement];
+      const tray = (field.shadowRoot as ShadowRoot).querySelector('[part~="control"]') as HTMLElement;
+      const rects = () =>
+        [...tray.querySelectorAll('[part~="option"]')].map((c) => c.getBoundingClientRect());
+      const rows = () => new Set(rects().map((c) => Math.round(c.top))).size;
+      const outer = tray.getBoundingClientRect();
+      const inner = rects();
+      const room =
+        outer.right -
+        Math.max(...inner.map((c) => c.right)) -
+        (Math.min(...inner.map((c) => c.left)) - outer.left);
+      const own = tray.style.cssText;
+      const now = rows();
+      tray.style.cssText = '';
+      const natural = rows();
+      tray.style.cssText = own;
+      return { rows: now, natural, room };
+    };
+    const seen = new Set<string>();
+    for (let width = 440; width <= 500; width += 4) {
+      await page.viewport(width, 900);
+      const counts: number[] = [];
+      for (const step of ['before', 'checked', 'started over']) {
+        if (step === 'checked') {
+          fields(player)[0]?.shadowRoot?.querySelector('input')?.click();
+          await player.check();
+        } else if (step === 'started over') await player.reset();
+        await player.updateComplete;
+        await frames();
+        await frames();
+        const { rows, natural, room } = measure();
+        expect(rows, `${width} px, ${step}`).toBe(natural);
+        expect(room, `${width} px, ${step}`).toBeLessThanOrEqual(2);
+        counts.push(rows);
+      }
+      seen.add(counts.join());
+    }
+    // At some width there is room for one row only while the "i" is not there.
+    expect([...seen]).toContain('1,2,1');
+    // A host moves the hints out of the line: room for one row where the "?" left none.
+    const moved = new Set<string>();
+    for (let width = 400; width <= 460; width += 6) {
+      await page.viewport(width, 900);
+      const counts: number[] = [];
+      for (const position of ['top', 'bottom']) {
+        player.setAttribute('hint-position', position);
+        await player.updateComplete;
+        await frames();
+        await frames();
+        const { rows, natural, room } = measure();
+        expect(rows, `${width} px, hints at the ${position}`).toBe(natural);
+        expect(room, `${width} px, hints at the ${position}`).toBeLessThanOrEqual(2);
+        counts.push(rows);
+      }
+      moved.add(counts.join());
+    }
+    expect([...moved]).toContain('2,1');
+    player.setAttribute('hint-position', 'top');
+    await page.viewport(560, 900);
+    for (const zoom of [1.25, 1.5]) {
+      document.body.style.zoom = String(zoom);
+      await frames();
+      await frames();
+      const { rows, natural, room } = measure();
+      expect([rows, natural], `zoom ${zoom}`).toEqual([2, 2]);
+      expect(room, `zoom ${zoom}`).toBeLessThanOrEqual(2 * zoom);
+    }
+    document.body.style.zoom = '';
+    document.body.replaceChildren();
+    // In a cell, whose width comes from what it holds, the tray stays as wide as the cell.
+    const table = await play(
+      `<astl-doc lang="pl"><astl-page id="p1"><table><tbody><tr><td>To, czym oddychasz, gdy śpisz, biegasz i czytasz.</td><td>${select('b').replace(more, '')}</td></tr></tbody></table></astl-page></astl-doc>`,
+      440,
+    );
+    const [field] = fields(table) as [HTMLElement];
+    const cell = field.closest('td') as HTMLElement;
+    const inner = cell.clientWidth - 2 * Number.parseFloat(getComputedStyle(cell).paddingInlineStart);
+    expect(Math.abs(control(field).width - inner)).toBeLessThanOrEqual(1);
+  });
+
   it("puts a worked example's full stop right after its last letter, no space between", async () => {
     const player = await play(PUNCT, 390);
     const example = fields(player).find((one) => one.hasAttribute('example')) as HTMLElement;

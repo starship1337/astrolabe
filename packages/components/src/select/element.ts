@@ -15,6 +15,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { InlineFieldElement } from '../inline-field.js';
 import { inlineStyles } from '../inline-styles.js';
+import { followLine } from '../line.js';
 import { selectManifest } from './manifest.js';
 import { selectUiMessages } from './ui-messages.js';
 
@@ -99,6 +100,16 @@ const OPEN = html`<span class="bracket" aria-hidden="true">(</span>`;
 const CLOSE = html`<span class="bracket" aria-hidden="true">)</span>`;
 const SLASH = html`<span class="slash" part="separator" aria-hidden="true">/</span>`;
 
+/** Where the first or the last line of a button's text stands: its baseline, by a mark of no size put on it and taken off. */
+function baselineOf(chip: HTMLElement | undefined, at: 'afterbegin' | 'beforeend'): number {
+  const mark = document.createElement('span');
+  mark.style.display = 'inline-block';
+  chip?.querySelector('span')?.insertAdjacentElement(at, mark);
+  const { bottom } = mark.getBoundingClientRect();
+  mark.remove();
+  return bottom;
+}
+
 /**
  * `<astl-select>`: a choice inside running text. One slot, the element id; the answer is the picked option's id.
  * - `dropdown`: the WAI-ARIA APG select-only combobox, a list in the components' style under the field: the focus
@@ -110,7 +121,8 @@ const SLASH = html`<span class="slash" part="separator" aria-hidden="true">/</sp
  *   is one line (a long option ends in an ellipsis while it is edited); after a check, out of focus, the picked option
  *   shows whole and wrapped over it.
  * - `buttons`: the options as buttons in a tray (native radios in a radio group): one tab stop (the picked option,
- *   else the first), the arrow keys move and pick (wrapping), Home and End go to the ends.
+ *   else the first), the arrow keys move and pick (wrapping), Home and End go to the ends. On several rows the tray is
+ *   as wide as the widest one, on a line of its own, and the text after it follows the last row.
  * - `slashes`: the same radio group as words in brackets between slashes, the picked one circled.
  * - locked (review, handed in): a read-only text field with the picked option, so a long one wraps and shows in full;
  *   the buttons stay, disabled.
@@ -320,7 +332,13 @@ export class SelectElement extends InlineFieldElement {
     // Its edge shows only a verdict: a frame around framed buttons would read as a double border. The buttons are
     // labels around visually hidden radios; their text wraps (the field's nowrap stops at the tray). In a table's cell
     // with a "?" after it, the player asks for its whole width (`--astl-inline-min`): the column takes it with the "?".
+    // On several rows (`#fitTray`) it is as wide as the widest, on a line of its own (`data-own`), and its last row
+    // stands on the sentence's baseline, so the text after it (a full stop) follows that row.
     css`
+      .field[data-own]::before {
+        content: '\\A';
+        white-space: pre;
+      }
       .control.tray {
         display: inline-flex;
         flex-wrap: wrap;
@@ -495,6 +513,8 @@ export class SelectElement extends InlineFieldElement {
   /** Dropdown list: the type-ahead text so far, and when its last key came (an event time stamp). */
   #typed = '';
   #typedAt = Number.NEGATIVE_INFINITY;
+  /** Buttons: what follows the line their tray stands in. */
+  #resize: ResizeObserver | null = null;
 
   constructor() {
     super();
@@ -533,7 +553,20 @@ export class SelectElement extends InlineFieldElement {
     if (changed.has('disabled') && this.disabled) this.#close();
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Put elsewhere in the page: its tray follows the line there.
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#resize?.disconnect();
+    this.#resize = null;
+  }
+
   protected override updated(): void {
+    if (this.variant === 'buttons') this.#fitTray();
     if (!this.expanded || this.active < 0) return;
     this.renderRoot.querySelector('.option[data-active]')?.scrollIntoView({ block: 'nearest' });
   }
@@ -789,6 +822,49 @@ export class SelectElement extends InlineFieldElement {
       @keydown=${this.#keydown}
       >${options.map(item)}</span
     >`;
+  }
+
+  /**
+   * Buttons on several rows make a box as wide as its line, whatever its rows take, on the baseline of its first row, so
+   * the text after it (a full stop) stood at the line's end, far from them. The tray gets the width of its widest row, on
+   * a line of its own as before (beside the words before it, its rows would stand over them), and its last row the
+   * sentence's baseline: measured, since Safari puts a box of rows on its first one whatever the styles ask.
+   */
+  #fitTray(): void {
+    const tray = this.renderRoot.querySelector<HTMLElement>('.tray');
+    if (tray === null || !this.isConnected) return;
+    const chips = [...tray.querySelectorAll<HTMLElement>('.chip')];
+    this.#resize ??= followLine(this, [tray, ...chips], () => this.#fitTray());
+    // On a page not shown there is nothing to measure: the observer tells when there is.
+    if (tray.offsetWidth === 0) return;
+    const field = tray.parentElement as HTMLElement;
+    for (const name of ['inline-size', 'max-inline-size', 'vertical-align']) tray.style.removeProperty(name);
+    field.removeAttribute('data-own');
+    const box = tray.getBoundingClientRect();
+    const rects = chips.map((chip) => chip.getBoundingClientRect());
+    const [first, last] = [rects[0], rects.at(-1)];
+    if (!first || !last || last.top < first.bottom) return;
+    // Rectangles are in the screen's px, a size in the page's own.
+    const px = tray.offsetWidth / box.width;
+    const rise = baselineOf(chips.at(-1), 'beforeend') - baselineOf(chips[0], 'afterbegin');
+    tray.style.setProperty('vertical-align', `${rise * px}px`);
+    // Not in a table's cell, where lines break between whole words only (`--astl-inline-wrap: normal`): the cell's width
+    // comes from what it holds, so a fit would feed on itself.
+    if (getComputedStyle(this).getPropertyValue('--astl-inline-wrap').trim() === 'normal') return;
+    // The rows start at one side of it: what the widest leaves at the other is the difference of the two.
+    const left = Math.min(...rects.map((rect) => rect.left)) - box.left;
+    const right = box.right - Math.max(...rects.map((rect) => rect.right));
+    const spare = Math.abs(right - left);
+    if (spare < 2) return;
+    // A px more, for what the rectangles round off.
+    tray.style.setProperty('inline-size', `${(box.width - spare) * px + 1}px`);
+    // That width keeps the punctuation's room already. In a box as wide as its content (a speech bubble) the line is
+    // now as wide as the tray: less that room, the rows no longer fitted.
+    tray.style.setProperty('max-inline-size', '100%');
+    // A line break before it moves it only where words stand before it on its line.
+    const at = tray.offsetLeft;
+    field.toggleAttribute('data-own', true);
+    if (tray.offsetLeft === at) field.removeAttribute('data-own');
   }
 
   /** Buttons: Home and End pick the first and the last option, which radio groups do not do by themselves. */

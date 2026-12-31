@@ -1170,6 +1170,140 @@ describe('astl-select, buttons (native radios in a radio group)', () => {
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
   });
+
+  describe('on several rows', () => {
+    const STATES = ['solid as ice', 'liquid', 'gas'];
+    /** A layout, then the frame after it, in which the tray fits its rows, over. */
+    const frames = async () => {
+      for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    };
+    const rectOf = (node: Text, from: number, to: number) => {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      return range.getBoundingClientRect();
+    };
+    /** The tray at rest: its rows, the room it leaves after the widest one, the full stop after it, the words before. */
+    const measure = (select: SelectElement) => {
+      const rtl = getComputedStyle(select).direction === 'rtl';
+      const p = select.closest('p') as HTMLElement;
+      const tray = control(select).getBoundingClientRect();
+      const chips = STATES.map((_, i) => chip(select, i).getBoundingClientRect());
+      const last = chips[chips.length - 1] as DOMRect;
+      const before = select.previousSibling;
+      const word = before instanceof Text ? before.data.trimEnd().length : 0;
+      const stop = rectOf(select.nextSibling as Text, 0, 1);
+      const left = Math.min(...chips.map((c) => c.left)) - tray.left;
+      const right = tray.right - Math.max(...chips.map((c) => c.right));
+      return {
+        rows: new Set(chips.map((c) => Math.round(c.top))).size,
+        // The same room on both sides of the widest row: what is left over at its end.
+        spare: rtl ? left - right : right - left,
+        stopAfterBox: rtl ? tray.left - stop.right : stop.left - tray.right,
+        stopInLastRow: stop.top > last.top && stop.bottom < last.bottom,
+        ownLine: word === 0 || rectOf(before as Text, word - 1, word).bottom <= tray.top + 1,
+        inLine: rtl
+          ? tray.left >= p.getBoundingClientRect().left
+          : tray.right <= p.getBoundingClientRect().right,
+        above: tray.top - p.getBoundingClientRect().top,
+      };
+    };
+    const line = (select: SelectElement, px: number) => {
+      (select.closest('.astl-test-canvas') as HTMLElement).style.inlineSize = `${px}px`;
+    };
+    /** The rows of a tray as wide as its line lets it be: a width of its own never adds one. */
+    const rowsOfLine = (select: SelectElement) => {
+      const box = control(select) as HTMLElement;
+      const own = box.style.cssText;
+      box.style.cssText = '';
+      const { rows } = measure(select);
+      box.style.cssText = own;
+      return rows;
+    };
+
+    for (const dir of ['ltr', 'rtl'] as const) {
+      it(`is as wide as its widest row, on a line of its own, the full stop beside the last row, at every width (${dir})`, async () => {
+        const { select } = await mount(STATES, { attributes: ' variant="buttons"', dir });
+        const seen = new Set<number>();
+        for (let px = 180; px <= 460; px += 4) {
+          line(select, px);
+          await frames();
+          const now = measure(select);
+          seen.add(now.rows);
+          expect(now.spare, `${px} px: room after the widest row`).toBeLessThanOrEqual(2);
+          expect(now.inLine, `${px} px: inside its line`).toBe(true);
+          expect(now.stopInLastRow, `${px} px: the full stop in the last row`).toBe(true);
+          expect(now.stopAfterBox, `${px} px: the full stop right after the box`).toBeLessThan(6);
+          expect(now.stopAfterBox, `${px} px: the full stop after the box`).toBeGreaterThan(-1);
+          expect(now.ownLine || now.rows === 1, `${px} px: on a line of its own`).toBe(true);
+          expect(now.rows, `${px} px: no more rows than its line makes`).toBe(rowsOfLine(select));
+        }
+        expect([...seen].sort()).toEqual([1, 2, 3]);
+      });
+    }
+
+    it('has the full stop beside the last line of its last option, however long the options are', async () => {
+      const long = ['a solid that keeps its shape', 'a liquid that takes the shape of its glass', 'a gas'];
+      for (const labels of [long, long.toReversed()]) {
+        const { select } = await buttons(labels);
+        const text = chip(select, labels.length - 1).querySelector('span') as HTMLElement;
+        for (const px of [180, 240, 320]) {
+          line(select, px);
+          await frames();
+          const words = document.createRange();
+          words.selectNodeContents(text);
+          const last = [...words.getClientRects()].at(-1) as DOMRect;
+          const stop = rectOf(select.nextSibling as Text, 0, 1);
+          expect(Math.abs(stop.bottom - last.bottom), `${labels[2]}, ${px} px`).toBeLessThan(1);
+        }
+      }
+    });
+
+    it('leaves no empty line over it where it starts its paragraph, nor after a line break', async () => {
+      const { select } = await buttons(STATES);
+      const before = select.previousSibling as Text;
+      line(select, 240);
+      before.data = '';
+      await frames();
+      expect([measure(select).rows, measure(select).above < 10]).toEqual([2, true]);
+      before.after(document.createElement('br'));
+      before.data = 'Water is';
+      select.requestUpdate();
+      await select.updateComplete;
+      const text = Number.parseFloat(getComputedStyle(select).lineHeight);
+      expect([measure(select).rows, measure(select).above < text + 10]).toEqual([2, true]);
+    });
+
+    it('fits its rows again when it shows after it was hidden, in another place, and with larger text', async () => {
+      const { select } = await buttons(STATES);
+      const canvas = select.closest('.astl-test-canvas') as HTMLElement;
+      const p = select.closest('p') as HTMLElement;
+      const other = document.createElement('div');
+      canvas.append(other);
+      const expectFits = async (rows: number, at: string) => {
+        await frames();
+        const now = measure(select);
+        expect([now.rows, rowsOfLine(select), now.stopInLastRow], at).toEqual([rows, rows, true]);
+        expect(Math.abs(now.spare), at).toBeLessThanOrEqual(2);
+      };
+      canvas.style.display = 'none';
+      line(select, 260);
+      await frames();
+      canvas.style.display = '';
+      await expectFits(2, 'shown');
+      other.style.inlineSize = '150px';
+      other.append(p);
+      await expectFits(3, 'in a narrower place');
+      other.style.inlineSize = '260px';
+      await expectFits(2, 'wider');
+      p.style.fontSize = '32px';
+      await expectFits(2, 'larger text in the same width');
+      p.style.fontSize = '';
+      await expectFits(2, 'text as before');
+      other.style.inlineSize = '600px';
+      await expectFits(1, 'one row');
+    });
+  });
 });
 
 describe('variants present, never grade', () => {

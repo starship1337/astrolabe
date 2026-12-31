@@ -820,8 +820,9 @@ const BUDGETS = {
   // teacher's points (see `editorFirstLoad` and `teacherPoints`) came to 2875.7 / 855.8. 2876 raw until 2026-12-30: the
   // next button of a question with a file, scrolled into sight, came to 2876.2. 2876.5 raw until 2026-12-31: the icon
   // of a frame beside the words of its title came to 2876.6. 2876.75 / 856.25 until 2026-12-31: the contents that
-  // scroll to their row (see `contents`) came to 2877.4 / 856.3.
-  standalone: { raw: 2877.75 * KIB, gzip: 856.5 * KIB },
+  // scroll to their row (see `contents`) came to 2877.4 / 856.3. 2877.75 / 856.5 until 2026-12-31: a select's buttons
+  // on several rows, whose tray measures them, came to 2878.9 / 856.8.
+  standalone: { raw: 2879 * KIB, gzip: 857 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

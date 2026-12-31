@@ -1323,10 +1323,10 @@ export function mountHelp(host: HelpHost): Help {
           );
         if (mark.hidden || !inCell) field.style.removeProperty('--astl-inline-min');
         else field.style.setProperty('--astl-inline-min', 'max-content');
-        // After the end of its word (letters or a full stop after it), a field that sizes itself to its line keeps
-        // its buttons' room there (letter boxes measure them): told when they show, hide or change.
+        // A field that fits itself to its line (letter boxes, a select's buttons on several rows) keeps its buttons'
+        // room there: told when they show, hide or change.
         const key = mark.hidden || inCell ? '' : String(buttons);
-        if ((field as { wordEnd?: HTMLElement | null }).wordEnd && mark.dataset.room !== key) {
+        if (mark.dataset.room !== key) {
           mark.dataset.room = key;
           (field as { requestUpdate?: () => void }).requestUpdate?.();
         }
