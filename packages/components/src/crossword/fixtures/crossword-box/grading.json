@@ -60,7 +60,7 @@
       "correct": false,
       "verdicts": {
         "zoo/cat": "correct",
-        "zoo/deer": "incorrect",
+        "zoo/deer": "empty",
         "zoo/tiger": "incorrect",
         "zoo/frog": "empty"
       }
@@ -88,7 +88,7 @@
         "zoo/cat": "correct",
         "zoo/deer": "correct",
         "zoo/tiger": "correct",
-        "zoo/frog": "incorrect"
+        "zoo/frog": "empty"
       }
     }
   },
@@ -134,9 +134,9 @@
       "max": 4,
       "correct": false,
       "verdicts": {
-        "zoo/cat": "incorrect",
+        "zoo/cat": "empty",
         "zoo/deer": "empty",
-        "zoo/tiger": "incorrect",
+        "zoo/tiger": "empty",
         "zoo/frog": "empty"
       }
     }

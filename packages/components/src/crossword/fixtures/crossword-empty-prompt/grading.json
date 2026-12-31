@@ -80,8 +80,8 @@
       "max": 2,
       "correct": false,
       "verdicts": {
-        "blue/sea": "incorrect",
-        "blue/sky": "incorrect"
+        "blue/sea": "empty",
+        "blue/sky": "empty"
       }
     }
   }

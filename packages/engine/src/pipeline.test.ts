@@ -1541,7 +1541,44 @@ describe('graded in parts', () => {
     ]);
     expect(result.slots).toEqual({});
     expect(parts.solution(key)).toEqual({ [a]: 'A', [b]: 'B', [c]: 'C' });
-    expect(parts.grade(key, { [c]: 'C' }).groups.map((g) => g.verdict)).toEqual(['empty', 'incorrect']);
+  });
+
+  it('a part with a slot left empty has no answer yet, whatever letters it shares: wrong only with every slot filled', async () => {
+    const { key } = await compile(TILES);
+    const [a, b, c] = Object.keys(key.slots) as [string, string, string];
+    const graded = (answers: Record<string, string>) => {
+      const result = parts.grade(key, answers);
+      return [result.groups.map((g) => g.verdict), result.score, result.counts.empty];
+    };
+    // The first part written: the letter it shares is all the second one has.
+    expect(graded({ [a]: 'a', [b]: 'b' })).toEqual([['correct', 'empty'], 2, 1]);
+    // A letter of its own, right or wrong, and still one to go.
+    expect(graded({ [c]: 'C' })).toEqual([['empty', 'empty'], 0, 2]);
+    expect(graded({ [a]: 'a', [c]: 'x' })).toEqual([['empty', 'empty'], 0, 2]);
+    expect(graded({ [a]: 'a', [b]: 'x', [c]: 'c' })).toEqual([['incorrect', 'incorrect'], 0, 0]);
+  });
+
+  it('a part of flags is judged as it stands: one left off is an answer too', async () => {
+    const lamps: ComponentDefinition = {
+      ...tiles,
+      manifest: { ...tilesManifest, tag: 'x-lamps', slotKinds: ['flag'] },
+      toView: (el, ctx) => kit.publicView(el, { ...tilesManifest, tag: 'x-lamps' }, ctx),
+      // A capital letter is a lamp that should be on.
+      slots: (el, ctx) =>
+        lettersOf(el).map((letter, i) => ({
+          id: ctx.opaque(`${i}`),
+          kind: 'flag',
+          key: { correct: letter !== letter.toLowerCase() },
+        })),
+    };
+    const engine = createEngine({ components: [lamps], secret: SECRET });
+    const { key } = await compile('<x-lamps id="l1" letters="AbC" words="0,1 1,2"></x-lamps>', engine);
+    const [a, b, c] = Object.keys(key.slots) as [string, string, string];
+    const verdicts = (...on: string[]) =>
+      engine.grade(key, Object.fromEntries(on.map((id) => [id, 'true']))).groups.map((g) => g.verdict);
+    expect(verdicts(a)).toEqual(['correct', 'empty']);
+    expect(verdicts(a, c)).toEqual(['correct', 'correct']);
+    expect(verdicts(b)).toEqual(['incorrect', 'incorrect']);
   });
 
   it('keeps one group with the element id when the definition gives no parts', async () => {

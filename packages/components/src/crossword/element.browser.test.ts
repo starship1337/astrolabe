@@ -483,8 +483,8 @@ describe('in a player', () => {
     };
     expect(shown(1, 'across')).toEqual(['correct', 'Correct', 'solid']);
     expect(shown(2, 'down')).toEqual(['incorrect', 'Not yet', 'dashed']);
-    // 4 across holds the E it shares with 2 down: answered, not right. 3 down holds nothing.
-    expect(shown(4, 'across')).toEqual(['incorrect', 'Not yet', 'dashed']);
+    // 4 across holds only the E it shares with 2 down: nobody has written it yet. 3 down holds nothing.
+    expect(shown(4, 'across')).toEqual(['empty', 'No answer', 'dotted']);
     expect(shown(3, 'down')).toEqual(['empty', 'No answer', 'dotted']);
     expect(element.feedback?.group).toBeNull();
     expect(Object.keys(element.feedback?.groups ?? {})).toHaveLength(4);
@@ -500,6 +500,40 @@ describe('in a player', () => {
     await press([{ keys: 'i' }]);
     await settlePlayer(mounted);
     expect(m.root.querySelectorAll('.entry[data-verdict]')).toHaveLength(0);
+  });
+
+  it('[student] a word is wrong only with every square filled: with one still to go it says "No answer", and so does the result', async () => {
+    const model = byName('crossword-animals');
+    const mounted = await mountPlayer(model, { locale: 'en', theme: 'light', width: 768 });
+    const element = mounted.root.querySelector(crosswordManifest.tag) as CrosswordElement;
+    const m = { root: element.shadowRoot as ShadowRoot, component: model.components[0] } as Mounted;
+    const verdictsAfter = async (action: 'check' | 'submit') => {
+      await mounted.player[action]();
+      await settlePlayer(mounted);
+      return [
+        [1, 'across'],
+        [4, 'across'],
+        [2, 'down'],
+        [3, 'down'],
+      ].map(([n, way]) => clue(m, n as number, way as 'across' | 'down').dataset.verdict);
+    };
+    // 2 down without its last letter, the ones it has wrong and right.
+    input(m, 2).focus();
+    await press(['Space', { keys: 't' }, { keys: 'x' }, { keys: 'g' }, { keys: 'e' }]);
+    expect(letters(m, word(m, 2, 'down').squares)).toBe('TXGE');
+    expect(await verdictsAfter('check')).toEqual(['empty', 'empty', 'empty', 'empty']);
+    // Its last letter: now it is wrong, and 4 across, with two letters of others, is still nobody's answer.
+    input(m, 22).focus();
+    await press([{ keys: 'r' }]);
+    expect(await verdictsAfter('submit')).toEqual(['empty', 'empty', 'incorrect', 'empty']);
+    const counts = [...mounted.root.querySelectorAll('.counts .astl-verdict')].map((li) => [
+      (li as HTMLElement).dataset.verdict,
+      li.textContent?.trim(),
+    ]);
+    expect(counts).toEqual([
+      ['incorrect', 'Not yet: 1'],
+      ['empty', 'No answer: 3'],
+    ]);
   });
 
   it('scoring letter: a verdict per square and a word right when all its squares are; an edit keeps the other squares', async () => {
@@ -526,6 +560,8 @@ describe('in a player', () => {
       0,
     );
     expect(clue(m, 1, 'across').dataset.verdict).toBe('incorrect');
+    // 2 down starts on the last letter of 1 across, and holds no other.
+    expect(clue(m, 2, 'down').dataset.verdict).toBe('empty');
     expect(clue(m, 3, 'across').dataset.verdict).toBe('empty');
     expect(m.root.querySelector('.group-verdict')?.textContent?.trim()).toBe('Częściowo dobrze');
     input(m, 2).focus();

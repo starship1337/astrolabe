@@ -80,7 +80,8 @@ What the student sees follows the rule:
 - **`all-correct`** shows the group verdict only while the answer is not right, after a check and with the solution
   alike: a mark on each item would tell which ones are wrong, and the task is to get all of them right. The solution
   shows the right answers without marking the student's. A right answer marks every item right, as the other rules
-  do: there is nothing left to find out (a crossword's words keep their verdicts at their clues).
+  do: there is nothing left to find out (a crossword's words keep their verdicts at their clues). A word with a square
+  still empty is not answered yet, whatever letters the words that cross it left there.
 - **`per-slot` and `proportional`** mark each item (a row, a statement, a card, a zone, a word): right, wrong, or, left
   unanswered, "no answer" in the dotted empty style, the same in every type, next to the marked ones. An item of
   several slots has one mark for all of them, which never tells which one is wrong; a row that is rightly left blank is

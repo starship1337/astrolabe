@@ -106,7 +106,7 @@ function wordVerdict(
   const own = feedback.groups?.[word.id];
   if (own !== undefined) return own;
   if (feedback.group === null) return null;
-  if (word.slots.every((s) => (answers[s] ?? '') === '')) return 'empty';
+  if (word.slots.some((s) => (answers[s] ?? '') === '')) return 'empty';
   if (Object.keys(feedback.slots).length === 0) return null;
   return word.slots.every((s) => feedback.slots[s] === 'correct') ? 'correct' : 'incorrect';
 }

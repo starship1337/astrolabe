@@ -156,12 +156,12 @@
       "max": 7,
       "correct": false,
       "verdicts": {
-        "kosmos/kometa": "incorrect",
-        "kosmos/merkury": "incorrect",
-        "kosmos/bolid": "incorrect",
-        "kosmos/satelita": "incorrect",
-        "kosmos/teleskop": "incorrect",
-        "kosmos/galaktyka": "incorrect",
+        "kosmos/kometa": "empty",
+        "kosmos/merkury": "empty",
+        "kosmos/bolid": "empty",
+        "kosmos/satelita": "empty",
+        "kosmos/teleskop": "empty",
+        "kosmos/galaktyka": "empty",
         "kosmos/30-keyword": "correct"
       }
     }

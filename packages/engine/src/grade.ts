@@ -205,6 +205,8 @@ interface SlotOutcome {
   readonly id: string;
   readonly answered: boolean;
   readonly correct: boolean;
+  /** Without an answer it still wants: never a selection slot, which answers by being left too. */
+  readonly missing: boolean;
 }
 
 /** The verdict of each item of a group, by id: right when all its slots are; a wrong one may have no answer at all. */
@@ -238,7 +240,12 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
       ? kind.isCorrect(slot.key, answer, { lang })
       : // A selection slot left unselected is right when it should stay so.
         kind.selection && kind.solution(slot.key) === '';
-    outcomes.push({ id, answered: isAnswered, correct: isCorrect });
+    outcomes.push({
+      id,
+      answered: isAnswered,
+      correct: isCorrect,
+      missing: !isAnswered && !kind.selection,
+    });
   }
 
   // What the rule counts: the group's items, or its slots.
@@ -250,6 +257,7 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
       : Object.values(items).filter((v) => v === 'correct').length;
   const points = group.points;
   const max = groupMax(group.rule, points, n);
+  const whole = group.id === elementOf(key, group);
   let score = 0;
   let verdict: GroupVerdict;
   if (outcomes.every((o) => !o.answered)) {
@@ -258,7 +266,10 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
     const all = correct === n;
     if (group.rule === 'all-correct') {
       score = all ? points : 0;
-      verdict = all ? 'correct' : 'incorrect';
+      // A part of a component (a crossword's word) shares slots with other parts, so the letters in it may all be
+      // theirs: it has no answer until every slot of it has one.
+      const unfinished = !whole && outcomes.some((o) => o.missing);
+      verdict = all ? 'correct' : unfinished ? 'empty' : 'incorrect';
     } else {
       score = group.rule === 'per-slot' ? points * correct : (points * correct) / n;
       verdict = all ? 'correct' : correct === 0 ? 'incorrect' : 'partial';
@@ -269,7 +280,6 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
   // Multi-slot all-correct groups never show which slot is wrong: a wrong one shows only the group verdict. A right
   // one marks every answered slot right, as the other rules do, since nothing is left to find out; a part of a
   // component graded in parts (a crossword's word) keeps its verdict to the part. Items keep theirs to themselves.
-  const whole = group.id === elementOf(key, group);
   const hidden =
     items !== null || (group.rule === 'all-correct' && n > 1 && (verdict !== 'correct' || !whole));
   if (verdict !== 'empty' && !hidden) {

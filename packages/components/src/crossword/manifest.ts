@@ -7,8 +7,9 @@ import type { ComponentManifest } from '@astl/core';
  * `letter` slot (local id `<row>-<column>`). The key letters, read top to bottom (rows) or in reading order (grid),
  * spell the crossword's keyword: `keyword="auto"` shows them in a row of their own under the grid as they are typed,
  * `keyword="type"` gives that row boxes the student fills (slots `30-<n>`, a row past the grid). Scoring `word` makes
- * each word a group of its own (right when all its letters are), and the keyword one more (local id `30-keyword`);
- * `letter` grades each letter, `whole` the grid at once. The view says where the words are, never their letters.
+ * each word a group of its own (right when all its letters are, not answered while a square of it is empty), and the
+ * keyword one more (local id `30-keyword`); `letter` grades each letter, `whole` the grid at once. The view says where
+ * the words are, never their letters.
  */
 export const crosswordManifest: ComponentManifest = {
   tag: 'astl-crossword',

@@ -1202,6 +1202,10 @@ scored `per-row`): n is then the number of items, c those with every slot right,
 slot. An item that is right with nothing answered in it, a row that fits no column, is `correct`; one that is wrong with
 nothing answered is `empty`.
 
+A part has no answer until every slot of it has one, selection slots aside: its verdict is `empty`, not `incorrect`, with
+no points. Its slots may sit in other parts too, so the letters in a crossword's word may all belong to the words that
+cross it.
+
 Selection slots (flags, marks and counts): an unselected option gets no verdict (it counts as correct where nothing
 belongs in it: an option that is wrong, a word of no category, a colour for no part), and a group with nothing selected scores 0 with verdict `empty`. A
 slot is unanswered when its answer is missing, empty or longer than its kind allows: 500 characters, 2000 for an open or

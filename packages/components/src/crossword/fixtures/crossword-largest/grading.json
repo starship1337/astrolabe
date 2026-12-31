@@ -298,7 +298,7 @@
       "verdicts": {
         "universe/astronaut": "empty",
         "universe/spaceship": "empty",
-        "universe/telescope": "incorrect",
+        "universe/telescope": "empty",
         "universe/orbit": "empty",
         "universe/comet": "empty",
         "universe/moon": "empty",

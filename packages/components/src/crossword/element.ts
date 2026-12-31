@@ -865,7 +865,8 @@ export class CrosswordElement extends AstlElement {
 
   /**
    * A word's verdict after a check, until the next edit: its group's (scoring `word`); else, under the element's
-   * verdict, "no answer" for a word without a letter and, with square verdicts (`letter`), right when every square is.
+   * verdict, "no answer" for a word with a square left empty, as the letters in it may all be those of the words that
+   * cross it, and, with square verdicts (`letter`), right when every square is.
    */
   #wordVerdict(word: Word): GroupVerdict | null {
     const feedback = this.feedback;
@@ -873,7 +874,7 @@ export class CrosswordElement extends AstlElement {
     const own = feedback.groups?.[word.id];
     if (own !== undefined) return own;
     if (feedback.group === null) return null;
-    if (word.squares.every((sq) => !this.letters.has(this.#slot(sq)))) return 'empty';
+    if (word.squares.some((sq) => !this.letters.has(this.#slot(sq)))) return 'empty';
     if (Object.keys(feedback.slots).length === 0) return null;
     return word.squares.every((sq) => feedback.slots[this.#slot(sq)] === 'correct') ? 'correct' : 'incorrect';
   }

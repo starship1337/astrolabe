@@ -291,8 +291,9 @@ describe('crossword slots, groups and view', () => {
     const byId = new Map(result.groups.map((g) => [g.id, g.verdict]));
     expect(byId.get(await ref('zoo/cat'))).toBe('correct');
     expect(byId.get(await ref('zoo/tiger'))).toBe('incorrect');
-    // Each word is its own group: the shared T counts in both, and no square's verdict shows.
-    expect(byId.get(await ref('zoo/deer'))).toBe('incorrect');
+    // Each word is its own group: the shared T counts in both, and no square's verdict shows. 4 across, DEER, has only
+    // the E it shares with 2 down, which says nothing of the student's answer to it.
+    expect(byId.get(await ref('zoo/deer'))).toBe('empty');
     expect(byId.get(await ref('zoo/frog'))).toBe('empty');
     expect([result.score, result.max, result.slots]).toEqual([1, 4, {}]);
   });
@@ -546,6 +547,41 @@ describe('crossword layouts (properties)', () => {
         const none = engine.grade(key, {});
         expect([none.score, none.counts.empty === none.counts.total]).toEqual([0, true]);
       }),
+      { seed: SEED, numRuns: 60 },
+    );
+  });
+
+  it('a word has no answer until every square of it holds a letter, whatever the words that cross it left there', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        layouts,
+        // Each square, in the order of the slots: left empty, the right letter or a wrong one.
+        fc.array(fc.constantFrom('', 'right', 'wrong'), { minLength: 64, maxLength: 64 }),
+        async (l, plan) => {
+          const { key } = await compile(sourceOf(l));
+          const solution = engine.solution(key);
+          const ids = Object.keys(key.slots);
+          const of = new Map(ids.map((id, i) => [id, plan[i % plan.length] as string]));
+          const answers = Object.fromEntries(
+            ids.flatMap((id) => {
+              const right = solution[id] as string;
+              const what = of.get(id);
+              return what === '' ? [] : [[id, what === 'right' ? right : right === 'Q' ? 'X' : 'Q']];
+            }),
+          );
+          const result = engine.grade(key, answers);
+          for (const [i, group] of key.groups.entries()) {
+            const squares = group.slots.map((id) => of.get(id));
+            const expected = squares.includes('')
+              ? 'empty'
+              : squares.includes('wrong')
+                ? 'incorrect'
+                : 'correct';
+            const { verdict, score } = result.groups[i] ?? {};
+            expect([verdict, score]).toEqual([expected, expected === 'correct' ? 1 : 0]);
+          }
+        },
+      ),
       { seed: SEED, numRuns: 60 },
     );
   });

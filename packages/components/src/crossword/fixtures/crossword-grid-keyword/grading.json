@@ -80,9 +80,9 @@
       "correct": false,
       "verdicts": {
         "meal/star": "empty",
-        "meal/net": "incorrect",
-        "meal/ten": "incorrect",
-        "meal/rat": "incorrect",
+        "meal/net": "empty",
+        "meal/ten": "empty",
+        "meal/rat": "empty",
         "meal/30-keyword": "correct"
       }
     }

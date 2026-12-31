@@ -39,3 +39,7 @@ The grading contract is small enough to port (about 200 lines) and is pinned by 
   items' numbers, so that a saved attempt shows the parts the student painted. A slot per part could not say that any
   three are right, and a `number` slot with the count alone would lose which ones they were. A grader older than 0.39
   refuses a key with this kind.
+- Amended 2026-12-31: a part of a component graded in parts is `empty` until every slot of it has an answer (selection
+  slots answer by being left, too). A slot may sit in several parts, so what is in a word of a crossword may all come
+  from the words that cross it, and a student who had written three words across saw the words down marked wrong. The
+  points stay the same, and keys need nothing new.

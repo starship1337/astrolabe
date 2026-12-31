@@ -101,8 +101,10 @@ export interface ComponentDefinition {
   example?(element: ElementNode): boolean;
   /**
    * The scoring groups of an element graded in parts (a crossword's words): each scores by the rule of the
-   * element's scoring mode and gets its points, and together they hold every slot. Null or absent: one group, with
-   * the element's id, of all its slots. Called for valid graded elements only, after `slots`.
+   * element's scoring mode and gets its points, and together they hold every slot. An `all-correct` part is `empty`,
+   * not `incorrect`, until every slot of it has an answer (selection slots aside): what is in it may be another part's.
+   * Null or absent: one group, with the element's id, of all its slots. Called for valid graded elements only, after
+   * `slots`.
    */
   groups?(element: ElementNode, context: CompileContext): readonly GroupSpec[] | null;
   /**

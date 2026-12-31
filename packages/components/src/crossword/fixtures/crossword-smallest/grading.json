@@ -109,7 +109,7 @@
       "max": 2,
       "correct": false,
       "verdicts": {
-        "tiny/up": "incorrect",
+        "tiny/up": "empty",
         "tiny/us": "empty"
       }
     }

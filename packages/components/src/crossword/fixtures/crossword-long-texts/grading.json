@@ -83,7 +83,7 @@
       "verdicts": {
         "space/constellations": "correct",
         "space/telescope": "empty",
-        "space/satellite": "incorrect"
+        "space/satellite": "empty"
       }
     }
   },
@@ -152,7 +152,7 @@
       "correct": false,
       "verdicts": {
         "space/constellations": "empty",
-        "space/telescope": "incorrect",
+        "space/telescope": "empty",
         "space/satellite": "empty"
       }
     }

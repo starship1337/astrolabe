@@ -58,7 +58,7 @@
       "correct": false,
       "verdicts": {
         "obrazki/drzewo": "correct",
-        "obrazki/dom": "incorrect",
+        "obrazki/dom": "empty",
         "obrazki/okno": "correct"
       }
     }
@@ -102,7 +102,7 @@
       "correct": false,
       "verdicts": {
         "obrazki/drzewo": "empty",
-        "obrazki/dom": "incorrect",
+        "obrazki/dom": "empty",
         "obrazki/okno": "empty"
       }
     }
