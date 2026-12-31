@@ -108,7 +108,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'visual')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Every fixture in every state, in 18 looks: about 20 minutes on most runners, over 30 on the slowest.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
