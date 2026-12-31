@@ -1,5 +1,28 @@
 # @astl/components
 
+## 0.39.1
+
+### Patch Changes
+
+- 5104b17: A crossword in rows (`layout="rows"`) fits its lines to a new width without the browser's "ResizeObserver loop" error,
+  which came when its page was turned to and could show in a host's error monitoring. Students saw nothing of it.
+- fb40155: A word of a crossword is wrong only with every square of it filled. After a check, one with a square still empty says "No
+  answer" at its clue and counts so in the result, whatever letters the words that cross it left there: a student who had
+  written three words across saw the words down, which nobody had started, marked as mistakes. The points are as they were.
+  The same holds for the parts of a component of your own (`groups()` in its definition).
+- 3513d1a: A select with buttons (`variant="buttons"`) in a sentence on a narrow screen: when its buttons take several rows, its box
+  is as wide as the widest row, and what follows it (a full stop, its verdict, its "?") stands right after the last row.
+  The box used to span the whole line, with the full stop alone at the far edge, beside the first row.
+- Updated dependencies [4d77db2]
+- Updated dependencies [fb40155]
+- Updated dependencies [0d5e94a]
+- Updated dependencies [f66a545]
+- Updated dependencies [3513d1a]
+  - @astl/player@0.39.1
+  - @astl/engine@0.39.1
+  - @astl/tokens@0.39.1
+  - @astl/core@0.39.1
+
 ## 0.39.0
 
 ### Minor Changes

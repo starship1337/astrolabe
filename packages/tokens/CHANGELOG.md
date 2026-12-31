@@ -1,5 +1,18 @@
 # @astl/tokens
 
+## 0.39.1
+
+### Patch Changes
+
+- 0d5e94a: A host page's rules for common class names no longer reach a chart or a diagram on the editing surface. The surface draws
+  them in the page's own DOM, and the parts of the drawings had names such as `title`, `value`, `bar` and `box`: a page
+  with `.title { font-family: … }` set the title of an axis in its own face, and one with a progress bar's
+  `.bar { height: 4px }` drew every bar as a line. Those classes carry the library's prefix now (`astl-chart-bar`,
+  `astl-diagram-box`). The player was never affected, since its content stands in a shadow root.
+- f66a545: The icon of a frame stands beside the words of its title on a phone too. A title too long for one line left its icon
+  alone on a line of its own, above the words; now the words wrap beside it. Titles that fit on a line, and tags, are where
+  they were.
+
 ## 0.39.0
 
 ### Minor Changes

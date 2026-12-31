@@ -1,5 +1,26 @@
 # @astl/player
 
+## 0.39.1
+
+### Patch Changes
+
+- 4d77db2: The table of contents beside the card (`page-nav="contents"`) shows the page the student is on. A list taller than the
+  screen kept its place when the page changed, so the current row could be out of sight; it now scrolls to the row by
+  itself, into the part of the list that is on the screen, with reference sheets and a scratchpad beside it too, and never
+  moves the page. Between two pages it stays where the student scrolled it.
+- 0d5e94a: A host page's rules for common class names no longer reach a chart or a diagram on the editing surface. The surface draws
+  them in the page's own DOM, and the parts of the drawings had names such as `title`, `value`, `bar` and `box`: a page
+  with `.title { font-family: … }` set the title of an axis in its own face, and one with a progress bar's
+  `.bar { height: 4px }` drew every bar as a line. Those classes carry the library's prefix now (`astl-chart-bar`,
+  `astl-diagram-box`). The player was never affected, since its content stands in a shadow root.
+- 3513d1a: A select with buttons (`variant="buttons"`) in a sentence on a narrow screen: when its buttons take several rows, its box
+  is as wide as the widest row, and what follows it (a full stop, its verdict, its "?") stands right after the last row.
+  The box used to span the whole line, with the full stop alone at the far edge, beside the first row.
+- Updated dependencies [0d5e94a]
+- Updated dependencies [f66a545]
+  - @astl/tokens@0.39.1
+  - @astl/core@0.39.1
+
 ## 0.39.0
 
 ### Minor Changes

@@ -1,5 +1,30 @@
 # @astl/editor-tiptap
 
+## 0.39.1
+
+### Patch Changes
+
+- 0d5e94a: A host page's rules for common class names no longer reach a chart or a diagram on the editing surface. The surface draws
+  them in the page's own DOM, and the parts of the drawings had names such as `title`, `value`, `bar` and `box`: a page
+  with `.title { font-family: … }` set the title of an axis in its own face, and one with a progress bar's
+  `.bar { height: 4px }` drew every bar as a line. Those classes carry the library's prefix now (`astl-chart-bar`,
+  `astl-diagram-box`). The player was never affected, since its content stands in a shadow root.
+- 253cb6a: The arrow keys in a table on the editing surface go where they point. Up and down go to the cell over or under, in the
+  same column, with merged cells counted and the caption over every column; they used to go to the next or the previous
+  cell of the source. Left and right go through the cells in reading order, as before, and now also into the table from
+  the text before it, which they used to jump over, and out of it from its first cell. Past the table's edge the caret
+  goes to the text beside it; where there is none, it stands beside the table and what is typed becomes a paragraph.
+- Updated dependencies [4d77db2]
+- Updated dependencies [fb40155]
+- Updated dependencies [0d5e94a]
+- Updated dependencies [f66a545]
+- Updated dependencies [3513d1a]
+  - @astl/player@0.39.1
+  - @astl/engine@0.39.1
+  - @astl/tokens@0.39.1
+  - @astl/editor@0.39.1
+  - @astl/core@0.39.1
+
 ## 0.39.0
 
 ### Minor Changes

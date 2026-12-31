@@ -1,5 +1,13 @@
 # @astl/server
 
+## 0.39.1
+
+### Patch Changes
+
+- Updated dependencies [fb40155]
+  - @astl/engine@0.39.1
+  - @astl/core@0.39.1
+
 ## 0.39.0
 
 ### Minor Changes
