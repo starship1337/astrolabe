@@ -176,6 +176,56 @@ describe('a frame in the player', () => {
     }
   });
 
+  it('keeps its icon beside the words of the title at every width: they wrap there, never to a line under it', async () => {
+    const places = ['inside', 'border', 'pill', 'tab'];
+    const titles = [
+      'Remember',
+      'Remember: a sentence starts with a capital',
+      'Work in pairs: talk about the weather today',
+    ];
+    const player = await mount(
+      doc(
+        places
+          .flatMap((place) =>
+            titles.flatMap((title) => [
+              `<astl-box title-place="${place}" icon="star"><astl-box-title>${title}</astl-box-title><p>One.</p></astl-box>`,
+              `<astl-box title-place="${place}" icon="star"><astl-box-title>${title}</astl-box-title><astl-box-tag>worksheet</astl-box-tag><p>Two.</p></astl-box>`,
+            ]),
+          )
+          .join(''),
+      ),
+      1024,
+    );
+    const rows = boxes(player).map((box) => {
+      const title = titleOf(box);
+      const [icon, text, tag] = [...title.children] as [SVGSVGElement, HTMLElement, HTMLElement | undefined];
+      // What the words take on one line, as they do at this width.
+      return { box, title, icon, text, tag, words: text.getBoundingClientRect().width };
+    });
+    for (let width = 300; width <= 560; width += 4) {
+      player.style.inlineSize = `${width}px`;
+      for (const { box, title, icon, text, tag, words } of rows) {
+        const [i, t] = [icon.getBoundingClientRect(), text.getBoundingClientRect()];
+        const style = getComputedStyle(title);
+        const line = Number.parseFloat(style.lineHeight);
+        const end = title.getBoundingClientRect().right - Number.parseFloat(style.paddingRight);
+        const at = `${box.getAttribute('title-place')}, ${text.textContent} at ${width}`;
+        // The words start a gap after the icon, which stands in the middle of their lines.
+        expect(t.left - i.right, at).toBeCloseTo(8, 0);
+        expect(Math.abs((i.top + i.bottom) / 2 - (t.top + t.bottom) / 2), at).toBeLessThan(1);
+        expect(t.right, at).toBeLessThanOrEqual(end + 0.5);
+        // They break only without the room for one line: a short title keeps to it, a raised one, no wider than it, too.
+        if (t.height > line * 1.5) expect(words, at).toBeGreaterThan(end - t.left - 0.5);
+        else expect(t.width, at).toBeCloseTo(words, 0);
+        // The tag is on their line while both fit there, else on the next.
+        if (tag === undefined) continue;
+        const g = tag.getBoundingClientRect();
+        const spare = end - t.left - (t.width + 8 + g.width);
+        if (Math.abs(spare) > 1) expect(g.top < t.bottom - 1, at).toBe(spare > 0);
+      }
+    }
+  });
+
   it("keeps the Check of a frame's question inside the frame, after its block", async () => {
     const compiled = await compileFixture(getFixture('gap/gap-box-title-places'));
     if (!compiled.ok) throw new Error('does not compile');

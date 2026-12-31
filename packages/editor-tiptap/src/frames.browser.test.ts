@@ -211,6 +211,26 @@ describe('a frame on the surface', () => {
   });
 });
 
+describe('the icon of a frame on a narrow surface', () => {
+  it('stays beside the words of the title, long, short or not written yet', async () => {
+    const box = (title: string) =>
+      `<astl-box icon="star" title-place="pill"><astl-box-title>${title}</astl-box-title><p>One.</p></astl-box>`;
+    const long = 'Remember: every sentence starts with a capital letter';
+    const { editor } = await mountEditor({ value: doc(box(long) + box('Remember') + box('')), width: 390 });
+    const titles = [...(surface(editor)?.querySelectorAll<HTMLElement>('astl-box-title') ?? [])];
+    const lines = titles.map((title) => {
+      const [icon, words] = [...title.children] as [SVGSVGElement, HTMLElement];
+      const [i, w] = [icon.getBoundingClientRect(), words.getBoundingClientRect()];
+      expect(w.left - i.right, words.textContent ?? '').toBeCloseTo(8, 0);
+      expect(Math.abs((i.top + i.bottom) / 2 - (w.top + w.bottom) / 2)).toBeLessThan(1);
+      expect(w.right).toBeLessThanOrEqual(title.getBoundingClientRect().right);
+      return Math.round(w.height / Number.parseFloat(getComputedStyle(title).lineHeight));
+    });
+    expect(lines[0]).toBeGreaterThan(1);
+    expect(lines.slice(1)).toEqual([1, 1]);
+  });
+});
+
 describe('the keys in a frame', () => {
   it('Backspace at the start of its first line goes to the end of its title, never joining them', async () => {
     const { editor } = await mountEditor({ value: doc(FRAME('<p>Line</p>')) });

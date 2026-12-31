@@ -85,6 +85,10 @@ export function boxCss(scope: string, hc: string | null): string {
     'margin-block:0 var(--astl-space-3);color:var(--astl-box-color);font-family:var(--astl-font-display);' +
     'font-size:1.05em;font-weight:700;line-height:1.3}' +
     `${b}>astl-box-title>.astl-box-text{min-inline-size:0}` +
+    // Beside an icon the words ask for the room left there, a pixel short of it, and grow to what they need: they wrap
+    // in it, and a rounding never sends them to a line of their own, under the icon.
+    `${b}>astl-box-title>.astl-box-icon+.astl-box-text{flex:1 1 calc(100% - 1.3em - var(--astl-space-2) - 1px);` +
+    'max-inline-size:max-content}' +
     // A figure is drawn for the page's ground, not for a title's; so is music.
     `${b}>astl-box-title :is(astl-figure,astl-music){background:var(--astl-surface)}` +
     `${b}>astl-box-title>.astl-box-icon{flex:none;inline-size:1.3em;block-size:1.3em;fill:none;` +
