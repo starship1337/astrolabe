@@ -1,5 +1,139 @@
 # @astl/components
 
+## 0.39.0
+
+### Minor Changes
+
+- 386decc: Colouring (`<astl-color>`): the student picks a colour, then what to paint in it. The same colour again clears it.
+  
+  - `shape="circle"` or `"rect"` with `parts`: a circle or a rectangle in equal parts, drawn by the player. The author says
+    how many parts each colour takes (`count`), and any parts are right: "colour three eighths".
+  - With a picture (`src`, `alt`) and areas drawn on it (`<astl-color-region>`): each area has its right colour (`answer`),
+    or none, and is marked by itself. A colour can have a label in place of its name ("triangles"), so a picture is coloured
+    by a key.
+  - Up to six colours of nine, called what they are: red, orange, yellow, green, blue, purple, pink, brown and gray. Each
+    has a pattern too, drawn on what is painted, which stands alone in high contrast.
+  - `scoring="all"` (default) or `per-region`: points for each area, or for each colour of a shape.
+  - In the authoring kit: a component, and the starters "Fractions in two colours" and "Colour by a key".
+  
+  The grader needs this version before the views do: a new slot kind, `count`, holds the numbers of the parts painted in a
+  colour, and an older grader refuses a key with it.
+  
+  For hosts and component authors:
+  
+  - Tokens `--astl-crayon-red` to `--astl-crayon-gray` in every theme, and `--astl-crayon-ground`. A look of your own that
+    sets a whole colour scheme sets them too.
+  - Inspector fields: `when` on a `child-table` and on `picture-regions` and `picture-points`, for a type that takes a
+    picture or draws a shape of its own. An insert asks for a picture only where its template shows one. A new row of a
+    table starts with a value no other row has.
+  - The editing surface shows a child without text by its name in the card ("Field at 3"), not as "[?]".
+  - `RovingFocus` takes SVG elements, and `within`: the element whose writing direction the arrow keys follow.
+- e3fe0de: A photo or a file as an answer (`<astl-upload accept max>`): the student attaches a photo of work done on paper, or a PDF,
+  for the teacher to mark.
+  
+  - Files go where the page puts them. The host gives the player a store, `AstlPlayer.fileStore`, whose `upload` keeps a
+    file and says its address; that address is the answer. Without a store, which is the default, files are off: the
+    question says that nothing can be attached, takes no answer and is not counted as left empty.
+  - A button for a file, one for the camera where the device has it, and dropping a file on the question. The student sees
+    the picture or the file's name, how much is sent, and can stop, replace it or take it out until the work is handed in.
+  - `accept` (`image`, `pdf`, both by default) and `max` in MB (1 to 100, 10 by default), with the store's own `kinds` and
+    `maxBytes`. A file of another type, or one too large, is refused in words, and nothing is sent.
+  - A store refuses a file in its own words with `UploadRefused`, now in `@astl/core` (`@astl/editor` still exports it). Any
+    other failure, or a minute with no news, ends in "try again".
+  - Handing in, or starting over, while a file is still on its way asks first. A rubric stands under such a question as
+    under any open one, where files are off too.
+  - In the authoring kit: a component and the starter "A photo of your work". The preview says that files are off until
+    `<astl-editor>` gets a `fileStore` of its own.
+  - New in the docs: "Files from students", with a store, a server and what to mind when children send photos.
+  
+  Upgrade the server with the player, or before it: a new slot kind, `file`, holds the address (at most 2000 characters,
+  never graded), and an older server drops an address longer than 500. An older player does not know the element.
+  
+  For component authors: `PlayerContext.fileStore` in an element's context is the page's place for files, or null. An element
+  whose answer is still on its way says so with `pending`.
+- b16f6e7: Music an author writes: `<astl-music>` holds notes in ABC notation, as text, and stands wherever a picture does: in text,
+  under a caption in a `<figure>`, in a prompt, an option, a card, a table's cell, a reference sheet and help.
+  
+  - `kind="staff"`, the default, is a song on a staff, with its clef, key, metre and tempo, the names of chords over the
+    notes and verses under them. `rhythm` is notes, rests and bar lines without a staff. `inline` is a metre or a note in a
+    line of text, as large as the letters around it, on a line that grows no higher.
+  - The words under the notes are as large as the text around the music. In a narrower column it breaks at its bar lines;
+    only a bar wider than the column is drawn smaller. A table scrolls instead of breaking one in a cell. Music takes the
+    colours of its place in every theme, and makes no sound.
+  - It is never the round picture of a bubble or of a step: there it stays with the words, large enough to read.
+  - Whoever cannot see it hears what it shows. Without an `alt` the engine describes the notes in the language of its place:
+    "Rhythm, 4/4 time. Bar 1: 2 quarter notes, 2 eighth notes, quarter note". English and Polish are in `engineMessages`; a
+    catalog for the namespace `astl.music` adds a language. `openBrief` has the same words.
+  - What cannot be read is told with its line, and the rest is drawn: `MUSIC_SIGN`, `MUSIC_BAR` and `MUSIC_WORDS` are
+    warnings. `MUSIC_INVALID` is an error, for music with nothing to draw.
+  - In the editor, "Music" and "Notes in the text" in "Elements" put in a few notes to write over. The card has the
+    notation, with the music under it as students see it.
+  - For a host's own menu: `insertMusic(adapter, kind)`; `authoring.musicText(notation, kind, lang)` gives the description.
+  - For components of your own: `PICTURES` in `@astl/core` selects music too, and `loadMusic(element)` of
+    `@astl/player/music` draws the music in it. `readMusic` of `@astl/core/music` reads the notation.
+  - Mended: the bar over a picture showed "Edit" where the host has nothing to edit a picture with.
+- c4df787: A recording of the student's voice as an answer (`<astl-recording max>`): a song, a rhythm, a text read aloud, for the
+  teacher to mark.
+  
+  - The student records, sees how loud it is and how much time is left, listens to it, records again as often as they like
+    and then keeps one. Nothing leaves the page before that. A recording made elsewhere can be chosen or dropped on the
+    question.
+  - Recordings go to the same store as photos and files (`AstlPlayer.fileStore`), and only to one whose `kinds` name
+    `'audio'`. They are off everywhere else, whatever the store takes besides: a voice asks for a consent of its own. The
+    question then says that the student does it for the teacher in person.
+  - `max` is the longest recording in seconds (5 to 600, 60 by default); recording stops by itself there. A store's
+    `maxBytes` can make it shorter.
+  - A microphone that is missing, broken or not allowed is explained, and a file can be chosen instead. A recording in which
+    nothing can be heard is pointed out before the student keeps it.
+  - The player asks before a hand-in, or starting over, with a recording that was not kept.
+  - In the authoring kit: a component and the starter "Reading aloud".
+  - In the docs: "Recordings" in the guide "Files from students", with what a page needs for the microphone.
+  
+  For component authors: `pending` of an element says what is not an answer yet, `'sending'` or `'unkept'`, or is null.
+- 023e949: A written calculation (`<astl-arithmetic op a b>`): an addition, a subtraction or a multiplication in columns on squared
+  paper, which the student works out digit by digit, from right to left.
+  
+  - The author gives the two numbers alone, up to 9,999,999 each. The engine works out the result and lays out the boxes: one
+    row for a sum or a difference, a row for each partial product and one for the result of a multiplication by a number of
+    several digits.
+  - A typed digit fills its box and moves to the one on its left, after the last digit of a row to the ones of the next row.
+    The arrow keys move over the sheet, Enter goes to the next row, Backspace clears a box or the one before.
+  - `carries` adds small boxes above the first number for what is carried or borrowed. They are the student's own: never
+    graded, never sent.
+  - `scoring="per-digit"` (default) gives points for each digit and marks each, `whole` for the calculation at once.
+  - In the authoring kit: a component, and the starters "Written subtraction" and "Written multiplication".
+  
+  For component authors:
+  
+  - An element that keeps a state of its own (`getUiState`) tells the player to save it with an `astl-change` event whose
+    `answers` are empty.
+  - `EditorDescriptor.summary` is the message key of a line that says what an element's attributes set. `<astl-editor>` draws
+    it under the element's text, so the numbers of a calculation can be read on the page too.
+
+### Patch Changes
+
+- d1cb190: A gap in a speech bubble, a label or any other box as wide as its words has its own size, in Safari too. It was squeezed
+  into the room the words left: a field for a whole sentence was four letters wide, on a line of its own.
+- Updated dependencies [a5741cc]
+- Updated dependencies [386decc]
+- Updated dependencies [2131ea8]
+- Updated dependencies [e3fe0de]
+- Updated dependencies [dbabc35]
+- Updated dependencies [222e2fb]
+- Updated dependencies [b16f6e7]
+- Updated dependencies [c4df787]
+- Updated dependencies [97b232a]
+- Updated dependencies [10d2d52]
+- Updated dependencies [b4f4300]
+- Updated dependencies [b5704e1]
+- Updated dependencies [3266291]
+- Updated dependencies [5262df9]
+- Updated dependencies [023e949]
+  - @astl/engine@0.39.0
+  - @astl/core@0.39.0
+  - @astl/player@0.39.0
+  - @astl/tokens@0.39.0
+
 ## 0.38.0
 
 ### Patch Changes
