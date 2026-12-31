@@ -67,6 +67,7 @@ interface MountOptions {
   readonly view?: string;
   readonly policy?: typeof PRACTICE_POLICY;
   readonly attributes?: Readonly<Record<string, string>>;
+  readonly snapshot?: ReturnType<AstlPlayer['getSnapshot']>;
 }
 
 async function mount(options: MountOptions = {}): Promise<AstlPlayer> {
@@ -79,6 +80,7 @@ async function mount(options: MountOptions = {}): Promise<AstlPlayer> {
     view: options.view ?? VIEW,
     policy: options.policy ?? { ...PRACTICE_POLICY, checkScope: 'exercise' },
     checker,
+    ...(options.snapshot ? { snapshot: options.snapshot } : {}),
   });
   await player.updateComplete;
   return player;
@@ -280,6 +282,72 @@ describe('<astl-player page-nav="contents">', () => {
       await page.viewport(1500, 700);
       await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
       await expect.poll(shows).toBe(true);
+    });
+
+    /** Something a host shows over the player. */
+    const over = (height: number) => {
+      const element = document.createElement('div');
+      element.style.height = `${height}px`;
+      document.body.append(element);
+    };
+    /** Whether the row of the page on screen is within the list, and on the screen. */
+    const rowIn = (player: AstlPlayer, scroller: string) => {
+      const box = ($(player, scroller) as HTMLElement).getBoundingClientRect();
+      const row = ($(player, '.contents-item[aria-current]') as HTMLElement).getBoundingClientRect();
+      const within = (top: number, bottom: number) => row.top >= top && row.bottom <= bottom;
+      return { list: within(box.top, box.bottom), screen: within(0, innerHeight) };
+    };
+    const both = { list: true, screen: true };
+
+    for (const { name, scroller, attributes, more } of panels) {
+      it(`the list shows the row on the screen while its end is under it, below what a host shows over the player (${name})`, async () => {
+        await page.viewport(1500, 700);
+        // Taller than the screen; as tall as it is, only its end under it; and in a page that enlarges itself.
+        for (const [count, zoom] of [
+          [40, 1],
+          [11, 1],
+          [40, 1.25],
+        ] as const) {
+          document.body.replaceChildren();
+          document.body.style.zoom = String(zoom);
+          over(300);
+          const player = await mount({ view: manyPages(count, more), attributes });
+          await expect.poll(() => $(player, scroller) !== null).toBe(true);
+          const panel = $(player, '.contents') as HTMLElement;
+          const list = $(player, scroller) as HTMLElement;
+          const [height, scrollHeight] = [panel.offsetHeight, list.scrollHeight];
+          expect(list.getBoundingClientRect().bottom).toBeGreaterThan(innerHeight + 90);
+          for (const index of [count - 5, count - 1, 5, count - 1]) {
+            await player.goTo(index);
+            await player.updateComplete;
+            expect([count, zoom, index, rowIn(player, scroller)]).toEqual([count, zoom, index, both]);
+            expect([scrollY, panel.offsetHeight]).toEqual([0, height]);
+          }
+          // The page scrolls: the last row stays on the screen, and the list ends with it again, as before.
+          scrollTo(0, 60);
+          await expect.poll(() => scrollY).toBe(60);
+          await expect.poll(() => rowIn(player, scroller)).toEqual(both);
+          scrollTo(0, document.documentElement.scrollHeight);
+          await expect.poll(() => list.scrollHeight).toBe(scrollHeight);
+          expect([rowIn(player, scroller), panel.offsetHeight, list.style.blockSize]).toEqual([
+            both,
+            height,
+            '',
+          ]);
+          scrollTo(0, 0);
+        }
+      });
+    }
+
+    it('an attempt taken up again under the screen has its row in the list, for when the page gets there', async () => {
+      await page.viewport(1500, 700);
+      const first = await mount({ view: manyPages(40) });
+      await first.goTo(30);
+      const snapshot = first.getSnapshot();
+      document.body.replaceChildren();
+      over(1200);
+      const player = await mount({ view: manyPages(40), snapshot });
+      expect([player.page, rowIn(player, 'nav.contents')]).toEqual([30, { list: true, screen: false }]);
     });
 
     it('shows both pages of a spread, and the row in a page that enlarges itself', async () => {

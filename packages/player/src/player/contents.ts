@@ -36,6 +36,8 @@ export const SIDE_MIN_REM = 50;
 
 /** What a list that scrolls to the current row leaves over and under it, in px: a ring around it and some air. */
 const ROW_ROOM = 8;
+/** One scroll of the page, or of what a host scrolls it in. */
+const ONCE = { once: true, capture: true, passive: true };
 
 /** How a player shows its pages: a bar of numbered buttons, or a table of contents. */
 export type PageNav = 'bar' | 'contents';
@@ -251,6 +253,29 @@ export function mountContents(host: ContentsHost): PageContents {
       ${pages.map((_, index) => row(state, index))}
     </ol>`;
   };
+  /** The list beside the card, and the part of its panel that scrolls. */
+  const scroller = () => {
+    const list = root.querySelector<HTMLElement>('.contents .contents-list');
+    const panel = list?.closest('.contents');
+    let box = list?.parentElement ?? null;
+    while (box !== null && getComputedStyle(box).overflowY !== 'auto')
+      box = box === panel ? null : box.parentElement;
+    return list && box ? { list, box, zoom: player.currentCSSZoom || 1 } : null;
+  };
+  // Below what a host shows over the player, before the page scrolls, the list goes on under the screen, and its last
+  // rows with it. For one of them to come into view the list gets that much room at its end: never more than there is of
+  // it under the screen, so nobody sees it. The panel keeps its size, and the page's scroll takes the room back.
+  let spare = 0;
+  const makeRoom = () => {
+    const found = scroller();
+    if (found === null) return;
+    const { list, box, zoom } = found;
+    spare = Math.max(0, Math.min(spare, (box.getBoundingClientRect().bottom - innerHeight) / zoom));
+    if (spare === 0) box.style.blockSize = '';
+    else box.style.blockSize ||= getComputedStyle(box).blockSize;
+    list.style.paddingBlockEnd = spare === 0 ? '' : `${spare}px`;
+    if (spare > 0) for (const type of ['scroll', 'resize']) addEventListener(type, makeRoom, ONCE);
+  };
   // A list taller than the screen scrolls by itself beside the card: the rows of the pages on screen come into view when
   // the pages change and when the list comes to show, by as little as that takes, and the page behind it stays. Between
   // them it is where the student scrolled it. With the first page, so is what stands over the rows.
@@ -261,18 +286,22 @@ export function mountContents(host: ContentsHost): PageContents {
     const now = first?.offsetHeight ? current.join() : '';
     if (now === seen) return;
     seen = now;
-    if (now === '' || first === undefined || last === undefined) return;
-    const panel = first.closest('.contents');
-    for (let box = first.parentElement; box !== null; box = box === panel ? null : box.parentElement) {
-      if (box.scrollHeight <= box.clientHeight || getComputedStyle(box).overflowY !== 'auto') continue;
-      const view = box.getBoundingClientRect();
-      // Rectangles are in the screen's px, a scroll in the page's own.
-      const zoom = player.currentCSSZoom || 1;
-      const above = (first.getBoundingClientRect().top - view.top) / zoom - ROW_ROOM;
-      const below = (last.getBoundingClientRect().bottom - view.bottom) / zoom + ROW_ROOM;
-      box.scrollTop += Math.min(current[0] === 0 ? -box.scrollTop : above, Math.max(0, below));
-      return;
+    const found = scroller();
+    if (now === '' || first === undefined || last === undefined || found === null) return;
+    const { box, zoom } = found;
+    let { top, bottom } = box.getBoundingClientRect();
+    // Into the part of the list that is on the screen; into the list where none of it is.
+    if (top < innerHeight && bottom > 0) [top, bottom] = [Math.max(top, 0), Math.min(bottom, innerHeight)];
+    // Rectangles are in the screen's px, a scroll in the page's own.
+    const above = (first.getBoundingClientRect().top - top) / zoom - ROW_ROOM;
+    const below = (last.getBoundingClientRect().bottom - bottom) / zoom + ROW_ROOM;
+    const by = Math.min(current[0] === 0 ? -box.scrollTop : above, Math.max(0, below));
+    const left = box.scrollHeight - box.clientHeight - box.scrollTop;
+    if (by > left + 1) {
+      spare += by - left;
+      makeRoom();
     }
+    box.scrollTop += by;
   };
 
   const head = (state: ContentsState, close: TemplateResult | typeof nothing) =>
@@ -383,6 +412,7 @@ export function mountContents(host: ContentsHost): PageContents {
     destroy() {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      for (const type of ['scroll', 'resize']) removeEventListener(type, makeRoom, ONCE);
     },
     list,
     panel,
