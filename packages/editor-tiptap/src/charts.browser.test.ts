@@ -6,7 +6,7 @@
  * keeping its data, sets its axis and look, keeps its table shown while it holds a field, and deletes it.
  */
 import { CHART_TYPES } from '@astl/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import type { AstlStyleForm } from '../../editor/src/elements/style-form.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
@@ -50,7 +50,7 @@ const frames = async (n = 3) => {
 };
 
 const heights = (svg: SVGSVGElement) =>
-  [...svg.querySelectorAll('rect.bar')].map((r) => Math.round(Number(r.getAttribute('height'))));
+  [...svg.querySelectorAll('rect.astl-chart-bar')].map((r) => Math.round(Number(r.getAttribute('height'))));
 
 /** The chart's section of its style form, opened from the toolbar with the caret in its table. */
 async function chartForm(editor: AstlEditor) {
@@ -74,7 +74,7 @@ describe('a chart on the surface', () => {
     expect(heights(svg)).toHaveLength(2);
     const [dogs, cats] = heights(svg);
     expect((dogs ?? 0) / (cats ?? 1)).toBeCloseTo(9 / 7, 1);
-    expect(svg.querySelector('text.ask')?.textContent).toBe('?');
+    expect(svg.querySelector('text.astl-chart-ask')?.textContent).toBe('?');
     expect(surface(editor)?.querySelector('.astl-chart-figure')?.getAttribute('contenteditable')).toBe(
       'false',
     );
@@ -95,8 +95,52 @@ describe('a chart on the surface', () => {
     const [{ chart, svg }] = (await drawn(editor)) as [{ chart: HTMLElement; svg: SVGSVGElement }];
     const face = getComputedStyle(chart).fontFamily;
     expect(face).toContain('cursive');
-    expect(getComputedStyle(svg.querySelector('text.category') as Element).fontFamily).toBe(face);
-    expect(getComputedStyle(svg.querySelector('text.value') as Element).fontFamily).toBe(face);
+    expect(getComputedStyle(svg.querySelector('text.astl-chart-category') as Element).fontFamily).toBe(face);
+    expect(getComputedStyle(svg.querySelector('text.astl-chart-value') as Element).fontFamily).toBe(face);
+  });
+
+  it("keeps its drawing from the rules of a host page for common class names: .title, a progress bar's .bar", async () => {
+    const { editor } = await mountEditor({
+      value: doc(PETS.replace('type="bar"', 'type="bar" unit="pupils"')),
+    });
+    const [{ chart, svg }] = (await drawn(editor)) as [{ chart: HTMLElement; svg: SVGSVGElement }];
+    const look = () =>
+      [...svg.querySelectorAll('text, rect')].map((el) => {
+        const { fontFamily, fontWeight, textTransform, height } = getComputedStyle(el);
+        return [el.textContent, fontFamily, fontWeight, textTransform, height].join(' ');
+      });
+    const before = look();
+    expect(before.filter((one) => one.startsWith('Pupils'))).toHaveLength(1);
+    const host = document.createElement('style');
+    host.textContent =
+      '.title, .value, .category, .tick, .ask { font: 900 1rem serif; text-transform: uppercase }' +
+      '.bar, .frame { height: 4px }';
+    document.head.append(host);
+    onTestFinished(() => host.remove());
+    expect(look()).toEqual(before);
+    const title = svg.querySelector('text.astl-chart-axis-title') as Element;
+    expect(getComputedStyle(title).fontFamily).toBe(getComputedStyle(chart).fontFamily);
+  });
+
+  it("has the library's prefix on every class of its drawing and its legend, whatever its type, a sketch too", async () => {
+    const all = CHART_TYPES.flatMap((type) =>
+      ['', ' variant="sketch"'].map((look, i) => {
+        // Two series, so a legend; a pie has one.
+        const [head, value] =
+          type === 'pie'
+            ? ['<th>all</th>', '<td>4</td>']
+            : ['<th>4a</th><th>4b</th>', '<td>4</td><td>3</td>'];
+        const rows = ['dogs', 'cats'].map((name) => `<tr><th>${name}</th>${value}</tr>`).join('');
+        return `<astl-chart id="${type}-${i}" type="${type}" unit="pupils"${look}><table><caption>Pets</caption><tbody><tr><th>Pet</th>${head}</tr>${rows}</tbody></table></astl-chart>`;
+      }),
+    );
+    const { editor } = await mountEditor({ value: doc(all.join('')) });
+    expect(await drawn(editor)).toHaveLength(2 * CHART_TYPES.length);
+    const drawings = surface(editor)?.querySelectorAll('.astl-chart-figure *') ?? [];
+    const names = [...new Set([...drawings].flatMap((el) => [...el.classList]))];
+    expect(names.filter((name) => !name.startsWith('astl-chart-'))).toEqual([]);
+    for (const part of ['bar', 'marker', 'slice', 'icon', 'hatch', 'swatch', 'axis-title'])
+      expect(names).toContain(`astl-chart-${part}`);
   });
 
   it('gives the cursor in its table the chart first, then the table, as style targets; elsewhere neither', async () => {
@@ -143,7 +187,7 @@ describe('the charts in the Layout menu', () => {
     await settled(editor);
     expect(body(editor)).toContain('<caption>Title: books</caption>');
     const [{ svg }] = (await drawn(editor)) as [{ chart: HTMLElement; svg: SVGSVGElement }];
-    expect(svg.querySelectorAll('circle.icon')).toHaveLength(9);
+    expect(svg.querySelectorAll('circle.astl-chart-icon')).toHaveLength(9);
     const issues = editor.authoring?.validate(editor.value).issues.map((i) => i.code) ?? [];
     expect(issues.filter((code) => code.startsWith('CHART'))).toEqual([]);
   });

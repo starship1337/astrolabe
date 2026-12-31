@@ -194,7 +194,7 @@ at most 5 / 2.5 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at 
 sheets at most 31 / 10.25 KiB, the scratchpads at most 35.75 / 12.5 KiB with the contents that hold a button of one,
 122.5 / 46.5 KiB once one opens with its board and 44.75 / 18.25 KiB for the small picture of what is on one, what the
 player keeps in the browser at most 3.25 / 1.75 KiB, the hand-drawn marks at most 6.5 / 3 KiB, diagrams and mind maps at
-most 23.5 / 9.5 KiB, charts at most 27.5 / 10.5 KiB, figures an author drew at most 47.25 / 19.25 KiB, music at most
+most 23.5 / 9.5 KiB, charts at most 28.5 / 10.75 KiB, figures an author drew at most 47.25 / 19.25 KiB, music at most
 42.25 / 19.25 KiB, steps at most 14.5 / 5.25 KiB, speech bubbles at most 6.75 / 2.75 KiB, margin notes at most 12 / 5.75
 KiB, the words around fields at most 4.5 / 2.25 KiB, tied words at most 2.5 / 1.5 KiB, formulas at most 5.5 / 2.75 KiB
 (the LaTeX converter only behind a dynamic import, never in a player), the formula field with the reader of the

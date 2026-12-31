@@ -109,6 +109,27 @@ describe('a diagram on the surface', () => {
     await expectNoSeriousViolations(editor);
   });
 
+  it("has the library's prefix on every class of its lines, so a host page's rule for .box or .head never reaches them", async () => {
+    const all = DIAGRAM_SHAPES.flatMap((shape) =>
+      ['', ' variant="sketch"'].map(
+        (look, i) =>
+          `<astl-diagram id="${shape}-${i}" shape="${shape}"${look}><astl-node id="${shape}-${i}-a">Water</astl-node>` +
+          `<astl-node palette="1">ice</astl-node><astl-node>steam</astl-node></astl-diagram>`,
+      ),
+    );
+    const { editor } = await mountEditor({ value: doc(all.join('')) });
+    expect(await laidOut(editor)).toHaveLength(2 * DIAGRAM_SHAPES.length);
+    const lines = surface(editor)?.querySelectorAll('svg.astl-diagram-lines *') ?? [];
+    const names = new Set([...lines].flatMap((el) => [...el.classList]));
+    expect([...names].sort()).toEqual([
+      'astl-diagram-box',
+      'astl-diagram-branch',
+      'astl-diagram-centre',
+      'astl-diagram-head',
+      'astl-diagram-under',
+    ]);
+  });
+
   it('Given the caret in a node, When the author types, Then the text goes in that node, one undo step', async () => {
     const { editor } = await mountEditor({ value: doc(TREE) });
     await laidOut(editor);

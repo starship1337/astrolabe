@@ -13,7 +13,7 @@
  * hidden. The SVG is built in the DOM and placed by the stylesheet, so a strict Content Security Policy allows it. A
  * module of its own, with its look and its strings: it comes with the views that have diagrams. The editor's surface
  * lays its diagrams out with it too (`watchDiagram`), on the source's nodes: their parents name ids where a view has
- * levels.
+ * levels. There the lines stand in the host's own page, so their classes carry the library's prefix.
  */
 import {
   createI18n,
@@ -1024,17 +1024,17 @@ function draw(svg: SVGSVGElement, marks: readonly Mark[], pen: Pen): void {
       path(
         svg,
         next !== null ? smooth(wobbled([a, b], next, waver * 0.7)) : plainPath([a, b]),
-        'under',
+        'astl-diagram-under',
         m.palette,
         m.w,
       );
     } else if (m.kind === 'branch') {
-      path(svg, branch(at(m.from), at(m.to), m.w0, m.w1, next), 'branch', m.palette);
+      path(svg, branch(at(m.from), at(m.to), m.w0, m.w1, next), 'astl-diagram-branch', m.palette);
     } else if (m.kind === 'box') {
       box(svg, m.box, m.palette, pen, at);
     } else {
       const [cx, cy] = at([m.cx, m.cy]);
-      path(svg, ellipse(cx, cy, m.rx, m.ry, next), 'centre');
+      path(svg, ellipse(cx, cy, m.rx, m.ry, next), 'astl-diagram-centre');
     }
   }
 }
@@ -1053,7 +1053,11 @@ function head(
   ];
   if (next === null) {
     const [l, r] = [wing(1, 0.5, size), wing(-1, 0.5, size)];
-    path(svg, `M${n(tip[0])} ${n(tip[1])} L${n(l[0])} ${n(l[1])} L${n(r[0])} ${n(r[1])} Z`, 'head');
+    path(
+      svg,
+      `M${n(tip[0])} ${n(tip[1])} L${n(l[0])} ${n(l[1])} L${n(r[0])} ${n(r[1])} Z`,
+      'astl-diagram-head',
+    );
     return;
   }
   for (const side of [1, -1]) {
@@ -1091,7 +1095,7 @@ function box(svg: SVGSVGElement, b: Box, palette: number, pen: Pen, at: (p: Poin
     ],
   ];
   for (const [from, to] of sides) {
-    path(svg, smooth(wobbled([at(from), at(to)], next, 0.05 * pen.em)), 'box', palette);
+    path(svg, smooth(wobbled([at(from), at(to)], next, 0.05 * pen.em)), 'astl-diagram-box', palette);
   }
 }
 

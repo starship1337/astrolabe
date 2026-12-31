@@ -42,7 +42,7 @@ const LINES: readonly (readonly [
   ['a task\u2019s tag', 'astl-tag', null, 'boxShadow', /inset/],
   ['a cell of a table', 'table td', null, 'borderTopColor', INK],
   ['a line of a diagram', 'svg.astl-diagram-lines path', null, 'stroke', INK],
-  ['a bar of a chart', '.astl-chart-host svg .bar', null, 'stroke', INK],
+  ['a bar of a chart', '.astl-chart-host .astl-chart-bar', null, 'stroke', INK],
 ];
 
 describe('layouts on the surface in high contrast', () => {

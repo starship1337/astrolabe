@@ -633,8 +633,9 @@ const BUDGETS = {
   // stylesheet (tokens' chart.ts). Measured 25.3 / 9.6 on 2026-12-10. 25.5 / 10 until 2026-12-10: a line's numbers
   // placed apart where its series run close, a wrapped pictogram row's number by its last icon, the caption as the
   // chart's title whatever the table's place, the face a surface's drawing takes from its chart, and the numbers' halo
-  // came to 27.1 / 10.3.
-  chart: { raw: 27.5 * KIB, gzip: 10.5 * KIB },
+  // came to 27.1 / 10.3. 27.5 / 10.5 until 2026-12-31: the drawing's classes with the library's prefix came to 28.2 / 10.5,
+  // a few bytes over it.
+  chart: { raw: 28.5 * KIB, gzip: 10.75 * KIB },
   // Everything a view with figures an author drew downloads after the first load: their element, the picture of a
   // drawing cut close around it, the reader of its format and that of the formulas on it (all but the element are those
   // of a scratchpad's small picture). What draws axes with their graphs, and what draws figures, loads with the first
@@ -822,8 +823,9 @@ const BUDGETS = {
   // of a frame beside the words of its title came to 2876.6. 2876.75 / 856.25 until 2026-12-31: the contents that
   // scroll to their row (see `contents`) came to 2877.4 / 856.3. 2877.75 / 856.5 until 2026-12-31: a select's buttons
   // on several rows, whose tray measures them, came to 2878.9 / 856.8. 2879 / 857 until 2026-12-31: the arrow keys in a
-  // table on the surface, by its grid, came to 2880.8 / 857.4.
-  standalone: { raw: 2881 * KIB, gzip: 857.5 * KIB },
+  // table on the surface, by its grid, came to 2880.8 / 857.4. 2881 / 857.5 until 2026-12-31: the classes of a chart's
+  // and a diagram's drawings with the library's prefix came to 2882 / 857.5, a few bytes over it.
+  standalone: { raw: 2882.25 * KIB, gzip: 857.75 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

@@ -93,17 +93,17 @@ test("Given the notebook page at 1280 px, Then it shows squared paper, handwriti
   await expect(map.locator('svg.astl-diagram-lines path').first()).toBeAttached();
   // The chart is hatched by hand, its labels in the page's face; Ola's bar a question mark until it is typed.
   const chart = page(tab).locator('astl-chart');
-  await expect(chart.locator('svg.astl-chart-svg path.hatch')).toHaveCount(2);
-  await expect(chart.locator('svg.astl-chart-svg text.category').first()).toHaveCSS(
+  await expect(chart.locator('svg.astl-chart-svg path.astl-chart-hatch')).toHaveCount(2);
+  await expect(chart.locator('svg.astl-chart-svg text.astl-chart-category').first()).toHaveCSS(
     'font-family',
     /^"Patrick Hand"/,
   );
-  await expect(chart.locator('svg.astl-chart-svg text.ask')).toHaveText('?');
+  await expect(chart.locator('svg.astl-chart-svg text.astl-chart-ask')).toHaveText('?');
   await expectNoSeriousViolations(tab);
 
   await player(tab).getByRole('textbox').first().fill('57');
   await chart.getByRole('textbox').fill('11');
-  await expect(chart.locator('svg.astl-chart-svg path.hatch')).toHaveCount(3);
+  await expect(chart.locator('svg.astl-chart-svg path.astl-chart-hatch')).toHaveCount(3);
   // Each question has its Check in practice.
   for (const check of await player(tab)
     .getByRole('button', { name: new RegExp(`^${LABELS.check}`) })
@@ -111,7 +111,9 @@ test("Given the notebook page at 1280 px, Then it shows squared paper, handwriti
     await check.click();
   await expectVerdict(tab, await english.resolve('your-turn'), 'correct');
   await expectVerdict(tab, await english.resolve('ola'), 'correct');
-  await expect(chart.locator("svg.astl-chart-svg [data-verdict='correct'] rect.frame")).toBeAttached();
+  await expect(
+    chart.locator("svg.astl-chart-svg [data-verdict='correct'] rect.astl-chart-frame"),
+  ).toBeAttached();
   await screenshots(tab, 'notebook');
 });
 
@@ -136,7 +138,7 @@ test("Given the notebook page at 320 px, Then the worked example and the note st
   await expect(page(tab).locator('astl-diagram[shape="mindmap"]')).toHaveAttribute('data-layout', 'outline');
   // The chart fits its column: its three names stand under upright bars.
   await expect(page(tab).locator('astl-chart')).toHaveAttribute('data-layout', 'columns');
-  await expect(page(tab).locator('astl-chart svg.astl-chart-svg path.hatch')).toHaveCount(2);
+  await expect(page(tab).locator('astl-chart svg.astl-chart-svg path.astl-chart-hatch')).toHaveCount(2);
   await expectNoSidewaysScroll(tab, 320);
   await expectNoSeriousViolations(tab);
 });

@@ -18,7 +18,9 @@
  * the UI language and the table, with its caption (the chart's title) and its fields. `data="toggle"` puts the table
  * behind a button, `data="hidden"` keeps it for assistive technology only. A chart is drawn again in the next frame
  * whenever its width changes or the page's faces finish loading. A module of its own, with its look and its strings: it
- * comes with the views that have charts, and the editor's surface draws its charts with it (`watchChart`).
+ * comes with the views that have charts, and the editor's surface draws its charts with it (`watchChart`). There the
+ * drawing stands in the host's own page, so its classes carry the library's prefix: a host's `.title` or `.bar` never
+ * reaches it.
  */
 import {
   CHART_TAG,
@@ -249,12 +251,12 @@ function patterns(defs: SVGDefsElement, id: string, count: number): void {
       'data-series': String((i % SLOTS) + 1),
     });
     if (i % SLOTS === 0) {
-      el(p, 'rect', { class: 'ink', width: 10, height: 10 });
+      el(p, 'rect', { class: 'astl-chart-ink', width: 10, height: 10 });
       continue;
     }
-    el(p, 'rect', { class: 'ground', width: 10, height: 10 });
+    el(p, 'rect', { class: 'astl-chart-ground', width: 10, height: 10 });
     const kind = i % SLOTS;
-    if (kind === 2) el(p, 'circle', { class: 'ink', cx: 5, cy: 5, r: 2.2 });
+    if (kind === 2) el(p, 'circle', { class: 'astl-chart-ink', cx: 5, cy: 5, r: 2.2 });
     else {
       const d = (
         {
@@ -266,7 +268,11 @@ function patterns(defs: SVGDefsElement, id: string, count: number): void {
           7: 'M0 5H10M5 0V10',
         } as Readonly<Record<number, string>>
       )[kind];
-      el(p, 'path', { class: 'ink', d: d ?? '', 'stroke-width': kind === 3 || kind === 7 ? 1.8 : 3 });
+      el(p, 'path', {
+        class: 'astl-chart-ink',
+        d: d ?? '',
+        'stroke-width': kind === 3 || kind === 7 ? 1.8 : 3,
+      });
     }
   }
 }
@@ -325,7 +331,7 @@ function verdictMark(parent: Element, x: number, y: number, verdict: string, siz
     verdict === 'correct'
       ? `M${n(x)} ${n(y)}l${n(0.4 * s)} ${n(0.4 * s)}l${n(0.8 * s)} ${n(-0.9 * s)}`
       : `M${n(x)} ${n(y - 0.45 * s)}l${n(0.9 * s)} ${n(0.9 * s)}M${n(x + 0.9 * s)} ${n(y - 0.45 * s)}l${n(-0.9 * s)} ${n(0.9 * s)}`;
-  el(g, 'path', { class: 'mark', d });
+  el(g, 'path', { class: 'astl-chart-mark', d });
 }
 
 /** Hatching inside a rectangle: strokes up to the inline end at 45 degrees, `gap` apart, each a little uneven by hand. */
@@ -368,11 +374,17 @@ function axisTitle(frame: Frame): string {
 /** A student's bar or row before they type: an outline with a question mark. */
 function ask(parent: Element, x: number, y: number, w: number, h: number, frame: Frame): void {
   const left = Math.min(frame.x(x), frame.x(x + w));
-  el(parent, 'rect', { class: 'ask-box', x: left, y, width: w, height: h, rx: 4 });
+  el(parent, 'rect', { class: 'astl-chart-ask-box', x: left, y, width: w, height: h, rx: 4 });
   el(
     parent,
     'text',
-    { class: 'ask', x: left + w / 2, y: y + h / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central' },
+    {
+      class: 'astl-chart-ask',
+      x: left + w / 2,
+      y: y + h / 2,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+    },
     '?',
   );
 }
@@ -383,7 +395,7 @@ function bar(parent: Element, x0: number, y: number, w: number, h: number, s: nu
   const g = el(parent, 'g', { 'data-series': String((s % SLOTS) + 1) });
   if (!frame.spec.sketch) {
     el(g, 'rect', {
-      class: 'bar',
+      class: 'astl-chart-bar',
       x,
       y,
       width: w,
@@ -393,14 +405,14 @@ function bar(parent: Element, x0: number, y: number, w: number, h: number, s: nu
     });
     return;
   }
-  el(g, 'path', { class: 'hatch', d: hatch(x, y, w, h, 0.4 * frame.em, frame.pen) });
+  el(g, 'path', { class: 'astl-chart-hatch', d: hatch(x, y, w, h, 0.4 * frame.em, frame.pen) });
   const corners: Point[] = [
     [x, y + h],
     [x, y],
     [x + w, y],
     [x + w, y + h],
   ];
-  el(g, 'path', { class: 'outline', d: stroke(corners, frame.pen) });
+  el(g, 'path', { class: 'astl-chart-outline', d: stroke(corners, frame.pen) });
 }
 
 /** A frame round a student's bar after a check, in the verdict's colour. */
@@ -415,13 +427,13 @@ function framed(
 ): void {
   const x = Math.min(frame.x(x0), frame.x(x0 + w));
   const g = el(parent, 'g', { 'data-verdict': verdict });
-  el(g, 'rect', { class: 'frame', x: x - 4, y: y - 4, width: w + 8, height: h + 4, rx: 4 });
+  el(g, 'rect', { class: 'astl-chart-frame', x: x - 4, y: y - 4, width: w + 8, height: h + 4, rx: 4 });
 }
 
 /** A value's number beside its bar, point or row, with the verdict's mark after a check. */
 function label(parent: Element, at: Point, text: string, anchor: string, value: Value, frame: Frame): void {
   const attrs: Record<string, string | number | null> = {
-    class: 'value',
+    class: 'astl-chart-value',
     x: at[0],
     y: at[1],
     'text-anchor': anchor,
@@ -446,13 +458,13 @@ function verticalAxis(
   height: number,
 ): number {
   const { svg, spec, em, pen } = frame;
-  const tickWidth = Math.max(...scale.ticks.map((t) => measure(svg, show(t, spec.lang), 'tick')));
+  const tickWidth = Math.max(...scale.ticks.map((t) => measure(svg, show(t, spec.lang), 'astl-chart-tick')));
   const left = tickWidth + 0.7 * em;
   const y = (v: number) => top + ((scale.max - v) / (scale.max - scale.min)) * height;
   for (const tick of scale.ticks) {
     const ty = y(tick);
     el(svg, 'path', {
-      class: 'grid',
+      class: 'astl-chart-grid',
       d: stroke(
         [
           [frame.x(left), ty],
@@ -465,7 +477,7 @@ function verticalAxis(
       svg,
       'text',
       {
-        class: 'tick',
+        class: 'astl-chart-tick',
         x: frame.x(left - 0.45 * em),
         y: ty,
         'text-anchor': frame.anchor('end'),
@@ -479,7 +491,12 @@ function verticalAxis(
     el(
       svg,
       'text',
-      { class: 'title', x: frame.x(0), y: top - 1.3 * em, 'text-anchor': frame.anchor('start') },
+      {
+        class: 'astl-chart-axis-title',
+        x: frame.x(0),
+        y: top - 1.3 * em,
+        'text-anchor': frame.anchor('start'),
+      },
       title,
     );
   return left;
@@ -488,7 +505,7 @@ function verticalAxis(
 /** Category names under the plot, every one that fits (a long run thins out). */
 function categoryNames(frame: Frame, left: number, band: number, y: number): void {
   const { svg, data } = frame;
-  const widths = data.categories.map((c) => measure(svg, c, 'category'));
+  const widths = data.categories.map((c) => measure(svg, c, 'astl-chart-category'));
   const widest = Math.max(0, ...widths);
   const every = Math.max(1, Math.ceil((widest + 0.4 * frame.em) / band));
   data.categories.forEach((name, i) => {
@@ -497,7 +514,7 @@ function categoryNames(frame: Frame, left: number, band: number, y: number): voi
       svg,
       'text',
       {
-        class: 'category',
+        class: 'astl-chart-category',
         x: frame.x(left + band * (i + 0.5)),
         y,
         'text-anchor': 'middle',
@@ -510,7 +527,9 @@ function categoryNames(frame: Frame, left: number, band: number, y: number): voi
 
 /** Whether the names fit under vertical bars: each in its band, with a little room. */
 function namesFit(frame: Frame, band: number): boolean {
-  return frame.data.categories.every((c) => measure(frame.svg, c, 'category') <= band - 0.3 * frame.em);
+  return frame.data.categories.every(
+    (c) => measure(frame.svg, c, 'astl-chart-category') <= band - 0.3 * frame.em,
+  );
 }
 
 /** The height of the plot for a width: wider charts a little taller, within a page's measure. */
@@ -549,7 +568,7 @@ function columns(frame: Frame): number {
     });
   });
   el(svg, 'path', {
-    class: 'axis',
+    class: 'astl-chart-axis',
     d: stroke(
       [
         [frame.x(left), top - 0.4 * em],
@@ -559,7 +578,7 @@ function columns(frame: Frame): number {
     ),
   });
   el(svg, 'path', {
-    class: scale.min < 0 ? 'zero' : 'axis',
+    class: scale.min < 0 ? 'astl-chart-zero' : 'astl-chart-axis',
     d: stroke(
       [
         [frame.x(left), zero],
@@ -582,7 +601,7 @@ function rows(frame: Frame): number {
         3.2 * em,
         ...data.series.flatMap((s) =>
           s.values.map((v) =>
-            v.number === null ? 0 : measure(svg, show(v.number, spec.lang), 'value') + 1.6 * em,
+            v.number === null ? 0 : measure(svg, show(v.number, spec.lang), 'astl-chart-value') + 1.6 * em,
           ),
         ),
       )
@@ -600,7 +619,7 @@ function rows(frame: Frame): number {
     el(
       svg,
       'text',
-      { class: 'title', x: frame.x(0), y: 0.9 * em, 'text-anchor': frame.anchor('start') },
+      { class: 'astl-chart-axis-title', x: frame.x(0), y: 0.9 * em, 'text-anchor': frame.anchor('start') },
       title,
     );
   const top = y;
@@ -609,7 +628,7 @@ function rows(frame: Frame): number {
       svg,
       'text',
       {
-        class: 'category',
+        class: 'astl-chart-category',
         x: frame.x(zero + 0.45 * em),
         y: y + 0.6 * em,
         'text-anchor': frame.anchor('start'),
@@ -647,7 +666,7 @@ function rows(frame: Frame): number {
   for (const tick of scale.ticks) {
     const tx = x(tick);
     el(svg, 'path', {
-      class: 'grid',
+      class: 'astl-chart-grid',
       d: stroke(
         [
           [frame.x(tx), top],
@@ -658,12 +677,12 @@ function rows(frame: Frame): number {
     });
     // Its number under its line, kept inside the drawing at the ends.
     const text = show(tick, spec.lang);
-    const half = measure(svg, text, 'tick') / 2 + 1;
+    const half = measure(svg, text, 'astl-chart-tick') / 2 + 1;
     el(
       svg,
       'text',
       {
-        class: 'tick',
+        class: 'astl-chart-tick',
         x: frame.x(Math.min(Math.max(tx, half), frame.width - half)),
         y: y + 0.4 * em,
         'text-anchor': 'middle',
@@ -673,7 +692,7 @@ function rows(frame: Frame): number {
     );
   }
   el(svg, 'path', {
-    class: scale.min < 0 ? 'zero' : 'axis',
+    class: scale.min < 0 ? 'astl-chart-zero' : 'astl-chart-axis',
     d: stroke(
       [
         [frame.x(zero), top],
@@ -696,7 +715,7 @@ function lines(frame: Frame): number {
   const y = (v: number) =>
     top + ((scale.max - Math.min(Math.max(v, scale.min), scale.max)) / (scale.max - scale.min)) * height;
   el(svg, 'path', {
-    class: 'axis',
+    class: 'astl-chart-axis',
     d: stroke(
       [
         [frame.x(left), top - 0.4 * em],
@@ -707,7 +726,7 @@ function lines(frame: Frame): number {
   });
   if (scale.min < 0 && scale.max > 0)
     el(svg, 'path', {
-      class: 'zero',
+      class: 'astl-chart-zero',
       d: stroke(
         [
           [frame.x(left), y(0)],
@@ -718,7 +737,7 @@ function lines(frame: Frame): number {
     });
   else
     el(svg, 'path', {
-      class: 'axis',
+      class: 'astl-chart-axis',
       d: stroke(
         [
           [frame.x(left), top + height],
@@ -744,7 +763,7 @@ function lines(frame: Frame): number {
     for (const points of runs) {
       if (points.length > 1)
         el(g, 'path', {
-          class: 'line',
+          class: 'astl-chart-line',
           d: frame.spec.sketch
             ? stroke(points, pen)
             : points.map((p, i) => `${i === 0 ? 'M' : 'L'}${n(p[0])} ${n(p[1])}`).join(' '),
@@ -757,10 +776,10 @@ function lines(frame: Frame): number {
         return;
       }
       const at: Point = [frame.x(cx), y(value.number)];
-      marker(g, at, s, 'marker', 0.38 * em);
+      marker(g, at, s, 'astl-chart-marker', 0.38 * em);
       if (value.field !== null && value.verdict !== null) {
         const v = el(g, 'g', { 'data-verdict': value.verdict });
-        el(v, 'circle', { class: 'frame', cx: at[0], cy: at[1], r: 0.75 * em });
+        el(v, 'circle', { class: 'astl-chart-frame', cx: at[0], cy: at[1], r: 0.75 * em });
       }
       if (spec.values) numbers.push({ g, at, i, value });
     });
@@ -779,7 +798,7 @@ function lines(frame: Frame): number {
   );
   for (const { g, at, value } of order) {
     const text = show(value.number as number, spec.lang);
-    const wide = measure(svg, text, 'value');
+    const wide = measure(svg, text, 'astl-chart-value');
     const beside = 0.7 * em + wide / 2;
     const across = 0.45 * em + wide / 2;
     // With room for its halo on each side; a number at the plot's edge moves in, so it stays whole.
@@ -849,7 +868,13 @@ function pie(frame: Frame): number {
     const sweep = (value / total) * Math.PI * 2;
     const g = el(svg, 'g', { 'data-series': String((i % SLOTS) + 1) });
     if (sweep >= Math.PI * 2 - 1e-9) {
-      el(g, 'circle', { class: 'slice', cx: frame.x(cx), cy, r, fill: `url(#${frame.id}-p${i % SLOTS})` });
+      el(g, 'circle', {
+        class: 'astl-chart-slice',
+        cx: frame.x(cx),
+        cy,
+        r,
+        fill: `url(#${frame.id}-p${i % SLOTS})`,
+      });
     } else {
       const a = angle;
       const b = angle + sweep;
@@ -859,7 +884,7 @@ function pie(frame: Frame): number {
       const d =
         `M${n(frame.x(cx))} ${n(cy)}L${n(frame.x(p0[0]))} ${n(p0[1])}` +
         `A${n(r)} ${n(r)} 0 ${sweep > Math.PI ? 1 : 0} ${flip} ${n(frame.x(p1[0]))} ${n(p1[1])}Z`;
-      el(g, 'path', { class: 'slice', d, fill: `url(#${frame.id}-p${i % SLOTS})` });
+      el(g, 'path', { class: 'astl-chart-slice', d, fill: `url(#${frame.id}-p${i % SLOTS})` });
     }
     angle += sweep;
   });
@@ -868,8 +893,8 @@ function pie(frame: Frame): number {
       const t = (k / 40) * Math.PI * 2;
       return [frame.x(cx + r * Math.cos(t)), cy + r * Math.sin(t)];
     });
-    el(svg, 'path', { class: 'rim', d: stroke(ring, pen) });
-  } else el(svg, 'circle', { class: 'rim', cx: frame.x(cx), cy, r });
+    el(svg, 'path', { class: 'astl-chart-rim', d: stroke(ring, pen) });
+  } else el(svg, 'circle', { class: 'astl-chart-rim', cx: frame.x(cx), cy, r });
   return 2 * r + 0.6 * em;
 }
 
@@ -881,7 +906,7 @@ function icon(
   size: number,
   share: number,
   frame: Frame,
-  cls = 'icon',
+  cls = 'astl-chart-icon',
 ): void {
   const g = el(parent, 'g', {});
   if (share < 1) {
@@ -919,7 +944,7 @@ function pictogram(frame: Frame): number {
   const series = data.series[0];
   const size = 1.6 * em;
   const gap = 0.3 * em;
-  const names = Math.max(0, ...data.categories.map((c) => measure(svg, c, 'category'))) + 0.8 * em;
+  const names = Math.max(0, ...data.categories.map((c) => measure(svg, c, 'astl-chart-category'))) + 0.8 * em;
   const across = Math.max(1, Math.floor((frame.width - names - 2.5 * em) / (size + gap)));
   let y = 0.2 * em;
   data.categories.forEach((name, i) => {
@@ -928,7 +953,7 @@ function pictogram(frame: Frame): number {
       svg,
       'text',
       {
-        class: 'category',
+        class: 'astl-chart-category',
         x: frame.x(0),
         y: y + size / 2,
         'text-anchor': frame.anchor('start'),
@@ -951,7 +976,15 @@ function pictogram(frame: Frame): number {
         const x = frame.spec.rtl
           ? frame.width - names - (col + 1) * (size + gap)
           : names + col * (size + gap);
-        icon(g, x, lineY, size, k < whole ? 1 : part, frame, spec.sketch ? 'outline' : 'icon');
+        icon(
+          g,
+          x,
+          lineY,
+          size,
+          k < whole ? 1 : part,
+          frame,
+          spec.sketch ? 'astl-chart-outline' : 'astl-chart-icon',
+        );
       }
       // After the row's last icon, on its line: a row that wraps keeps its number beside it.
       const last = all === 0 ? 0 : ((all - 1) % across) + 1;
@@ -984,7 +1017,7 @@ function legend(chart: HTMLElement, frame: Frame): void {
     const g = el(box, 'g', { 'data-series': String((s % SLOTS) + 1) });
     if (kind === 'fill')
       el(g, 'rect', {
-        class: 'swatch bar',
+        class: 'astl-chart-swatch astl-chart-bar',
         x: 1,
         y: 1,
         width: 18,
@@ -993,8 +1026,8 @@ function legend(chart: HTMLElement, frame: Frame): void {
         fill: `url(#${frame.id}-p${s % SLOTS})`,
       });
     else if (kind === 'marker') {
-      el(g, 'path', { class: 'line', d: 'M0 10H20' });
-      marker(g, [10, 10], s, 'marker', 5);
+      el(g, 'path', { class: 'astl-chart-line', d: 'M0 10H20' });
+      marker(g, [10, 10], s, 'astl-chart-marker', 5);
     } else
       icon(
         g,
@@ -1003,7 +1036,7 @@ function legend(chart: HTMLElement, frame: Frame): void {
         18,
         1,
         { ...frame, spec: { ...frame.spec, rtl: false } },
-        spec.sketch ? 'outline' : 'icon',
+        spec.sketch ? 'astl-chart-outline' : 'astl-chart-icon',
       );
     li.append(box);
   };

@@ -640,11 +640,11 @@ test("Given the strict CSP, When a view has charts, Then the player draws a pie 
   await waitReady(page);
   const [pie, pictogram] = await player(page).locator('astl-chart').all();
   if (pie === undefined || pictogram === undefined) throw new Error('no charts');
-  await expect(pie.locator('svg.astl-chart-svg path.slice')).toHaveCount(6);
+  await expect(pie.locator('svg.astl-chart-svg path.astl-chart-slice')).toHaveCount(6);
   await expect(pie.locator('.astl-chart-legend li').first()).toHaveText('sleep: 9 h (37.5%)');
   await expect(pictogram.locator('svg.astl-chart-svg clipPath')).toHaveCount(1);
   await pictogram.locator('astl-gap input').fill('14');
-  await expect(pictogram.locator('svg.astl-chart-svg polygon.icon')).toHaveCount(22);
+  await expect(pictogram.locator('svg.astl-chart-svg polygon.astl-chart-icon')).toHaveCount(22);
   await expect(pie.locator('.astl-chart-summary')).toHaveText('Pie chart, 6 slices');
   // Their module and their look (tokens' chart.ts, which the editor's surface takes too), with the numbers they read;
   // their tables come with the module of styles, as any table.

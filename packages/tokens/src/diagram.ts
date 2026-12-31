@@ -59,11 +59,11 @@ export function diagramCss(scope: string, hc: string | null): string {
     'inline-size:100%;block-size:100%;overflow:visible;pointer-events:none}' +
     `${lines} path{fill:none;stroke:var(--astl-diagram-line);stroke-width:max(2px,.11em);stroke-linecap:round;` +
     'stroke-linejoin:round}' +
-    `${lines} path.head{fill:var(--astl-diagram-line)}` +
-    `${lines} path.box{stroke:var(--astl-branch,var(--astl-outline))}` +
-    `${lines} path.branch{fill:var(--astl-branch,var(--astl-diagram-line));stroke:none}` +
-    `${lines} path.under{stroke:var(--astl-branch,var(--astl-diagram-line))}` +
-    `${lines} path.centre{stroke:currentcolor}` +
+    `${lines} path.astl-diagram-head{fill:var(--astl-diagram-line)}` +
+    `${lines} path.astl-diagram-box{stroke:var(--astl-branch,var(--astl-outline))}` +
+    `${lines} path.astl-diagram-branch{fill:var(--astl-branch,var(--astl-diagram-line));stroke:none}` +
+    `${lines} path.astl-diagram-under{stroke:var(--astl-branch,var(--astl-diagram-line))}` +
+    `${lines} path.astl-diagram-centre{stroke:currentcolor}` +
     // A sketch: the module draws the boxes; no background of its own, unless a palette slot tints a node.
     `${d}[variant='sketch']>astl-node{border-color:transparent}` +
     `${d}[variant='sketch']>astl-node:not([palette]){background:transparent}` +
@@ -91,7 +91,7 @@ export function diagramCss(scope: string, hc: string | null): string {
     `${d}[data-layout='outline']>astl-node:not([level='0']){text-align:start}` +
     contrast +
     `@media (forced-colors:active){${node}{border-color:CanvasText}` +
-    `${lines} path{stroke:CanvasText}${lines} path.head,${lines} path.branch{fill:CanvasText}}` +
+    `${lines} path{stroke:CanvasText}${lines} path.astl-diagram-head,${lines} path.astl-diagram-branch{fill:CanvasText}}` +
     `@media print{${d}{print-color-adjust:exact}}`
   );
 }

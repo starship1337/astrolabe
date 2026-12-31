@@ -72,14 +72,14 @@ async function mount(
 
 /** The bars of a chart's SVG, as boxes in its own coordinates. */
 const bars = (chart: HTMLElement) =>
-  [...svgOf(chart).querySelectorAll<SVGRectElement>('rect.bar')].map((r) => ({
+  [...svgOf(chart).querySelectorAll<SVGRectElement>('rect.astl-chart-bar')].map((r) => ({
     x: Number(r.getAttribute('x')),
     y: Number(r.getAttribute('y')),
     w: Number(r.getAttribute('width')),
     h: Number(r.getAttribute('height')),
   }));
 const texts = (chart: HTMLElement, cls: string) =>
-  [...svgOf(chart).querySelectorAll(`text.${cls}`)].map((t) => t.textContent ?? '');
+  [...svgOf(chart).querySelectorAll(`text.astl-chart-${cls}`)].map((t) => t.textContent ?? '');
 const gapIn = (chart: HTMLElement) => chart.querySelector('astl-gap') as HTMLElement & { id: string };
 
 /** The page boxes of a chart's SVG elements matching `selector`. */
@@ -146,9 +146,11 @@ describe('a bar chart', () => {
     expect(texts(chart, 'value')).toContain('16');
     (gap as HTMLElement & { feedback: unknown }).feedback = { slots: { [gap.id]: 'correct' }, group: null };
     await frames(4);
-    expect(svgOf(chart).querySelector("[data-verdict='correct'] rect.frame")).not.toBeNull();
-    expect(svgOf(chart).querySelector("[data-verdict='correct'] path.mark")).not.toBeNull();
-    expect(svgOf(chart).querySelector("text.value[data-verdict='correct']")?.textContent).toBe('16');
+    expect(svgOf(chart).querySelector("[data-verdict='correct'] rect.astl-chart-frame")).not.toBeNull();
+    expect(svgOf(chart).querySelector("[data-verdict='correct'] path.astl-chart-mark")).not.toBeNull();
+    expect(svgOf(chart).querySelector("text.astl-chart-value[data-verdict='correct']")?.textContent).toBe(
+      '16',
+    );
     player.reset();
     await frames(4);
     expect(texts(chart, 'ask')).toEqual(['?']);
@@ -179,19 +181,19 @@ describe('a line chart in Polish', () => {
     expect(texts(chart, 'tick')).toEqual(['−5', '0', '5', '10', '15', '20']);
     expect(texts(chart, 'value')).toEqual([]);
     const svg = svgOf(chart);
-    const zero = svg.querySelector('path.zero')?.getAttribute('d') ?? '';
+    const zero = svg.querySelector('path.astl-chart-zero')?.getAttribute('d') ?? '';
     const zeroY = Number(/M[\d.]+ ([\d.]+)/.exec(zero)?.[1]);
-    const first = svg.querySelector("[data-series='1'] circle.marker");
+    const first = svg.querySelector("[data-series='1'] circle.astl-chart-marker");
     expect(Number(first?.getAttribute('cy'))).toBeGreaterThan(zeroY);
-    expect(svg.querySelectorAll("[data-series='1'] circle.marker")).toHaveLength(6);
-    expect(svg.querySelectorAll("[data-series='2'] rect.marker")).toHaveLength(5);
+    expect(svg.querySelectorAll("[data-series='1'] circle.astl-chart-marker")).toHaveLength(6);
+    expect(svg.querySelectorAll("[data-series='2'] rect.astl-chart-marker")).toHaveLength(5);
     const legend = [...chart.querySelectorAll('.astl-chart-legend li')].map((li) => li.textContent);
     expect(legend).toEqual(['Warszawa', 'Gdańsk']);
     expect(chart.querySelector('.astl-chart-summary')?.textContent).toBe(
       'Wykres liniowy, 6 kategorii, 2 serie',
     );
     await typeInto(gapIn(chart), '15,5');
-    expect(svg.querySelectorAll("[data-series='2'] rect.marker")).toHaveLength(6);
+    expect(svg.querySelectorAll("[data-series='2'] rect.astl-chart-marker")).toHaveLength(6);
   });
 
   it.each([
@@ -207,20 +209,16 @@ describe('a line chart in Polish', () => {
       if (face !== '') chart.style.fontFamily = face;
       chart.removeAttribute('values');
       await typeInto(gapIn(chart), '15,5');
-      const numbers = svgOf(chart).querySelectorAll('text.value');
+      const numbers = svgOf(chart).querySelectorAll('text.astl-chart-value');
       // All twelve where there is room; on a phone those with no place are left out (the table holds them).
       if (width === 1280) expect(numbers).toHaveLength(12);
       else expect(numbers.length).toBeGreaterThanOrEqual(6);
       expect(texts(chart, 'value')).toContain('15,5');
-      expect(overlapping(boxes(chart, 'text.value'))).toBe(0);
+      expect(overlapping(boxes(chart, 'text.astl-chart-value'))).toBe(0);
       for (const series of ['1', '2']) {
-        const other = series === '1' ? '2' : '1';
-        expect(
-          overlapping(
-            boxes(chart, `[data-series='${series}'] text.value`),
-            boxes(chart, `[data-series='${other}'] .marker`),
-          ),
-        ).toBe(0);
+        const points = boxes(chart, `[data-series='${series === '1' ? '2' : '1'}'] .astl-chart-marker`);
+        expect(points).toHaveLength(6);
+        expect(overlapping(boxes(chart, `[data-series='${series}'] text.astl-chart-value`), points)).toBe(0);
       }
       const style = getComputedStyle(numbers[0] as Element);
       expect(style.paintOrder).toContain('stroke');
@@ -234,7 +232,7 @@ describe('a pie and a pictogram', () => {
     const player = await mount('gap-chart-pie-pictogram', 1280);
     const [day, books] = charts(player);
     if (day === undefined || books === undefined) throw new Error('no charts');
-    expect(svgOf(day).querySelectorAll('path.slice')).toHaveLength(6);
+    expect(svgOf(day).querySelectorAll('path.astl-chart-slice')).toHaveLength(6);
     const legend = [...day.querySelectorAll('.astl-chart-legend li')].map((li) => li.textContent);
     expect(legend[0]).toBe('sleep: 9 h (37.5%)');
     expect(legend).toHaveLength(6);
@@ -243,7 +241,7 @@ describe('a pie and a pictogram', () => {
     // Beside the pie at 1280 px.
     expect(list.getBoundingClientRect().left).toBeGreaterThan(svgOf(day).getBoundingClientRect().right - 1);
     expect(figure.getBoundingClientRect().height).toBeLessThan(400);
-    const stars = () => svgOf(books).querySelectorAll('polygon.icon');
+    const stars = () => svgOf(books).querySelectorAll('polygon.astl-chart-icon');
     // Anna 6, Ben 5, Dan 3 and a half: 15 stars, one cut.
     expect(stars()).toHaveLength(15);
     expect(svgOf(books).querySelectorAll('clipPath')).toHaveLength(1);
@@ -259,11 +257,11 @@ describe('a pie and a pictogram', () => {
     const player = await mount('gap-chart-pie-pictogram', 300);
     const [, books] = charts(player);
     if (books === undefined) throw new Error('no chart');
-    const icons = boxes(books, 'polygon.icon');
+    const icons = boxes(books, 'polygon.astl-chart-icon');
     const lines = new Set(icons.map((icon) => Math.round(icon.top)));
     expect(lines.size).toBeGreaterThan(3);
     const em = Number.parseFloat(getComputedStyle(svgOf(books)).fontSize);
-    for (const number of boxes(books, 'text.value')) {
+    for (const number of boxes(books, 'text.astl-chart-value')) {
       const middle = (number.top + number.bottom) / 2;
       const row = icons.filter((icon) => icon.top < middle && middle < icon.bottom);
       expect(row.length).toBeGreaterThan(0);
@@ -281,8 +279,8 @@ describe('a sketch with its table behind a button', () => {
     if (chart === undefined) throw new Error('no chart');
     const svg = svgOf(chart);
     expect(chart.getAttribute('data-layout')).toBe('rows');
-    expect(svg.querySelectorAll('path.hatch')).toHaveLength(4);
-    expect(svg.querySelectorAll('rect.bar')).toHaveLength(0);
+    expect(svg.querySelectorAll('path.astl-chart-hatch')).toHaveLength(4);
+    expect(svg.querySelectorAll('rect.astl-chart-bar')).toHaveLength(0);
     const first = svg.innerHTML;
     chart.dispatchEvent(new Event('astl-redraw'));
     player.style.inlineSize = '1000px';
@@ -321,7 +319,7 @@ describe('high contrast', () => {
     const player = await mount('gap-chart-bar', 1280, 'hc');
     const [chart] = charts(player);
     if (chart === undefined) throw new Error('no chart');
-    const bar = svgOf(chart).querySelector('rect.bar') as SVGRectElement;
+    const bar = svgOf(chart).querySelector('rect.astl-chart-bar') as SVGRectElement;
     expect(getComputedStyle(bar).strokeWidth).toBe('1.5px');
     await expectNoSeriousViolations(player);
   });

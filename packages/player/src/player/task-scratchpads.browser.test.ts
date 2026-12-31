@@ -559,7 +559,7 @@ describe('the scratchpad of a task over the whole window', () => {
       if (openAt(player) === 'side') await press(board, 'Cały ekran');
       const text = strip(player);
       await vi.waitFor(() =>
-        expect(text.querySelector('.astl-chart-svg .slice, .astl-chart-svg rect')).not.toBeNull(),
+        expect(text.querySelector('.astl-chart-svg .astl-chart-slice, .astl-chart-svg rect')).not.toBeNull(),
       );
       const said = words(text) ?? '';
       for (const one of ['Odczytaj dane.', 'Opady', '…', 'Zapisz jednostki.', 'Mierzymy o 12.', 'a)', 'b)'])
