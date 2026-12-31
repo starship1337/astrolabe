@@ -427,6 +427,7 @@ export function mountReference(host: ReferenceHost): Contents {
       }${large()}`,
     rendered() {
       over.rendered();
+      contents.rendered();
       settle();
       if (next === null) return;
       const target = next;

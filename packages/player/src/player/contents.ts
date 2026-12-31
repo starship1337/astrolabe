@@ -7,10 +7,11 @@
  * (theory, practice, both); on a page with something to answer, a ring around the number fills as it is answered (how
  * much, never whether right). The current page is marked (`aria-current`; both pages of a spread). Rows go to their page,
  * except under linear navigation, where they only show. A player at least `SIDE_MIN_REM` wide shows the list in a
- * column of its own beside the card, in view while the page scrolls; a narrower one, or one showing two pages side by
- * side that fit only without the list beside them (the player folds it), shows a button with the counter at its top,
- * which opens the list in a drawer from the start edge, a modal dialog: picking a page closes it and moves the focus to
- * the page's heading, Escape or a click beside it closes it and gives the focus back to the button.
+ * column of its own beside the card, in view while the page scrolls, and scrolled to the current row where it is taller
+ * than the screen; a narrower one, or one showing two pages side by side that fit only without the list beside them (the
+ * player folds it), shows a button with the counter at its top, which opens the list in a drawer from the start edge, a
+ * modal dialog: picking a page closes it and moves the focus to the page's heading, Escape or a click beside it closes
+ * it and gives the focus back to the button.
  *
  * Hosts set the column's width (`--astl-contents-size`) and the drawer's (`--astl-contents-drawer-size`; 100% covers
  * the screen), and style the parts `contents`, `contents-title`, `contents-item`, `contents-button` and
@@ -32,6 +33,9 @@ import { runtime } from '../runtime.js';
 
 /** Narrowest player (rem) that shows the list beside the card; narrower, the list opens from a button in a drawer. */
 export const SIDE_MIN_REM = 50;
+
+/** What a list that scrolls to the current row leaves over and under it, in px: a ring around it and some air. */
+const ROW_ROOM = 8;
 
 /** How a player shows its pages: a bar of numbered buttons, or a table of contents. */
 export type PageNav = 'bar' | 'contents';
@@ -113,6 +117,8 @@ export interface PageContents extends Contents {
   drawer(state: ContentsState): TemplateResult;
   /** Opens the drawer, on the page the student is on. */
   open(): void;
+  /** Follows a render of the player: a list beside the card shows the page the student is on. */
+  rendered(): void;
 }
 
 /**
@@ -236,10 +242,38 @@ export function mountContents(host: ContentsHost): PageContents {
     </li>`;
   };
 
-  const list = (state: ContentsState) =>
-    html`<ol class="contents-list">
+  /** The pages on screen, and those whose rows came into view last. */
+  let current: ContentsState['current'] = [0, 0];
+  let seen = '';
+  const list = (state: ContentsState) => {
+    current = state.current;
+    return html`<ol class="contents-list">
       ${pages.map((_, index) => row(state, index))}
     </ol>`;
+  };
+  // A list taller than the screen scrolls by itself beside the card: the rows of the pages on screen come into view when
+  // the pages change and when the list comes to show, by as little as that takes, and the page behind it stays. Between
+  // them it is where the student scrolled it. With the first page, so is what stands over the rows.
+  const rendered = () => {
+    const rows = root.querySelectorAll<HTMLElement>('.contents .contents-item[aria-current]');
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    const now = first?.offsetHeight ? current.join() : '';
+    if (now === seen) return;
+    seen = now;
+    if (now === '' || first === undefined || last === undefined) return;
+    const panel = first.closest('.contents');
+    for (let box = first.parentElement; box !== null; box = box === panel ? null : box.parentElement) {
+      if (box.scrollHeight <= box.clientHeight || getComputedStyle(box).overflowY !== 'auto') continue;
+      const view = box.getBoundingClientRect();
+      // Rectangles are in the screen's px, a scroll in the page's own.
+      const zoom = player.currentCSSZoom || 1;
+      const above = (first.getBoundingClientRect().top - view.top) / zoom - ROW_ROOM;
+      const below = (last.getBoundingClientRect().bottom - view.bottom) / zoom + ROW_ROOM;
+      box.scrollTop += Math.min(current[0] === 0 ? -box.scrollTop : above, Math.max(0, below));
+      return;
+    }
+  };
 
   const head = (state: ContentsState, close: TemplateResult | typeof nothing) =>
     html`<div class="contents-head">
@@ -354,6 +388,7 @@ export function mountContents(host: ContentsHost): PageContents {
     panel,
     drawer,
     open,
+    rendered,
     render(state) {
       if (side) {
         return html`<nav class="contents" part="contents" aria-labelledby="contents-title">${panel(state)}</nav>`;

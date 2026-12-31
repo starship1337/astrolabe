@@ -388,12 +388,13 @@ reads each row as its number, title, kind and how much is answered ("3 Practice 
 goes to its page and moves the focus to the page's heading; under linear navigation the rows only show.
 
 At 50rem wide and over (in the page's root font size), the list sits in a column of its own at the start of the card,
-20rem wide, and stays in view while the page scrolls (it scrolls by itself when it is taller than the screen); a book's
-spread keeps the rest of the width for its two pages, or shows one page at a time when they do not fit. Narrower, the
-top of the player shows a button, "Contents" with the counter, which opens the list in a drawer from the start edge:
-a modal dialog over the dimmed page, 80% of the screen and at most 24rem wide, that slides in (not under
-`prefers-reduced-motion: reduce`). Picking a page closes it and moves the focus to the page's heading; Escape, a click
-beside it or its close button close it and give the focus back to the button. A view of one page shows neither.
+20rem wide, and stays in view while the page scrolls. Taller than the screen, it scrolls by itself, and to the current
+page's row at each page. A book's spread keeps the rest of the width for its two pages, or shows one page at a time when
+they do not fit. Narrower, the top of the player shows a button, "Contents" with the counter, which opens the list in a
+drawer from the start edge: a modal dialog over the dimmed page, 80% of the screen and at most 24rem wide, that slides
+in (not under `prefers-reduced-motion: reduce`). Picking a page closes it and moves the focus to the page's heading;
+Escape, a click beside it or its close button close it and give the focus back to the button. A view of one page shows
+neither.
 
 Set the column's width with `--astl-contents-size` and the drawer's with `--astl-contents-drawer-size` (`100%` covers
 the screen) on the player; the rows, the button and the drawer have [parts](#parts). The list loads as a module of its

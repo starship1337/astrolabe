@@ -116,6 +116,15 @@ async function noSeriousAxe(player: AstlPlayer): Promise<void> {
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
 
+/** A view of `count` pages, and what else it has. */
+const manyPages = (count: number, more = '') => {
+  const pages = Array.from({ length: count }, (_, i) => {
+    const letters = String.fromCharCode(97 + (i % 26), 97 + Math.floor(i / 26));
+    return `<astl-page id="${id(`page${letters}`)}" label="Temat ${i + 1}"><p>Tekst</p></astl-page>`;
+  });
+  return `<astl-doc format="1" lang="pl" dir="ltr">${pages.join('')}${more}</astl-doc>`;
+};
+
 describe('page kinds', () => {
   const mounted = (page: number, slots: number, manifest: { graded: boolean; content?: 'flow' }) => ({
     element: { slotIds: Array.from({ length: slots }, (_, i) => `s${page}${i}`) } as never,
@@ -196,14 +205,7 @@ describe('<astl-player page-nav="contents">', () => {
 
   it('is as tall as the screen at most, also where the page enlarges itself, now or while it shows', async () => {
     await page.viewport(1280, 800);
-    const many = Array.from(
-      { length: 40 },
-      (_, i) =>
-        `<astl-page id="${id(`page${String.fromCharCode(97 + (i % 26))}${i < 26 ? 'a' : 'b'}`)}"><p>Tekst</p></astl-page>`,
-    );
-    const player = await mount({
-      view: `<astl-doc format="1" lang="pl" dir="ltr">${many.join('')}</astl-doc>`,
-    });
+    const player = await mount({ view: manyPages(40) });
     await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
     for (const zoom of [1, 1.25, 1.5]) {
       document.body.style.zoom = String(zoom);
@@ -212,6 +214,93 @@ describe('<astl-player page-nav="contents">', () => {
         .poll(() => Math.round(($(player, 'nav.contents') as HTMLElement).getBoundingClientRect().height))
         .toBe(800 - 2 * 16 * zoom);
     }
+  });
+
+  describe('taller than the screen', () => {
+    const SHEET = `<astl-reference id="${id('rules')}" label="Zasady"><p>Najpierw mnożenie.</p></astl-reference>`;
+    const panels = [
+      { name: 'alone', scroller: 'nav.contents', attributes: {}, more: '' },
+      { name: 'with a scratchpad', scroller: '.contents-scroll', attributes: { scratchpad: '' }, more: '' },
+      { name: 'with reference sheets', scroller: '.reference-scroll', attributes: {}, more: SHEET },
+    ];
+    for (const { name, scroller, attributes, more } of panels) {
+      it(`the list shows the row of the page on screen, the page behind it staying where it is (${name})`, async () => {
+        await page.viewport(1500, 700);
+        const player = await mount({ view: manyPages(40, more), attributes });
+        await expect.poll(() => $(player, scroller) !== null).toBe(true);
+        const list = $(player, scroller) as HTMLElement;
+        const inView = () => {
+          const box = list.getBoundingClientRect();
+          return rows(player).flatMap((row) => {
+            const { top, bottom } = row.getBoundingClientRect();
+            return row.hasAttribute('aria-current') && top >= box.top && bottom <= box.bottom
+              ? [row.textContent?.match(/Temat \d+/)?.[0]]
+              : [];
+          });
+        };
+        expect([list.scrollTop, inView()]).toEqual([0, ['Temat 1']]);
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight * 2);
+        // Down the list, a step on, back up, and to the first page, with what stands over the rows.
+        for (const index of [30, 31, 39, 12]) {
+          await player.goTo(index);
+          await player.updateComplete;
+          expect([index, inView(), scrollY]).toEqual([index, [`Temat ${index + 1}`], 0]);
+        }
+        await player.goTo(0);
+        await player.updateComplete;
+        expect([list.scrollTop, inView()]).toEqual([0, ['Temat 1']]);
+        // Scrolled by the student, it stays there until the next page: an answer draws the chrome again too.
+        list.scrollTop = 900;
+        player.requestUpdate();
+        await player.updateComplete;
+        expect(list.scrollTop).toBe(900);
+      });
+    }
+
+    it('shows it from the start in an attempt taken up again, and when the list comes from its drawer', async () => {
+      await page.viewport(1500, 700);
+      const first = await mount({ view: manyPages(40) });
+      await first.goTo(33);
+      const snapshot = first.getSnapshot();
+      first.remove();
+      const player = document.createElement('astl-player');
+      player.setAttribute('locale', 'pl');
+      player.setAttribute('page-nav', 'contents');
+      document.body.append(player);
+      await player.load({ view: manyPages(40), policy: PRACTICE_POLICY, checker, snapshot });
+      const shows = () => {
+        const list = $(player, 'nav.contents')?.getBoundingClientRect();
+        const row = $(player, '.contents-item[aria-current]')?.getBoundingClientRect();
+        return list !== undefined && row !== undefined && row.top >= list.top && row.bottom <= list.bottom;
+      };
+      await expect.poll(shows).toBe(true);
+      expect(player.page).toBe(33);
+      await page.viewport(700, 700);
+      await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('drawer');
+      await page.viewport(1500, 700);
+      await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
+      await expect.poll(shows).toBe(true);
+    });
+
+    it('shows both pages of a spread, and the row in a page that enlarges itself', async () => {
+      await page.viewport(2200, 700);
+      const player = await mount({ view: manyPages(40).replace('<astl-doc', '<astl-doc kind="book"') });
+      await expect.poll(() => rows(player).filter((r) => r.hasAttribute('aria-current')).length).toBe(2);
+      const list = $(player, 'nav.contents') as HTMLElement;
+      const outside = () =>
+        rows(player).filter((row) => {
+          const [box, own] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
+          return row.hasAttribute('aria-current') && (own.top < box.top || own.bottom > box.bottom);
+        }).length;
+      for (const zoom of [1, 1.25]) {
+        document.body.style.zoom = String(zoom);
+        for (const index of [30, 4]) {
+          await player.goTo(index);
+          await player.updateComplete;
+          expect([zoom, index, outside()]).toEqual([zoom, index, 0]);
+        }
+      }
+    });
   });
 
   it('marks the content as narrow where the list leaves the card little room, and lets it go with the list', async () => {

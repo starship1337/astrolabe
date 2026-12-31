@@ -576,13 +576,15 @@ const BUDGETS = {
   // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06. 12 / 4 until 2026-12-07: folding the list into its drawer for
   // two pages side by side that need its room, and measuring the room it would take, came to 12.1 / 3.9. 12.5 / 4 until
   // 2026-12-22: its height in a page that zooms, and what the reference sheets take from it, came to 12.2 / 4.0, three
-  // bytes over it.
-  contents: { raw: 12.5 * KIB, gzip: 4.25 * KIB },
+  // bytes over it. 12.5 / 4.25 until 2026-12-31: a list taller than the screen that scrolls to the current page's row came
+  // to 12.9 / 4.3.
+  contents: { raw: 13 * KIB, gzip: 4.5 * KIB },
   // Everything a view with reference sheets downloads after the first load: their module, its messages in en and pl and
   // its stylesheets, with the table of contents they share a panel with. Measured 29.4 / 9.1 on 2026-12-22. 30 / 9.25
   // until 2026-12-23: the bar of buttons over the card in a module of its own, which the scratchpad shares, and the
-  // place of its button came to 30.0 / 9.8.
-  reference: { raw: 30.5 * KIB, gzip: 10 * KIB },
+  // place of its button came to 30.0 / 9.8. 30.5 / 10 until 2026-12-31: the contents that scroll to their row (see
+  // `contents`) came to 30.9 / 10.2.
+  reference: { raw: 31 * KIB, gzip: 10.25 * KIB },
   // Everything a player with a scratchpad downloads after the first load: its module, its messages in en and pl and its
   // stylesheets, with the table of contents and the bar over the card that hold its button. Then everything it needs to
   // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23. 94.75 /
@@ -605,8 +607,9 @@ const BUDGETS = {
   // around it (see `drawn`) came to 121.9 / 46.1 and 44.6 / 18.0. 34.25 raw closed and 122 for the board until
   // 2026-12-28: the exercise's and those of its tasks side by side, each with a word on whose it is, came to 35.1 and
   // 122.3. 46.25 gzip for the board until 2026-12-30: other names of the chunks it imports came to eight bytes over it.
+  // 35.25 / 12.25 closed until 2026-12-31: the contents that scroll to their row (see `contents`) came to 35.7 / 12.5.
   scratchpad: {
-    closed: { raw: 35.25 * KIB, gzip: 12.25 * KIB },
+    closed: { raw: 35.75 * KIB, gzip: 12.5 * KIB },
     opened: { raw: 122.5 * KIB, gzip: 46.5 * KIB },
     pictured: { raw: 44.75 * KIB, gzip: 18.25 * KIB },
   },
@@ -816,8 +819,9 @@ const BUDGETS = {
   // 2867.75 raw until 2026-12-30: the words of a step (see `steps`) came to 2868.0. 2868.25 / 853.25 until 2026-12-30: a
   // teacher's points (see `editorFirstLoad` and `teacherPoints`) came to 2875.7 / 855.8. 2876 raw until 2026-12-30: the
   // next button of a question with a file, scrolled into sight, came to 2876.2. 2876.5 raw until 2026-12-31: the icon
-  // of a frame beside the words of its title came to 2876.6.
-  standalone: { raw: 2876.75 * KIB, gzip: 856.25 * KIB },
+  // of a frame beside the words of its title came to 2876.6. 2876.75 / 856.25 until 2026-12-31: the contents that
+  // scroll to their row (see `contents`) came to 2877.4 / 856.3.
+  standalone: { raw: 2877.75 * KIB, gzip: 856.5 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];

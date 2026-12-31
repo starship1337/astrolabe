@@ -173,7 +173,10 @@ export function mountContents(host: ContentsHost): Contents {
     fold: contents.fold,
     list: contents.list,
     covered: bar.covered,
-    rendered: bar.rendered,
+    rendered() {
+      bar.rendered();
+      contents.rendered();
+    },
     render(state) {
       const { listed, scratchpad } = state;
       if (scratchpad === nothing) return contents.render(state);

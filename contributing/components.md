@@ -190,8 +190,8 @@ with the graphs of formulas, and the first figure on one at most 28 / 12 KiB mor
 KiB to show and 307 / 101.5 KiB to write, with the engine of its editor, and the first drawing in one at most 17 / 7.75
 KiB more to show and 63.25 / 24.75 KiB to draw; the module of styles, layouts, badges, frames, tasks, tables and paper
 at most 38.75 / 13 KiB, the help for students at most 41.75 / 15 KiB, rubrics at most 18 / 8.25 KiB, a teacher's points
-at most 5 / 2.5 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12.5 / 4.25 KiB, the reference
-sheets at most 30.5 / 10 KiB, the scratchpads at most 35.25 / 12.25 KiB with the contents that hold a button of one,
+at most 5 / 2.5 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 13 / 4.5 KiB, the reference
+sheets at most 31 / 10.25 KiB, the scratchpads at most 35.75 / 12.5 KiB with the contents that hold a button of one,
 122.5 / 46.5 KiB once one opens with its board and 44.75 / 18.25 KiB for the small picture of what is on one, what the
 player keeps in the browser at most 3.25 / 1.75 KiB, the hand-drawn marks at most 6.5 / 3 KiB, diagrams and mind maps at
 most 23.5 / 9.5 KiB, charts at most 27.5 / 10.5 KiB, figures an author drew at most 47.25 / 19.25 KiB, music at most
