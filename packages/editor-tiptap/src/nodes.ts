@@ -152,6 +152,7 @@ import {
 import { canJoin } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
+import { type ArrowKey, wayOf } from './arrows.js';
 import {
   BADGE,
   BOX,
@@ -3115,18 +3116,11 @@ function editDiagramAt(editor: Editor, edit: EditorDiagramEdit): boolean {
  * the node's text runs to go onwards, up and the other back.
  */
 const diagramArrow =
-  (key: 'left' | 'right' | 'up' | 'down') =>
+  (key: ArrowKey) =>
   ({ editor }: { editor: Editor }): boolean => {
     const { view } = editor;
     if (diagramAt(view.state)?.item == null) return false;
-    const rtl = () => {
-      const at = view.domAtPos(view.state.selection.head).node;
-      return (
-        getComputedStyle(at instanceof Element ? at : (at.parentElement ?? view.dom)).direction === 'rtl'
-      );
-    };
-    const onwards = key === 'down' ? true : key === 'up' ? false : (key === 'right') !== rtl();
-    const next = arrowFromNode(view.state, onwards ? 1 : -1, () => view.endOfTextblock(key));
+    const next = arrowFromNode(view.state, wayOf(view, key), () => view.endOfTextblock(key));
     if (next === null) return false;
     view.dispatch(view.state.tr.setSelection(next).scrollIntoView());
     return true;

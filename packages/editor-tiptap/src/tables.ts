@@ -2,8 +2,9 @@
  * Tables on the surface: the table and the cell the cursor is in, a table's shape as HTML lays it out (its rows and
  * columns as its cells and their spans make them), and the commands that change it (`EditorStyles.table` and
  * `editTable`): rows and columns added and deleted, cells merged and split, its header row and column, its caption.
- * Tab goes on to the next cell, and past the last one into a new row; Shift+Tab goes back. The table with the cursor is
- * marked as the frame with the cursor is (`data-astl-current`), and so is its cell, which the commands act on.
+ * Tab goes on to the next cell, and past the last one into a new row; Shift+Tab goes back; the arrow keys go from a
+ * cell's edge to the cells around it and out of the table. The table with the cursor is marked as the frame with the
+ * cursor is (`data-astl-current`), and so is its cell, which the commands act on.
  */
 import {
   type EditorTableCommand,
@@ -16,6 +17,7 @@ import {
   TABLE_HEADER_CELL_TAG,
 } from '@astl/core';
 import { type Editor, Extension } from '@tiptap/core';
+import { GapCursor } from '@tiptap/pm/gapcursor';
 import { Fragment, type NodeType, type Node as PMNode, type Schema } from '@tiptap/pm/model';
 import {
   type EditorState,
@@ -25,7 +27,8 @@ import {
   TextSelection,
   type Transaction,
 } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { type ArrowKey, wayOf } from './arrows.js';
 
 type Attributes = Record<string, string>;
 
@@ -727,8 +730,14 @@ function setHeaderRow(shape: Shape, schema: Schema, on: boolean, headerColumn: b
   }
 }
 
-/** The cells of the table at `at` in the order Tab takes them, its caption first, with where each starts. */
-function stops(at: TableAt): readonly { readonly pos: number; readonly node: PMNode }[] {
+/** Where a table is written in: its caption or a cell, with where it starts. */
+interface Stop {
+  readonly pos: number;
+  readonly node: PMNode;
+}
+
+/** The cells of the table at `at` in the order Tab takes them, its caption first. */
+function stops(at: TableAt): readonly Stop[] {
   const grid = gridOf(at);
   const caption = grid.caption === null ? [] : [{ pos: at.pos + 1, node: grid.caption }];
   return [...caption, ...grid.cells];
@@ -784,6 +793,106 @@ function moveCell(editor: Editor, direction: 1 | -1): boolean {
   return true;
 }
 
+/** The table's lines as up and down go through them: its rows, under its caption as a cell over every column. */
+function linesOf(at: TableAt): readonly (readonly (Stop | null)[])[] {
+  const { caption, columns, slots } = gridOf(at);
+  if (caption === null) return slots;
+  const title: Stop = { pos: at.pos + 1, node: caption };
+  return [Array.from({ length: columns }, () => title), ...slots];
+}
+
+/**
+ * What the caret comes to from `pos`, onwards (1) or back (-1): a gap cursor where one fits on the way, as
+ * ProseMirror's own arrows find it, else the next text. Null past the last.
+ */
+function beyond(selection: Selection, pos: number, dir: 1 | -1): Selection | null {
+  const { doc } = selection.$head;
+  const next = Selection.findFrom(doc.resolve(pos), dir);
+  const end = next === null ? (dir > 0 ? doc.content.size : 0) : dir > 0 ? next.from : next.to;
+  for (let at = pos; dir > 0 ? at <= end : at >= end; at += dir) {
+    const gap = new GapCursor(doc.resolve(at)).getBookmark().resolve(doc);
+    if (gap instanceof GapCursor && !gap.eq(selection)) return gap;
+  }
+  return next;
+}
+
+/** `to` moved along its line to `x` on the screen: up and down keep the caret's place across the page. */
+function alongLine(view: EditorView, to: Selection, x: number): Selection {
+  if (!(to instanceof TextSelection)) return to;
+  const { top, bottom } = view.coordsAtPos(to.head);
+  const hit = view.posAtCoords({ left: x, top: (top + bottom) / 2 });
+  const $hit = hit === null ? to.$head : to.$head.doc.resolve(hit.pos);
+  return $hit.sameParent(to.$head) ? new TextSelection($hit) : to;
+}
+
+/**
+ * The cell up (-1) or down (1) from `own`, a cell or the caption: the one over or under it, at `x` on the screen where
+ * there are several; from beside the table (`own` null), the one at `x` in its last or first line. Null past its edge.
+ */
+function stopBeyond(
+  view: EditorView,
+  lines: ReturnType<typeof linesOf>,
+  own: Stop | null,
+  dir: 1 | -1,
+  x: number,
+): Stop | null {
+  const hasOwn = (line: readonly (Stop | null)[]) => line.includes(own);
+  let row = dir > 0 ? 0 : lines.length - 1;
+  if (own !== null) row = (dir > 0 ? lines.findLastIndex(hasOwn) : lines.findIndex(hasOwn)) + dir;
+  const columns = own === null ? null : lines[row - dir];
+  const off = (stop: Stop) => {
+    const { left, right } = (view.nodeDOM(stop.pos) as HTMLElement).getBoundingClientRect();
+    return Math.max(left - x, x - right);
+  };
+  // A row that is short has no cell in the column: the one after it may.
+  for (let line = lines[row]; line !== undefined; row += dir, line = lines[row]) {
+    const near = line.filter(
+      (stop, column) => stop !== null && (columns === null || columns?.[column] === own),
+    );
+    if (near.length > 0) return (near as Stop[]).reduce((a, b) => (off(b) < off(a) ? b : a));
+  }
+  return null;
+}
+
+/**
+ * An arrow key where the text of a table's cell or caption ends, or the text beside the table: left and right go
+ * through its caption and its cells in the order of the source, up and down through its columns, and past its edge the
+ * caret goes to the text beside it, or to a gap cursor where there is none. The browser takes the next cell of the
+ * source for the one under, and at the table's edges it can stop in the box the table scrolls in, where nothing typed
+ * is kept. False where the key has more text to go through, which the browser knows best.
+ */
+function moveByArrow(editor: Editor, key: ArrowKey): boolean {
+  const { view } = editor;
+  const { state } = view;
+  const { selection } = state;
+  const vertical = key === 'up' || key === 'down';
+  // Left and right from anything but a caret in text (a picture, a gap cursor) are ProseMirror's own.
+  if (selection instanceof TextSelection ? !selection.empty : !vertical) return false;
+  const dir = wayOf(view, key);
+  const $edge = dir > 0 ? selection.$to : selection.$from;
+  const inText = $edge.parent.isTextblock;
+  let to = beyond(selection, inText ? (dir > 0 ? $edge.after() : $edge.before()) : $edge.pos, dir);
+  const here = tableAt(state);
+  const at = here ?? (to && tableAt({ selection: to }));
+  if (at === null || (inText && !view.endOfTextblock(key))) return false;
+  const lines = linesOf(at);
+  const holds = (stop: Stop | null, held: Selection | null) =>
+    stop !== null && held !== null && held.from > stop.pos && held.to < stop.pos + stop.node.nodeSize;
+  const own = here === null ? null : (lines.flat().find((stop) => holds(stop, selection)) ?? null);
+  // The table selected whole, or more to go through in the same cell.
+  if (here !== null && (own === null || holds(own, to))) return false;
+  if (vertical) {
+    const x = view.coordsAtPos(selection.head).left;
+    const stop = stopBeyond(view, lines, own, dir, x);
+    const outside = dir > 0 ? at.pos + at.node.nodeSize : at.pos;
+    const inside = stop === null ? outside : dir > 0 ? stop.pos + 1 : stop.pos + stop.node.nodeSize - 1;
+    to = beyond(selection, inside, dir);
+    to = to && alongLine(view, to, x);
+  }
+  if (to !== null) view.dispatch(state.tr.setSelection(to).scrollIntoView());
+  return true;
+}
+
 /**
  * The table whose card the selection brings, with the cell the cursor is in: the table selected whole, or the one with
  * the cursor in its caption or a cell's own text, when nothing of its own is between: no component there, no inline
@@ -812,7 +921,8 @@ export function currentTableAt(
 }
 
 /**
- * Tab between cells (`moveCell`), and the table with the cursor (`currentTableAt`) marked on the surface: the class
+ * Tab (`moveCell`) and the arrows (`moveByArrow`) between cells, and the table with the cursor (`currentTableAt`)
+ * marked on the surface: the class
  * `astl-table-current` and `data-astl-current`, how a host finds it in the light DOM; its cell, which the commands act
  * on, takes `astl-cell-current` (a dashed line inside it, so nothing moves).
  */
@@ -823,6 +933,10 @@ export function tablesExtension(isComponent: (node: PMNode) => boolean): Extensi
       return {
         Tab: ({ editor }) => moveCell(editor, 1),
         'Shift-Tab': ({ editor }) => moveCell(editor, -1),
+        ArrowLeft: ({ editor }) => moveByArrow(editor, 'left'),
+        ArrowRight: ({ editor }) => moveByArrow(editor, 'right'),
+        ArrowUp: ({ editor }) => moveByArrow(editor, 'up'),
+        ArrowDown: ({ editor }) => moveByArrow(editor, 'down'),
       };
     },
     addProseMirrorPlugins: () => [

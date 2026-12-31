@@ -2,7 +2,8 @@
  * Tables on the surface: a table round-trips with its caption, head, bodies, spans, scopes and styles, and with
  * components in its cells; a cell's text is written where it stands, its shape kept (Enter adds no paragraph); a wide
  * table scrolls in its box, never widening the column. "Table" in the Layout menu inserts one from a picker (a grid of
- * squares, counters on a phone); Tab goes from cell to cell and past the last one into a new row; the table's card
+ * squares, counters on a phone); Tab goes from cell to cell and past the last one into a new row; the arrow keys go
+ * from a cell's edge to the cells around it and out of the table, and what is typed never makes a cell; the table's card
  * (its style form's "Table" section, `EditorStyles.editTable`) adds and deletes rows and columns, merges and splits
  * cells, and switches its headers and caption. A gap goes into a cell, a question into an empty data cell.
  */
@@ -19,11 +20,13 @@ import { expectNoSeriousViolations } from '../../player/src/testing/invariants.j
 import type { AstlEditor } from './element.js';
 import {
   caretAfter,
+  caretBefore,
   expectNoOverflow,
   focusCommandRun,
   kit,
   mountEditor,
   openMenu,
+  selectNode,
   selectText,
   settled,
   surface,
@@ -76,25 +79,6 @@ describe('a table on the surface', () => {
     expect(surface(editor)?.querySelectorAll('table tr')).toHaveLength(3);
   });
 
-  it('goes from cell to cell with the arrows, and out past the last one: typing never makes a cell', async () => {
-    const source =
-      '<table><tbody><tr><td>One</td><td>Two</td></tr><tr><td>Three</td><td>Four</td></tr></tbody></table><p>After</p>';
-    const { editor } = await mountEditor({ value: doc(source) });
-    for (const [end, before] of [
-      ['One', 'Two'],
-      ['Two', 'Three'],
-      ['Four', 'After'],
-    ] as const) {
-      await caretAfter(editor, end);
-      await userEvent.keyboard('{ArrowRight}');
-      await userEvent.keyboard('x');
-      await settled(editor);
-      expect(body(editor)).toBe(source.replace(before, `x${before}`));
-      editor.adapter?.undo?.();
-      await settled(editor);
-    }
-  });
-
   it('Given a wide table in a narrow column, Then it scrolls in its box and nothing else does', async () => {
     const wide = `<table><tbody><tr>${Array.from({ length: 10 }, (_, i) => `<td>Column number ${i + 1}</td>`).join('')}</tr></tbody></table>`;
     const mounted = await mountEditor({ value: doc(wide), width: 320 });
@@ -126,6 +110,222 @@ describe('a table on the surface', () => {
     document.body.replaceChildren();
     const withText = await mountEditor({ value: doc(row(`Pick one: ${choice}`)) });
     expect(body(withText.editor)).toBe(row(`<p>Pick one:</p>${choice}`));
+  });
+});
+
+/** The text the caret stands in, "|" for the caret; "gap" for a cursor between blocks. */
+const caretText = (editor: AstlEditor): string => {
+  const { parent, parentOffset: at } = tiptap(editor).state.selection.$head;
+  if (!parent.isTextblock) return 'gap';
+  return `${parent.textBetween(0, at)}|${parent.textBetween(at, parent.content.size)}`;
+};
+
+/**
+ * From each place ("One|": right after the word, "|One": right before it) one key, and the text the caret stands in
+ * then: with a "|" the very place, without it anywhere in that text (up and down keep the caret's place across the
+ * page). A letter typed there goes into that text and changes nothing else; beside a table ("gap") it makes a paragraph.
+ */
+async function walk(
+  editor: AstlEditor,
+  steps: readonly (readonly [from: string, key: string, to: string])[],
+): Promise<void> {
+  const source = body(editor);
+  for (const [from, key, to] of steps) {
+    const step = `${from} ${key}`;
+    await (from.startsWith('|') ? caretBefore : caretAfter)(editor, from.replace('|', ''));
+    await userEvent.keyboard(`{${key}}`);
+    const stood = caretText(editor);
+    expect(to.includes('|') ? stood : stood.replace('|', ''), step).toBe(to);
+    await userEvent.keyboard('Z');
+    await settled(editor);
+    expect(caretText(editor), step).toBe(to === 'gap' ? 'Z|' : stood.replace('|', 'Z|'));
+    expect(body(editor).replace(to === 'gap' ? '<p>Z</p>' : 'Z', ''), step).toBe(source);
+    editor.adapter?.undo?.();
+    await settled(editor);
+    expect(body(editor), step).toBe(source);
+  }
+}
+
+describe('the arrow keys in a table', () => {
+  const FOUR =
+    '<table><tbody><tr><td>One</td><td>Two</td></tr><tr><td>Three</td><td>Four</td></tr></tbody></table>';
+  const WEATHER =
+    '<table><caption>Weather</caption><thead><tr><th scope="col" rowspan="2">City</th>' +
+    '<th scope="colgroup" colspan="2">Rain</th></tr><tr><th scope="col">May</th><th scope="col">June</th></tr></thead>' +
+    '<tbody><tr><th scope="row">Oslo</th><td>40</td><td>62</td></tr>' +
+    '<tr><th scope="row">Rome</th><td colspan="2" style="text-align: right;">about 30</td></tr></tbody></table>';
+  const beside = (table: string) => `<p>Before</p>${table}<p>After</p>`;
+
+  it('left and right go through the caption and the cells in the order of the source, into the table and out of it', async () => {
+    const { editor } = await mountEditor({ value: doc(beside(WEATHER)) });
+    await walk(editor, [
+      ['Before|', 'ArrowRight', '|Weather'],
+      ['Weather|', 'ArrowRight', '|City'],
+      ['City|', 'ArrowRight', '|Rain'],
+      ['Rain|', 'ArrowRight', '|May'],
+      ['June|', 'ArrowRight', '|Oslo'],
+      ['62|', 'ArrowRight', '|Rome'],
+      ['about 30|', 'ArrowRight', '|After'],
+      ['|After', 'ArrowLeft', 'about 30|'],
+      ['|Rome', 'ArrowLeft', '62|'],
+      ['|Oslo', 'ArrowLeft', 'June|'],
+      ['|May', 'ArrowLeft', 'Rain|'],
+      ['|City', 'ArrowLeft', 'Weather|'],
+      ['|Weather', 'ArrowLeft', 'Before|'],
+    ]);
+  });
+
+  it('up and down go to the cell over or under in the same column, spans counted, the caption over them all, and out of the table', async () => {
+    const { editor } = await mountEditor({ value: doc(beside(WEATHER)) });
+    await walk(editor, [
+      ['|Before', 'ArrowDown', 'Weather'],
+      ['|Weather', 'ArrowDown', 'City'],
+      ['City|', 'ArrowDown', 'Oslo'],
+      ['May|', 'ArrowDown', '40'],
+      ['June|', 'ArrowDown', '62'],
+      ['Oslo|', 'ArrowDown', 'Rome'],
+      ['40|', 'ArrowDown', 'about 30'],
+      ['62|', 'ArrowDown', 'about 30'],
+      ['Rome|', 'ArrowDown', 'After'],
+      ['about 30|', 'ArrowDown', 'After'],
+      ['|After', 'ArrowUp', 'Rome'],
+      ['Rome|', 'ArrowUp', 'Oslo'],
+      ['Oslo|', 'ArrowUp', 'City'],
+      ['40|', 'ArrowUp', 'May'],
+      ['May|', 'ArrowUp', 'Rain'],
+      ['June|', 'ArrowUp', 'Rain'],
+      ['City|', 'ArrowUp', 'Weather'],
+      ['Rain|', 'ArrowUp', 'Weather'],
+      ['Weather|', 'ArrowUp', 'Before'],
+      // Over or under a cell that spans two columns, the one the caret is at.
+      ['|Rain', 'ArrowDown', 'May'],
+      ['about 30|', 'ArrowUp', '62'],
+    ]);
+  });
+
+  it('past a row that is short, up and down go on in the column', async () => {
+    const short =
+      '<table><tbody><tr><td>One</td><td>Two</td></tr><tr><td>Three</td></tr><tr><td>Five</td><td>Seven</td></tr></tbody></table>';
+    const { editor } = await mountEditor({ value: doc(beside(short)) });
+    await walk(editor, [
+      ['Two|', 'ArrowDown', 'Seven'],
+      ['Seven|', 'ArrowUp', 'Two'],
+      ['One|', 'ArrowDown', 'Three'],
+    ]);
+  });
+
+  it('keep the caret where it is across the page, a line at a time: up into a cell of several lines goes to its last one', async () => {
+    const long = 'Rain falls on the hills and runs down to the sea in small streams';
+    const table = `<table><tbody><tr><td>${long}</td><td>${long}</td></tr><tr><td>Snow stays on the hills</td><td>No</td></tr></tbody></table>`;
+    const { editor } = await mountEditor({ value: doc(beside(table)), width: 420 });
+    const { view } = tiptap(editor);
+    const place = () => view.coordsAtPos(view.state.selection.head);
+    await caretAfter(editor, 'Snow stays');
+    const from = place();
+    await userEvent.keyboard('{ArrowUp}');
+    const last = caretText(editor);
+    expect(last.replace('|', '')).toBe(long);
+    expect(Math.abs(place().left - from.left)).toBeLessThan(10);
+    expect(place().top).toBeGreaterThan(view.coordsAtPos(view.state.selection.$head.start()).bottom);
+    expect(place().top).toBeCloseTo(view.coordsAtPos(view.state.selection.$head.end()).top, 0);
+    // Up again: the line over it, in the same cell.
+    await userEvent.keyboard('{ArrowUp}');
+    await settled(editor);
+    expect(caretText(editor).replace('|', '')).toBe(long);
+    expect(caretText(editor)).not.toBe(last);
+  });
+
+  it('stop beside a table where nothing else takes the caret: alone on the page, or next to another table', async () => {
+    const { editor } = await mountEditor({ value: doc(FOUR) });
+    await walk(editor, [
+      ['Four|', 'ArrowRight', 'gap'],
+      ['Three|', 'ArrowDown', 'gap'],
+      ['Four|', 'ArrowDown', 'gap'],
+      ['|One', 'ArrowLeft', 'gap'],
+      ['One|', 'ArrowUp', 'gap'],
+      ['Two|', 'ArrowUp', 'gap'],
+      ['Two|', 'ArrowUp}{ArrowDown', '|One'],
+      ['Three|', 'ArrowDown}{ArrowUp', 'Three'],
+    ]);
+    await caretAfter(editor, 'Three');
+    await userEvent.keyboard('{ArrowDown}Z');
+    await settled(editor);
+    expect(body(editor)).toBe(`${FOUR}<p>Z</p>`);
+
+    // The last block of a page and the first of the next one: never into the other page.
+    document.body.replaceChildren();
+    const other = '<table><tbody><tr><td>Five</td><td>Seven</td></tr></tbody></table>';
+    const pages = `<astl-page id="p1"><p>Before</p>${FOUR}</astl-page><astl-page id="p2">${other}<p>After</p></astl-page>`;
+    const paged = await mountEditor({ value: doc(pages) });
+    await walk(paged.editor, [
+      ['Three|', 'ArrowDown', 'gap'],
+      ['Four|', 'ArrowRight', 'gap'],
+      ['Seven|', 'ArrowUp', 'gap'],
+      ['|Five', 'ArrowLeft', 'gap'],
+    ]);
+
+    document.body.replaceChildren();
+    const two = await mountEditor({ value: doc(FOUR + other) });
+    await walk(two.editor, [
+      ['Three|', 'ArrowDown', 'gap'],
+      ['Seven|', 'ArrowUp', 'gap'],
+      ['|Five', 'ArrowLeft', 'gap'],
+    ]);
+  });
+
+  it('go by the column past a question in a cell, and from the place under it', async () => {
+    const table = FOUR.replace('Two', CHOICE('q'));
+    const { editor } = await mountEditor({ value: doc(beside(table)) });
+    await walk(editor, [
+      ['One|', 'ArrowDown', 'Three'],
+      ['Three|', 'ArrowUp', 'One'],
+      ['One|', 'ArrowRight', 'gap'],
+      ['No|', 'ArrowDown', 'gap'],
+      ['No|', 'ArrowDown}{ArrowDown', 'Four'],
+      ['Four|', 'ArrowUp', 'gap'],
+    ]);
+  });
+
+  it('go by the column from a gap selected in a cell', async () => {
+    const table = FOUR.replace('Two', '<astl-gap id="g" answer="2"></astl-gap>');
+    const { editor } = await mountEditor({ value: doc(beside(table)) });
+    selectNode(editor, 'astl-gap');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(caretText(editor).replace('|', '')).toBe('Four');
+    selectNode(editor, 'astl-gap');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(caretText(editor).replace('|', '')).toBe('Before');
+  });
+
+  it("leave a chart with its table, and a range of text at the range's end", async () => {
+    const chart =
+      '<astl-chart id="c" type="column"><table><caption>Rain</caption><thead><tr><th scope="col">Month</th><th scope="col">Total</th></tr></thead>' +
+      '<tbody><tr><th scope="row">May</th><td>12</td></tr><tr><th scope="row">June</th><td>34</td></tr></tbody></table></astl-chart>';
+    const { editor } = await mountEditor({ value: doc(beside(chart)) });
+    await walk(editor, [
+      ['Before|', 'ArrowRight', '|Rain'],
+      ['|Rain', 'ArrowLeft', 'Before|'],
+      ['June|', 'ArrowDown', 'After'],
+      ['34|', 'ArrowRight', '|After'],
+      ['Total|', 'ArrowDown', '12'],
+    ]);
+    selectText(editor, 'Month');
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => tiptap(editor).state.selection.empty);
+    expect(caretText(editor)).toBe('Month|');
+  });
+
+  it('in a table that runs right to left, left goes on and right goes back', async () => {
+    const rtl =
+      '<table dir="rtl"><tbody><tr><td>אבג</td><td>דהו</td></tr><tr><td>זחט</td><td>יכל</td></tr></tbody></table>';
+    const { editor } = await mountEditor({ value: doc(beside(rtl)) });
+    await walk(editor, [
+      ['אבג|', 'ArrowLeft', '|דהו'],
+      ['דהו|', 'ArrowLeft', '|זחט'],
+      ['|זחט', 'ArrowRight', 'דהו|'],
+      ['אבג|', 'ArrowDown', 'זחט'],
+      ['יכל|', 'ArrowUp', 'דהו'],
+    ]);
   });
 });
 

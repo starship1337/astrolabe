@@ -1048,8 +1048,12 @@ keeps the cursor and undoes in one step.
   from a cell, after it), the cursor in its first cell. In a toolbar narrower than 30rem (a phone) the picker takes the
   list's place, with a counter for the columns and one for the rows and "Insert table". Tab goes on to the next cell
   (from the caption into the first), and past the last one into a new row; Shift+Tab goes back, and from the first
-  cell out of the editor. While the cursor is in a table, its box carries `data-astl-current` and the cell with the
-  cursor has a dashed line in the accent colour inside its edge. Its style form starts with its commands, open, under
+  cell out of the editor. At a cell's edge the arrow keys go to the cells around it: left and right in the order they
+  are read, up and down in the column (merged cells counted, the caption over every column), and past the table's edge
+  to the text beside it. Where nothing beside a table takes the cursor (it is alone on its page, or next to another
+  table), the cursor stands between the blocks, and what is typed there becomes a paragraph. While the cursor is in a
+  table, its box carries `data-astl-current` and the cell with the cursor has a dashed line in the accent colour inside
+  its edge. Its style form starts with its commands, open, under
   "Table", at that cell: rows ("Insert above", "Insert below", "Delete row"), columns ("Insert left", "Insert right",
   "Delete column"; a merged cell across the line grows or shrinks), "Header row" and "Header column", cells ("Merge
   right", "Merge down": their content joined; "Split" undoes a merge), "Title above the table" (a caption) and

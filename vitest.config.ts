@@ -36,6 +36,7 @@ export default defineConfig({
       'axe-core',
       '@tiptap/core',
       '@tiptap/pm/commands',
+      '@tiptap/pm/gapcursor',
       '@tiptap/pm/history',
       '@tiptap/pm/inputrules',
       '@tiptap/pm/keymap',
