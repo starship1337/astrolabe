@@ -22,6 +22,7 @@ import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
 import { followScroll, scrollShadowStyles } from '../scroll-shadow.js';
 import { picturesOf } from '../text-of.js';
+import { WidthWatch } from '../width-watch.js';
 import { type Direction, squaresOf } from './grid.js';
 import { crosswordManifest } from './manifest.js';
 import { crosswordUiMessages } from './ui-messages.js';
@@ -195,9 +196,9 @@ export class CrosswordElement extends AstlElement {
     // In rows each word is a line: its number in a column of its own, then its squares (each a border wider than its
     // column, which it shares with the next, as in the grid), the first one shifted by the word's column, so the key
     // squares stand in one column, its letters in the middle of their squares. Where that grid does not fit the field
-    // even at 26 px columns (`data-left`, from the field's width, set before the first paint: `#fit`), the shift and the
-    // column of numbers go: every line starts at the field's start, its number in its first square above the letter
-    // as in a grid, and squares share the room of the widest word.
+    // even at 26 px columns (`data-left`, from the field's width: `#fit`), the shift and the column of numbers go:
+    // every line starts at the field's start, its number in its first square above the letter as in a grid, and squares
+    // share the room of the widest word.
     css`
       .board[data-rows] .field {
         flex-basis: calc(var(--astl-cw-columns) * 2.75rem + var(--astl-cw-num) + 2 * var(--astl-cw-edge));
@@ -407,8 +408,10 @@ export class CrosswordElement extends AstlElement {
   readonly #grid: RovingFocus;
   readonly #list: RovingFocus;
   readonly #boxes: RovingFocus;
-  /** Watches the field in rows, whose width says whether the aligned grid fits (`#fit`). */
-  #fields: ResizeObserver | null = null;
+  /** In rows, the lines fit the field at each new width of it (`WidthWatch`); its shadows are drawn after an update. */
+  readonly #width = new WidthWatch(() => {
+    if (this.#fit()) this.requestUpdate();
+  });
 
   constructor() {
     super();
@@ -491,38 +494,45 @@ export class CrosswordElement extends AstlElement {
     board?.style.setProperty('--astl-cw-widest', `${Math.max(1, ...words.map((w) => w.squares.length))}`);
     for (const line of this.renderRoot.querySelectorAll<HTMLElement>('.line'))
       line.style.setProperty('--astl-cw-shift', `${words[Number(line.dataset.word)]?.column ?? 0}`);
-    const field = this.renderRoot.querySelector('.field');
-    if (field !== null && this.#fields === null) {
-      // A resize is delivered after layout and before paint: the first paint already has the lines as they fit.
-      this.#fields = new ResizeObserver(() => this.#fit());
-      this.#fields.observe(field);
-    }
-    this.#fit();
+    this.#watch();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Measured again where it is now.
+    if (this.hasUpdated && this.#inRows) this.#watch();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.#fields?.disconnect();
-    this.#fields = null;
+    this.#width.stop();
+  }
+
+  #watch(): void {
+    this.#fit();
+    this.#width.watch(this.renderRoot.querySelector('.astl-width-mark'));
   }
 
   /**
    * In rows, whether the aligned grid fits its field at 26 px columns, after the column of numbers and the edges:
-   * where it does not, `data-left` starts every line at the field's start. Read from the shadow root, as an observer
-   * may run on a copy that never rendered.
+   * where it does not, `data-left` starts every line at the field's start. True when that changed; nothing changes
+   * while the field is hidden. Read from the shadow root, as a resize may come to a copy that never rendered.
    */
-  #fit(): void {
+  #fit(): boolean {
     const root = this.shadowRoot;
     const field = root?.querySelector<HTMLElement>('.field');
     const grid = root?.querySelector<HTMLElement>('.grid.rows');
-    if (field == null || grid == null) return;
+    if (field == null || grid == null || field.clientWidth === 0) return false;
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const style = getComputedStyle(grid);
     const edges = Number.parseFloat(style.paddingInlineStart) + Number.parseFloat(style.paddingInlineEnd);
     const numbers = (this.#words.length > 9 ? 2 : 1.5) * rem;
     const border = Number.parseFloat(style.getPropertyValue('--astl-outline-width')) || 0;
     const needed = this.#columns * 1.625 * rem + numbers + edges + border;
-    grid.toggleAttribute('data-left', field.clientWidth + 0.5 < needed);
+    const left = field.clientWidth + 0.5 < needed;
+    if (left === grid.hasAttribute('data-left')) return false;
+    grid.toggleAttribute('data-left', left);
+    return true;
   }
 
   protected override render(): TemplateResult {

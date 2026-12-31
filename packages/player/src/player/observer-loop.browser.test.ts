@@ -1,7 +1,8 @@
 /**
  * Turning to a page lays out what is on it with no ResizeObserver loop, at a desktop's width and a phone's: a true or
  * false (wide at 36rem or more), a picture to drag labels onto (its fields on the picture or in a list), a match with
- * lines (narrow at 30rem or less). Each changed its layout inside its own observer's delivery when its page was shown;
+ * lines (narrow at 30rem or less), a crossword in rows (its key letters in one column where the lines fit so). Each
+ * changed its layout inside its own observer's delivery when its page was shown;
  * the player's height changed there, which the player's own observers of its width (the contents, the book's view)
  * follow, and the browser skipped those and reported a loop on window, which a host's error monitoring catches. A
  * player shown from hidden follows its width the same way.
@@ -11,6 +12,7 @@ import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
+import { crosswordElement } from '../../../components/src/crossword/element.js';
 import { imageDropElement } from '../../../components/src/image-drop/element.js';
 import { matchElement } from '../../../components/src/match/element.js';
 import { CONFORMANCE_SALT, conformanceEngine, getFixture } from '../../../components/src/testing/fixtures.js';
@@ -18,7 +20,9 @@ import { trueFalseElement } from '../../../components/src/true-false/element.js'
 import { localChecker } from '../../../engine/src/checker.js';
 
 beforeAll(() => {
-  definePlayer({ elements: [choiceElement, trueFalseElement, imageDropElement, matchElement] });
+  definePlayer({
+    elements: [choiceElement, trueFalseElement, imageDropElement, matchElement, crosswordElement],
+  });
 });
 
 afterEach(() => {
@@ -42,8 +46,8 @@ const SOURCE = `<astl-doc lang="en">
 </astl-doc>`;
 
 /** The player in a box, as a host page gives it. */
-async function mount(box: HTMLElement): Promise<AstlPlayer> {
-  const compiled = await engine.compile(SOURCE, { salt: CONFORMANCE_SALT });
+async function mount(box: HTMLElement, source = SOURCE): Promise<AstlPlayer> {
+  const compiled = await engine.compile(source, { salt: CONFORMANCE_SALT });
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
   const player = document.createElement('astl-player');
   player.setAttribute('locale', 'en');
@@ -76,7 +80,43 @@ async function loopsDuring(run: () => Promise<void>): Promise<string[]> {
   return loops;
 }
 
+/** The lines of the first crossword fit a phone with their key letters in one column, those of the second do not. */
+const ROWS = `<astl-doc lang="en">
+<astl-page id="page-start" label="Start"><p>Two crosswords.</p></astl-page>
+<astl-page id="page-short" label="Short words"><astl-crossword id="short" layout="rows" keyword="auto"><astl-crossword-word id="duck" answer="DUCK" key="3">It says quack.</astl-crossword-word><astl-crossword-word id="toad" answer="TOAD" key="3">A cousin of the frog.</astl-crossword-word></astl-crossword></astl-page>
+<astl-page id="page-long" label="Long words"><astl-crossword id="long" layout="rows"><astl-crossword-word id="hippo" answer="HIPPOPOTAMUS" key="1">It lives in a river.</astl-crossword-word><astl-crossword-word id="otter" answer="OTTER" key="5">It swims on its back.</astl-crossword-word></astl-crossword></astl-page>
+</astl-doc>`;
+
 describe('a page turned to', () => {
+  for (const width of [1280, 390]) {
+    it(`lays out crosswords in rows with no ResizeObserver loop at ${width} px, and again at a new width`, async () => {
+      await page.viewport(width, 900);
+      const player = await mount(document.createElement('div'), ROWS);
+      await frames(3);
+      const [short, long] = (player.shadowRoot as ShadowRoot).querySelectorAll('astl-crossword');
+      /** Whether the lines start at the field's start: with the key letters in one column they do not fit. */
+      const left = (one: Element | undefined) =>
+        one?.shadowRoot?.querySelector('.grid.rows')?.hasAttribute('data-left');
+      const laid: unknown[] = [];
+      const loops = await loopsDuring(async () => {
+        for (const index of [1, 0, 1]) {
+          await player.goTo(index);
+          await frames(4);
+        }
+        laid.push(left(short));
+        await player.goTo(2);
+        await frames(4);
+        for (const next of [width, 1670 - width, width]) {
+          await page.viewport(next, 900);
+          await frames(4);
+          laid.push(left(long));
+        }
+      });
+      expect(loops).toEqual([]);
+      expect(laid).toEqual([false, width === 390, width === 1280, width === 390]);
+    });
+  }
+
   for (const [width, height] of [
     [1280, 900],
     [390, 844],

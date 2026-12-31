@@ -634,6 +634,21 @@ describe('a crossword in rows, and its keyword', () => {
     expect(new Set(keySquares(m).map((cell) => Math.round(cell.getBoundingClientRect().left))).size).toBe(1);
   });
 
+  it('fits its lines to each new width, put elsewhere in the page too, with no shadow beside lines that fit', async () => {
+    const m = await mount(byName('crossword-rows'), { locale: 'pl', width: 1000 });
+    const field = m.root.querySelector('.field') as HTMLElement;
+    const laidAt = async (width: number) => {
+      m.container.style.inlineSize = `${width}px`;
+      for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+      return [m.root.querySelector('.grid')?.hasAttribute('data-left'), field.style.backgroundSize];
+    };
+    const none = '0px 100%, 0px 100%';
+    expect(await laidAt(300)).toEqual([true, none]);
+    expect(await laidAt(1000)).toEqual([false, none]);
+    m.container.append(m.element);
+    expect(await laidAt(300)).toEqual([true, none]);
+  });
+
   it('[student] keyword auto: a letter typed in a key square shows in the keyword, named and noted as filling itself', async () => {
     const m = await mount(byName('crossword-rows'), { locale: 'pl', width: 1000 });
     const row = m.root.querySelector('.keyword') as HTMLElement;
