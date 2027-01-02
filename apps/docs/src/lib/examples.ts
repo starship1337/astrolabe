@@ -198,7 +198,7 @@ export function pageWith(exercise: string, attributes = 'locale="en"'): string {
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n');
-  return `<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.39/dist/cdn/astrolabe.js"></script>
+  return `<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.40/dist/cdn/astrolabe.js"></script>
 <style>astl-player:not(:defined) { visibility: hidden; }</style>
 
 <astl-player ${attributes}>

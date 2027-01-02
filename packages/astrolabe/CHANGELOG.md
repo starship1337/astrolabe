@@ -1,5 +1,27 @@
 # @astl/astrolabe
 
+## 0.40.0
+
+### Minor Changes
+
+- 9004f6d: The time left of a test (a policy with a `deadline`) counts hours ("2:41:07") and stays on the screen while the page
+  scrolls: at the head of the panel beside the card, over the buttons of the bar on a narrow player, in a bar of its own
+  where a view has neither. Its last five minutes are in the colours of a warning, with an edge in high contrast and forced
+  colours, and the result of a test that the time handed in begins with "Time is up. Your answers have been handed in." The
+  clock is a new part, `timer`, and no longer in the `header`; it loads only with a policy that has a deadline.
+
+### Patch Changes
+
+- Updated dependencies [9004f6d]
+  - @astl/player@0.40.0
+  - @astl/components@0.40.0
+  - @astl/editor@0.40.0
+  - @astl/editor-tiptap@0.40.0
+  - @astl/server@0.40.0
+  - @astl/core@0.40.0
+  - @astl/engine@0.40.0
+  - @astl/tokens@0.40.0
+
 ## 0.39.1
 
 ### Patch Changes
