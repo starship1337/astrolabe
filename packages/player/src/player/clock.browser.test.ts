@@ -412,14 +412,14 @@ describe('the last five minutes', () => {
     };
   };
 
-  it('stand out in every theme, with an edge where colours do not tell them', async () => {
-    for (const width of [1280, 390]) {
-      await page.viewport(width, 800);
-      for (const theme of ['light', 'dark', 'hc']) {
+  for (const theme of ['light', 'dark', 'hc']) {
+    it(`stand out in the ${theme} theme${theme === 'hc' ? ', with an edge' : ''}`, async () => {
+      for (const width of [1280, 390]) {
+        await page.viewport(width, 800);
         const looks = [];
         for (const left of [HOUR, 4 * MINUTE]) {
           document.body.replaceChildren();
-          const player = await mount({ left, attributes: { theme } });
+          const player = await mount({ view: doc(pages(2)), left, attributes: { theme } });
           await expect.poll(() => place(player)).toBe(width === 1280 ? 'side' : 'drawer');
           looks.push(look(player));
           await expectNoSeriousViolations(player);
@@ -430,8 +430,8 @@ describe('the last five minutes', () => {
         if (theme === 'hc') expect(last.edge).toBeGreaterThanOrEqual(2);
         else expect(last.ground).not.toBe(before.ground);
       }
-    }
-  });
+    });
+  }
 
   it('have an edge in forced colours', async () => {
     await cdp().send('Emulation.setEmulatedMedia', {
