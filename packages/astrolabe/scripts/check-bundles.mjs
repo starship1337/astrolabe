@@ -78,6 +78,8 @@
 // - The board's axes and graphs (player/src/board/graphs.ts, with core's graph.ts) load with the first axes on a board,
 //   and its figures (player/src/board/figures.ts, with core's figure.ts) with the first figure, not with the board. The
 //   board must reach both, or the marker is stale.
+// - The player's clock (player/clock.ts) is in its first load only behind a dynamic import: it comes with the tests that
+//   have a deadline. astrolabe-player.js must reach it, or the marker is stale.
 // - What the player keeps in the browser (player/saved.ts) is in its first load only behind a dynamic import: it comes
 //   with the players that have `persist`. astrolabe-player.js must reach it, or the marker is stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
@@ -85,9 +87,9 @@
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's (the drawing element with its board has a budget of its own), what the first axes and the first figure
 //   add to a board, what styles and layouts, the help, rubrics, a teacher's points, books, the table of contents,
-//   reference sheets, the scratchpad (closed and opened), what `persist` keeps, the editor of a formatted answer (and the
-//   first drawing in one), hand-drawn marks, diagrams, charts, drawn figures, music, steps, speech bubbles, margin notes,
-//   the words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
+//   reference sheets, the scratchpad (closed and opened), the clock, what `persist` keeps, the editor of a formatted
+//   answer (and the first drawing in one), hand-drawn marks, diagrams, charts, drawn figures, music, steps, speech
+//   bubbles, margin notes, the words around fields, tied words and formulas add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -213,8 +215,11 @@ const BUDGETS = {
   // codes in the format, keeping one in the cleaning, the import of its module) came to 137.1 / 46.9. The rest of it
   // comes with the views that have any (`music` below). 137.25 / 47 until 2026-12-30: a teacher's points (a response the
   // host gives, on its own or with a view, in the place of the one there is; the import of their module) came to 138.5 /
-  // 47.3. The rest of them comes with the policies that have them (`teacherPoints` below).
-  firstLoad: { raw: 138.75 * KIB, gzip: 47.5 * KIB },
+  // 47.3. The rest of them comes with the policies that have them (`teacherPoints` below). 138.75 / 47.5 until
+  // 2027-01-02: the time left of a test (its hours, its place with the contents and in the result, the import of its
+  // module) came to 138.9 / 47.5, a few bytes over it. The rest of it comes with the policies that have a deadline
+  // (`clock` below).
+  firstLoad: { raw: 139 * KIB, gzip: 47.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
   // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
@@ -496,8 +501,9 @@ const BUDGETS = {
   // reader of its notation, the engine's words for what it shows and its four issues in en and pl, its card and its
   // entries in the insert menu) came to 1066.1 / 337.5. What draws it loads with the first one there is. 769.25 / 243.25
   // until 2026-12-30: a teacher's points (the engine's grading with them and of a kept hand-in once more, the player's
-  // part, see `firstLoad`) came to 1069.8 / 338.8.
-  editorFirstLoad: (types) => ({ raw: (773 + 11 * types) * KIB, gzip: (244.5 + 3.5 * types) * KIB }),
+  // part, see `firstLoad`) came to 1069.8 / 338.8. 773 / 244.5 until 2027-01-02: the player's time left (see
+  // `firstLoad`) came to 1070.3 / 339.0.
+  editorFirstLoad: (types) => ({ raw: (773.5 + 11 * types) * KIB, gzip: (244.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -584,8 +590,10 @@ const BUDGETS = {
   // its stylesheets, with the table of contents they share a panel with. Measured 29.4 / 9.1 on 2026-12-22. 30 / 9.25
   // until 2026-12-23: the bar of buttons over the card in a module of its own, which the scratchpad shares, and the
   // place of its button came to 30.0 / 9.8. 30.5 / 10 until 2026-12-31: the contents that scroll to their row (see
-  // `contents`) came to 30.9 / 10.2. 31 / 10.25 until the same day: their row on the screen came to 31.5 / 10.5.
-  reference: { raw: 31.75 * KIB, gzip: 10.75 * KIB },
+  // `contents`) came to 30.9 / 10.2. 31 / 10.25 until the same day: their row on the screen came to 31.5 / 10.5. 31.75 /
+  // 10.75 until 2027-01-02: the panel of the contents with what stands over and under them, which the scratchpad and the
+  // clock share, in the module of the bar came to 33.0 / 11.0.
+  reference: { raw: 33.25 * KIB, gzip: 11.25 * KIB },
   // Everything a player with a scratchpad downloads after the first load: its module, its messages in en and pl and its
   // stylesheets, with the table of contents and the bar over the card that hold its button. Then everything it needs to
   // open, the first time it does: the board (see `drawing`). Measured 25.1 / 9.1 and 94.7 / 35.6 on 2026-12-23. 94.75 /
@@ -609,12 +617,17 @@ const BUDGETS = {
   // 2026-12-28: the exercise's and those of its tasks side by side, each with a word on whose it is, came to 35.1 and
   // 122.3. 46.25 gzip for the board until 2026-12-30: other names of the chunks it imports came to eight bytes over it.
   // 35.25 / 12.25 closed until 2026-12-31: the contents that scroll to their row (see `contents`) came to 35.7 / 12.5.
-  // 35.75 / 12.5 closed until the same day: their row on the screen came to 36.4 / 12.7.
+  // 35.75 / 12.5 closed until the same day: their row on the screen came to 36.4 / 12.7. 36.5 / 12.75 closed until
+  // 2027-01-02: the panel of the contents in the module of the bar (see `reference`) came to 36.6 / 13.0.
   scratchpad: {
-    closed: { raw: 36.5 * KIB, gzip: 12.75 * KIB },
+    closed: { raw: 36.75 * KIB, gzip: 13.25 * KIB },
     opened: { raw: 122.5 * KIB, gzip: 46.5 * KIB },
     pictured: { raw: 44.75 * KIB, gzip: 18.25 * KIB },
   },
+  // Everything a test with a deadline downloads after the first load: the clock's module, its message in en and pl and
+  // its stylesheets, with the table of contents it stands over and the bar it stands in. Measured 21.1 / 7.8 on
+  // 2027-01-02.
+  clock: { raw: 21.25 * KIB, gzip: 8 * KIB },
   // Everything a player with `persist` downloads after the first load: the module that keeps its snapshots, the line
   // about what came back with its message in en and pl, and its stylesheet. Measured 2.9 / 1.5 on 2026-12-23.
   saved: { raw: 3.25 * KIB, gzip: 1.75 * KIB },
@@ -827,8 +840,9 @@ const BUDGETS = {
   // on several rows, whose tray measures them, came to 2878.9 / 856.8. 2879 / 857 until 2026-12-31: the arrow keys in a
   // table on the surface, by its grid, came to 2880.8 / 857.4. 2881 / 857.5 until 2026-12-31: the classes of a chart's
   // and a diagram's drawings with the library's prefix came to 2882 / 857.5, a few bytes over it. 2882.25 / 857.75 until
-  // 2026-12-31: the contents' row on the screen (see `contents`) came to 2882.7 / 857.8.
-  standalone: { raw: 2883 * KIB, gzip: 858 * KIB },
+  // 2026-12-31: the contents' row on the screen (see `contents`) came to 2882.7 / 857.8. 2883 / 858 until 2027-01-02: the
+  // time left of a test (see `firstLoad` and `clock`) came to 2886.4 / 858.6.
+  standalone: { raw: 2886.5 * KIB, gzip: 858.75 * KIB },
 };
 /** What `<astl-editor>`'s own surface is made with: TipTap, on ProseMirror (which `@tiptap/pm` only hands on). */
 const TIPTAP_SOURCES = [['TipTap', /\/@tiptap\/(?!pm\/)/]];
@@ -867,6 +881,8 @@ const MATH_SOURCES = [['formulas', /\/player\/src\/player\/math\.ts$/]];
 const SCRATCHPAD_SOURCES = [['the scratchpad', /\/player\/src\/player\/scratchpad\.ts$/]];
 /** What the player keeps in the browser: loaded with the players that have `persist`, never up front. */
 const SAVED_SOURCES = [['what the browser keeps', /\/player\/src\/player\/saved\.ts$/]];
+/** The time left of a test in the player: loaded with a policy that has a deadline, never up front. */
+const CLOCK_SOURCES = [['the clock', /\/player\/src\/player\/clock\.ts$/]];
 /** The board a drawing is made on: with the drawing element, an opened scratchpad or a sheet in a text, never up front. */
 const BOARD_SOURCES = [['the board', /\/player\/src\/board\/board\.ts$/]];
 /**
@@ -1120,6 +1136,12 @@ if (markers(closure(player, false), SCRATCHPAD_SOURCES).length > 0) {
 if (markers(closure(player, true), SCRATCHPAD_SOURCES).length !== SCRATCHPAD_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the scratchpad: update the check');
 }
+if (markers(closure(player, false), CLOCK_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the clock up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), CLOCK_SOURCES).length !== CLOCK_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the clock: update the check');
+}
 if (markers(closure(player, false), SAVED_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads what the browser keeps up front, not behind a dynamic import');
 }
@@ -1309,6 +1331,13 @@ for (const [what, source, sources, budget] of [
     line(`  + ${what}`, adding.text);
     over(what, adding, budget);
   }
+}
+const clocks = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/clock.ts'));
+if (clocks.length === 0) problems.push('astrolabe-player.js has no chunk of the clock');
+for (const key of clocks) {
+  const adding = adds(key, player);
+  line('  + clock', adding.text);
+  over('the clock', adding, BUDGETS.clock);
 }
 const saving = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/saved.ts'));
 if (saving.length === 0) problems.push('astrolabe-player.js has no chunk of what the browser keeps');

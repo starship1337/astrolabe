@@ -16,7 +16,8 @@
  * content is styled as the card's (`.canvas`), in the panel in the size of the UI.
  *
  * The buttons that open the drawer stay at the top of the screen while the page scrolls (player/bar.ts), the
- * scratchpad's among them; beside the card it stands at the panel's foot.
+ * scratchpad's among them, under the time left of a test; beside the card the time stands over the panel, the
+ * scratchpad's button at its foot.
  *
  * Hosts style the parts of the table of contents, and `contents-bar`, `contents-tab`, `reference-button`,
  * `reference-title`, `reference-sheet` and `reference-dialog`.
@@ -27,7 +28,7 @@ import en from '../messages/reference/en.json' with { type: 'json' };
 import pl from '../messages/reference/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
-import { barStyles, contentsButton, renderBar, watchBar } from './bar.js';
+import { adopt, barStyles, contentsButton, renderBar, renderUnder, sheetsOf, watchBar } from './bar.js';
 import {
   CLOSE_ICON,
   type Contents,
@@ -84,7 +85,7 @@ export function mountReference(host: ReferenceHost): Contents {
   const root = player.shadowRoot as ShadowRoot;
   const contents = mountContents(host);
   const over = watchBar(root);
-  adoptReferenceSheet(root);
+  adopt(root, referenceSheets);
   const t: Translate = createI18n({
     catalogs: [...playerMessages, ...contentsMessages, ...referenceMessages, ...runtime.catalogs],
   }).translator(locale, PLAYER_NAMESPACE);
@@ -151,7 +152,7 @@ export function mountReference(host: ReferenceHost): Contents {
       host.fit(body);
       const top = enlarged ? 0 : (tops[open as number] ?? 0);
       // On a short screen the whole panel or drawer scrolls, not the sheet in it.
-      for (const scroller of [sheet, sheet.closest('.contents,.contents-drawer')]) {
+      for (const scroller of [sheet, sheet.closest('.contents-under,.contents,.contents-drawer')]) {
         if (scroller !== null) scroller.scrollTop = top;
       }
       reach();
@@ -378,6 +379,7 @@ export function mountReference(host: ReferenceHost): Contents {
       ${CLOSE_ICON}
     </button>`;
     return renderBar(
+      state.clock,
       html`${listed ? contentsButton(t, state, host.pages.length, (event) => openDrawer(event, 'contents')) : nothing}
         <button
           type="button"
@@ -415,14 +417,15 @@ export function mountReference(host: ReferenceHost): Contents {
     render: (state) =>
       html`${
         contents.side
-          ? html`<div class="contents reference-panel" part="contents" data-own-keys>
-              ${panel(state, nothing)}
+          ? html`<div class="contents reference-panel" part="contents" data-own-keys>${renderUnder(
+              state.clock,
+              html`${panel(state, nothing)}
               ${
                 state.scratchpad === nothing
                   ? nothing
                   : html`<div class="contents-foot">${state.scratchpad}</div>`
-              }
-            </div>`
+              }`,
+            )}</div>`
           : bar(state)
       }${large()}`,
     rendered() {
@@ -755,12 +758,4 @@ const contrastStyles = css`
   }
 `;
 
-const referenceSheets = [panelStyles, sheetStyles, barStyles, drawerStyles, contrastStyles]
-  .map((part) => part.styleSheet)
-  .filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
-
-/** Adopts the stylesheets of the sheets in a player's root, once, after those of the contents. */
-function adoptReferenceSheet(root: ShadowRoot): void {
-  const missing = referenceSheets.filter((sheet) => !root.adoptedStyleSheets.includes(sheet));
-  if (missing.length > 0) root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...missing];
-}
+const referenceSheets = sheetsOf([panelStyles, sheetStyles, barStyles, drawerStyles, contrastStyles]);

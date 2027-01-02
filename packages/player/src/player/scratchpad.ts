@@ -38,16 +38,12 @@ import en from '../messages/scratchpad/en.json' with { type: 'json' };
 import pl from '../messages/scratchpad/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
-import { barStyles, contentsButton, renderBar, watchBar } from './bar.js';
-import {
-  CLOSE_ICON,
-  type Contents,
-  type ContentsHost,
-  contentsMessages,
-  icon,
-  mountContents as mountPages,
-} from './contents.js';
+import { adopt, barStyles, sheetsOf, sideStyles } from './bar.js';
+import { CLOSE_ICON, icon } from './contents.js';
 import { FOOT, placeFoot, type ReadView, taskText } from './task-pad.js';
+
+/** The table of contents with its button (a view with reference sheets has a place for it in theirs). */
+export { mountContents } from './bar.js';
 
 /** The narrowest card beside the scratchpad (rem): a small phone's. */
 const CARD_MIN_REM = 20;
@@ -152,56 +148,10 @@ function scrollerOf(node: Element): Element {
   return document.scrollingElement ?? document.documentElement;
 }
 
-/**
- * The table of contents with the scratchpad's button: at the foot of its panel beside the card, else after its own
- * button in the bar over the card, alone there where the pages are not listed. Without the button, the contents alone.
- * (A view with reference sheets has a place for it in theirs.)
- */
-export function mountContents(host: ContentsHost): Contents {
-  const contents = mountPages(host);
-  const root = host.player.shadowRoot as ShadowRoot;
-  const bar = watchBar(root);
-  adoptScratchpadSheet(root);
-  const t: Translate = createI18n({
-    catalogs: [...playerMessages, ...contentsMessages, ...runtime.catalogs],
-  }).translator(host.locale, PLAYER_NAMESPACE);
-  return {
-    get side() {
-      return contents.side;
-    },
-    room: contents.room,
-    fold: contents.fold,
-    list: contents.list,
-    covered: bar.covered,
-    rendered() {
-      bar.rendered();
-      contents.rendered();
-    },
-    render(state) {
-      const { listed, scratchpad } = state;
-      if (scratchpad === nothing) return contents.render(state);
-      if (contents.side) {
-        return html`<div class="contents contents-side" part="contents">
-          <nav class="contents-scroll" aria-labelledby="contents-title">${contents.panel(state)}</nav>
-          <div class="contents-foot">${scratchpad}</div>
-        </div>`;
-      }
-      return renderBar(
-        html`${listed ? contentsButton(t, state, host.pages.length, contents.open) : nothing}${scratchpad}`,
-        listed ? contents.drawer(state) : nothing,
-      );
-    },
-    destroy() {
-      contents.destroy();
-      bar.destroy();
-    },
-  };
-}
-
 export function mountScratchpad(host: ScratchpadHost): Scratchpad {
   const { player, pages, controller, locale } = host;
   const root = player.shadowRoot as ShadowRoot;
-  adoptScratchpadSheet(root);
+  adopt(root, scratchpadSheets);
   const t: Translate = createI18n({
     catalogs: [...playerMessages, ...scratchpadMessages, ...runtime.catalogs],
   }).translator(locale, PLAYER_NAMESPACE);
@@ -612,34 +562,8 @@ export function mountScratchpad(host: ScratchpadHost): Scratchpad {
 }
 
 // Its button: filled while it is open, over the card; at the foot of the panel beside the card a line of it, as wide as
-// the pages above, which scroll over it (on a short screen, a phone on its side, the whole panel does). While the board
-// loads its icon and name fade, after a moment, so a quick answer never flashes.
+// the pages above. While the board loads its icon and name fade, after a moment, so a quick answer never flashes.
 const buttonStyles = css`
-  .root[data-contents='side'] > .contents-side {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    overflow: hidden;
-  }
-  .contents-scroll {
-    padding-block: var(--astl-space-4) var(--astl-space-2);
-    padding-inline: var(--astl-space-2);
-    overflow-y: auto;
-  }
-  .contents-foot {
-    flex: none;
-    padding: var(--astl-space-2);
-    border-block-start: 1px solid var(--astl-line);
-  }
-  @media (max-height: 30rem) {
-    .root[data-contents='side'] > .contents-side {
-      overflow-y: auto;
-    }
-    .contents-scroll {
-      flex: none;
-      overflow: visible;
-    }
-  }
   .scratchpad-button[aria-expanded='true'] {
     border-color: var(--astl-accent);
     background: var(--astl-accent);
@@ -960,12 +884,12 @@ const placeStyles = css`
   }
 `;
 
-const scratchpadSheets = [barStyles, buttonStyles, footStyles, textStyles, threeStyles, placeStyles]
-  .map((part) => part.styleSheet)
-  .filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
-
-/** Adopts the stylesheets of the scratchpad in a player's root, once. */
-function adoptScratchpadSheet(root: ShadowRoot): void {
-  const missing = scratchpadSheets.filter((sheet) => !root.adoptedStyleSheets.includes(sheet));
-  if (missing.length > 0) root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...missing];
-}
+const scratchpadSheets = sheetsOf([
+  barStyles,
+  sideStyles,
+  buttonStyles,
+  footStyles,
+  textStyles,
+  threeStyles,
+  placeStyles,
+]);

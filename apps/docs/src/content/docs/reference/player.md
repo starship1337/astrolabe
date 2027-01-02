@@ -287,9 +287,8 @@ What the checker sends is cleaned like view content, in the element's language. 
 feedback; "Start over" clears feedback and explanations (hints already given stay, as the checker counts them). Hints
 are not restored from a snapshot: a reload asks the checker again, which continues where it was (`index`, `left`).
 
-With `navigation: 'linear'` there is no "Back" button and the page progress is not clickable. With a `deadline`, the
-header shows a countdown, the live region announces 5 and 1 minutes left, and the player hands in when it reaches
-zero (the server stays authoritative).
+With `navigation: 'linear'` there is no "Back" button and the page progress is not clickable. With a `deadline` the
+player shows the [time left](#time-left) and hands in when it runs out.
 
 ## Fields in a word
 
@@ -427,6 +426,35 @@ Sheets take the look of the exercise: its fonts, colours, paper and named styles
 panel. The sizes of the column and of the drawer's list are the table of contents' (`--astl-contents-size`,
 `--astl-contents-drawer-size`); an open sheet widens the drawer to 40rem. The sheets load as a module of their own, with
 the views that have any; without it (a chunk that fails to load), the exercise plays without them.
+
+## Time left
+
+In a policy with a `deadline` the player counts down to it, in hours, minutes and seconds ("2:41:07") and under an hour
+in minutes and seconds ("4:58"). The clock stays on the screen while the page scrolls:
+
+- **beside the card**, at the head of the panel of the [table of contents](#table-of-contents) or of the
+  [reference sheets](#reference-sheets), over all that scrolls in it;
+- **in a narrower player**, over the buttons above the card, in the bar that stays at the top of the screen;
+- **in a view without them**, in a bar of its own above the card.
+
+What takes the focus under the clock scrolls out from under it. In large text on a small screen the words "Time left"
+give way to the number, and stay its name for screen readers.
+
+The last five minutes are in the colours of a warning (`--astl-warning` on `--astl-warning-soft`), with an edge in high
+contrast and forced colours; 5 and 1 minutes left are announced. At zero the player hands in what is there, and the
+result begins with "Time is up. Your answers have been handed in."; so does a view that opens after its deadline. A
+review and a test handed in show no clock.
+
+`deadline` is a moment, not a length. A test that takes 45 minutes from when a student starts it gets one then, and keeps
+it with the attempt, so that a reload goes on counting instead of starting again:
+
+```js
+player.policy = { ...TEST_POLICY, deadline: new Date(Date.now() + 45 * 60_000).toISOString() };
+```
+
+The clock is a display: where the time has to hold, [the server enforces it](/guides/security/). It is the
+[part](#parts) `timer`, and loads as a module of its own, with the policies that have a deadline; without it (a chunk that
+fails to load) the time stands in the header above the card, and scrolls away with it.
 
 ## Margin notes
 
@@ -692,6 +720,7 @@ so) with `teacher-points-waiting` or `teacher-points-given`; with [`scratchpad`]
 beside the card), `scratchpad-title`,
 `scratchpad-button` (with `contents-button`) and `contents-bar` too, and in a task that has its own `task-scratchpad`
 (what stands at its foot), `task-scratchpad-button` and `task-scratchpad-title` ("Your scratchpad", after a hand-in);
+with a `deadline`, `timer` (the [time left](#time-left)) and `contents-bar` around it above the card;
 with [`persist`](#work-kept-in-the-browser), `saved` (the line about what came back); in a book,
 `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 

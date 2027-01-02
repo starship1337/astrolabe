@@ -97,7 +97,7 @@ not different content.
 | `mode` | `practice`: check any time. `test`: no checks, one submit. `review`: read only. |
 | `navigation` | `free`, or `linear` (no going back to earlier pages). |
 | `maxChecks` | practice only; `null` = unlimited. |
-| `deadline` | ISO 8601 or `null`. The server enforces it; the player shows a countdown. |
+| `deadline` | ISO 8601 or `null`. The server enforces it; the player shows the [time left](/reference/player/#time-left) and hands in when it runs out. |
 | `passMark` | share of the maximum score needed to pass, 0 to 1, or `null`. |
 | `reveal` | what a submit returns: `nothing`, `score`, or `answers` (score and solution). |
 | `seed` | per-attempt shuffle seed, or `null` to keep the view order. |

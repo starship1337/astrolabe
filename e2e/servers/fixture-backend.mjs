@@ -2,7 +2,8 @@
 // /?exercise=<type>/<name>&mode=practice|test: the HTML + backend flows then run over all datasets, not one exercise.
 // mode=test-rubrics is a test that shows the rubrics of its open answers once it is handed in, with the score alone;
 // mode=test-points one whose open answers a teacher gives points: POST /teacher/<attempt> with { "<slot>": points }
-// grades what the attempt kept once more, and answers with what its student sees now.
+// grades what the attempt kept once more, and answers with what its student sees now; mode=test-timed one that takes
+// an hour from the moment its page is asked for.
 // Fixtures of the test-only components (never in the umbrella) get the same flow from a small app of their own:
 // an engine with their definitions, pages that register their elements, views under /testing/v/ and attempts under
 // /testing/api/attempts/.
@@ -32,6 +33,9 @@ const policies = {
   test: TEST_POLICY,
   'test-rubrics': { ...TEST_POLICY, rubrics: 'submit' },
   'test-points': { ...TEST_POLICY, teacherPoints: true },
+  get 'test-timed'() {
+    return { ...TEST_POLICY, deadline: new Date(Date.now() + 60 * 60_000).toISOString() };
+  },
 };
 const attempts = createMemoryAttemptStore();
 const app = await createApp({

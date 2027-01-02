@@ -248,10 +248,13 @@ function usesArrowKeys(element: Element): boolean {
   return element.matches(':focus') && element.scrollWidth > element.clientWidth;
 }
 
+/** "2:41:07"; under an hour "41:07" and "4:58". */
 function clock(ms: number): string {
   const seconds = Math.ceil(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  return `${hours > 0 ? `${hours}:${pad(minutes % 60)}` : minutes}:${pad(seconds % 60)}`;
 }
 
 export class AstlPlayer extends LitElement {
@@ -455,6 +458,8 @@ export class AstlPlayer extends LitElement {
   #clock: ReturnType<typeof setInterval> | undefined;
   #alerted = new Set<number>();
   #autoSubmitted = false;
+  /** The module that shows the time left where it stays in view; null without a deadline, or when its chunk fails. */
+  #time: typeof import('./clock.js') | null = null;
   #i18nCache: { readonly version: number; readonly i18n: I18n } | null = null;
 
   /** The controller's checker: resolves the effective checker on every call. */
@@ -842,12 +847,24 @@ export class AstlPlayer extends LitElement {
     return this.pageNav === 'contents' && this.#contents !== null && (this.#controller?.pageCount ?? 0) > 1;
   }
 
-  /** Whether the table of contents shows: with the pages, or with what else is at hand (sheets, a scratchpad). */
+  /** Whether the table of contents shows: with the pages, or with what else is at hand (sheets, a scratchpad, the time). */
   #contentsShown(): boolean {
-    return this.#listed() || this.#contents?.sheets === true || this.#scratchpad?.button() != null;
+    return (
+      this.#listed() ||
+      this.#contents?.sheets === true ||
+      this.#scratchpad?.button() != null ||
+      (this.#time !== null && this.#left() !== null)
+    );
+  }
+
+  /** The time left of a test that has a deadline, in ms; null once it is over. */
+  #left(): number | null {
+    const controller = this.#controller;
+    return controller === null || controller.readOnly ? null : controller.timeLeft();
   }
 
   #renderContents(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
+    const left = this.#left();
     return (
       this.#contents?.render({
         current: this.#shown(c.page),
@@ -855,6 +872,7 @@ export class AstlPlayer extends LitElement {
         linear: c.policy.navigation === 'linear' && !c.readOnly,
         listed: this.#listed(),
         scratchpad: this.#scratchpad?.button() ?? nothing,
+        clock: this.#time?.renderClock(t, left, clock(left ?? 0)) ?? nothing,
         goTo: (index) => this.goTo(index),
       }) ?? nothing
     );
@@ -862,7 +880,7 @@ export class AstlPlayer extends LitElement {
 
   #renderHeader(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
     const pages = c.pageCount > 1 && !this.#listed();
-    const left = c.readOnly ? null : c.timeLeft();
+    const left = this.#time === null ? this.#left() : null;
     const views = this.#book?.views() ?? nothing;
     if (!pages && left === null && views === nothing) return nothing;
     return html`<div class="header" part="header">
@@ -935,13 +953,15 @@ export class AstlPlayer extends LitElement {
     const points = this.#teacherPoints?.told(result) ?? null;
     const compared = this.#rubrics?.told(response) ?? null;
     const advice = this.#help?.advice(response);
+    const over = this.#autoSubmitted ? (this.#time?.renderTimeUp(this.#uiLocale()) ?? null) : null;
     // Nothing graded and nothing for the teacher (flash cards alone): practice only, instead of a score.
     const practice = result !== null && !scored && teacher === null && points === null && compared === null;
     return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
       <h2 class="result-title" id="result-title">${(!scored && compared?.title) || t('result.title')}</h2>
+      ${over ?? nothing}
       ${
         result === null
-          ? html`<p>${t('result.submitted')} ${t('result.later')}</p>`
+          ? html`<p>${over === null ? t('result.submitted') : nothing} ${t('result.later')}</p>`
           : html`${
               scored
                 ? html`<p class="score">${this.#scoreText(t, result)}</p>
@@ -1323,6 +1343,7 @@ export class AstlPlayer extends LitElement {
     this.#asking = null;
     this.#alerted.clear();
     this.#autoSubmitted = false;
+    this.#time = null;
     this.#card()?.replaceChildren();
     this.#syncClock();
     this.#setState('loading');
@@ -1376,6 +1397,14 @@ export class AstlPlayer extends LitElement {
           return null;
         })
       : null;
+    // And for the time left of a test: without its module it stands over the card, and scrolls away with it.
+    const timing =
+      this.policy.deadline == null
+        ? null
+        : import('./clock.js').catch((error) => {
+            console.error(error);
+            return null;
+          });
     // And for what the browser keeps: without its module the exercise begins empty, and says once that nothing is kept.
     const saving = this.persist ? this.#importSaved() : undefined;
     // And for the scratchpad: without its module the exercise plays without one.
@@ -1486,6 +1515,7 @@ export class AstlPlayer extends LitElement {
     const math = await mathing;
     const words = await wording;
     const ties = await tying;
+    const time = await timing;
     if (generation !== this.#generation) return;
     refreshStyleTemplateSheet();
     const styles = styled?.takeStyles(fragment);
@@ -1497,6 +1527,7 @@ export class AstlPlayer extends LitElement {
     notes?.adoptNotesSheet(this.renderRoot);
     chart?.adoptChartSheet(this.renderRoot);
     math?.adoptMathSheet(this.renderRoot);
+    time?.adoptClockSheet(this.renderRoot);
     cleanView(
       fragment,
       new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
@@ -1651,6 +1682,7 @@ export class AstlPlayer extends LitElement {
       scratchpads: () => (this.scratchpad ? this.#scratches : {}),
     });
     this.#controller = controller;
+    this.#time = time;
     this.#mounted = mounted;
     this.#pages = pages;
     this.#doc = doc;
@@ -1731,6 +1763,7 @@ export class AstlPlayer extends LitElement {
     const reference = sheets.length > 0 ? await referencing : null;
     const scratchpad = this.scratchpad ? await (scratching ?? this.#importScratchpad()) : null;
     if (generation !== this.#generation) return;
+    const listing = time ?? contents;
     if (reference) {
       this.#mountContents((host) =>
         reference.mountReference({
@@ -1741,7 +1774,7 @@ export class AstlPlayer extends LitElement {
           fit: (content) => this.#fitCanvas(content),
         }),
       );
-    } else if (contents && scratchpad === null) this.#mountContents(contents.mountContents);
+    } else if (listing && scratchpad === null) this.#mountContents(listing.mountContents);
     if (scratchpad && this.#scratchpad === null) this.#mountScratchpad(scratchpad);
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
@@ -2149,7 +2182,7 @@ export class AstlPlayer extends LitElement {
 
   /**
    * Into the drawer where two pages or the scratchpad need the room; into the bar over the card with the pages in the
-   * player's own, where only what else is at hand is left, and where that is the scratchpad alone.
+   * player's own, where only what else is at hand is left, and where that is the scratchpad or the time alone.
    */
   #foldContents(): void {
     const contents = this.#contents;

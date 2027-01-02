@@ -1,13 +1,23 @@
 /**
- * The bar of buttons over the card that stays at the top of the screen while the page scrolls under it: the table of
- * contents in its drawer (player/contents.ts), the reference sheets (player/reference.ts) and the scratchpad
- * (player/scratchpad.ts), whichever a view has. What takes the focus or a key under it comes out below it, but for the
- * focus a press brings: with the page moved before the release, what is pressed would get no click. The card gets its
- * height (`--astl-sticky-top`), for what else stays at the top of the screen: a drawing board's tools.
+ * What stands with the table of contents (player/contents.ts): the reference sheets (player/reference.ts), the
+ * scratchpad (player/scratchpad.ts) and the time left of a test (player/clock.ts), whichever a view has. Beside the card
+ * they share its panel; on a narrow player they are buttons, with the time over them, in a bar over the card that stays
+ * at the top of the screen while the page scrolls under it. What takes the focus or a key under the bar comes out below
+ * it, but for the focus a press brings: with the page moved before the release, what is pressed would get no click. The
+ * card gets its height (`--astl-sticky-top`), for what else stays at the top of the screen: a drawing board's tools.
  */
-import type { Translate } from '@astl/core';
-import { type CSSResult, css, html, type TemplateResult } from 'lit';
-import { type ContentsState, LIST_ICON } from './contents.js';
+import { createI18n, type Translate } from '@astl/core';
+import { type CSSResult, css, html, nothing, type TemplateResult } from 'lit';
+import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
+import { runtime } from '../runtime.js';
+import {
+  type Contents,
+  type ContentsHost,
+  type ContentsState,
+  contentsMessages,
+  LIST_ICON,
+  mountContents as mountPages,
+} from './contents.js';
 
 export interface Bar {
   /** What of the top of the screen it covers, in px: 0 without one. */
@@ -17,12 +27,15 @@ export interface Bar {
   destroy(): void;
 }
 
-/** The bar: its buttons in one row, and what they open. */
-export const renderBar = (buttons: unknown, drawer: unknown): TemplateResult =>
+/** The bar: the time left, the buttons in one row, and what they open. */
+export const renderBar = (clock: unknown, buttons: unknown, drawer: unknown): TemplateResult =>
   html`<div class="contents-bar top-bar" part="contents-bar">
-    <div class="top-buttons">${buttons}</div>
-    ${drawer}
+    ${clock}${buttons === nothing ? nothing : html`<div class="top-buttons">${buttons}</div>`}${drawer}
   </div>`;
+
+/** What a panel beside the card holds, under the time left of a test that has one. */
+export const renderUnder = (clock: unknown, held: TemplateResult): TemplateResult =>
+  clock === nothing ? held : html`${clock}<div class="contents-under">${held}</div>`;
 
 /** The button of the pages in it, `total` of them: in one line, its counter short. */
 export const contentsButton = (
@@ -40,6 +53,56 @@ export const contentsButton = (
       }</span></span
     >
   </button>`;
+
+/**
+ * The table of contents with the time left and the scratchpad's button: over its panel beside the card and at its foot,
+ * else over and after its own button in the bar over the card, alone there where the pages are not listed. Without
+ * either, the contents alone. (A view with reference sheets has a place for both in theirs.)
+ */
+export function mountContents(host: ContentsHost): Contents {
+  const contents = mountPages(host);
+  const root = host.player.shadowRoot as ShadowRoot;
+  const bar = watchBar(root);
+  adopt(root, panelSheets);
+  const t: Translate = createI18n({
+    catalogs: [...playerMessages, ...contentsMessages, ...runtime.catalogs],
+  }).translator(host.locale, PLAYER_NAMESPACE);
+  return {
+    get side() {
+      return contents.side;
+    },
+    room: contents.room,
+    fold: contents.fold,
+    list: contents.list,
+    covered: bar.covered,
+    rendered() {
+      bar.rendered();
+      contents.rendered();
+    },
+    render(state) {
+      const { listed, scratchpad, clock } = state;
+      if (scratchpad === nothing && clock === nothing) return contents.render(state);
+      if (contents.side) {
+        return html`<div class="contents contents-side" part="contents">${renderUnder(
+          clock,
+          html`<nav class="contents-scroll" aria-labelledby="contents-title">${contents.panel(state)}</nav>
+            ${scratchpad === nothing ? nothing : html`<div class="contents-foot">${scratchpad}</div>`}`,
+        )}</div>`;
+      }
+      return renderBar(
+        clock,
+        listed
+          ? html`${contentsButton(t, state, host.pages.length, contents.open)}${scratchpad}`
+          : scratchpad,
+        listed ? contents.drawer(state) : nothing,
+      );
+    },
+    destroy() {
+      contents.destroy();
+      bar.destroy();
+    },
+  };
+}
 
 /** Follows the bar of a player, which its modules draw. */
 export function watchBar(root: ShadowRoot): Bar {
@@ -154,3 +217,48 @@ export const barStyles: CSSResult = css`
     line-height: calc(1.4 / 0.875);
   }
 `;
+
+/**
+ * The panel beside the card where more than the contents stands in it: the pages scroll over what stands at its foot (on
+ * a short screen, a phone on its side, the whole panel does).
+ */
+export const sideStyles: CSSResult = css`
+  .root[data-contents='side'] > .contents-side {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  .contents-scroll {
+    padding-block: var(--astl-space-4) var(--astl-space-2);
+    padding-inline: var(--astl-space-2);
+    overflow-y: auto;
+  }
+  .contents-foot {
+    flex: none;
+    padding: var(--astl-space-2);
+    border-block-start: 1px solid var(--astl-line);
+  }
+  @media (max-height: 30rem) {
+    .root[data-contents='side'] > .contents-side {
+      overflow-y: auto;
+    }
+    .contents-scroll {
+      flex: none;
+      overflow: visible;
+    }
+  }
+`;
+
+/** The stylesheets of some styles, none where the browser has no adopted ones. */
+export const sheetsOf = (styles: readonly CSSResult[]): readonly CSSStyleSheet[] =>
+  styles.map((part) => part.styleSheet).filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
+
+/** Adopts stylesheets in a player's root, each once, after those that are there. */
+export function adopt(root: Node, sheets: readonly CSSStyleSheet[]): void {
+  if (!(root instanceof ShadowRoot)) return;
+  const missing = sheets.filter((sheet) => !root.adoptedStyleSheets.includes(sheet));
+  if (missing.length > 0) root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...missing];
+}
+
+const panelSheets = sheetsOf([barStyles, sideStyles]);

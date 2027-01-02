@@ -29,7 +29,7 @@ export interface AttemptPolicy {
   readonly navigation: 'free' | 'linear';
   /** Practice only. null = unlimited. */
   readonly maxChecks: number | null;
-  /** ISO 8601. The server auto-submits at the deadline; the player only shows the countdown. */
+  /** ISO 8601. The player shows the time left and hands in when it runs out; the server closes the attempt after it. */
   readonly deadline: string | null;
   /** Fraction of the maximum score needed to pass, 0..1. null = no pass mark. */
   readonly passMark: number | null;

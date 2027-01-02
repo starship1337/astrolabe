@@ -34,8 +34,10 @@ never moves a question under the student's hands.
 
 **Structure.** Page headings are `<h2>`; a page without a label gets a generated "Page 2" heading that is visually
 hidden but still in the accessibility tree and still takes the focus ([untitled pages](/reference/player/#untitled-pages)); the page progress is a `<nav>` with a list, the current page marked with
-`aria-current="step"` and each page's state in words ("Page 2, partly answered"). The countdown is a labelled
-`role="timer"`. While loading, the player is `aria-busy`.
+`aria-current="step"` and each page's state in words ("Page 2, partly answered"). The
+[time left](/reference/player/#time-left) is a labelled `role="timer"` that stays on the screen while the page scrolls,
+and nothing that takes the focus stays under it; its last five minutes differ by more than colour in high contrast and
+forced colours. While loading, the player is `aria-busy`.
 
 **Reference sheets.** The [sheets](/reference/player/#reference-sheets) are a tab beside the table of contents (the
 WAI-ARIA tabs pattern: arrow keys, Home and End), a list of buttons and, once one is open, a region named by its title,

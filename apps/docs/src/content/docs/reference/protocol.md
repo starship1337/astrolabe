@@ -151,7 +151,8 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 The server grades with `engine.grade(key, answers, { page, element, elements, hintsUsed, external })` from
 `@astl/engine` (or a port that passes the conformance fixtures). Rules: see
-[Scoring](/reference/content-format/#scoring). Deadlines are enforced by the server; the player only shows a countdown.
+[Scoring](/reference/content-format/#scoring). Deadlines are enforced by the server; the player
+shows the time left and hands in when it runs out.
 
 `hintsUsed` counts the hints given by view element, page or task Check id. Each hint has a `cost`, a fraction 0..1 of
 the points: the first `n` hints of an interaction take their costs off each group of it, a page's hints off each group

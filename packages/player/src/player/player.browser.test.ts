@@ -744,13 +744,13 @@ describe('<astl-player> test and review policies', () => {
     const checker = fakeChecker({ reveal: 'score' });
     const player = await mount({ policy: { ...TEST_POLICY, deadline }, checker });
     const timer = $(player, '[role="timer"]') as HTMLElement;
-    expect(timer.textContent).toBe('05:02');
+    expect(timer.textContent).toBe('5:02');
     expect(timer.getAttribute('aria-live')).toBeNull();
 
     await vi.advanceTimersByTimeAsync(3_000);
     await player.updateComplete;
     expect(live(player).textContent).toBe('Zostało 5 minut');
-    expect($(player, '[role="timer"]')?.textContent).toBe('04:59');
+    expect($(player, '[role="timer"]')?.textContent).toBe('4:59');
 
     await vi.advanceTimersByTimeAsync(4 * 60_000);
     expect(live(player).textContent).toBe('Została 1 minuta');

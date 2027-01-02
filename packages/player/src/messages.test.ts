@@ -2,6 +2,8 @@ import { checkCatalog, compareCatalogs, icuFormatter, type MessageCatalog, Probl
 import { describe, expect, it } from 'vitest';
 import boardEn from './messages/board/en.json' with { type: 'json' };
 import boardPl from './messages/board/pl.json' with { type: 'json' };
+import clockEn from './messages/clock/en.json' with { type: 'json' };
+import clockPl from './messages/clock/pl.json' with { type: 'json' };
 import contentsEn from './messages/contents/en.json' with { type: 'json' };
 import contentsPl from './messages/contents/pl.json' with { type: 'json' };
 import controlsEn from './messages/controls/en.json' with { type: 'json' };
@@ -89,6 +91,10 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(help('en', rubricEn))).toEqual([]);
     expect(compareCatalogs(help('en', rubricEn), help('pl', rubricPl))).toEqual([]);
     expect(Object.keys(rubricEn).filter((key) => key in en || key in helpEn)).toEqual([]);
+    // The strings of the clock, loaded with tests that have a deadline.
+    expect(checkCatalog(help('en', clockEn))).toEqual([]);
+    expect(compareCatalogs(help('en', clockEn), help('pl', clockPl))).toEqual([]);
+    expect(Object.keys(clockEn).filter((key) => key in en)).toEqual([]);
     // The strings of the line about work brought back, loaded with `persist`.
     expect(checkCatalog(help('en', savedEn))).toEqual([]);
     expect(compareCatalogs(help('en', savedEn), help('pl', savedPl))).toEqual([]);
@@ -110,6 +116,7 @@ describe('astl.player catalogs', () => {
       figuresEn,
       graphsEn,
       scratchpadEn,
+      clockEn,
       savedEn,
       rubricEn,
       pl,
@@ -121,6 +128,7 @@ describe('astl.player catalogs', () => {
       figuresPl,
       graphsPl,
       scratchpadPl,
+      clockPl,
       savedPl,
       rubricPl,
     ];

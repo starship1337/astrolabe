@@ -84,6 +84,8 @@ export interface ContentsState {
   readonly listed: boolean;
   /** The scratchpad's button, which stands with the contents (player/scratchpad.ts). */
   readonly scratchpad: TemplateResult | typeof nothing;
+  /** The time left of a test, over all of it (player/clock.ts); an empty template once it is over. */
+  readonly clock: TemplateResult | typeof nothing;
   goTo(index: number): void;
 }
 

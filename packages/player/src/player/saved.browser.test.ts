@@ -618,12 +618,9 @@ describe('the line above what came back', () => {
       ).join(''),
     );
     await keep(saved({ answers: { [id('gapb')]: 'ssak' } }), view);
-    const deadline = new Date(Date.now() + 3_600_000).toISOString();
-    const player = await visit({
-      view,
-      policy: { ...PRACTICE, deadline },
-      attributes: { 'page-nav': 'contents' },
-    });
+    // Wide enough for two pages: the reader's switch stands in the header.
+    await page.viewport(1680, 900);
+    const player = await visit({ view, attributes: { 'page-nav': 'contents' } });
     await expect.poll(() => $(player, '.root').dataset.contents).toBe('side');
     await player.check();
     holds(0);
